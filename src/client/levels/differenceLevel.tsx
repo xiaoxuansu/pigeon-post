@@ -23,6 +23,10 @@ const DifferenceStage = ({ ctx }: StageProps) => {
   const msgIdx = useRef(0);
   const failTap = (e: ReactPointerEvent) => {
     e.preventDefault();
+    const el = e.currentTarget;
+    el.classList.remove('wobble');
+    if (el instanceof HTMLElement) void el.offsetWidth;
+    el.classList.add('wobble');
     ctx.onFail(MSGS[msgIdx.current++ % MSGS.length] ?? '');
   };
   return (
@@ -47,6 +51,7 @@ export const differenceLevel: LevelDef = {
   family: 'The prompt is a prop',
   hintAfter: 4,
   hint: 'The pictures are innocent. Re-read the prompt. Word by word.',
+  hint2: 'The answer is hiding inside the question. Literally tap it.',
   instruction: (ctx) => (
     <>
       Spot the{' '}

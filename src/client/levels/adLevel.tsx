@@ -33,7 +33,11 @@ const AdStage = ({ ctx }: StageProps) => {
   useEffect(() => {
     const skipTimer = window.setTimeout(() => setSkipVisible(true), 6000);
     const tick = window.setInterval(
-      () => setSecondsLeft((s) => Math.max(1, s - 1)),
+      () =>
+        setSecondsLeft((s) =>
+          // Ads being ads: the countdown occasionally goes back up.
+          Math.random() < 0.12 ? Math.min(99, s + 3) : Math.max(1, s - 1)
+        ),
       1000
     );
     return () => {
@@ -103,6 +107,7 @@ export const adLevel: LevelDef = {
   family: 'The UI lies',
   hintAfter: 4,
   hint: 'That ✕ is unclickable. Ads always have another way out… give it a moment.',
+  hint2: 'Wait a few seconds — a “Skip ad” appears in the bottom corner.',
   instruction: () => 'Close this ad',
   Stage: AdStage,
 };

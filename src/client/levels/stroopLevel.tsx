@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { LevelDef, StageProps } from './types';
 
 type StroopButton = {
@@ -23,11 +24,14 @@ const BUTTONS: StroopButton[] = [
   },
 ];
 
+const shuffle = (arr: StroopButton[]): StroopButton[] =>
+  [...arr].sort(() => Math.random() - 0.5);
+
 /** Shuffled once per page load so the trap is not always in the same slot. */
-const SHUFFLED: StroopButton[] = [...BUTTONS].sort(() => Math.random() - 0.5);
+const INITIAL: StroopButton[] = shuffle(BUTTONS);
 
 const StroopStage = ({ ctx }: StageProps) => {
-  const buttons = SHUFFLED;
+  const [buttons, setButtons] = useState<StroopButton[]>(INITIAL);
   return (
     <div className="stroop">
       {buttons.map((b) => (
@@ -37,8 +41,13 @@ const StroopStage = ({ ctx }: StageProps) => {
           style={{ color: b.ink }}
           onPointerDown={(e) => {
             e.preventDefault();
-            if (b.ok) ctx.onSolve();
-            else ctx.onFail(b.msg);
+            if (b.ok) {
+              ctx.onSolve();
+            } else {
+              ctx.onFail(b.msg);
+              // Every miss reshuffles the row — no memorizing positions.
+              setButtons(shuffle(BUTTONS));
+            }
           }}
         >
           {b.label}
@@ -56,6 +65,7 @@ export const stroopLevel: LevelDef = {
   family: 'Brain trap',
   hintAfter: 3,
   hint: 'It asks for the color, not the word.',
+  hint2: 'One button’s letters are painted green. Trust the paint, not the spelling.',
   instruction: () => 'Press the green button',
   Stage: StroopStage,
 };

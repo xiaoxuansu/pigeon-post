@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { LevelDef, StageProps } from './types';
 
-type Bulb = { on: boolean; alive: boolean };
+type Bulb = { on: boolean; alive: boolean; popping: boolean };
 
 const RIGS = [
   'Law of bulb conservation: max 4 lit',
@@ -13,8 +13,9 @@ const RIGS = [
 
 const BulbsStage = ({ ctx }: StageProps) => {
   const [bulbs, setBulbs] = useState<Bulb[]>(() =>
-    Array.from({ length: 5 }, () => ({ on: false, alive: true }))
+    Array.from({ length: 5 }, () => ({ on: false, alive: true, popping: false }))
   );
+  const [flickerIdx, setFlickerIdx] = useState<number | null>(null);
   const rigIdx = useRef(0);
   const solveSent = useRef(false);
 
@@ -37,7 +38,7 @@ const BulbsStage = ({ ctx }: StageProps) => {
 
   const toggle = (i: number) => {
     const b = bulbs[i];
-    if (!b || !b.alive || ctx.solved) return;
+    if (!b || !b.alive || b.popping || ctx.solved) return;
     if (b.on) {
       setBulbs((prev) =>
         prev.map((x, k) => (k === i ? { ...x, on: false } : x))
@@ -46,25 +47,42 @@ const BulbsStage = ({ ctx }: StageProps) => {
     }
     setBulbs((prev) => prev.map((x, k) => (k === i ? { ...x, on: true } : x)));
     if (aliveCount === 5 && litCount === 4) {
+      const litOthers = bulbs
+        .map((x, k) => ({ x, k }))
+        .filter((p) => p.x.alive && p.x.on && p.k !== i)
+        .map((p) => p.k);
+      // Rotate the victim deterministically so repeat attempts feel varied.
+      const victim = litOthers[rigIdx.current % Math.max(1, litOthers.length)];
       window.setTimeout(() => {
-        setBulbs((prev) => {
-          const litOthers = prev
-            .map((x, k) => ({ x, k }))
-            .filter((p) => p.x.alive && p.x.on && p.k !== i)
-            .map((p) => p.k);
-          const victim = litOthers[Math.floor(Math.random() * litOthers.length)];
-          if (victim === undefined) return prev;
-          return prev.map((x, k) => (k === victim ? { ...x, on: false } : x));
-        });
+        if (victim !== undefined) {
+          setFlickerIdx(victim);
+          window.setTimeout(() => {
+            setBulbs((prev) =>
+              prev.map((x, k) => (k === victim ? { ...x, on: false } : x))
+            );
+            setFlickerIdx(null);
+          }, 420);
+        }
         ctx.onFail(RIGS[rigIdx.current++ % RIGS.length] ?? '');
       }, 220);
     }
   };
 
+  const popOut = (i: number) => {
+    setBulbs((prev) =>
+      prev.map((x, k) => (k === i ? { ...x, popping: true } : x))
+    );
+    window.setTimeout(() => {
+      setBulbs((prev) =>
+        prev.map((x, k) => (k === i ? { ...x, alive: false, popping: false } : x))
+      );
+    }, 200);
+  };
+
   const onBulbPointerDown =
     (i: number) => (e: ReactPointerEvent<HTMLButtonElement>) => {
       const b = bulbs[i];
-      if (!b || !b.alive || ctx.solved) return;
+      if (!b || !b.alive || b.popping || ctx.solved) return;
       e.preventDefault();
       const btn = e.currentTarget;
       btn.setPointerCapture(e.pointerId);
@@ -98,11 +116,7 @@ const BulbsStage = ({ ctx }: StageProps) => {
               ev.clientY < rect.top + 6 ||
               ev.clientY > rect.bottom - 6
             : false;
-          if (out) {
-            setBulbs((prev) =>
-              prev.map((x, k) => (k === i ? { ...x, alive: false } : x))
-            );
-          }
+          if (out) popOut(i);
         } else {
           toggle(i);
         }
@@ -121,7 +135,11 @@ const BulbsStage = ({ ctx }: StageProps) => {
           b.alive ? (
             <button
               key={i}
-              className="bulb"
+              className={
+                'bulb' +
+                (b.popping ? ' popping' : '') +
+                (flickerIdx === i ? ' flicker' : '')
+              }
               data-on={b.on ? '1' : '0'}
               aria-label={`Bulb ${i + 1}`}
               onPointerDown={onBulbPointerDown(i)}
@@ -143,6 +161,7 @@ export const bulbsLevel: LevelDef = {
   family: 'Physics betrayal',
   hintAfter: 5,
   hint: 'Who said bulbs have to stay where they are?',
+  hint2: 'Grab a bulb and drag it right out of the frame.',
   instruction: () => 'Turn on all the lightbulbs',
   Stage: BulbsStage,
 };

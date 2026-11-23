@@ -1,62 +1,115 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { LevelDef, StageProps } from './types';
 
-const MSGS = [
-  'You pressed it. Timer reset.',
-  'This level is honest. First time for everything.',
-  'Free will: test failed',
-  'Your hand was faster than your brain',
+const PRESS_FAILS = [
+  'Click. Nothing happened.',
+  'It is doing its best.',
+  'Is this thing even on?',
+  'The button is fine. Something else isn’t.',
 ];
 
-const ButtonStage = ({ ctx }: StageProps) => {
-  const [remain, setRemain] = useState(10.0);
-  const [resetKey, setResetKey] = useState(0);
+/** Positions are percentages of the stage, so no measuring is needed. */
+type PctPoint = { x: number; y: number };
+
+const ANCHOR: PctPoint = { x: 50, y: 51 };
+const PLUG_START: PctPoint = { x: 22, y: 82 };
+
+const PlugStage = ({ ctx }: StageProps) => {
+  const [connected, setConnected] = useState(false);
+  const [plug, setPlug] = useState<PctPoint>(PLUG_START);
+  const socketRef = useRef<HTMLDivElement | null>(null);
   const msgIdx = useRef(0);
-  const solveSent = useRef(false);
 
-  useEffect(() => {
-    const iv = window.setInterval(() => {
-      setRemain((r) => Math.max(0, Math.round((r - 0.1) * 10) / 10));
-    }, 100);
-    return () => window.clearInterval(iv);
-  }, [resetKey]);
+  const toPct = (clientX: number, clientY: number): PctPoint | null => {
+    const rect = ctx.stageRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0 || rect.height === 0) return null;
+    return {
+      x: Math.min(97, Math.max(3, ((clientX - rect.left) / rect.width) * 100)),
+      y: Math.min(95, Math.max(5, ((clientY - rect.top) / rect.height) * 100)),
+    };
+  };
 
-  useEffect(() => {
-    if (remain <= 0 && !solveSent.current) {
-      solveSent.current = true;
+  const onPlugPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (connected || ctx.solved) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+
+    const move = (ev: PointerEvent) => {
+      const p = toPct(ev.clientX, ev.clientY);
+      if (p) setPlug(p);
+    };
+
+    const up = (ev: PointerEvent) => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+      const socket = socketRef.current?.getBoundingClientRect();
+      if (!socket) return;
+      const cx = socket.left + socket.width / 2;
+      const cy = socket.top + socket.height / 2;
+      if (Math.hypot(ev.clientX - cx, ev.clientY - cy) < 56) {
+        const snapped = toPct(cx - 14, cy);
+        if (snapped) setPlug(snapped);
+        setConnected(true);
+      }
+    };
+
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  };
+
+  const press = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    if (ctx.solved) return;
+    if (connected) {
       ctx.onSolve();
+    } else {
+      ctx.onFail(PRESS_FAILS[msgIdx.current++ % PRESS_FAILS.length] ?? '');
     }
-  }, [remain, ctx]);
+  };
+
+  const sagY = Math.max(ANCHOR.y, plug.y) + 14;
 
   return (
     <>
-      <p className="holdout">
-        Hold out for <b>{remain.toFixed(1)}</b>s
-      </p>
+      <svg
+        className="cable-svg"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        width="100%"
+        height="100%"
+      >
+        <path
+          className={connected ? 'cable powered' : 'cable'}
+          vectorEffect="non-scaling-stroke"
+          d={`M ${ANCHOR.x} ${ANCHOR.y} Q ${(ANCHOR.x + plug.x) / 2} ${sagY} ${plug.x} ${plug.y}`}
+        />
+      </svg>
       <button
-        className="big-red"
-        onPointerDown={(e) => {
-          e.preventDefault();
-          if (ctx.solved || solveSent.current) return;
-          setRemain(10.0);
-          setResetKey((k) => k + 1);
-          ctx.onFail(MSGS[msgIdx.current++ % MSGS.length] ?? '');
-        }}
+        className={connected ? 'power-btn powered' : 'power-btn'}
+        onPointerDown={press}
       >
-        just one tap
+        PRESS
       </button>
-      <span
-        className={remain <= 6.9 ? 'tempt show' : 'tempt'}
-        style={{ left: '8%', top: '62%' }}
+      <div className="socket" ref={socketRef} aria-hidden="true">
+        <i />
+        <i />
+      </div>
+      <button
+        className={connected ? 'plug in' : 'plug'}
+        style={{ left: `${plug.x}%`, top: `${plug.y}%` }}
+        aria-label="Power plug"
+        disabled={connected}
+        onPointerDown={onPlugPointerDown}
       >
-        pressing it feels amazing
-      </span>
-      <span
-        className={remain <= 3.5 ? 'tempt show' : 'tempt'}
-        style={{ right: '6%', top: '72%' }}
-      >
-        everyone else pressed it
-      </span>
+        🔌
+      </button>
+      <p className="stage-caption floor">
+        {connected ? 'Hm. Now it looks important.' : 'No tricks. Promise.'}
+      </p>
     </>
   );
 };
@@ -65,7 +118,8 @@ export const buttonLevel: LevelDef = {
   id: 'button',
   family: 'Meta twist',
   hintAfter: 3,
-  hint: 'This one time, the rules are telling the truth.',
-  instruction: () => 'Do NOT press that button',
-  Stage: ButtonStage,
+  hint: 'Follow the cable.',
+  hint2: 'That plug on the floor fits the socket on the right.',
+  instruction: () => 'Just press the button. No tricks today.',
+  Stage: PlugStage,
 };

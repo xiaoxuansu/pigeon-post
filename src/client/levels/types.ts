@@ -16,6 +16,8 @@ export type LevelDef = {
   family: string;
   hintAfter: number;
   hint: string;
+  /** Stronger hint shown after 2× hintAfter twists. */
+  hint2?: string;
   instruction: (ctx: LevelCtx) => ReactNode;
   Stage: (props: StageProps) => ReactNode;
 };

@@ -492,55 +492,177 @@ body {
   letter-spacing: 0.08em;
 }
 
-/* ===== Level: button ===== */
-.big-red {
+/* ===== Level: button (plug it in) ===== */
+.power-btn {
   position: absolute;
   left: 50%;
-  top: 46%;
+  top: 34%;
   transform: translate(-50%, -50%);
-  width: 150px;
-  height: 150px;
+  width: 128px;
+  height: 128px;
   border-radius: 50%;
   border: none;
   cursor: pointer;
+  background: radial-gradient(circle at 35% 30%, #9b958d, #5d574f 72%);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  box-shadow:
+    0 10px 0 #3a352f,
+    0 18px 34px rgba(0, 0, 0, 0.28);
+  transition: background 0.3s;
+}
+.power-btn:active {
+  transform: translate(-50%, -50%) translateY(7px);
+  box-shadow:
+    0 3px 0 #3a352f,
+    0 8px 18px rgba(0, 0, 0, 0.28);
+}
+.power-btn.powered {
   background: radial-gradient(circle at 35% 30%, #ff7a5c, #c92b00 72%);
   color: #fff;
-  font-size: 15px;
-  font-weight: 800;
   box-shadow:
     0 10px 0 #7e1b00,
-    0 18px 34px rgba(0, 0, 0, 0.28);
+    0 18px 34px rgba(0, 0, 0, 0.28),
+    0 0 36px rgba(255, 98, 48, 0.5);
 }
-.big-red:active {
+.power-btn.powered:active {
   transform: translate(-50%, -50%) translateY(7px);
   box-shadow:
     0 3px 0 #7e1b00,
     0 8px 18px rgba(0, 0, 0, 0.28);
 }
-.holdout {
+.socket {
+  position: absolute;
+  right: 10px;
+  top: 52%;
+  width: 36px;
+  height: 54px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.socket i {
+  width: 5px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--muted);
+  opacity: 0.6;
+}
+.plug {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border: none;
+  background: none;
+  font-size: 30px;
+  line-height: 1;
+  cursor: grab;
+  touch-action: none;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  z-index: 15;
+}
+.plug.in {
+  cursor: default;
+  filter: drop-shadow(0 0 10px rgba(255, 98, 48, 0.6));
+}
+.cable-svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cable {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+.cable.powered {
+  stroke: var(--accent);
+  opacity: 1;
+}
+.stage-caption.floor {
   position: absolute;
   left: 0;
   right: 0;
-  top: 18px;
-  text-align: center;
-  font-size: 14px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
+  bottom: 12px;
+  margin: 0;
 }
-.holdout b {
-  color: var(--ok);
-  font-size: 24px;
+
+/* ===== Juice ===== */
+@keyframes wobble {
+  25% {
+    transform: rotate(-2.5deg) scale(0.98);
+  }
+  75% {
+    transform: rotate(2.5deg) scale(0.98);
+  }
 }
-.tempt {
-  position: absolute;
-  font-size: 12.5px;
-  color: var(--accent);
+.pic.wobble {
+  animation: wobble 0.3s;
+}
+.bulb.popping {
+  transform: scale(0) rotate(40deg) !important;
+  transition:
+    transform 0.18s ease-in,
+    opacity 0.18s;
   opacity: 0;
-  transition: opacity 0.6s;
-  pointer-events: none;
 }
-.tempt.show {
-  opacity: 0.9;
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  20%,
+  60% {
+    opacity: 0.25;
+  }
+  40%,
+  80% {
+    opacity: 0.9;
+  }
+}
+.bulb.flicker .bulb-glass {
+  animation: flicker 0.42s linear;
+}
+.confetti-host {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.confetti-host i {
+  position: absolute;
+  top: -10px;
+  width: 8px;
+  height: 8px;
+}
+.share-btn {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pic.wobble,
+  .bulb.flicker .bulb-glass {
+    animation: none;
+  }
 }
 
 /* ===== Splash (inline feed view) ===== */

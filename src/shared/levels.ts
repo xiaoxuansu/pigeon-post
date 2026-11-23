@@ -40,7 +40,7 @@ export const LEVEL_META: Record<LevelId, LevelMeta> = {
   button: {
     id: 'button',
     family: 'Meta twist',
-    title: 'Do NOT press that button',
+    title: 'Just press the button',
   },
 };
 

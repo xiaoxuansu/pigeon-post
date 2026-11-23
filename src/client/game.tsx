@@ -17,6 +17,53 @@ const DEV_TABS = true;
 
 type ToastState = { msg: string; key: number };
 
+const buzz = (pattern: number | number[]) => {
+  try {
+    if ('vibrate' in navigator) navigator.vibrate(pattern);
+  } catch {
+    // haptics unsupported — fine
+  }
+};
+
+const CONFETTI_COLORS = ['#D93A00', '#FFC83D', '#1E8A4C', '#7B2FF7', '#F72F8E'];
+
+const Confetti = () => {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const host = ref.current;
+    if (!host || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return undefined;
+    }
+    const parts: HTMLElement[] = [];
+    for (let i = 0; i < 22; i++) {
+      const p = document.createElement('i');
+      p.style.left = `${Math.random() * 100}%`;
+      p.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length] ?? '';
+      host.appendChild(p);
+      parts.push(p);
+      p.animate(
+        [
+          { transform: 'translateY(0) rotate(0)', opacity: 1 },
+          {
+            transform: `translateY(${120 + Math.random() * 140}px) rotate(${
+              Math.random() * 720 - 360
+            }deg)`,
+            opacity: 0,
+          },
+        ],
+        {
+          duration: 900 + Math.random() * 700,
+          delay: Math.random() * 250,
+          easing: 'cubic-bezier(.2,.7,.3,1)',
+          fill: 'forwards',
+        }
+      );
+    }
+    return () => parts.forEach((p) => p.remove());
+  }, []);
+  return <div className="confetti-host" ref={ref} aria-hidden="true" />;
+};
+
 const App = () => {
   const [loading, setLoading] = useState(true);
   const [levelId, setLevelId] = useState<LevelId>('ad');
@@ -27,6 +74,7 @@ const App = () => {
   const [stats, setStats] = useState<LevelStats | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [resetKey, setResetKey] = useState(0);
+  const [copied, setCopied] = useState(false);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -70,6 +118,7 @@ const App = () => {
       if (solved) return;
       setFails((f) => f + 1);
       showToast(msg);
+      buzz(40);
       const stage = stageRef.current;
       if (stage && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         stage.classList.remove('shaking');
@@ -83,6 +132,7 @@ const App = () => {
   const onSolve = useCallback(() => {
     setSolved(true);
     setToast(null);
+    buzz([10, 40, 10]);
     const report = async () => {
       try {
         const res = await fetch('/api/solve', {
@@ -109,6 +159,7 @@ const App = () => {
     setSolved(false);
     setStats(null);
     setToast(null);
+    setCopied(false);
     setResetKey((k) => k + 1);
   }, []);
 
@@ -168,6 +219,7 @@ const App = () => {
           {solved && (
             <div className="result">
               <div className="result-card">
+                <Confetti />
                 <h3>Solved ✓</h3>
                 <p className="fcount">
                   Plot twists on this level: <b>{fails}</b>
@@ -199,6 +251,28 @@ const App = () => {
                   </p>
                 )}
                 <p className="streak-line">🔥 Streak: {streak}</p>
+                <button
+                  className="share-btn"
+                  onClick={() => {
+                    const text =
+                      `Second Guess #${dayNumber + 1} — ${lv.family}\n` +
+                      `🌀 twists: ${fails} · 🔥 streak: ${streak}` +
+                      (stats
+                        ? `\n${stats.trapPct}% of players got twisted today`
+                        : '');
+                    void (async () => {
+                      try {
+                        await navigator.clipboard.writeText(text);
+                        setCopied(true);
+                        window.setTimeout(() => setCopied(false), 1600);
+                      } catch {
+                        showToast('Copy failed — screenshot works too');
+                      }
+                    })();
+                  }}
+                >
+                  {copied ? 'Copied ✓ — paste it in the comments' : 'Share your twists'}
+                </button>
                 <div className="row">
                   <button onClick={() => reset()}>One more time</button>
                   {DEV_TABS && (
@@ -230,7 +304,10 @@ const App = () => {
       <p className="hint">
         {fails >= lv.hintAfter && !solved ? (
           <>
-            Hint: <span>{lv.hint}</span>
+            Hint:{' '}
+            <span>
+              {lv.hint2 && fails >= lv.hintAfter * 2 ? lv.hint2 : lv.hint}
+            </span>
           </>
         ) : null}
       </p>
