@@ -164,7 +164,7 @@ const App = () => {
   }, []);
 
   const lv = LEVELS[levelId];
-  const ctx = { fails, solved, onFail, onSolve, stageRef };
+  const ctx = { fails, solved, onFail, onSolve, notify: showToast, stageRef };
 
   if (loading) {
     return (

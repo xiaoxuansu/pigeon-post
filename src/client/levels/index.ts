@@ -1,9 +1,14 @@
 import type { LevelId } from '../../shared/levels';
 import type { LevelDef } from './types';
 import { adLevel } from './adLevel';
+import { bannerLevel } from './bannerLevel';
 import { bulbsLevel } from './bulbsLevel';
 import { buttonLevel } from './buttonLevel';
+import { cupsLevel } from './cupsLevel';
 import { differenceLevel } from './differenceLevel';
+import { elephantLevel } from './elephantLevel';
+import { fenceLevel } from './fenceLevel';
+import { lockLevel } from './lockLevel';
 import { stroopLevel } from './stroopLevel';
 
 export const LEVELS: Record<LevelId, LevelDef> = {
@@ -12,4 +17,9 @@ export const LEVELS: Record<LevelId, LevelDef> = {
   bulbs: bulbsLevel,
   stroop: stroopLevel,
   button: buttonLevel,
+  banner: bannerLevel,
+  lock: lockLevel,
+  elephant: elephantLevel,
+  cups: cupsLevel,
+  fence: fenceLevel,
 };

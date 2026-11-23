@@ -77,11 +77,12 @@ body {
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 12px;
 }
 .tabs button {
-  flex: 1;
+  flex: 1 0 44px;
   min-height: 42px;
   border: 1px solid var(--line);
   background: var(--card);
@@ -394,6 +395,18 @@ body {
 .ad-skip.show {
   opacity: 0.75;
 }
+.ad-skip.countdown {
+  cursor: default;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes badge-pulse {
+  50% {
+    transform: scale(1.12);
+  }
+}
+.ad-badge {
+  animation: badge-pulse 1.6s ease-in-out infinite;
+}
 .ad-timer {
   position: absolute;
   left: 14px;
@@ -697,4 +710,419 @@ body {
   font-weight: 700;
   font-size: 15px;
   cursor: pointer;
+}
+
+/* ===== Level: banner (river crossing) ===== */
+.bank {
+  position: absolute;
+  bottom: 0;
+  width: 26%;
+  height: 42%;
+  background: color-mix(in srgb, var(--ok) 32%, var(--stage));
+}
+.bank-left {
+  left: 0;
+  border-radius: 0 14px 0 0;
+}
+.bank-right {
+  right: 0;
+  border-radius: 14px 0 0 0;
+}
+.river {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 24%;
+  background: repeating-linear-gradient(
+    100deg,
+    color-mix(in srgb, #4a90d9 42%, var(--stage)) 0 26px,
+    color-mix(in srgb, #4a90d9 52%, var(--stage)) 26px 52px
+  );
+  cursor: pointer;
+}
+.fish {
+  position: absolute;
+  right: 38%;
+  top: 58%;
+  font-size: 18px;
+  opacity: 0.85;
+  pointer-events: none;
+}
+.prompt-sign {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #b9854f, #96683a);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14.5px;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  cursor: grab;
+  touch-action: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  white-space: nowrap;
+  z-index: 12;
+}
+.prompt-plank {
+  position: absolute;
+  background: linear-gradient(180deg, #b9854f, #96683a);
+  color: #fff;
+  font-weight: 700;
+  font-size: 12.5px;
+  border-radius: 6px;
+  white-space: nowrap;
+  z-index: 12;
+}
+.prompt-plank.floating {
+  transform: translate(-50%, -50%) rotate(-4deg);
+  padding: 8px 14px;
+  pointer-events: none;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+.prompt-plank.bridge {
+  left: 13%;
+  right: 13%;
+  top: 56%;
+  text-align: center;
+  padding: 9px 0;
+}
+.cat {
+  position: absolute;
+  left: 7%;
+  top: 32%;
+  font-size: 36px;
+  line-height: 1;
+  background: none;
+  border: none;
+  cursor: pointer;
+  z-index: 14;
+  transition: left 1.3s ease-in-out;
+  padding: 0;
+}
+.cat.crossing {
+  left: 82%;
+}
+.log {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 30px;
+  line-height: 1;
+  background: none;
+  border: none;
+  cursor: grab;
+  touch-action: none;
+  z-index: 13;
+  padding: 0;
+}
+
+/* ===== Level: lock ===== */
+.chest {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  width: 170px;
+  height: 112px;
+  background: linear-gradient(#a5703f, #7e5024);
+  border: 3px solid #5c3a18;
+  border-radius: 12px;
+}
+.chest-lid {
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: -3px;
+  height: 40px;
+  background: linear-gradient(#b9854f, #8f5f30);
+  border: 3px solid #5c3a18;
+  border-radius: 12px 12px 4px 4px;
+  transition: transform 0.5s ease-out;
+}
+.chest.open .chest-lid {
+  transform: translateY(-30px) rotate(-7deg);
+}
+.chest-glow {
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  transform: translate(-50%, -50%);
+  font-size: 28px;
+}
+.padlock {
+  position: absolute;
+  left: 50%;
+  bottom: -20px;
+  transform: translateX(-50%);
+  font-size: 36px;
+  line-height: 1;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+.mat {
+  position: absolute;
+  left: 10%;
+  bottom: 16px;
+  width: 112px;
+  height: 36px;
+  border: none;
+  border-radius: 6px;
+  background: #8c6a4a;
+  color: #f3e3c8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+.mat.flipped {
+  background: #6b4e33;
+}
+.plant {
+  position: absolute;
+  right: 10%;
+  bottom: 12px;
+  font-size: 34px;
+  line-height: 1;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+.hint-pill {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: var(--card);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 9px 14px;
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: grab;
+  touch-action: none;
+  z-index: 15;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+  white-space: nowrap;
+}
+
+/* ===== Level: elephant ===== */
+.fridge {
+  position: absolute;
+  right: 8%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 96px;
+  height: 172px;
+  background: linear-gradient(#ededf2, #cfcfd8);
+  border: 2px solid #9b9ba6;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.fridge::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 38px;
+  height: 2px;
+  background: #9b9ba6;
+}
+.fridge-handle {
+  position: absolute;
+  left: 8px;
+  top: 48px;
+  width: 5px;
+  height: 34px;
+  background: #9b9ba6;
+  border-radius: 3px;
+}
+.fridge.closed {
+  box-shadow: 0 0 0 3px var(--ok);
+}
+.fridge-tenant {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  transform: translate(-50%, -50%);
+  font-size: 30px;
+}
+.elephant {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: none;
+  border: none;
+  cursor: grab;
+  touch-action: none;
+  line-height: 1;
+  padding: 0;
+  z-index: 10;
+}
+.resize-handle {
+  position: absolute;
+  right: -12px;
+  bottom: -12px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 26px;
+  text-align: center;
+  cursor: nwse-resize;
+  touch-action: none;
+  display: inline-block;
+}
+
+/* ===== Level: cups ===== */
+.felt {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 38%;
+  height: 36%;
+  background: color-mix(in srgb, #1e8a4c 28%, var(--stage));
+  border-radius: 16px;
+}
+.cup {
+  position: absolute;
+  top: 42%;
+  width: 62px;
+  height: 78px;
+  border: none;
+  cursor: grab;
+  touch-action: none;
+  background: linear-gradient(180deg, #e2543f, #b33a28);
+  clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%);
+  border-radius: 8px;
+  z-index: 8;
+  transition: top 0.22s;
+  padding: 0;
+}
+.cup.lifted {
+  top: calc(42% - 36px);
+}
+.ball {
+  position: absolute;
+  top: 60%;
+  transform: translateX(-50%);
+  font-size: 24px;
+  z-index: 4;
+}
+
+/* ===== Level: fence ===== */
+.plaque {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  z-index: 12;
+}
+.plaque-digit {
+  background: none;
+  border: none;
+  font-weight: 800;
+  font-size: 22px;
+  color: var(--accent);
+  cursor: grab;
+  touch-action: none;
+  padding: 0 2px;
+}
+.plaque-digit.used {
+  display: inline-block;
+  width: 14px;
+}
+.fence {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 44%;
+  height: 120px;
+}
+.fence > .slat,
+.fence > .slat-gap {
+  position: absolute;
+  bottom: 0;
+  width: 13%;
+  height: 100%;
+}
+.fence > :nth-child(1) {
+  left: 2%;
+}
+.fence > :nth-child(2) {
+  left: 22%;
+}
+.fence > :nth-child(3) {
+  left: 42%;
+}
+.fence > :nth-child(4) {
+  left: 62%;
+}
+.fence > :nth-child(5) {
+  left: 82%;
+}
+.slat {
+  background: linear-gradient(180deg, #b9854f, #96683a);
+  border-radius: 6px 6px 2px 2px;
+}
+.slat.patched {
+  background: linear-gradient(180deg, #d8a569, #b07d45);
+  box-shadow: 0 0 14px var(--glow);
+}
+.slat-gap {
+  border: 2px dashed var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.fence-rail {
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  top: 36%;
+  height: 12px;
+  background: #8f5f30;
+  border-radius: 6px;
+  z-index: 2;
+}
+.hammer {
+  position: absolute;
+  left: 8%;
+  bottom: 12px;
+  font-size: 30px;
+  line-height: 1;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+.digit-slat {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 92px;
+  background: linear-gradient(180deg, #b9854f, #96683a);
+  color: #fff;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 22px;
+  pointer-events: none;
+  z-index: 20;
 }

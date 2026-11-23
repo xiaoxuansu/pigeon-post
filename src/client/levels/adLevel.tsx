@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import type { LevelDef, StageProps } from './types';
 
 const SPOTS: CSSProperties[] = [
@@ -23,15 +23,26 @@ const CLAIMS = [
   'Claim failed — stock is at -3',
 ];
 
+const HEADLINES = [
+  '🎉 Congrats! You are today’s 1,000,000th player',
+  'WAIT! Don’t go! Your prize is RIGHT here',
+  'FINAL OFFER!!! 400% off nothing',
+  'ok fine. there is no prize. stay anyway?',
+];
+
 const AdStage = ({ ctx }: StageProps) => {
   const [spot, setSpot] = useState(0);
-  const [skipVisible, setSkipVisible] = useState(false);
+  const [spot2, setSpot2] = useState(1);
+  const [dodges, setDodges] = useState(0);
+  const [claiming, setClaiming] = useState(false);
+  const [headline, setHeadline] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(99);
+  const [skipIn, setSkipIn] = useState(6);
   const dodgeIdx = useRef(0);
   const claimIdx = useRef(0);
+  const claimTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
-    const skipTimer = window.setTimeout(() => setSkipVisible(true), 6000);
     const tick = window.setInterval(
       () =>
         setSecondsLeft((s) =>
@@ -40,64 +51,90 @@ const AdStage = ({ ctx }: StageProps) => {
         ),
       1000
     );
+    const skipTick = window.setInterval(
+      () => setSkipIn((s) => Math.max(0, s - 1)),
+      1000
+    );
     return () => {
-      window.clearTimeout(skipTimer);
       window.clearInterval(tick);
+      window.clearInterval(skipTick);
+      window.clearTimeout(claimTimer.current);
     };
   }, []);
 
-  const dodge = () => {
-    setSpot((s) => {
+  const dodge = (which: 1 | 2) => {
+    const setter = which === 1 ? setSpot : setSpot2;
+    setter((s) => {
       let n = s;
       while (n === s) n = Math.floor(Math.random() * SPOTS.length);
       return n;
     });
+    setDodges((d) => d + 1);
+  };
+
+  const onX = (which: 1 | 2) => (e: ReactPointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    dodge(which);
+    const msg =
+      which === 2
+        ? 'Yes. There are two now.'
+        : (DODGES[dodgeIdx.current++ % DODGES.length] ?? '');
+    ctx.onFail(msg);
+  };
+
+  const onClaim = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    if (claiming || ctx.solved) return;
+    setClaiming(true);
+    claimTimer.current = window.setTimeout(() => {
+      setClaiming(false);
+      setHeadline((h) => Math.min(h + 1, HEADLINES.length - 1));
+      ctx.onFail(CLAIMS[claimIdx.current++ % CLAIMS.length] ?? '');
+    }, 700);
   };
 
   return (
     <>
       <div className="ad">
         <span className="ad-badge">AD</span>
-        <h4>
-          🎉 Congrats! You are today’s
-          <br />
-          1,000,000th player
-        </h4>
+        <h4>{HEADLINES[headline]}</h4>
         <p>Claim your amazing prize (totally real)</p>
-        <button
-          className="ad-claim"
-          onPointerDown={(e) => {
-            e.preventDefault();
-            ctx.onFail(CLAIMS[claimIdx.current++ % CLAIMS.length] ?? '');
-          }}
-        >
-          CLAIM PRIZE 🎁
+        <button className="ad-claim" onPointerDown={onClaim}>
+          {claiming ? 'CLAIMING…' : 'CLAIM PRIZE 🎁'}
         </button>
         <button
           className="ad-x"
           style={SPOTS[spot] ?? {}}
           aria-label="Close ad"
-          onPointerDown={(e) => {
-            e.preventDefault();
-            dodge();
-            ctx.onFail(DODGES[dodgeIdx.current++ % DODGES.length] ?? '');
-          }}
+          onPointerDown={onX(1)}
           onPointerEnter={(e) => {
-            if (e.pointerType === 'mouse') dodge();
+            if (e.pointerType === 'mouse') dodge(1);
           }}
         >
-          ✕
+          {dodges >= 4 ? '✕💦' : '✕'}
         </button>
+        {dodges >= 3 && (
+          <button
+            className="ad-x"
+            style={SPOTS[spot2] ?? {}}
+            aria-label="Also not the close button"
+            onPointerDown={onX(2)}
+            onPointerEnter={(e) => {
+              if (e.pointerType === 'mouse') dodge(2);
+            }}
+          >
+            ✕
+          </button>
+        )}
       </div>
       <span className="ad-timer">Ad ends in {secondsLeft}s</span>
-      <button
-        className={skipVisible ? 'ad-skip show' : 'ad-skip'}
-        onClick={() => {
-          if (skipVisible) ctx.onSolve();
-        }}
-      >
-        Skip ad ›
-      </button>
+      {skipIn > 0 ? (
+        <span className="ad-skip show countdown">Skip in {skipIn}</span>
+      ) : (
+        <button className="ad-skip show" onClick={() => ctx.onSolve()}>
+          Skip ad ›
+        </button>
+      )}
     </>
   );
 };
@@ -107,7 +144,7 @@ export const adLevel: LevelDef = {
   family: 'The UI lies',
   hintAfter: 4,
   hint: 'That ✕ is unclickable. Ads always have another way out… give it a moment.',
-  hint2: 'Wait a few seconds — a “Skip ad” appears in the bottom corner.',
+  hint2: 'Bottom-right corner. Real ads make you wait for the Skip too.',
   instruction: () => 'Close this ad',
   Stage: AdStage,
 };

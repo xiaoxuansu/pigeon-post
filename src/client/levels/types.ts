@@ -6,6 +6,8 @@ export type LevelCtx = {
   solved: boolean;
   onFail: (msg: string) => void;
   onSolve: () => void;
+  /** Neutral toast that does not count as a twist. */
+  notify: (msg: string) => void;
   stageRef: RefObject<HTMLDivElement | null>;
 };
 

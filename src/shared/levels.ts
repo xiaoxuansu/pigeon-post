@@ -10,6 +10,11 @@ export const LEVEL_ORDER = [
   'bulbs',
   'stroop',
   'button',
+  'banner',
+  'lock',
+  'elephant',
+  'cups',
+  'fence',
 ] as const;
 
 export type LevelId = (typeof LEVEL_ORDER)[number];
@@ -41,6 +46,31 @@ export const LEVEL_META: Record<LevelId, LevelMeta> = {
     id: 'button',
     family: 'Meta twist',
     title: 'Just press the button',
+  },
+  banner: {
+    id: 'banner',
+    family: 'The prompt is a prop',
+    title: 'Help the cat cross the river',
+  },
+  lock: {
+    id: 'lock',
+    family: 'The UI lies',
+    title: 'Open the lock',
+  },
+  elephant: {
+    id: 'elephant',
+    family: 'Physics betrayal',
+    title: 'Put the elephant in the fridge',
+  },
+  cups: {
+    id: 'cups',
+    family: 'Brain trap',
+    title: 'Find the ball',
+  },
+  fence: {
+    id: 'fence',
+    family: 'Meta twist',
+    title: 'Fix the fence',
   },
 };
 
