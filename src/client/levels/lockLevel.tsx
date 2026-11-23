@@ -113,7 +113,7 @@ const LockStage = ({ ctx }: StageProps) => {
           ctx.onFail('No key under the mat. Classic.');
         }}
       >
-        {matFlipped ? '🪳' : 'WELCOME'}
+        {matFlipped ? '🧦' : 'WELCOME'}
       </button>
 
       <button
