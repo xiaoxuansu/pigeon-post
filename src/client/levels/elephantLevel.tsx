@@ -153,7 +153,7 @@ const ElephantStage = ({ ctx }: StageProps) => {
           style={{
             left: `${pos.x}%`,
             top: `${pos.y}%`,
-            fontSize: `${Math.round(96 * scale)}px`,
+            fontSize: `${Math.round(132 * scale)}px`,
           }}
           aria-label="Elephant"
           onPointerDown={onElephantDown}

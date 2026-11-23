@@ -98,6 +98,9 @@ const App = () => {
           setLevelId(levelForDay(n));
         }
       } finally {
+        // Dev/testing: a level id in the hash overrides today's level.
+        const hashLv = window.location.hash.replace('#', '');
+        if (!cancelled && isLevelId(hashLv)) setLevelId(hashLv);
         if (!cancelled) setLoading(false);
       }
     };
@@ -169,7 +172,11 @@ const App = () => {
   if (loading) {
     return (
       <div className="shell">
-        <div className="loading">…</div>
+        <div className="loading">
+          <span className="brand">
+            SECOND GUESS<em>.</em>
+          </span>
+        </div>
       </div>
     );
   }
@@ -207,7 +214,11 @@ const App = () => {
           {lv.instruction(ctx)}
         </div>
 
-        <div className="stage" ref={stageRef} key={`${levelId}-${resetKey}`}>
+        <div
+          className={`stage stage-${levelId}`}
+          ref={stageRef}
+          key={`${levelId}-${resetKey}`}
+        >
           <lv.Stage ctx={ctx} />
 
           {toast && (
