@@ -128,6 +128,14 @@ export const CAT = grid([
   '..kkkk..kkkk......',
 ]);
 
+/**
+ * Herring staring, eyes wide open. The eye pixels use palette key 'X'
+ * so a level can paint them any color it wants. He saw everything.
+ */
+export const CAT_STARE = CAT.map((row, i) =>
+  i === 4 || i === 5 ? '.kcXXccccXXcck....' : row
+);
+
 /* ---------------- Fish (10 x 5) ---------------- */
 
 export const FISH = grid([

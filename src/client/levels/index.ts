@@ -3,6 +3,7 @@ import type { LevelDef } from './types';
 import { adLevel } from './adLevel';
 import { bannerLevel } from './bannerLevel';
 import { bulbsLevel } from './bulbsLevel';
+import { colorLevel } from './colorLevel';
 import { buttonLevel } from './buttonLevel';
 import { cupsLevel } from './cupsLevel';
 import { differenceLevel } from './differenceLevel';
@@ -22,4 +23,5 @@ export const LEVELS: Record<LevelId, LevelDef> = {
   elephant: elephantLevel,
   cups: cupsLevel,
   fence: fenceLevel,
+  color: colorLevel,
 };
