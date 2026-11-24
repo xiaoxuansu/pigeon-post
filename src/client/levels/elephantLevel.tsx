@@ -154,7 +154,7 @@ const ElephantStage = ({ ctx }: StageProps) => {
           style={{
             left: `${pos.x}%`,
             top: `${pos.y}%`,
-            width: `${Math.round(148 * scale)}px`,
+            transform: `translate(-50%, -50%) scale(${scale})`,
           }}
           aria-label="Elephant"
           onPointerDown={onElephantDown}
@@ -164,7 +164,11 @@ const ElephantStage = ({ ctx }: StageProps) => {
         >
           <PixelSprite art={ELEPHANT} palette={PAL} />
           {SHOW_HANDLE && (
-            <span className="resize-handle" onPointerDown={onHandleDown}>
+            <span
+              className="resize-handle"
+              style={{ transform: `scale(${(1 / scale).toFixed(3)})` }}
+              onPointerDown={onHandleDown}
+            >
               ⤡
             </span>
           )}

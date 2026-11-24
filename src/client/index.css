@@ -1218,6 +1218,7 @@ button {
 }
 .elephant {
   position: absolute;
+  width: 148px;
   transform: translate(-50%, -50%);
   background: none;
   border: none;
@@ -1226,6 +1227,10 @@ button {
   line-height: 1;
   padding: 0;
   z-index: 10;
+  will-change: transform;
+}
+.resize-handle {
+  transform-origin: bottom right;
 }
 .elephant > svg {
   display: block;
