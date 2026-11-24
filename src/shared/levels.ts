@@ -16,6 +16,7 @@ export const LEVEL_ORDER = [
   'cups',
   'fence',
   'color',
+  'drone',
 ] as const;
 
 export type LevelId = (typeof LEVEL_ORDER)[number];
@@ -77,6 +78,11 @@ export const LEVEL_META: Record<LevelId, LevelMeta> = {
     id: 'color',
     family: 'Brain trap',
     title: 'Remember this color',
+  },
+  drone: {
+    id: 'drone',
+    family: 'Physics betrayal',
+    title: 'Deliver the package',
   },
 };
 

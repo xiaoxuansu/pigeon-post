@@ -7,6 +7,7 @@ import { colorLevel } from './colorLevel';
 import { buttonLevel } from './buttonLevel';
 import { cupsLevel } from './cupsLevel';
 import { differenceLevel } from './differenceLevel';
+import { droneLevel } from './droneLevel';
 import { elephantLevel } from './elephantLevel';
 import { fenceLevel } from './fenceLevel';
 import { lockLevel } from './lockLevel';
@@ -24,4 +25,5 @@ export const LEVELS: Record<LevelId, LevelDef> = {
   cups: cupsLevel,
   fence: fenceLevel,
   color: colorLevel,
+  drone: droneLevel,
 };

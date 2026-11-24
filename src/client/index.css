@@ -981,6 +981,77 @@ button {
   }
 }
 
+/* ============ Level: drone (deliver the package) ============ */
+.drone {
+  position: absolute;
+  left: 24%;
+  top: 16%;
+  transform: translate(-50%, -50%);
+  width: 118px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  animation: drone-bob 2.8s ease-in-out infinite;
+}
+@keyframes drone-bob {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translateY(0);
+  }
+  50% {
+    transform: translate(-50%, -50%) translateY(7px);
+  }
+}
+.drone svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+.package {
+  position: absolute;
+  width: 58px;
+  transform: translate(-50%, -50%);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: grab;
+  touch-action: none;
+  z-index: 12;
+  filter: drop-shadow(0 6px 6px rgba(40, 25, 10, 0.25));
+}
+.package svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+.package.carrying {
+  cursor: grabbing;
+}
+.package.falling {
+  transition: top 0.45s cubic-bezier(0.4, 0, 1, 1);
+}
+.mailbox {
+  position: absolute;
+  right: 7%;
+  bottom: 12px;
+  width: 78px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  z-index: 8;
+  filter: drop-shadow(0 7px 7px rgba(40, 25, 10, 0.25));
+}
+.mailbox svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
 /* ============ Level: color (remember this color) ============ */
 .color-swatch {
   position: absolute;

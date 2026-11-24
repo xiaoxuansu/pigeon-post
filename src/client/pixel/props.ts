@@ -291,6 +291,96 @@ export const HAMMER = grid([
   '........kkkk......',
 ]);
 
+/* ---------------- Delivery drone (24 x 10, two rotor frames) ---------------- */
+
+const droneBody = (blades: string): PixelArt =>
+  grid([
+    blades,
+    '...kk..............kk...',
+    '...kk..............kk...',
+    '..kkkkkkkkkkkkkkkkkkkk..',
+    '..kssssssssssssssssssk..',
+    '..ksSswpsssssswpssSssk..',
+    '..kssssssssssssssssssk..',
+    '..kkkkkkkkkkkkkkkkkkkk..',
+    '...........kk...........',
+    '..........kssk..........',
+  ]);
+
+export const DRONE_A = droneBody('ssssssss........ssssssss');
+export const DRONE_B = droneBody('.ssssss..........ssssss.');
+
+/* ---------------- Fragile package (16 x 10, crack stages) ---------------- */
+
+export const PACKAGE = grid([
+  '.kkkkkkkkkkkkkk.',
+  'kmmmmmmMMmmmmmmk',
+  'kmmrmmmMMmmmmmmk',
+  'kmmrmmmMMmmmmmmk',
+  'kmmmmmmMMmmmmmmk',
+  'kmmrmmmMMmmmmmmk',
+  'kmmmmmmMMmmmmmmk',
+  'kmmmmmmMMmmmmmmk',
+  'kMMMMMMMMMMMMMMk',
+  '.kkkkkkkkkkkkkk.',
+]);
+
+export const PACKAGE_CRACK1 = PACKAGE.map((row, i) =>
+  i === 2 ? 'kmmrmmmMMmmmkmmk' : row
+);
+
+export const PACKAGE_CRACK2 = PACKAGE_CRACK1.map((row, i) =>
+  i === 6 ? 'kmmkmmmMMmmmmkmk' : row
+);
+
+/* ---------------- Mailbox (18 x 21: idle / peek / chomp) ---------------- */
+
+const MAILBOX_TOP = [
+  '....kkkkkkkkkk....',
+  '..kkbbbbbbbbbbkkr.',
+  '.kbbbbbbbbbbbbbbkr',
+];
+const MAILBOX_BOTTOM = [
+  '.kbbbbbbbbbbbbbbk.',
+  '.kBbbbbbbbbbbbbBk.',
+  '.kkkkkkkkkkkkkkkk.',
+  '.......kook.......',
+  '.......koOk.......',
+  '.......kook.......',
+  '.......koOk.......',
+  '.......kook.......',
+  '.......koOk.......',
+  '.......kook.......',
+  '......kkkkkk......',
+];
+
+export const MAILBOX = grid([
+  ...MAILBOX_TOP,
+  '.kbbbbbbbbbbbbbbk.',
+  '.kbBBBBBBBBBBBBbk.',
+  '.kbbbbbbbbbbbbbbk.',
+  '.kbbbbbbbbbbbbbbk.',
+  ...MAILBOX_BOTTOM,
+]);
+
+export const MAILBOX_PEEK = grid([
+  ...MAILBOX_TOP,
+  '.kbbwpbbbbbbwpbbk.',
+  '.kbBBBBBBBBBBBBbk.',
+  '.kbbbbbbbbbbbbbbk.',
+  '.kbbbbbbbbbbbbbbk.',
+  ...MAILBOX_BOTTOM,
+]);
+
+export const MAILBOX_CHOMP = grid([
+  ...MAILBOX_TOP,
+  '.kbbwpbbbbbbwpbbk.',
+  '.kbkppppppppppkbk.',
+  '.kbkppppppppppkbk.',
+  '.kbkwwppppppwwkbk.',
+  ...MAILBOX_BOTTOM,
+]);
+
 /* ---------------- Gift box (18 x 14) ---------------- */
 
 const GIFT_BODY = '..kRrrrrggrrrrRk..';
