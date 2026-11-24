@@ -43,22 +43,25 @@ const BannerStage = ({ ctx }: StageProps) => {
     (e: ReactPointerEvent<HTMLElement>) => {
       if (ctx.solved) return;
       e.preventDefault();
-      const el = e.currentTarget;
-      el.setPointerCapture(e.pointerId);
+      // Listen on window: the sign button unmounts mid-drag (it turns into
+      // the floating plank), which would kill element-bound listeners.
+      const id = e.pointerId;
       const move = (ev: PointerEvent) => {
+        if (ev.pointerId !== id) return;
         const p = toPct(ev.clientX, ev.clientY);
         if (p) setPos(p);
       };
       const up = (ev: PointerEvent) => {
-        el.removeEventListener('pointermove', move);
-        el.removeEventListener('pointerup', up);
-        el.removeEventListener('pointercancel', up);
+        if (ev.pointerId !== id) return;
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
         const p = toPct(ev.clientX, ev.clientY);
         if (p) onDrop(p);
       };
-      el.addEventListener('pointermove', move);
-      el.addEventListener('pointerup', up);
-      el.addEventListener('pointercancel', up);
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
     };
 
   const onBannerDown = (e: ReactPointerEvent<HTMLElement>) => {
