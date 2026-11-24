@@ -13,8 +13,9 @@ const TARGETS: [number, number, number][] = [
   [116, 104, 150], // bruised lavender
 ];
 
+/** Same color for the whole world on a given (UTC) day — scores are comparable. */
 const TARGET =
-  TARGETS[Math.floor(Math.random() * TARGETS.length)] ?? TARGETS[0]!;
+  TARGETS[Math.floor(Date.now() / 86_400_000) % TARGETS.length] ?? TARGETS[0]!;
 
 const rgb = (c: [number, number, number]) => `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
 const TARGET_CSS = rgb(TARGET);
