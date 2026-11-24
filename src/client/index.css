@@ -630,6 +630,35 @@ button {
   font-size: 11.5px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  background: none;
+  border: none;
+  padding: 10px 6px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.ad-timer.scrubbing {
+  color: var(--accent);
+  font-weight: 700;
+}
+.ad-timer.nudge {
+  animation: timer-nudge 1.4s ease-in-out infinite;
+}
+@keyframes timer-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+}
+.ad.ended {
+  transition:
+    transform 0.5s ease-in,
+    opacity 0.5s;
+  transform: translate(-50%, -50%) scale(0.85);
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* ============ Level: difference ============ */

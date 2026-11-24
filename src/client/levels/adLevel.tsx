@@ -30,6 +30,16 @@ const HEADLINES = [
   'ok fine. there is no prize. stay anyway?',
 ];
 
+const SKIP_FAILS = [
+  'Skipping ads is a premium feature.',
+  'The Skip button is part of the ad.',
+  'It really is.',
+  'Skip is just an ad that says Skip.',
+];
+
+/** Pixels of horizontal drag per second of ad time (multiple swipes stack). */
+const SCRUB_PX = 4;
+
 const AdStage = ({ ctx }: StageProps) => {
   const [spot, setSpot] = useState(0);
   const [spot2, setSpot2] = useState(1);
@@ -38,17 +48,24 @@ const AdStage = ({ ctx }: StageProps) => {
   const [headline, setHeadline] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(99);
   const [skipIn, setSkipIn] = useState(6);
+  const [scrubbing, setScrubbing] = useState(false);
+  const [ended, setEnded] = useState(false);
   const dodgeIdx = useRef(0);
   const claimIdx = useRef(0);
+  const skipTaps = useRef(0);
+  const scrubRef = useRef(false);
+  const rewoundRef = useRef(false);
+  const solveSent = useRef(false);
   const claimTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     const tick = window.setInterval(
       () =>
-        setSecondsLeft((s) =>
-          // Ads being ads: the countdown occasionally goes back up.
-          Math.random() < 0.12 ? Math.min(99, s + 3) : Math.max(1, s - 1)
-        ),
+        setSecondsLeft((s) => {
+          // The counter is a lie: it ticks, creeps back up, never reaches 0…
+          if (scrubRef.current || solveSent.current) return s;
+          return Math.random() < 0.12 ? Math.min(99, s + 3) : Math.max(1, s - 1);
+        }),
       1000
     );
     const skipTick = window.setInterval(
@@ -93,9 +110,58 @@ const AdStage = ({ ctx }: StageProps) => {
     }, 700);
   };
 
+  const onSkip = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    if (ctx.solved || ended) return;
+    const tap = skipTaps.current++;
+    ctx.onFail(SKIP_FAILS[Math.min(tap, SKIP_FAILS.length - 1)] ?? '');
+  };
+
+  /** …but the counter is also a scrubber. Fast-forward the ad. */
+  const onTimerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (ctx.solved || ended) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    const sx = e.clientX;
+    const start = secondsLeft;
+    scrubRef.current = true;
+    setScrubbing(true);
+
+    const move = (ev: PointerEvent) => {
+      if (solveSent.current) return;
+      const next = Math.min(
+        99,
+        Math.max(0, start - Math.round((ev.clientX - sx) / SCRUB_PX))
+      );
+      setSecondsLeft(next);
+      if (next === 99 && !rewoundRef.current) {
+        rewoundRef.current = true;
+        ctx.notify('You are rewinding an ad. Why.');
+      }
+      if (next === 0) {
+        solveSent.current = true;
+        setEnded(true);
+        setScrubbing(false);
+        ctx.notify('Ad ended. Legally.');
+        window.setTimeout(() => ctx.onSolve(), 600);
+      }
+    };
+    const up = () => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+      scrubRef.current = false;
+      setScrubbing(false);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  };
+
   return (
     <>
-      <div className="ad">
+      <div className={ended ? 'ad ended' : 'ad'}>
         <span className="ad-badge">AD</span>
         <h4>{HEADLINES[headline]}</h4>
         <p>Claim your amazing prize (totally real)</p>
@@ -127,11 +193,21 @@ const AdStage = ({ ctx }: StageProps) => {
           </button>
         )}
       </div>
-      <span className="ad-timer">Ad ends in {secondsLeft}s</span>
+
+      <button
+        className={
+          'ad-timer' +
+          (scrubbing ? ' scrubbing' : '') +
+          (!ended && !scrubbing && ctx.fails >= 4 ? ' nudge' : '')
+        }
+        onPointerDown={onTimerDown}
+      >
+        {ended ? 'Ad ended ✓' : `Ad ends in ${secondsLeft}s`}
+      </button>
       {skipIn > 0 ? (
         <span className="ad-skip show countdown">Skip in {skipIn}</span>
       ) : (
-        <button className="ad-skip show" onClick={() => ctx.onSolve()}>
+        <button className="ad-skip show" onPointerDown={onSkip}>
           Skip ad ›
         </button>
       )}
@@ -143,8 +219,8 @@ export const adLevel: LevelDef = {
   id: 'ad',
   family: 'The UI lies',
   hintAfter: 4,
-  hint: 'That ✕ is unclickable. Ads always have another way out… give it a moment.',
-  hint2: 'Bottom-right corner. Real ads make you wait for the Skip too.',
+  hint: 'You can’t close an ad. Nobody said you can’t fast-forward one.',
+  hint2: 'That “Ad ends in …s” counter is draggable. Drag it to zero.',
   instruction: () => 'Close this ad',
   Stage: AdStage,
 };
