@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { LevelDef, StageProps } from './types';
+import { PixelSprite } from '../pixel/PixelSprite';
+import { PAL } from '../pixel/palette';
+import { PLUG, SOCKET } from '../pixel/props';
 
 const PRESS_FAILS = [
   'Click. Nothing happened.',
@@ -95,8 +98,7 @@ const PlugStage = ({ ctx }: StageProps) => {
         PRESS
       </button>
       <div className="socket" ref={socketRef} aria-hidden="true">
-        <i />
-        <i />
+        <PixelSprite art={SOCKET} palette={PAL} />
       </div>
       <button
         className={connected ? 'plug in' : 'plug'}
@@ -105,7 +107,7 @@ const PlugStage = ({ ctx }: StageProps) => {
         disabled={connected}
         onPointerDown={onPlugPointerDown}
       >
-        🔌
+        <PixelSprite art={PLUG} palette={PAL} />
       </button>
       <p className="stage-caption floor">
         {connected ? 'Hm. Now it looks important.' : 'No tricks. Promise.'}

@@ -1,30 +1,8 @@
-import type { Palette, PixelArt } from './PixelSprite';
+import type { PixelArt } from './PixelSprite';
+import { PAL } from './palette';
 
-/** Warm toybox palette — outline is darker than every body color. */
-export const LOCK_PAL: Palette = {
-  k: '#2f2318', // outline / darkest
-  g: '#f4b942', // gold
-  G: '#c3872c', // gold shade
-  h: '#ffdd87', // gold highlight
-  s: '#aab4c0', // steel
-  S: '#6f7b89', // steel shade
-  w: '#fff6e8', // eye white
-  p: '#241a10', // pupil / dark interior
-  r: '#e4573d', // tongue
-  o: '#b5793f', // wood
-  O: '#8a5629', // wood shade
-  n: '#6d4320', // wood seam
-  t: '#cd7146', // terracotta
-  T: '#a4552f', // terracotta shade
-  l: '#55a357', // leaf
-  L: '#2f7a3c', // leaf shade
-  m: '#d9b36f', // mat
-  M: '#a07543', // mat shade
-  e: '#5a4632', // mat underside
-  E: '#3f3122', // mat underside shade
-  v: '#b9a7e2', // sock
-  V: '#8d77c4', // sock shade
-};
+/** Lock level shares the global toybox palette. */
+export const LOCK_PAL = PAL;
 
 const grid = (rows: string[]): PixelArt => {
   const w = rows[0]?.length ?? 0;

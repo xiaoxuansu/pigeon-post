@@ -1,6 +1,10 @@
 import { useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { LevelDef, StageProps } from './types';
+import { PixelSprite } from '../pixel/PixelSprite';
+import { PAL } from '../pixel/palette';
+import { CAT, FLOWER } from '../pixel/props';
+import { PLANT, SOCK, LOCK_PAL } from '../pixel/lockSprites';
 
 const MSGS = [
   'They are identical. Truly.',
@@ -12,10 +16,10 @@ const MSGS = [
 
 const Scene = () => (
   <>
-    <span>🐱</span>
-    <span>🌼</span>
-    <span>🧦</span>
-    <span>🪴</span>
+    <PixelSprite art={CAT} palette={PAL} />
+    <PixelSprite art={FLOWER} palette={PAL} />
+    <PixelSprite art={SOCK} palette={LOCK_PAL} />
+    <PixelSprite art={PLANT} palette={LOCK_PAL} />
   </>
 );
 

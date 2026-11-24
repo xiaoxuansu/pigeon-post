@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { LevelDef, StageProps } from './types';
+import { PixelSprite } from '../pixel/PixelSprite';
+import { PAL } from '../pixel/palette';
+import { BULB_OFF, BULB_ON } from '../pixel/props';
 
 type Bulb = { on: boolean; alive: boolean; popping: boolean };
 
@@ -144,7 +147,11 @@ const BulbsStage = ({ ctx }: StageProps) => {
               aria-label={`Bulb ${i + 1}`}
               onPointerDown={onBulbPointerDown(i)}
             >
-              <span className="bulb-glass">💡</span>
+              <PixelSprite
+                art={b.on ? BULB_ON : BULB_OFF}
+                palette={PAL}
+                className="bulb-glass"
+              />
             </button>
           ) : null
         )}

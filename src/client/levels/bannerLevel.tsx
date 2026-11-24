@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { LevelDef, StageProps } from './types';
+import { PixelSprite } from '../pixel/PixelSprite';
+import { PAL } from '../pixel/palette';
+import { CAT, FISH, LOG } from '../pixel/props';
 
 type Pct = { x: number; y: number };
 
@@ -101,9 +104,7 @@ const BannerStage = ({ ctx }: StageProps) => {
       <div className="bank bank-left" />
       <div className="bank bank-right" />
       <div className="river" onPointerDown={failWater} />
-      <span className="fish" aria-hidden="true">
-        🐟
-      </span>
+      <PixelSprite art={FISH} palette={PAL} className="fish" />
 
       {banner === 'hung' && (
         <button className="prompt-sign" onPointerDown={onBannerDown}>
@@ -130,7 +131,7 @@ const BannerStage = ({ ctx }: StageProps) => {
           if (!catCrossing) ctx.onFail('The cat judges you silently.');
         }}
       >
-        🐱
+        <PixelSprite art={CAT} palette={PAL} />
       </button>
 
       {!logSunk && (
@@ -140,7 +141,7 @@ const BannerStage = ({ ctx }: StageProps) => {
           aria-label="Log"
           onPointerDown={onLogDown}
         >
-          🪵
+          <PixelSprite art={LOG} palette={PAL} />
         </button>
       )}
       {banner === 'hung' && (

@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { LevelDef, StageProps } from './types';
+import { PixelSprite } from '../pixel/PixelSprite';
+import { PAL } from '../pixel/palette';
+import { ELEPHANT, ELEPHANT_MINI, FRIDGE } from '../pixel/props';
 
 type Pct = { x: number; y: number };
 
@@ -139,11 +142,9 @@ const ElephantStage = ({ ctx }: StageProps) => {
             ctx.onFail('Plenty of room. For a sandwich.');
         }}
       >
-        <span className="fridge-handle" aria-hidden="true" />
+        <PixelSprite art={FRIDGE} palette={PAL} className="fridge-body" />
         {inFridge && (
-          <span className="fridge-tenant" aria-hidden="true">
-            🐘
-          </span>
+          <PixelSprite art={ELEPHANT_MINI} palette={PAL} className="fridge-tenant" />
         )}
       </div>
 
@@ -153,7 +154,7 @@ const ElephantStage = ({ ctx }: StageProps) => {
           style={{
             left: `${pos.x}%`,
             top: `${pos.y}%`,
-            fontSize: `${Math.round(132 * scale)}px`,
+            width: `${Math.round(148 * scale)}px`,
           }}
           aria-label="Elephant"
           onPointerDown={onElephantDown}
@@ -161,7 +162,7 @@ const ElephantStage = ({ ctx }: StageProps) => {
           onPointerUp={onElephantUp}
           onPointerCancel={onElephantUp}
         >
-          🐘
+          <PixelSprite art={ELEPHANT} palette={PAL} />
           {SHOW_HANDLE && (
             <span className="resize-handle" onPointerDown={onHandleDown}>
               ⤡

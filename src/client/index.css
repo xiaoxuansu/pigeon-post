@@ -654,12 +654,13 @@ button {
   display: grid;
   grid-template-columns: 1fr 1fr;
   place-items: center;
-  font-size: 34px;
   cursor: pointer;
-  padding: 10px;
+  padding: 12px;
 }
-.pic span {
+.pic svg {
   pointer-events: none;
+  width: 74%;
+  height: auto;
 }
 @keyframes wobble {
   25% {
@@ -683,27 +684,26 @@ button {
   flex-wrap: nowrap;
 }
 .bulb {
-  width: 60px;
-  height: 76px;
+  width: 58px;
   border: none;
   background: none;
   cursor: grab;
   position: relative;
-  font-size: 40px;
-  line-height: 1;
   touch-action: none;
   padding: 0;
 }
 .bulb-glass {
-  filter: grayscale(1) brightness(0.55);
-  transition: filter 0.15s;
-  display: inline-block;
+  display: block;
+  width: 100%;
+  height: auto;
+  opacity: 0.82;
+  transition:
+    filter 0.15s,
+    opacity 0.15s;
 }
 .bulb[data-on='1'] .bulb-glass {
-  filter: none;
-  text-shadow:
-    0 0 18px var(--glow),
-    0 0 46px var(--glow);
+  opacity: 1;
+  filter: drop-shadow(0 0 12px var(--glow)) drop-shadow(0 0 30px var(--glow));
 }
 .bulb.dragging {
   cursor: grabbing;
@@ -814,37 +814,29 @@ button {
   position: absolute;
   right: 10px;
   top: 52%;
-  width: 36px;
-  height: 54px;
-  border: 2px solid color-mix(in srgb, var(--muted) 55%, transparent);
-  border-radius: 8px;
-  background: var(--card);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
+  width: 40px;
 }
-.socket i {
-  width: 5px;
-  height: 12px;
-  border-radius: 2px;
-  background: var(--muted);
-  opacity: 0.6;
+.socket > svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 .plug {
   position: absolute;
-  width: 48px;
-  height: 48px;
+  width: 56px;
   border: none;
   background: none;
-  font-size: 30px;
-  line-height: 1;
   cursor: grab;
   touch-action: none;
   padding: 0;
   transform: translate(-50%, -50%);
   z-index: 15;
+}
+.plug > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
 }
 .plug.in {
   cursor: default;
@@ -910,8 +902,9 @@ button {
   position: absolute;
   left: 52%;
   top: 60%;
-  font-size: 18px;
-  opacity: 0.9;
+  width: 28px;
+  height: auto;
+  opacity: 0.92;
   pointer-events: none;
   z-index: 2;
 }
@@ -984,9 +977,8 @@ button {
 .cat {
   position: absolute;
   left: 7%;
-  top: 32%;
-  font-size: 36px;
-  line-height: 1;
+  top: 30%;
+  width: 62px;
   background: none;
   border: none;
   cursor: pointer;
@@ -994,14 +986,20 @@ button {
   transition: left 1.3s ease-in-out;
   padding: 0;
 }
+.cat > svg,
+.log > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
 .cat.crossing {
   left: 82%;
 }
 .log {
   position: absolute;
   transform: translate(-50%, -50%);
-  font-size: 30px;
-  line-height: 1;
+  width: 74px;
   background: none;
   border: none;
   cursor: grab;
@@ -1143,43 +1141,25 @@ button {
   right: 8%;
   top: 50%;
   transform: translateY(-50%);
-  width: 96px;
-  height: 172px;
-  background: linear-gradient(#ededf2, #cfcfd8);
-  border: 2px solid #9b9ba6;
-  border-radius: 10px;
+  width: 102px;
   cursor: pointer;
-  box-shadow: 0 10px 22px rgba(40, 25, 10, 0.2);
+  filter: drop-shadow(0 10px 10px rgba(40, 25, 10, 0.22));
 }
-.fridge::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 38px;
-  height: 2px;
-  background: #9b9ba6;
-}
-.fridge-handle {
-  position: absolute;
-  left: 8px;
-  top: 48px;
-  width: 5px;
-  height: 34px;
-  background: #9b9ba6;
-  border-radius: 3px;
+.fridge-body {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 .fridge.closed {
-  box-shadow:
-    0 0 0 3px var(--ok),
-    0 10px 22px rgba(40, 25, 10, 0.2);
+  filter: drop-shadow(0 0 10px var(--ok)) drop-shadow(0 10px 10px rgba(40, 25, 10, 0.22));
 }
 .fridge-tenant {
   position: absolute;
   left: 50%;
-  top: 62%;
+  top: 56%;
   transform: translate(-50%, -50%);
-  font-size: 30px;
+  width: 56px;
+  height: auto;
 }
 .elephant {
   position: absolute;
@@ -1191,6 +1171,12 @@ button {
   line-height: 1;
   padding: 0;
   z-index: 10;
+}
+.elephant > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
 }
 .resize-handle {
   position: absolute;
@@ -1223,29 +1209,32 @@ button {
 }
 .cup {
   position: absolute;
-  top: 42%;
-  width: 62px;
-  height: 78px;
+  top: 44%;
+  width: 70px;
   border: none;
   cursor: grab;
   touch-action: none;
-  background:
-    linear-gradient(90deg, transparent 0 18%, rgba(255, 255, 255, 0.22) 24% 34%, transparent 42%),
-    linear-gradient(180deg, #e2543f, #b33a28);
-  clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%);
-  border-radius: 8px;
+  background: none;
   z-index: 8;
   transition: top 0.22s;
   padding: 0;
+  filter: drop-shadow(0 6px 6px rgba(40, 25, 10, 0.25));
+}
+.cup > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
 }
 .cup.lifted {
-  top: calc(42% - 36px);
+  top: calc(44% - 38px);
 }
 .ball {
   position: absolute;
-  top: 60%;
+  top: 61%;
   transform: translateX(-50%);
-  font-size: 24px;
+  width: 26px;
+  height: auto;
   z-index: 4;
   filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.2));
 }
@@ -1349,12 +1338,18 @@ button {
   position: absolute;
   left: 8%;
   bottom: 14px;
-  font-size: 30px;
-  line-height: 1;
+  width: 54px;
   background: none;
   border: none;
   cursor: pointer;
   padding: 0;
+  transform: rotate(-24deg);
+}
+.hammer > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
 }
 .digit-slat {
   position: absolute;

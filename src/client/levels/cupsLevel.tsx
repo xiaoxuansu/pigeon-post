@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { LevelDef, StageProps } from './types';
+import { PixelSprite } from '../pixel/PixelSprite';
+import { PAL } from '../pixel/palette';
+import { BALL, CUP } from '../pixel/props';
 
 /** Which cup hides the ball — fixed per page load. */
 const BALL_CUP = Math.floor(Math.random() * 3);
@@ -92,13 +95,12 @@ const CupsStage = ({ ctx }: StageProps) => {
     <>
       <div className="felt" />
       {revealed && (
-        <span
+        <PixelSprite
+          art={BALL}
+          palette={PAL}
           className="ball"
           style={{ left: `${SLOTS[BALL_CUP] ?? 50}%` }}
-          aria-hidden="true"
-        >
-          🟠
-        </span>
+        />
       )}
       {cups.map((c, i) => (
         <button
@@ -110,7 +112,9 @@ const CupsStage = ({ ctx }: StageProps) => {
           }}
           aria-label={`Cup ${i + 1}`}
           onPointerDown={onCupDown(i)}
-        />
+        >
+          <PixelSprite art={CUP} palette={PAL} />
+        </button>
       ))}
       <p className="stage-caption floor">
         He already shuffled them. Obviously.

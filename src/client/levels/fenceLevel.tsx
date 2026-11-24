@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { LevelDef, StageProps } from './types';
+import { PixelSprite } from '../pixel/PixelSprite';
+import { PAL } from '../pixel/palette';
+import { HAMMER } from '../pixel/props';
 
 type Pct = { x: number; y: number };
 
@@ -136,7 +139,7 @@ const FenceStage = ({ ctx }: StageProps) => {
           ctx.onFail('Nails, yes. Wood, no.');
         }}
       >
-        🔨
+        <PixelSprite art={HAMMER} palette={PAL} />
       </button>
 
       {dragging && (
