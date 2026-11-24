@@ -233,7 +233,7 @@ const App = () => {
                 <Confetti />
                 <h3>Solved ✓</h3>
                 <p className="fcount">
-                  Plot twists on this level: <b>{fails}</b>
+                  Plot twists on this level: <b>{fails}</b> · par {lv.par ?? 4}
                 </p>
                 {stats ? (
                   <>
@@ -267,7 +267,7 @@ const App = () => {
                   onClick={() => {
                     const text =
                       `Second Guess #${dayNumber + 1} — ${lv.family}\n` +
-                      `🌀 twists: ${fails} · 🔥 streak: ${streak}` +
+                      `🌀 twists: ${fails} (par ${lv.par ?? 4}) · 🔥 streak: ${streak}` +
                       (stats
                         ? `\n${stats.trapPct}% of players got twisted today`
                         : '');
@@ -306,7 +306,7 @@ const App = () => {
 
         <div className="statusbar">
           <span className="fails-label">
-            Plot twists hit: <b>{fails}</b>
+            Plot twists hit: <b>{fails}</b> · par {lv.par ?? 4}
           </span>
           <span>🔥 streak {streak}</span>
         </div>

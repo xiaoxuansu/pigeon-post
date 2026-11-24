@@ -2,8 +2,9 @@ import { useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { LevelDef, StageProps } from './types';
 import { PixelSprite } from '../pixel/PixelSprite';
+import { Cameo } from '../pixel/Cameo';
 import { PAL } from '../pixel/palette';
-import { ELEPHANT, ELEPHANT_MINI, FRIDGE } from '../pixel/props';
+import { ELEPHANT, ELEPHANT_MINI, FRIDGE, FRIDGE_OPEN } from '../pixel/props';
 
 type Pct = { x: number; y: number };
 
@@ -24,6 +25,7 @@ const ElephantStage = ({ ctx }: StageProps) => {
   const [pos, setPos] = useState<Pct>(HOME);
   const [scale, setScale] = useState(1);
   const [inFridge, setInFridge] = useState(false);
+  const [doorOpen, setDoorOpen] = useState(false);
   const fridgeRef = useRef<HTMLDivElement | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinchBase = useRef<{ dist: number; scale: number } | null>(null);
@@ -48,19 +50,26 @@ const ElephantStage = ({ ctx }: StageProps) => {
 
   const tryDrop = (cx: number, cy: number) => {
     if (!insideFridge(cx, cy)) return;
-    if (scale <= FIT_SCALE) {
-      setInFridge(true);
-      ctx.notify('Three steps: open, insert, close.');
-      window.setTimeout(() => {
-        if (!solveSent.current) {
-          solveSent.current = true;
-          ctx.onSolve();
-        }
-      }, 900);
-    } else {
+    if (scale > FIT_SCALE) {
       setPos(HOME);
       ctx.onFail(BIG_FAILS[bigIdx.current++ % BIG_FAILS.length] ?? '');
+      return;
     }
+    if (!doorOpen) {
+      // Right size, wrong physics: the door exists.
+      setPos(HOME);
+      ctx.onFail('The door. It has one.');
+      return;
+    }
+    setInFridge(true);
+    ctx.notify('Three steps: open, insert, close.');
+    window.setTimeout(() => setDoorOpen(false), 700);
+    window.setTimeout(() => {
+      if (!solveSent.current) {
+        solveSent.current = true;
+        ctx.onSolve();
+      }
+    }, 1200);
   };
 
   const onElephantDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -134,16 +143,22 @@ const ElephantStage = ({ ctx }: StageProps) => {
   return (
     <>
       <div
-        className={inFridge ? 'fridge closed' : 'fridge'}
+        className={inFridge && !doorOpen ? 'fridge closed' : 'fridge'}
         ref={fridgeRef}
         onPointerDown={(e) => {
           e.preventDefault();
-          if (!inFridge && !ctx.solved)
-            ctx.onFail('Plenty of room. For a sandwich.');
+          if (inFridge || ctx.solved) return;
+          const next = !doorOpen;
+          setDoorOpen(next);
+          ctx.notify(next ? 'Open. The fridge remains unbothered.' : 'Closed. The hum resumes.');
         }}
       >
-        <PixelSprite art={FRIDGE} palette={PAL} className="fridge-body" />
-        {inFridge && (
+        <PixelSprite
+          art={doorOpen ? FRIDGE_OPEN : FRIDGE}
+          palette={PAL}
+          className="fridge-body"
+        />
+        {inFridge && doorOpen && (
           <PixelSprite art={ELEPHANT_MINI} palette={PAL} className="fridge-tenant" />
         )}
       </div>
@@ -163,7 +178,7 @@ const ElephantStage = ({ ctx }: StageProps) => {
           onPointerCancel={onElephantUp}
         >
           <PixelSprite art={ELEPHANT} palette={PAL} />
-          {SHOW_HANDLE && (
+          {SHOW_HANDLE && ctx.fails >= 2 && (
             <span
               className="resize-handle"
               style={{ transform: `scale(${(1 / scale).toFixed(3)})` }}
@@ -177,6 +192,12 @@ const ElephantStage = ({ ctx }: StageProps) => {
       <p className="stage-caption floor">
         {inFridge ? 'Snug.' : 'The fridge hums, unbothered.'}
       </p>
+      <Cameo
+        x={3}
+        y={30}
+        quip="Herring fits in there. Allegedly."
+        notify={ctx.notify}
+      />
     </>
   );
 };
@@ -184,11 +205,12 @@ const ElephantStage = ({ ctx }: StageProps) => {
 export const elephantLevel: LevelDef = {
   id: 'elephant',
   family: 'Physics betrayal',
-  hintAfter: 4,
+  hintAfter: 6,
   hint: 'Elephants come in sizes.',
   hint2: SHOW_HANDLE
-    ? 'Grab the ⤡ corner handle and shrink it until it is fridge-sized.'
-    : 'Pinch it with two fingers until it is fridge-sized.',
+    ? 'Shrink it with the ⤡ corner handle, open the door, then tuck it in.'
+    : 'Pinch it small with two fingers, open the door, then tuck it in.',
+  par: 4,
   instruction: () => 'Put the elephant in the fridge',
   Stage: ElephantStage,
 };

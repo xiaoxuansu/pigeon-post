@@ -3,13 +3,19 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { LevelDef, StageProps } from './types';
 import { PixelSprite } from '../pixel/PixelSprite';
 import { PAL } from '../pixel/palette';
-import { PLUG, SOCKET } from '../pixel/props';
+import { PLUG, SOCKET_OFF, SOCKET_ON } from '../pixel/props';
 
 const PRESS_FAILS = [
   'Click. Nothing happened.',
   'It is doing its best.',
   'Is this thing even on?',
   'The button is fine. Something else isn’t.',
+];
+
+const PLUGGED_FAILS = [
+  'Plugged in. Still nothing. Hm.',
+  'It is SO close to being a button.',
+  'Electricity is complicated.',
 ];
 
 /** Positions are percentages of the stage, so no measuring is needed. */
@@ -20,9 +26,11 @@ const PLUG_START: PctPoint = { x: 22, y: 82 };
 
 const PlugStage = ({ ctx }: StageProps) => {
   const [connected, setConnected] = useState(false);
+  const [switchOn, setSwitchOn] = useState(false);
   const [plug, setPlug] = useState<PctPoint>(PLUG_START);
-  const socketRef = useRef<HTMLDivElement | null>(null);
+  const socketRef = useRef<HTMLButtonElement | null>(null);
   const msgIdx = useRef(0);
+  const pluggedIdx = useRef(0);
 
   const toPct = (clientX: number, clientY: number): PctPoint | null => {
     const rect = ctx.stageRef.current?.getBoundingClientRect();
@@ -67,10 +75,23 @@ const PlugStage = ({ ctx }: StageProps) => {
   const press = (e: ReactPointerEvent<HTMLButtonElement>) => {
     e.preventDefault();
     if (ctx.solved) return;
-    if (connected) {
+    if (connected && switchOn) {
       ctx.onSolve();
+    } else if (connected) {
+      ctx.onFail(PLUGGED_FAILS[pluggedIdx.current++ % PLUGGED_FAILS.length] ?? '');
     } else {
       ctx.onFail(PRESS_FAILS[msgIdx.current++ % PRESS_FAILS.length] ?? '');
+    }
+  };
+
+  const onSocket = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    if (ctx.solved || switchOn) return;
+    if (connected) {
+      setSwitchOn(true);
+      ctx.notify('Click. A real one, this time.');
+    } else {
+      ctx.onFail('Switch on what, exactly?');
     }
   };
 
@@ -86,22 +107,27 @@ const PlugStage = ({ ctx }: StageProps) => {
         height="100%"
       >
         <path
-          className={connected ? 'cable powered' : 'cable'}
+          className={connected && switchOn ? 'cable powered' : 'cable'}
           vectorEffect="non-scaling-stroke"
           d={`M ${ANCHOR.x} ${ANCHOR.y} Q ${(ANCHOR.x + plug.x) / 2} ${sagY} ${plug.x} ${plug.y}`}
         />
       </svg>
       <button
-        className={connected ? 'power-btn powered' : 'power-btn'}
+        className={connected && switchOn ? 'power-btn powered' : 'power-btn'}
         onPointerDown={press}
       >
         PRESS
       </button>
-      <div className="socket" ref={socketRef} aria-hidden="true">
-        <PixelSprite art={SOCKET} palette={PAL} />
-      </div>
       <button
-        className={connected ? 'plug in' : 'plug'}
+        className="socket"
+        ref={socketRef}
+        aria-label="Wall socket"
+        onPointerDown={onSocket}
+      >
+        <PixelSprite art={switchOn ? SOCKET_ON : SOCKET_OFF} palette={PAL} />
+      </button>
+      <button
+        className={connected && switchOn ? 'plug in' : 'plug'}
         style={{ left: `${plug.x}%`, top: `${plug.y}%` }}
         aria-label="Power plug"
         disabled={connected}
@@ -110,7 +136,11 @@ const PlugStage = ({ ctx }: StageProps) => {
         <PixelSprite art={PLUG} palette={PAL} />
       </button>
       <p className="stage-caption floor">
-        {connected ? 'Hm. Now it looks important.' : 'No tricks. Promise.'}
+        {connected && switchOn
+          ? 'Hm. Now it looks important.'
+          : connected
+            ? 'Something, somewhere, is still off.'
+            : 'No tricks. Promise.'}
       </p>
     </>
   );
@@ -119,9 +149,10 @@ const PlugStage = ({ ctx }: StageProps) => {
 export const buttonLevel: LevelDef = {
   id: 'button',
   family: 'Meta twist',
-  hintAfter: 3,
+  hintAfter: 6,
   hint: 'Follow the cable.',
-  hint2: 'That plug on the floor fits the socket on the right.',
+  hint2: 'Plug it in. Then the tiny switch on the socket. Then press.',
+  par: 3,
   instruction: () => 'Just press the button. No tricks today.',
   Stage: PlugStage,
 };

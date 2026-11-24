@@ -157,9 +157,10 @@ const FenceStage = ({ ctx }: StageProps) => {
 export const fenceLevel: LevelDef = {
   id: 'fence',
   family: 'Meta twist',
-  hintAfter: 4,
+  hintAfter: 6,
   hint: 'You need two straight planks. Look up.',
   hint2: 'The two 1s in LEVEL 11 are exactly slat-shaped.',
+  par: 4,
   instruction: () => 'Fix the fence',
   Stage: FenceStage,
 };

@@ -20,6 +20,8 @@ export type LevelDef = {
   hint: string;
   /** Stronger hint shown after 2× hintAfter twists. */
   hint2?: string;
+  /** Expected twists for a sharp player — shown as "par" for bragging rights. */
+  par?: number;
   instruction: (ctx: LevelCtx) => ReactNode;
   Stage: (props: StageProps) => ReactNode;
 };

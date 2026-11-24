@@ -88,21 +88,43 @@ export const FRIDGE = grid([
   '..kkk..........kkk..',
 ]);
 
-/* ---------------- Cat (18 x 14, facing right) ---------------- */
+/** Fridge with the door swung open: dark interior, two shelves. */
+const FRIDGE_IN_PLAIN = 'kffppppppppppppppppk';
+const FRIDGE_IN_SHELF = 'kffssssssssssssssssk';
+
+const fridgeOpenRows: string[] = ['.kkkkkkkkkkkkkkkkkk.'];
+for (let i = 0; i < 30; i++) {
+  fridgeOpenRows.push(i === 9 || i === 19 ? FRIDGE_IN_SHELF : FRIDGE_IN_PLAIN);
+}
+fridgeOpenRows.push(
+  'kFFFFFFFFFFFFFFFFFFk',
+  '.kkkkkkkkkkkkkkkkkk.',
+  '..kkk..........kkk..'
+);
+
+export const FRIDGE_OPEN = grid(fridgeOpenRows);
+
+/* ----------------------------------------------------------------
+   Red Herring — an orange cat (the name is also lying).
+   Signature marks: permanently folded left ear, half-shut unimpressed
+   eyes, and one lavender sock (yes, THAT sock) on the front paw.
+   18 x 13, facing right.
+----------------------------------------------------------------- */
 
 export const CAT = grid([
-  '...kk....kk.......',
-  '..kcck..kcck......',
-  '..kccckkccck......',
+  '..........kk......',
+  '..kkkk...kcck.....',
+  '..kcckk..kccck....',
+  '.kcccckkkcccck....',
   '.kcccccccccck.....',
-  '.kcwpccccwpcck....',
+  '.kckkpccckkpck....',
   '.kccccckkcccck....',
   '.kcqqccccqqcck....',
   '.kccccccccccckkk..',
   '.kcccccccccckcck..',
   '.kccccccccccckkk..',
   '..kccccccccck.....',
-  '..kcck..kcck......',
+  '..kvvk..kcck......',
   '..kkkk..kkkk......',
 ]);
 
@@ -214,28 +236,33 @@ export const PLUG = grid([
 const SOCKET_PLAIN = 'kfffffffffffFk';
 const SOCKET_SLOT = 'kffffkppkfffFk';
 
-export const SOCKET = grid([
-  '.kkkkkkkkkkkk.',
-  SOCKET_PLAIN,
-  SOCKET_PLAIN,
-  SOCKET_PLAIN,
-  SOCKET_PLAIN,
-  SOCKET_SLOT,
-  SOCKET_SLOT,
-  SOCKET_SLOT,
-  SOCKET_SLOT,
-  SOCKET_PLAIN,
-  SOCKET_PLAIN,
-  SOCKET_SLOT,
-  SOCKET_SLOT,
-  SOCKET_SLOT,
-  SOCKET_SLOT,
-  SOCKET_PLAIN,
-  SOCKET_PLAIN,
-  SOCKET_PLAIN,
-  'kFFFFFFFFFFFFk',
-  '.kkkkkkkkkkkk.',
-]);
+/** Wall socket with a tiny rocker switch (red = off, green = on). */
+const socket = (ind: string): PixelArt =>
+  grid([
+    '.kkkkkkkkkkkk.',
+    SOCKET_PLAIN,
+    SOCKET_PLAIN,
+    SOCKET_PLAIN,
+    SOCKET_SLOT,
+    SOCKET_SLOT,
+    SOCKET_SLOT,
+    SOCKET_SLOT,
+    SOCKET_PLAIN,
+    SOCKET_SLOT,
+    SOCKET_SLOT,
+    SOCKET_SLOT,
+    SOCKET_SLOT,
+    SOCKET_PLAIN,
+    SOCKET_PLAIN,
+    `kffffk${ind}${ind}kfffFk`,
+    `kffffk${ind}${ind}kfffFk`,
+    SOCKET_PLAIN,
+    'kFFFFFFFFFFFFk',
+    '.kkkkkkkkkkkk.',
+  ]);
+
+export const SOCKET_OFF = socket('r');
+export const SOCKET_ON = socket('l');
 
 /* ---------------- Hammer (18 x 14, head up) ---------------- */
 

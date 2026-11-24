@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { LevelDef, StageProps } from './types';
 import { PixelSprite } from '../pixel/PixelSprite';
+import { Cameo } from '../pixel/Cameo';
 import {
   CHEST_BASE,
   CHEST_LID,
@@ -179,6 +180,14 @@ const LockStage = ({ ctx }: StageProps) => {
       >
         <PixelSprite art={KEY} palette={KEY_PAL} className="key-icon" /> HINT
       </button>
+
+      <Cameo
+        x={101}
+        y={62}
+        flip
+        quip="Herring watched you check the mat. Twice."
+        notify={ctx.notify}
+      />
     </>
   );
 };
@@ -186,9 +195,10 @@ const LockStage = ({ ctx }: StageProps) => {
 export const lockLevel: LevelDef = {
   id: 'lock',
   family: 'The UI lies',
-  hintAfter: 3,
+  hintAfter: 5,
   hint: 'The key is closer than you think.',
   hint2: 'That hint button has a key on it. Use it. Literally.',
+  par: 5,
   instruction: () => 'Open the lock',
   Stage: LockStage,
 };

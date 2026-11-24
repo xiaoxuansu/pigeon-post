@@ -14,10 +14,17 @@ const MSGS = [
   'The pictures: “we are clones”',
 ];
 
-const Scene = () => (
+const Scene = ({ onBait }: { onBait?: (e: ReactPointerEvent) => void }) => (
   <>
     <PixelSprite art={CAT} palette={PAL} />
-    <PixelSprite art={FLOWER} palette={PAL} />
+    {onBait ? (
+      // The flower in picture B sways. It is still the same flower.
+      <button className="bait-flower" onPointerDown={onBait}>
+        <PixelSprite art={FLOWER} palette={PAL} />
+      </button>
+    ) : (
+      <PixelSprite art={FLOWER} palette={PAL} />
+    )}
     <PixelSprite art={SOCK} palette={LOCK_PAL} />
     <PixelSprite art={PLANT} palette={LOCK_PAL} />
   </>
@@ -40,7 +47,13 @@ const DifferenceStage = ({ ctx }: StageProps) => {
           <Scene />
         </div>
         <div className="pic" onPointerDown={failTap}>
-          <Scene />
+          <Scene
+            onBait={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              ctx.onFail('Same flower. It just vibes differently.');
+            }}
+          />
         </div>
       </div>
       <p className="stage-caption">
@@ -53,9 +66,10 @@ const DifferenceStage = ({ ctx }: StageProps) => {
 export const differenceLevel: LevelDef = {
   id: 'difference',
   family: 'The prompt is a prop',
-  hintAfter: 4,
+  hintAfter: 6,
   hint: 'The pictures are innocent. Re-read the prompt. Word by word.',
   hint2: 'The answer is hiding inside the question. Literally tap it.',
+  par: 4,
   instruction: (ctx) => (
     <>
       Spot the{' '}

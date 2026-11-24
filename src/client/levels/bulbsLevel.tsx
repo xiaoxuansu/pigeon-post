@@ -166,9 +166,10 @@ const BulbsStage = ({ ctx }: StageProps) => {
 export const bulbsLevel: LevelDef = {
   id: 'bulbs',
   family: 'Physics betrayal',
-  hintAfter: 5,
+  hintAfter: 7,
   hint: 'Who said bulbs have to stay where they are?',
   hint2: 'Grab a bulb and drag it right out of the frame.',
+  par: 4,
   instruction: () => 'Turn on all the lightbulbs',
   Stage: BulbsStage,
 };

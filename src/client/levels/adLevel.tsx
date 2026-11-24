@@ -202,7 +202,7 @@ const AdStage = ({ ctx }: StageProps) => {
         className={
           'ad-timer' +
           (scrubbing ? ' scrubbing' : '') +
-          (!ended && !scrubbing && ctx.fails >= 4 ? ' nudge' : '')
+          (!ended && !scrubbing && ctx.fails >= 6 ? ' nudge' : '')
         }
         onPointerDown={onTimerDown}
       >
@@ -222,9 +222,10 @@ const AdStage = ({ ctx }: StageProps) => {
 export const adLevel: LevelDef = {
   id: 'ad',
   family: 'The UI lies',
-  hintAfter: 4,
+  hintAfter: 6,
   hint: 'You can’t close an ad. Nobody said you can’t fast-forward one.',
   hint2: 'That “Ad ends in …s” counter is draggable. Drag it to zero.',
+  par: 4,
   instruction: () => 'Close this ad',
   Stage: AdStage,
 };

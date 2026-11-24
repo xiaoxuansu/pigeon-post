@@ -157,9 +157,10 @@ const BannerStage = ({ ctx }: StageProps) => {
 export const bannerLevel: LevelDef = {
   id: 'banner',
   family: 'The prompt is a prop',
-  hintAfter: 4,
+  hintAfter: 6,
   hint: 'You need something long and flat. Anything on this screen counts.',
   hint2: 'The instruction sign is about the right length. Tear it down.',
+  par: 4,
   instruction: () => null,
   Stage: BannerStage,
 };

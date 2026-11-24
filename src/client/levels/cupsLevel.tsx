@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { LevelDef, StageProps } from './types';
 import { PixelSprite } from '../pixel/PixelSprite';
+import { Cameo } from '../pixel/Cameo';
 import { PAL } from '../pixel/palette';
 import { BALL, CUP } from '../pixel/props';
 
@@ -119,6 +120,12 @@ const CupsStage = ({ ctx }: StageProps) => {
       <p className="stage-caption floor">
         He already shuffled them. Obviously.
       </p>
+      <Cameo
+        x={5}
+        y={92}
+        quip="Herring knows which cup. He will never tell."
+        notify={ctx.notify}
+      />
     </>
   );
 };
@@ -126,9 +133,10 @@ const CupsStage = ({ ctx }: StageProps) => {
 export const cupsLevel: LevelDef = {
   id: 'cups',
   family: 'Brain trap',
-  hintAfter: 4,
+  hintAfter: 6,
   hint: 'The dealer cheats every time you guess.',
   hint2: 'So stop guessing. Pick the cups up yourself — drag them aside.',
+  par: 4,
   instruction: () => 'Find the ball',
   Stage: CupsStage,
 };
