@@ -256,6 +256,27 @@ export const HAMMER = grid([
   '........kkkk......',
 ]);
 
+/* ---------------- Gift box (18 x 14) ---------------- */
+
+const GIFT_BODY = '..kRrrrrggrrrrRk..';
+
+export const GIFT = grid([
+  '....kkkk..kkkk....',
+  '...kghhgkkghhgk...',
+  '....kkkggggkkk....',
+  '..kkkkkkggkkkkkk..',
+  '..krrrrrggrrrrrk..',
+  '..krrrrrggrrrrrk..',
+  '..kkkkkkggkkkkkk..',
+  GIFT_BODY,
+  GIFT_BODY,
+  GIFT_BODY,
+  GIFT_BODY,
+  GIFT_BODY,
+  '..kRRRRRggRRRRRk..',
+  '..kkkkkkkkkkkkkk..',
+]);
+
 /* ---------------- Flower (12 x 9) ---------------- */
 
 export const FLOWER = grid([

@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import type { LevelDef, StageProps } from './types';
+import { PixelSprite } from '../pixel/PixelSprite';
+import { PAL } from '../pixel/palette';
+import { GIFT } from '../pixel/props';
 
 const SPOTS: CSSProperties[] = [
   { top: 8, right: 8, left: 'auto', bottom: 'auto' },
@@ -165,8 +168,9 @@ const AdStage = ({ ctx }: StageProps) => {
         <span className="ad-badge">AD</span>
         <h4>{HEADLINES[headline]}</h4>
         <p>Claim your amazing prize (totally real)</p>
+        <PixelSprite art={GIFT} palette={PAL} className="ad-gift" />
         <button className="ad-claim" onPointerDown={onClaim}>
-          {claiming ? 'CLAIMING…' : 'CLAIM PRIZE 🎁'}
+          {claiming ? 'CLAIMING…' : 'CLAIM PRIZE'}
         </button>
         <button
           className="ad-x"
