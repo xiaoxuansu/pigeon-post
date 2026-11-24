@@ -1,17 +1,50 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { LevelDef, StageProps } from './types';
+import { PixelSprite } from '../pixel/PixelSprite';
+import {
+  CHEST_BASE,
+  CHEST_LID,
+  KEY,
+  LOCK_PAL,
+  MAT_BACK,
+  MAT_FRONT,
+  PADLOCK,
+  PLANT,
+  SOCK,
+} from '../pixel/lockSprites';
 
 type Pct = { x: number; y: number };
 
-const HINT_HOME: Pct = { x: 82, y: 88 };
+const HINT_HOME: Pct = { x: 52, y: 88 };
+const KEY_PAL = { K: 'currentColor' };
 
 const LockStage = ({ ctx }: StageProps) => {
   const [unlocked, setUnlocked] = useState(false);
   const [matFlipped, setMatFlipped] = useState(false);
   const [pill, setPill] = useState<Pct>(HINT_HOME);
+  const [mood, setMood] = useState<'idle' | 'taunt' | 'shock'>('idle');
+  const [blink, setBlink] = useState(false);
   const lockRef = useRef<HTMLButtonElement | null>(null);
   const solveSent = useRef(false);
+  const tauntTimer = useRef<number | undefined>(undefined);
+
+  // Idle blink loop — the lock is alive and unimpressed.
+  useEffect(() => {
+    const iv = window.setInterval(() => {
+      setBlink(true);
+      window.setTimeout(() => setBlink(false), 160);
+    }, 3200);
+    return () => window.clearInterval(iv);
+  }, []);
+
+  /** The padlock laughs at you whenever anything in the room fails. */
+  const taunt = () => {
+    if (unlocked || ctx.solved) return;
+    setMood('taunt');
+    window.clearTimeout(tauntTimer.current);
+    tauntTimer.current = window.setTimeout(() => setMood('idle'), 1200);
+  };
 
   const toPct = (cx: number, cy: number): Pct | null => {
     const r = ctx.stageRef.current?.getBoundingClientRect();
@@ -58,6 +91,7 @@ const LockStage = ({ ctx }: StageProps) => {
         ev.clientY < lock.bottom + 12
       ) {
         setUnlocked(true);
+        setMood('shock');
         ctx.notify('It was the hint all along.');
         window.setTimeout(() => {
           if (!solveSent.current) {
@@ -80,13 +114,24 @@ const LockStage = ({ ctx }: StageProps) => {
     el.classList.remove('wobble');
     if (el instanceof HTMLElement) void el.offsetWidth;
     el.classList.add('wobble');
+    taunt();
     ctx.onFail(msg);
   };
 
+  const lockArt =
+    mood === 'shock'
+      ? PADLOCK.shock
+      : mood === 'taunt'
+        ? PADLOCK.taunt
+        : blink
+          ? PADLOCK.blink
+          : PADLOCK.idle;
+
   return (
     <>
-      <div className={unlocked ? 'chest open' : 'chest'}>
-        <div className="chest-lid" />
+      <div className={unlocked ? 'px-chest open' : 'px-chest'}>
+        <PixelSprite art={CHEST_LID} palette={LOCK_PAL} className="px-lid" />
+        <PixelSprite art={CHEST_BASE} palette={LOCK_PAL} className="px-base" />
         {unlocked && (
           <span className="chest-glow" aria-hidden="true">
             ✨
@@ -94,26 +139,29 @@ const LockStage = ({ ctx }: StageProps) => {
         )}
         <button
           ref={lockRef}
-          className="padlock"
+          className={mood === 'taunt' ? 'padlock giggling' : 'padlock'}
           aria-label="Lock"
           onPointerDown={(e) => {
             if (!unlocked) jiggle(e, 'Locked. Shocking.');
           }}
         >
-          {unlocked ? '🔓' : '🔒'}
+          <PixelSprite art={lockArt} palette={LOCK_PAL} />
         </button>
       </div>
 
       <button
         className={matFlipped ? 'mat flipped' : 'mat'}
+        aria-label="Welcome mat"
         onPointerDown={(e) => {
           e.preventDefault();
           if (unlocked || ctx.solved) return;
           setMatFlipped((f) => !f);
+          taunt();
           ctx.onFail('No key under the mat. Classic.');
         }}
       >
-        {matFlipped ? '🧦' : 'WELCOME'}
+        <PixelSprite art={matFlipped ? MAT_BACK : MAT_FRONT} palette={LOCK_PAL} />
+        {matFlipped && <PixelSprite art={SOCK} palette={LOCK_PAL} className="mat-sock" />}
       </button>
 
       <button
@@ -121,7 +169,7 @@ const LockStage = ({ ctx }: StageProps) => {
         aria-label="Plant"
         onPointerDown={(e) => jiggle(e, 'Just dirt. Committed dirt.')}
       >
-        🪴
+        <PixelSprite art={PLANT} palette={LOCK_PAL} />
       </button>
 
       <button
@@ -129,7 +177,7 @@ const LockStage = ({ ctx }: StageProps) => {
         style={{ left: `${pill.x}%`, top: `${pill.y}%` }}
         onPointerDown={onPillDown}
       >
-        🗝️ HINT
+        <PixelSprite art={KEY} palette={KEY_PAL} className="key-icon" /> HINT
       </button>
     </>
   );
