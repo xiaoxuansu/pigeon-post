@@ -279,3 +279,15 @@ One entry per change: who (which agent/role), what, why.
   it left compiles, the play test passes, redraw 0.40 ms. Photographs in
   docs/reviews/art/round3/. The cast now carries real-pixel detail (face,
   robe folds, tack, glaze, jar moods).
+- [design] Portrait sample (user: portrait map, tools to design a hard
+  delivery, the pigeon stays the one who does it): `src/proto/tower.ts` +
+  `tools/build-tower.mjs`. One tall screen (22 x 40 cells); the jar is under
+  an eave where no plain throw reaches; the courier carries one brazier and
+  two bellows, walks and climbs a scaffold, sets them where he stands and
+  throws. The flight is computed once when it leaves the hand, so a solution
+  is "tool places + throw" and can be replayed. Built-in solver tries every
+  reachable layout and throw (22.7 million throws): no solution with 0 or 1
+  tool, 31 layouts with 2 tools (570 throws) — par 2. Played through with
+  real controls on a phone-sized screen (climb, place, throw until in).
+  Also fixed: a canvas with a large bitmap could push pages wider than a
+  phone screen (both pages).

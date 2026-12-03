@@ -138,6 +138,10 @@ kbd { font: 12px var(--mono); border: 1px solid var(--rule); border-radius: 4px;
 .share { display: flex; gap: 12px; align-items: center; justify-content: space-between; border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; background: var(--panel) }
 .share pre { margin: 0; font: 13px/1.5 var(--mono); color: var(--ink); white-space: pre-wrap }
 @media (orientation: landscape) and (max-height: 540px) { .share { margin: 8px 12px } }
+/* a canvas with a large bitmap must not push the page wider than the screen */
+canvas { min-width: 0; max-width: 100% }
+.wrap > *, .stage > * { min-width: 0 }
+.wrap { width: 100% }
 </style>
 <div class="wrap">
   <div class="head"><h1>The Long Delivery · playtest <small>— Huaqing Palace, first art pass</small></h1><span class="tools"><span class="mode" role="group" aria-label="What to play"><button id="m-hole" class="reset sel" type="button">Daily hole</button><button id="m-room" class="reset" type="button">Full room</button></span><button id="b-skip" class="reset" type="button" hidden>Skip to kite</button><button id="b-reset" class="reset" type="button">Reset</button></span></div>
