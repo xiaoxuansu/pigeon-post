@@ -305,3 +305,11 @@ One entry per change: who (which agent/role), what, why.
   replays the same flight (tested: solved with 3 tools in one page, loaded in
   a new page, arrives; malformed and unknown-tool codes rejected). Players
   can write what the letter says; it heads the result and the win card.
+- [engine] `src/game/delivery.ts`: level, tools, flight and the delivery
+  record moved out of the page into a module with no browser in it, plus a
+  REFEREE (`verify`) that re-runs a record and rejects anything that could
+  not have been played. `tools/delivery-check.mjs` (run with
+  `node tools/run-ts.mjs tools/delivery-check.mjs`): 17 checks pass —
+  round trip, same verdict twice, and eight kinds of forged record rejected.
+  Found on the way: the drum had been acting as bellows in the wind field;
+  fixed.

@@ -3,7 +3,9 @@
 // brazier (rising heat) and bellows (a directed wind) where he stands, then
 // throws. A solution is only "where the tools are + how the letter left the
 // hand", so it can be replayed, ranked and shared.
-import { KITE, LAUNCH, LETTER, MOVE, STEP, THROW, dropsIn, stepMail } from '../game/physics';
+import { BELLOWS, BRAZIER, ENGINE, GRAVITY, MAX_TOOLS, TOWER, canStand, decode, encode, fly as flyIn, isDeck, isLadder, isSolid, toolsOf, towerLevel, verify } from '../game/delivery';
+import type { Delivery, Tool } from '../game/delivery';
+import { KITE, LAUNCH, LETTER, MOVE, STEP, THROW } from '../game/physics';
 import type { Carrier, Mail } from '../game/physics';
 import { HD, PAL, R, text, unitContext } from './art/base';
 import type { Ctx } from './art/base';
@@ -16,80 +18,14 @@ const H = 40;
 const VW = W * U + 8;
 const VH = H * U;
 const OX = 4;
-const GRAVITY = 56.25;
-
-/* ---------- the level, built from a few numbers so it can be tuned ---------- */
-
-const LEVEL = { ground: 38, scaffold: [31, 24, 17, 11], scaffoldTo: 6, screen: { x: 10, from: 6, to: 10 }, ladderX: 2, towerX: 14, towerTop: 12, jar: { x: 17, y: 11 }, eaveY: 5, eaveFrom: 12, start: { x: 9, y: 37 } };
-const rows: string[] = [];
-for (let y = 0; y < H; y++) {
-  let r = '';
-  for (let x = 0; x < W; x++) {
-    let ch = '.';
-    if (y >= LEVEL.ground) ch = '#';
-    else if (x >= LEVEL.towerX && x <= 20 && y >= LEVEL.towerTop) ch = '#';
-    else if (y === LEVEL.eaveY && x >= LEVEL.eaveFrom) ch = '#';
-    else if (x === LEVEL.screen.x && y >= LEVEL.screen.from && y <= LEVEL.screen.to) ch = '#';
-    else if (LEVEL.scaffold.includes(y) && x >= 1 && x <= LEVEL.scaffoldTo) ch = '=';
-    else if (x === LEVEL.ladderX && y > (LEVEL.scaffold[LEVEL.scaffold.length - 1] ?? 0) && y < LEVEL.ground) ch = 'l';
-    if (x === LEVEL.jar.x && y === LEVEL.jar.y) ch = 'a';
-    r += ch;
-  }
-  rows.push(r);
-}
-// the ladder passes through the scaffold decks
-for (const y of LEVEL.scaffold) rows[y] = (rows[y] ?? '').slice(0, LEVEL.ladderX) + 'L' + (rows[y] ?? '').slice(LEVEL.ladderX + 1);
-
-const at = (x: number, y: number): string => (x < 0 || x >= W || y < 0 ? '.' : y >= H ? '#' : (rows[y]?.[x] ?? '.'));
-const solid = (x: number, y: number) => at(x, y) === '#';
-const deck = (x: number, y: number) => at(x, y) === '=' || at(x, y) === 'L';
-const ladder = (x: number, y: number) => at(x, y) === 'l' || at(x, y) === 'L';
-const standable = (x: number, y: number) => !solid(x, y) && at(x, y) !== 'a' && (solid(x, y + 1) || deck(x, y + 1));
-
-/* ---------- tools ---------- */
-
-type Tool = { kind: 'brazier' | 'bellows' | 'drum'; x: number; y: number; dir: number };
-const MAX_TOOLS = 8; // as many as you like, within reason: the fun is in the contraption
-const BRAZIER = { reach: 29, half: 1, lift: -32.9 };
-const BELLOWS = { reach: 12, tall: 4, push: 16 };
+const LV = towerLevel();
+const LEVEL = TOWER;
+const solid = (x: number, y: number) => isSolid(LV, x, y);
+const deck = (x: number, y: number) => isDeck(LV, x, y);
+const ladder = (x: number, y: number) => isLadder(LV, x, y);
+const standable = (x: number, y: number) => canStand(LV, x, y);
 let tools: Tool[] = [];
-
-const flowAt = (ts: Tool[], x: number, y: number): { x: number; y: number } => {
-  let fx = 0;
-  let fy = 0;
-  const cx = Math.floor(x);
-  const cy = Math.floor(y);
-  for (const t of ts) {
-    if (t.kind === 'brazier') {
-      if (Math.abs(cx - t.x) <= BRAZIER.half && cy <= t.y && cy > t.y - BRAZIER.reach) fy += BRAZIER.lift;
-    } else {
-      const d = (cx - t.x) * t.dir;
-      if (d >= 1 && d <= BELLOWS.reach && cy <= t.y && cy > t.y - BELLOWS.tall) fx += BELLOWS.push * t.dir;
-    }
-  }
-  return { x: fx, y: fy };
-};
-
-/** Flies one piece of mail through a set of tools. The game and the solver both use this. */
-const fly = (ts: Tool[], m: Mail, carrier: Carrier, trail: { x: number; y: number }[] | null): 'in' | 'miss' => {
-  const place = { gravity: GRAVITY, flow: (x: number, y: number) => flowAt(ts, x, y) };
-  for (let i = 0; i < 120 * 12; i++) {
-    const prevY = m.y;
-    stepMail(m, place, carrier, 1 / 120);
-    if (trail && i % 3 === 0) trail.push({ x: m.x, y: m.y });
-    const cx = Math.floor(m.x);
-    const cy = Math.floor(m.y);
-    if (at(cx, cy) === 'a') return dropsIn(prevY, m, cy) ? 'in' : 'miss';
-    if (m.vy > 0 && prevY < cy + 0.45 && ts.some((t) => t.kind === 'drum' && t.x === cx && t.y === cy)) {
-      m.vy = -Math.abs(m.vy) * 0.92; // a drum skin throws it back up
-      m.y = cy - 0.01;
-      continue;
-    }
-    if (cx < 0 || cx >= W || cy >= H || cy < -6) return 'miss';
-    if (cy >= 0 && (solid(cx, cy) || deck(cx, cy))) return 'miss';
-  }
-  return 'miss';
-};
+const fly = (ts: Tool[], m: Mail, carrier: Carrier, trail: { x: number; y: number }[] | null) => flyIn(LV, ts, m, carrier, trail);
 
 /* ---------- the courier ---------- */
 
@@ -221,7 +157,7 @@ function place(kind: Tool['kind']) {
 // "go there and set it down": the courier still does the work, the player only points
 let armed: Tool['kind'] | null = null;
 let errand: { kind: Tool['kind']; x: number; y: number; dir: number; since: number } | null = null;
-const reachable = (x: number, y: number) => standable(x, y) && (y === LEVEL.ground - 1 ? x < LEVEL.towerX : x >= 1 && x <= LEVEL.scaffoldTo && LEVEL.scaffold.includes(y + 1));
+const reachable = (x: number, y: number) => LV.reachable(x, y);
 const arm = (kind: Tool['kind']) => {
   if (won || flight) return;
   armed = armed === kind ? null : kind;
@@ -290,45 +226,17 @@ const hand = () => ({ x: p.x + p.facing * 0.3, y: p.y - 1.3 });
    hand, what the letter says, and which version of the flight rules it was thrown under. Anyone
    with the record sees exactly the same flight. If the rules ever change, ENGINE goes up and old
    records keep replaying under the rules they were made with. */
-const ENGINE = 1;
-type Delivery = { v: number; t: [string, number, number, number][]; m: [number, number, number, number, number, number, number]; s: string };
 let lastThrow: Delivery['m'] | null = null;
 let replaying = false;
 const letterText = (): string => {
   const el = document.getElementById('t-msg');
   return el instanceof HTMLInputElement ? el.value.trim().slice(0, 60) : '';
 };
-const encode = (d: Delivery): string => btoa(unescape(encodeURIComponent(JSON.stringify(d))));
-const decode = (code: string): Delivery | null => {
-  try {
-    const d: unknown = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-    if (typeof d !== 'object' || d === null || !('v' in d) || !('t' in d) || !('m' in d)) return null;
-    const { v, t, m } = d;
-    const said = 's' in d && typeof d.s === 'string' ? d.s : '';
-    if (typeof v !== 'number' || !Array.isArray(t) || !Array.isArray(m) || m.length !== 7 || t.length > MAX_TOOLS) return null;
-    const ts: Delivery['t'] = [];
-    for (const row of t) {
-      if (!Array.isArray(row)) return null;
-      const [k, x, y, dir] = row;
-      if ((k !== 'brazier' && k !== 'bellows' && k !== 'drum') || typeof x !== 'number' || typeof y !== 'number' || typeof dir !== 'number') return null;
-      ts.push([k, x, y, dir]);
-    }
-    const nums: number[] = [];
-    for (const n of m) {
-      if (typeof n !== 'number' || !Number.isFinite(n)) return null;
-      nums.push(n);
-    }
-    const [a = 0, b = 0, c2 = 0, d2 = 0, e2 = 0, f2 = 0, g2 = 0] = nums;
-    return { v, t: ts, m: [a, b, c2, d2, e2, f2, g2], s: said.slice(0, 60) };
-  } catch {
-    return null;
-  }
-};
 const currentDelivery = (): Delivery | null =>
   lastThrow ? { v: ENGINE, t: tools.map((t) => [t.kind, t.x, t.y, t.dir]), m: lastThrow, s: letterText() } : null;
 const play = (d: Delivery) => {
   if (d.v !== ENGINE) return say('That delivery was made under older flight rules.');
-  tools = d.t.map(([kind, x, y, dir]) => ({ kind: kind === 'brazier' ? 'brazier' : kind === 'drum' ? 'drum' : 'bellows', x, y, dir }));
+  tools = toolsOf(d);
   const [hx, hy, vx, vy, kite, px, py] = d.m;
   useKite = kite === 1;
   p.x = px;
@@ -802,6 +710,10 @@ Object.assign(window, {
       p.vy = 0;
     },
     kite: toggleKite,
+    referee: (code: string) => {
+      const d = decode(code);
+      return d ? verify(LV, d, LAUNCH.arm + MOVE.maxFall) : { ok: false, why: 'not a delivery code' };
+    },
     code: () => {
       const d = currentDelivery();
       return d ? encode(d) : '';
