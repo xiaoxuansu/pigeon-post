@@ -36,6 +36,7 @@ import {
   paintWin,
 } from './art';
 import type { Light, RoomView } from './art';
+import { HD, unitContext } from './art/base';
 import { paintSpecimen } from './specimen';
 
 /* ---------- room ---------- */
@@ -224,13 +225,10 @@ const aim = { angle: Math.PI / 4, pointer: false, x: 0, y: 0, charging: false, s
 
 const canvas = document.getElementById('game');
 if (!(canvas instanceof HTMLCanvasElement)) throw new Error('no canvas');
-const ctx = canvas.getContext('2d');
-if (!ctx) throw new Error('no 2d context');
 const VIEW_W = 40;
 const VIEW_H = 22;
-const PX = 16;
-canvas.width = VIEW_W * PX;
-canvas.height = VIEW_H * PX;
+const PX = 16; // units per cell; one unit is HD real pixels (see art/base.ts)
+const ctx = unitContext(canvas, VIEW_W * PX, VIEW_H * PX);
 let camX = 0;
 
 const toWorld = (clientX: number, clientY: number): Pt => {
@@ -821,8 +819,9 @@ const stepMailFlight = (dt: number) => {
 /* ---------- drawing (placeholder look) ---------- */
 
 let camPx = 0;
-const px = (x: number) => Math.round(x * PX) - camPx + Math.round(cam.sx);
-const py = (y: number) => Math.round(y * PX + cam.sy + cam.kickY);
+const snap = (v: number) => Math.round(v * HD) / HD;
+const px = (x: number) => snap(x * PX) - camPx + Math.round(cam.sx);
+const py = (y: number) => snap(y * PX + cam.sy + cam.kickY);
 
 const view: RoomView = {
   W,
@@ -847,7 +846,7 @@ const draw = () => {
     paintSpecimen(ctx, time);
     return;
   }
-  camPx = Math.round(camX * PX);
+  camPx = snap(camX * PX);
   const ox = -camPx + Math.round(cam.sx);
   const oy = Math.round(cam.sy + cam.kickY);
   paintBackdrop(ctx, backdrop, camPx);

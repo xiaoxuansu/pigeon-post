@@ -1,7 +1,7 @@
 // Interface: status slip, scroll banner, aim gauge, marks, delivery card.
 // Everything that does not change every frame is baked once into a small
 // offscreen canvas and blitted; only numbers and the gauge are drawn live.
-import { PAL, R, VH, VW, canvasOf, hash, text, textWidth } from './base';
+import { PAL, R, VH, VW, canvasOf, hash } from './base';
 import type { Ctx } from './base';
 
 /* ---------- small tools ---------- */
@@ -80,12 +80,12 @@ const HOURGLASS = [
   'kkkkkkkkk',
 ];
 
-// Seal-script-like marks, one per letterbox: bold cream strokes cut into red, nine pixels square.
+// Seal-script-like carving, one pattern per letterbox: one-pixel cream strokes cut into the red, nine pixels square.
 const SEAL_MARKS = [
-  ['111111111', '111111111', '000000000', '011111110', '011111110', '000000000', '000000000', '111111111', '111111111'],
-  ['000111000', '000111000', '000111000', '110111011', '110111011', '110111011', '110111011', '111111111', '111111111'],
-  ['111111111', '111111111', '000111000', '000111000', '000111000', '000111000', '000111000', '111111111', '111111111'],
-  ['111111111', '111111111', '110000011', '110111011', '110111011', '110111011', '110000011', '111111111', '111111111'],
+  ['111101111', '100000001', '101111101', '101000101', '101011101', '101000001', '101111111', '100000000', '111111111'],
+  ['101010111', '101010100', '101010111', '101010001', '111010111', '000010000', '111111111', '100000001', '111111111'],
+  ['111111111', '000010000', '111010111', '101010101', '101010101', '111010111', '000010000', '011111110', '000000000'],
+  ['111011101', '101010101', '101110111', '100000000', '111111111', '000000001', '111101111', '100101001', '111101111'],
 ];
 
 /* ---------- a body alphabet with lower case: caps 7 high, x-height 5, proportional ---------- */
@@ -95,8 +95,8 @@ const BODY: Record<string, string> = {
   D: '####.|#...#|#...#|#...#|#...#|#...#|####.', E: '####|#...|#...|###.|#...|#...|####', F: '####|#...|#...|###.|#...|#...|#...',
   G: '.###.|#...#|#....|#.###|#...#|#...#|.###.', H: '#...#|#...#|#...#|#####|#...#|#...#|#...#', I: '###|.#.|.#.|.#.|.#.|.#.|###',
   J: '..##|...#|...#|...#|...#|#..#|.##.', K: '#...#|#..#.|#.#..|##...|#.#..|#..#.|#...#', L: '#...|#...|#...|#...|#...|#...|####',
-  M: '#...#|##.##|#.#.#|#.#.#|#...#|#...#|#...#', N: '#...#|##..#|#.#.#|#..##|#...#|#...#|#...#', O: '.###.|#...#|#...#|#...#|#...#|#...#|.###.',
-  P: '####.|#...#|#...#|####.|#....|#....|#....', Q: '.###.|#...#|#...#|#...#|#.#.#|#..#.|.##.#', R: '####.|#...#|#...#|####.|#.#..|#..#.|#...#',
+  M: '#...#|##.##|#.#.#|#.#.#|#...#|#...#|#...#', N: '#...#|##..#|##..#|#.#.#|#..##|#..##|#...#', O: '.###.|#...#|#...#|#...#|#...#|#...#|.###.',
+  P: '####.|#...#|#...#|####.|#....|#....|#....', Q: '.###.|#...#|#...#|#...#|#.#.#|#..#.|.##.#|....#', R: '####.|#...#|#...#|####.|#.#..|#..#.|#...#',
   S: '.###.|#...#|#....|.###.|....#|#...#|.###.', T: '#####|..#..|..#..|..#..|..#..|..#..|..#..', U: '#...#|#...#|#...#|#...#|#...#|#...#|.###.',
   V: '#...#|#...#|#...#|#...#|.#.#.|.#.#.|..#..', W: '#...#|#...#|#...#|#.#.#|#.#.#|##.##|#...#', X: '#...#|#...#|.#.#.|..#..|.#.#.|#...#|#...#',
   Y: '#...#|#...#|.#.#.|..#..|..#..|..#..|..#..', Z: '#####|....#|...#.|..#..|.#...|#....|#####',
@@ -115,7 +115,8 @@ const BODY: Record<string, string> = {
   '9': '.##.|#..#|#..#|.###|...#|...#|.##.',
   '.': '.|.|.|.|.|.|#', ',': '..|..|..|..|..|.#|.#|#.', "'": '#|#|.|.|.|.|.', '"': '#.#|#.#|...|...|...|...|...', ':': '.|.|#|.|.|.|#',
   '-': '...|...|...|...|###|...|...', '—': '.....|.....|.....|.....|#####|.....|.....', '!': '#|#|#|#|#|.|#', '?': '.##.|#..#|...#|..#.|.#..|....|.#..',
-  '·': '.|.|.|#|.|.|.', '(': '.#|#.|#.|#.|#.|#.|.#', ')': '#.|.#|.#|.#|.#|.#|#.', '/': '..#|..#|.#.|.#.|.#.|#..|#..',
+  '·': '.|.|.|#|.|.|.', '%': '#..#|...#|..#.|..#.|.#..|#...|#..#', '+': '...|...|.#.|###|.#.|...|...',
+  '←': '..#..|.#...|#####|.#...|..#..|.....|.....', '→': '..#..|...#.|#####|...#.|..#..|.....|.....', '(': '.#|#.|#.|#.|#.|#.|.#', ')': '#.|.#|.#|.#|.#|.#|#.', '/': '..#|..#|.#.|.#.|.#.|#..|#..',
 };
 const bodyRows = new Map<string, string[]>();
 const bodyGlyph = (ch: string): string[] | null => {
@@ -129,25 +130,33 @@ const bodyGlyph = (ch: string): string[] | null => {
   return rows;
 };
 /** Width in pixels of a line set in the body alphabet. */
-export const bodyWidth = (str: string): number => {
+export const bodyWidth = (str: string, scale = 1): number => {
   let w = 0;
   for (const ch of str) w += (bodyGlyph(ch)?.[0]?.length ?? 2) + 1;
-  return Math.max(0, w - 1);
+  return Math.max(0, w - 1) * scale;
 };
-/** Set a line in the body alphabet; y is the top of the capitals, the baseline is 6 px lower. */
-export const bodyText = (c: Ctx, str: string, x: number, y: number, col: string, align: 'left' | 'center' | 'right' = 'left') => {
-  let ox = Math.round(align === 'left' ? x : align === 'center' ? x - bodyWidth(str) / 2 : x - bodyWidth(str));
+/** Set a line in the body alphabet; y is the top of the capitals, the baseline is 6 px lower (times scale). */
+export const bodyText = (c: Ctx, str: string, x: number, y: number, col: string, align: 'left' | 'center' | 'right' = 'left', scale = 1) => {
+  let ox = Math.round(align === 'left' ? x : align === 'center' ? x - bodyWidth(str, scale) / 2 : x - bodyWidth(str, scale));
   c.fillStyle = col;
   for (const ch of str) {
     const rows = bodyGlyph(ch);
     if (!rows) {
-      ox += 3;
+      ox += 3 * scale;
       continue;
     }
-    rows.forEach((row, j) => {
-      for (let i = 0; i < row.length; i++) if (row[i] === '#') c.fillRect(ox + i, y + j, 1, 1);
-    });
-    ox += (rows[0]?.length ?? 2) + 1;
+    for (let j = 0; j < rows.length; j++) {
+      const row = rows[j] ?? '';
+      // neighbouring pixels of a row go down as one rectangle
+      for (let i = 0; i < row.length; i++) {
+        if (row[i] !== '#') continue;
+        let n = 1;
+        while (row[i + n] === '#') n++;
+        c.fillRect(ox + i * scale, y + j * scale, n * scale, scale);
+        i += n - 1;
+      }
+    }
+    ox += ((rows[0]?.length ?? 2) + 1) * scale;
   }
 };
 
@@ -181,6 +190,7 @@ const paperSheet = (w: number, h: number, seed: number, maxTB: number, maxLR: nu
     return i >= (left[j] ?? 0) && i < w - (right[j] ?? 0) && j >= (top[i] ?? 0) && j < h - (bot[i] ?? 0);
   };
   R(c, PAD + 2, PAD + 3, w, h, 'rgba(20,14,26,0.4)');
+  R(c, PAD + 1, PAD + h + 1, w, 1, 'rgba(20,14,26,0.55)'); // a hard line of shadow right under the sheet
   const band = 5;
   if (w > band * 2 && h > band * 2) R(c, PAD + band, PAD + band, w - band * 2, h - band * 2, PAL.paper);
   for (let j = -1; j <= h; j++) {
@@ -190,7 +200,7 @@ const paperSheet = (w: number, h: number, seed: number, maxTB: number, maxLR: nu
         continue;
       }
       if (!inside(i, j)) {
-        if (inside(i - 1, j) || inside(i + 1, j) || inside(i, j - 1) || inside(i, j + 1)) R(c, PAD + i, PAD + j, 1, 1, PAL.line);
+        if (inside(i - 1, j) || inside(i + 1, j) || inside(i, j - 1) || inside(i, j + 1)) R(c, PAD + i, PAD + j, 1, 1, INK);
         else if (i >= 0 && j >= 0 && i < w && j < h) c.clearRect(PAD + i, PAD + j, 1, 1);
         continue;
       }
@@ -234,21 +244,30 @@ const baked = (key: string, make: () => HTMLCanvasElement): HTMLCanvasElement =>
 
 /* ---------- seals ---------- */
 
-/** A 13 x 13 seal slot: a red carved seal when the letterbox is fed, a dark recess with a pale rim when not. */
+/**
+ * A 13 x 13 seal slot. Fed: a red block with a one-pixel paper line inside its border and a
+ * carved pattern of its own, the ink worn off in a few places. Not fed: a dark recess with a pale rim.
+ */
 const seal = (c: Ctx, x: number, y: number, on: boolean, n: number) => {
   if (on) {
     R(c, x + 1, y, 11, 13, PAL.redDark);
     R(c, x, y + 1, 13, 11, PAL.redDark);
     R(c, x + 1, y + 1, 11, 11, PAL.red);
-    R(c, x + 1, y + 1, 11, 1, PAL.redLight);
-    R(c, x + 1, y + 1, 1, 10, PAL.redLight);
-    R(c, x + 2, y + 11, 10, 1, '#a82c16');
-    bitmap(c, x + 2, y + 2, SEAL_MARKS[n % SEAL_MARKS.length] ?? [], { '1': '#fff3d6' });
-    // the stone did not print evenly
-    R(c, x + 3 + Math.floor(hash(n, 6) * 6), y + 2 + Math.floor(hash(n, 7) * 8), 1, 1, PAL.red);
+    R(c, x + 1, y, 11, 1, PAL.redLight);
+    R(c, x, y + 1, 1, 10, PAL.redLight);
+    // the paper line inside the border, broken at the corners
+    R(c, x + 2, y + 1, 9, 1, '#fff3d6');
+    R(c, x + 2, y + 11, 9, 1, '#f0dcb8');
+    R(c, x + 1, y + 2, 1, 9, '#fff3d6');
+    R(c, x + 11, y + 2, 1, 9, '#f0dcb8');
+    bitmap(c, x + 2, y + 2, SEAL_MARKS[n % SEAL_MARKS.length] ?? [], { '1': '#fff3d6', '0': PAL.red });
+    // the stone did not print evenly: a few strokes are lost, and the border is nicked
+    for (let k = 0; k < 3; k++) R(c, x + 3 + Math.floor(hash(n, 6 + k) * 7), y + 3 + Math.floor(hash(n, 9 + k) * 7), 1, 1, PAL.red);
+    R(c, x + 2 + Math.floor(hash(n, 13) * 8), y + 11, 2, 1, PAL.red);
+    R(c, x + 12, y + 3 + Math.floor(hash(n, 14) * 6), 1, 2, PAL.paper);
   } else {
-    R(c, x + 1, y, 11, 13, PAL.line);
-    R(c, x, y + 1, 13, 11, PAL.line);
+    R(c, x + 1, y, 11, 13, INK);
+    R(c, x, y + 1, 13, 11, INK);
     // the pale rim of the recess, as on the locked sheet
     R(c, x + 2, y + 1, 9, 11, '#cdbf9f');
     R(c, x + 1, y + 2, 11, 9, '#cdbf9f');
@@ -269,7 +288,7 @@ export type Hud = { fed: boolean[]; throws: number; soaked: number; seconds: num
 
 const bakeSlip = (fed: boolean[], kite: boolean): HTMLCanvasElement => {
   const label = kite ? 'KITE' : 'LETTER';
-  const w = 23 + fed.length * 15 + 3 + textWidth(label) + 7;
+  const w = 23 + fed.length * 15 + 3 + bodyWidth(label) + 7;
   const h = 21;
   const cv = paperSheet(w, h, 77, 2, 2, 0.55);
   const c = cv.getContext('2d');
@@ -280,63 +299,119 @@ const bakeSlip = (fed: boolean[], kite: boolean): HTMLCanvasElement => {
   else bitmap(c, x + 5, y + 6, ENVELOPE, ICON_PAL);
   fed.forEach((on, i) => seal(c, x + 23 + i * 15, y + 4, on, i));
   const lx = x + 23 + fed.length * 15 + 3;
-  text(c, label, lx, y + 8, PAL.line);
-  R(c, lx, y + 15, textWidth(label), 1, PAL.red);
+  bodyText(c, label, lx, y + 6, INK);
+  R(c, lx, y + 15, bodyWidth(label), 1, PAL.red);
   return cv;
 };
 
+// the tally slip on the right: the same torn paper and height as the letter slip,
+// throws beside a letter, time beside an hourglass; ink pictures, seal-red figures
+const TAG_W = 96;
 const bakeTag = (): HTMLCanvasElement => {
-  const cv = paperSheet(62, 21, 31, 2, 2, 0.55);
+  const cv = paperSheet(TAG_W, 21, 31, 2, 2, 0.55);
   const c = cv.getContext('2d');
   if (!c) return cv;
-  R(c, PAD + 5, PAD + 10, 52, 1, RULE);
+  bitmap(c, PAD + 6, PAD + 6, ENVELOPE, ICON_PAL);
+  bitmap(c, PAD + 49, PAD + 5, HOURGLASS, ICON_PAL);
+  // a dotted fold between the two tallies, and a red rule under each figure
+  for (let j = 4; j < 17; j += 3) R(c, PAD + 43, PAD + j, 1, 2, PAPER_EDGE_DARK);
+  R(c, PAD + 23, PAD + 15, 16, 1, PAL.red);
+  R(c, PAD + 62, PAD + 15, 28, 1, PAL.red);
   return cv;
 };
 
-/** The room's name on a small lacquer board, hung from two cords. */
+/** The room's name on a hanging signboard: red lacquer, a gold line inside the edge, gold lettering. */
 const bakeTitle = (title: string): HTMLCanvasElement => {
-  const w = textWidth(title) + 22;
-  const [cv, c] = canvasOf(w + 2, 19);
-  R(c, 10, 0, 1, 4, PAL.goldDark);
-  R(c, w - 10, 0, 1, 4, PAL.goldDark);
-  // a hard two-pixel shadow under the board keeps it off whatever stands behind
-  R(c, 1, 16, w - 1, 1, 'rgba(20,14,26,0.6)');
-  R(c, 2, 17, w - 2, 1, 'rgba(20,14,26,0.35)');
-  R(c, w, 6, 1, 10, 'rgba(20,14,26,0.35)');
-  R(c, 1, 3, w - 2, 13, INK);
-  R(c, 0, 4, w, 11, INK);
-  R(c, 1, 4, w - 2, 11, '#4a1812');
-  R(c, 1, 4, w - 2, 1, '#7a2a1a');
-  R(c, 1, 14, w - 2, 1, '#2e0e0c');
-  R(c, 3, 6, w - 6, 1, PAL.goldDark);
-  R(c, 3, 12, w - 6, 1, PAL.goldDark);
-  for (const ex of [1, w - 5]) {
-    R(c, ex, 4, 4, 11, PAL.goldDark);
-    R(c, ex, 4, 4, 1, '#ffe08a');
-    R(c, ex + 1, 5, 2, 9, PAL.gold);
-    R(c, ex + 1, 9, 2, 1, PAL.redDark);
+  const w = bodyWidth(title) + 30;
+  const h = 17;
+  const [cv, c] = canvasOf(w + 4, h + 8);
+  const x = 1;
+  const y = 4;
+  // two hanger loops
+  for (const hx of [x + 12, x + w - 16]) {
+    R(c, hx, 0, 5, 6, INK);
+    R(c, hx + 1, 0, 3, 5, PAL.gold);
+    R(c, hx + 2, 0, 1, 4, INK);
+    R(c, hx + 1, 4, 3, 1, PAL.goldDark);
   }
-  text(c, title, Math.round(w / 2), 7, '#f8dc98', 1, 'center');
+  // a hard shadow, and one pale pixel all round so the board parts from dark roofs
+  R(c, x + 2, y + h + 1, w - 1, 2, 'rgba(20,14,26,0.5)');
+  slab(c, x - 1, y - 1, w + 2, h + 2, '#f6e2a8', 2);
+  slab(c, x, y, w, h, INK, 2);
+  // lacquer in three bands
+  slab(c, x + 1, y + 1, w - 2, h - 2, PAL.red, 1);
+  R(c, x + 2, y + 1, w - 4, 2, PAL.redLight);
+  R(c, x + 2, y + h - 4, w - 4, 3, PAL.redDark);
+  // the gold line inside the edge, its corners notched
+  R(c, x + 4, y + 3, w - 8, 1, PAL.gold);
+  R(c, x + 4, y + h - 4, w - 8, 1, PAL.goldDark);
+  R(c, x + 3, y + 4, 1, h - 8, PAL.gold);
+  R(c, x + w - 4, y + 4, 1, h - 8, PAL.goldDark);
+  // a gold stud at each end
+  for (const ex of [x + 7, x + w - 10]) {
+    R(c, ex, y + 7, 3, 3, PAL.goldDark);
+    R(c, ex, y + 7, 2, 2, '#ffe9a8');
+  }
+  bodyText(c, title, x + Math.round(w / 2), y + 6, '#4a120c', 'center');
+  bodyText(c, title, x + Math.round(w / 2), y + 5, '#ffe08a', 'center');
   return cv;
 };
+
+// The page may ask for the thumb buttons with <html data-touch-ui="left jump"> (the value lists
+// what is held down). The attribute is read once and then only when it changes, never per frame.
+let asked: string | undefined;
+let askedWatched = false;
+const watchAsked = () => {
+  askedWatched = true;
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  const read = () => {
+    asked = root.dataset['touchUi'];
+    askedPress.left = !!asked && asked.includes('left');
+    askedPress.right = !!asked && asked.includes('right');
+    askedPress.jump = !!asked && asked.includes('jump');
+  };
+  read();
+  if (typeof MutationObserver !== 'undefined') new MutationObserver(read).observe(root, { attributes: true, attributeFilter: ['data-touch-ui'] });
+};
+const askedPress: SealPress = { left: false, right: false, jump: false };
+
+let slipCv: HTMLCanvasElement | null = null;
+let slipKey = -1;
+let titleCv: HTMLCanvasElement | null = null;
+let titleOf = '';
+let clock = '';
+let clockSec = -1;
 
 export const paintHud = (c: Ctx, h: Hud) => {
-  const slip = baked(`slip|${h.fed.map((f) => (f ? 1 : 0)).join('')}|${h.kite ? 1 : 0}`, () => bakeSlip(h.fed, h.kite));
-  c.drawImage(slip, 5 - PAD, 5 - PAD);
+  // the slip is re-baked only when a seal or the letter changes; the key is a plain number
+  let key = h.kite ? 1 : 0;
+  for (let i = 0; i < h.fed.length; i++) key = key * 2 + (h.fed[i] ? 1 : 0);
+  key = key * 8 + h.fed.length;
+  if (!slipCv || key !== slipKey) {
+    slipCv = bakeSlip(h.fed, h.kite);
+    slipKey = key;
+  }
+  c.drawImage(slipCv, 5 - PAD, 5 - PAD);
   const tag = baked('tag', bakeTag);
-  const tx = VW - 5 - 62;
+  const tx = VW - 5 - TAG_W;
   c.drawImage(tag, tx - PAD, 5 - PAD);
-  text(c, 'THROWS', tx + 6, 8, PAL.line);
-  text(c, String(h.throws), tx + 56, 8, PAL.redDark, 1, 'right');
-  text(c, 'TIME', tx + 6, 18, '#7a6a52');
-  text(c, `${Math.floor(h.seconds / 60)}:${String(Math.floor(h.seconds % 60)).padStart(2, '0')}`, tx + 56, 18, PAL.line, 1, 'right');
-  const title = baked(`title|${h.title}`, () => bakeTitle(h.title));
-  c.drawImage(title, Math.round(VW / 2 - title.width / 2), 0);
+  bodyText(c, String(h.throws), tx + 23, 11, PAL.redDark);
+  const sec = Math.floor(h.seconds);
+  if (sec !== clockSec) {
+    clockSec = sec;
+    clock = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  }
+  bodyText(c, clock, tx + 62, 11, PAL.redDark);
+  if (!titleCv || titleOf !== h.title) {
+    titleCv = bakeTitle(h.title);
+    titleOf = h.title;
+  }
+  c.drawImage(titleCv, Math.round(VW / 2 - titleCv.width / 2), 0);
   // carved seal buttons: when the game passes their state, or when the page asks for them
-  // with <html data-touch-ui="left jump"> (the value lists what is held down)
-  const asked = document.documentElement.dataset['touchUi'];
+  if (!askedWatched) watchAsked();
   if (h.touch) paintSealButtons(c, h.touch);
-  else if (asked !== undefined) paintSealButtons(c, { left: asked.includes('left'), right: asked.includes('right'), jump: asked.includes('jump') });
+  else if (asked !== undefined) paintSealButtons(c, askedPress);
 };
 
 /* ---------- carved seal buttons for thumbs ---------- */
@@ -516,9 +591,10 @@ const rod = (c: Ctx, x: number, y: number, w: number) => {
   }
 };
 
-const bakeScroll = (lines: string[]): HTMLCanvasElement => {
-  const pw = Math.max(...lines.map((l) => textWidth(l, 1))) + 30;
-  const ph = lines.length * 8 + 17;
+const bakeScroll = (lines: string[], scale: number): HTMLCanvasElement => {
+  const lh = 10 * scale;
+  const pw = Math.max(...lines.map((l) => bodyWidth(l, scale))) + 34;
+  const ph = lines.length * lh + 7;
   const W = pw + 12;
   const px = 6;
   const py = 7;
@@ -527,20 +603,20 @@ const bakeScroll = (lines: string[]): HTMLCanvasElement => {
   R(c, 3, py + ph + 6, W - 4, 2, 'rgba(20,14,26,0.5)');
   R(c, W - 1, py + 2, 2, ph + 4, 'rgba(20,14,26,0.3)');
   c.drawImage(paperSheet(pw, ph, 5 + lines.length, 0, 1, 0.8), px - PAD, py - PAD);
-  // silk mounting: a faded border strip top and bottom, the rods' shadow on the paper
-  R(c, px + 1, py + 1, pw - 2, 3, '#d9c08e');
-  R(c, px + 1, py + 4, pw - 2, 1, '#b9975c');
-  R(c, px + 1, py + ph - 4, pw - 2, 3, '#d9c08e');
-  R(c, px + 1, py + ph - 5, pw - 2, 1, '#b9975c');
+  // silk mounting: a faded strip top and bottom, the rods' shadow on the paper
+  R(c, px + 1, py + 1, pw - 2, 2, '#d9c08e');
+  R(c, px + 1, py + 3, pw - 2, 1, '#b9975c');
+  R(c, px + 1, py + ph - 3, pw - 2, 2, '#d9c08e');
+  R(c, px + 1, py + ph - 4, pw - 2, 1, '#b9975c');
   for (let i = px + 3; i < px + pw - 3; i += 4) {
     R(c, i, py + 2, 2, 1, '#b9975c');
     R(c, i, py + ph - 3, 2, 1, '#b9975c');
   }
   R(c, px + 1, py + 1, pw - 2, 1, 'rgba(26,20,32,0.35)');
-  lines.forEach((l, i) => text(c, l, px + Math.round((pw - 8) / 2), py + 10 + i * 8, PAL.line, 1, 'center'));
+  lines.forEach((l, i) => bodyText(c, l, px + Math.round((pw - 10) / 2), py + 6 + i * lh, INK, 'center', scale));
   // the writer's seal: seven pixels square, a carved frame and a dot
   const sx = px + pw - 12;
-  const sy = py + ph - 14;
+  const sy = py + ph - 12;
   R(c, sx, sy, 7, 7, PAL.red);
   R(c, sx, sy + 6, 7, 1, PAL.redDark);
   R(c, sx + 6, sy, 1, 7, PAL.redDark);
@@ -554,26 +630,48 @@ const bakeScroll = (lines: string[]): HTMLCanvasElement => {
   return cv;
 };
 
+// On a narrow screen (a phone held upright shows the 640 px picture at about 0.6x) the scroll is
+// written at double size. The canvas width is measured once and again only when the window changes.
+let bigType: boolean | null = null;
+const wantsBigType = (c: Ctx): boolean => {
+  if (bigType === null) {
+    const measure = () => {
+      const w = c.canvas.clientWidth;
+      bigType = w > 0 && w < 520;
+    };
+    measure();
+    if (typeof window !== 'undefined') window.addEventListener('resize', measure);
+  }
+  return bigType ?? false;
+};
+
+/**
+ * The message scroll: one thin line hung directly under the name board, clear of the lanes the
+ * letters and the kite fly in; a long message breaks into two lines instead of shrinking.
+ */
 export const paintToast = (c: Ctx, msg: string, k: number) => {
-  const cv = baked(`toast|${msg}`, () => bakeScroll(wrap(msg, 64)));
+  const scale = wantsBigType(c) ? 2 : 1;
+  const cv = baked(`toast|${scale}|${msg}`, () => bakeScroll(wrap(msg, scale === 2 ? 270 : 300), scale));
   const x = Math.round(VW / 2 - cv.width / 2) + 2;
   const a = Math.min(1, k * 6);
-  const y = Math.round(25 - (1 - a) * 12);
+  const y = Math.round(21 - (1 - a) * 10);
   c.globalAlpha = a;
   c.drawImage(cv, x, y);
   c.globalAlpha = 1;
 };
 
-const wrap = (s: string, n: number): string[] => {
+/** Break a message into lines no wider than maxPx (measured at scale 1). */
+const wrap = (s: string, maxPx: number): string[] => {
   const out: string[] = [];
   let line = '';
   for (const word of s.split(' ')) {
-    if ((line + ' ' + word).trim().length > n) {
-      out.push(line.trim());
+    const next = line ? line + ' ' + word : word;
+    if (line && bodyWidth(next) > maxPx) {
+      out.push(line);
       line = word;
-    } else line += ' ' + word;
+    } else line = next;
   }
-  if (line.trim()) out.push(line.trim());
+  if (line) out.push(line);
   return out;
 };
 
@@ -582,21 +680,22 @@ const wrap = (s: string, n: number): string[] => {
 /** A verdict, pressed on like a small red seal. */
 export const paintMark = (c: Ctx, X: number, Y: number, label: string, alpha: number) => {
   c.globalAlpha = alpha;
-  const w = textWidth(label) + 10;
+  const up = label.toUpperCase();
+  const w = bodyWidth(up) + 12;
   const x = Math.round(X - w / 2);
-  const y = Math.round(Y - 5);
-  R(c, x + 1, y + 2, w, 13, 'rgba(20,14,26,0.35)');
-  R(c, x + 1, y, w - 2, 13, PAL.redDark);
-  R(c, x, y + 1, w, 11, PAL.redDark);
-  R(c, x + 1, y + 1, w - 2, 11, PAL.red);
+  const y = Math.round(Y - 6);
+  R(c, x + 1, y + 2, w, 15, 'rgba(20,14,26,0.35)');
+  R(c, x + 1, y, w - 2, 15, PAL.redDark);
+  R(c, x, y + 1, w, 13, PAL.redDark);
+  R(c, x + 1, y + 1, w - 2, 13, PAL.red);
   R(c, x + 1, y + 1, w - 2, 1, PAL.redLight);
-  R(c, x + 1, y + 11, w - 2, 1, '#a82c16');
+  R(c, x + 1, y + 13, w - 2, 1, '#a82c16');
   // carved inner frame
   R(c, x + 2, y + 2, w - 4, 1, PAL.paper);
-  R(c, x + 2, y + 10, w - 4, 1, PAL.paper);
-  R(c, x + 2, y + 2, 1, 9, PAL.paper);
-  R(c, x + w - 3, y + 2, 1, 9, PAL.paper);
-  text(c, label, x + Math.round(w / 2), y + 4, PAL.paper, 1, 'center');
+  R(c, x + 2, y + 12, w - 4, 1, PAL.paper);
+  R(c, x + 2, y + 2, 1, 11, PAL.paper);
+  R(c, x + w - 3, y + 2, 1, 11, PAL.paper);
+  bodyText(c, up, x + Math.round(w / 2), y + 4, PAL.paper, 'center');
   c.globalAlpha = 1;
 };
 
@@ -613,61 +712,82 @@ export const paintAim = (c: Ctx, X: number, Y: number, dx: number, dy: number, c
     R(c, bx, by, big ? 2 : 1, big ? 2 : 1, charge >= 1 ? '#ff7a3a' : PAL.gold);
     if (big) R(c, bx, by, 1, 1, '#fff0b8');
   }
-  // the gauge: a gilded lacquer bar with pointed ends and a wind-up key
+  // the gauge: a red-lacquer capsule, 60 x 12, trimmed in gold, with pointed finials and a brass winding key
   const full = charge >= 1;
-  const x0 = Math.round(headX) - 20;
-  const y0 = Math.round(headY) - 3;
-  const gold = full ? '#ffe08a' : PAL.gold;
-  R(c, x0 + 3, y0 - 1, 30, 11, INK);
-  R(c, x0 + 1, y0, 34, 9, INK);
-  R(c, x0 - 1, y0 + 2, 38, 5, INK);
-  R(c, x0 - 2, y0 + 3, 40, 3, INK);
-  R(c, x0 + 3, y0, 30, 9, PAL.goldDark);
-  R(c, x0 + 1, y0 + 1, 34, 7, PAL.goldDark);
-  R(c, x0, y0 + 3, 36, 3, PAL.goldDark);
-  R(c, x0 + 3, y0, 30, 1, '#ffe9a8');
-  R(c, x0 + 2, y0 + 1, 32, 1, gold);
-  R(c, x0 + 1, y0 + 2, 34, 4, gold);
-  R(c, x0 - 1, y0 + 4, 1, 1, gold);
-  R(c, x0 + 36, y0 + 4, 1, 1, gold);
-  // finial studs
-  R(c, x0 + 1, y0 + 4, 1, 1, PAL.red);
-  R(c, x0 + 34, y0 + 4, 1, 1, PAL.red);
-  // lacquer channel
-  R(c, x0 + 3, y0 + 2, 30, 5, PAL.redDark);
-  R(c, x0 + 3, y0 + 2, 30, 1, '#3a100c');
-  R(c, x0 + 3, y0 + 3, 30, 3, '#5a1a12');
-  // the fill runs gold, then amber, then red
-  const n = Math.round(30 * Math.max(0, Math.min(1, charge)));
-  const seg = (from: number, to: number, hi: string, mid: string, lo: string) => {
+  const x0 = Math.round(headX) - 30;
+  const y0 = Math.round(headY) - 5;
+  const gold = full ? '#ffe9a8' : PAL.gold;
+  const mid = y0 + 6;
+  // finials: a gold diamond at each end, and small cusps above and below at the quarter points
+  for (const fx of [x0 - 2, x0 + 61]) {
+    for (let i = 0; i < 4; i++) R(c, fx - 4 + i, mid - 1 - i, 9 - i * 2, 3 + i * 2, INK);
+    for (let i = 0; i < 3; i++) R(c, fx - 2 + i, mid - i, 5 - i * 2, 1 + i * 2, i === 0 ? PAL.goldDark : gold);
+    R(c, fx, mid - 1, 1, 1, '#fff6d0');
+  }
+  for (const qx of [x0 + 15, x0 + 45]) {
+    R(c, qx - 3, y0 - 1, 7, 2, INK);
+    R(c, qx - 2, y0 - 2, 5, 1, INK);
+    R(c, qx - 1, y0 - 3, 3, 1, INK);
+    R(c, qx - 3, y0 + 11, 7, 2, INK);
+    R(c, qx - 2, y0 + 13, 5, 1, INK);
+    R(c, qx - 1, y0 + 14, 3, 1, INK);
+  }
+  // the capsule: darkest outline, then lacquer in three bands
+  slab(c, x0, y0, 60, 12, INK, 2);
+  slab(c, x0 + 1, y0 + 1, 58, 10, PAL.red, 1);
+  R(c, x0 + 2, y0 + 1, 56, 1, PAL.redLight);
+  R(c, x0 + 2, y0 + 10, 56, 1, PAL.redDark);
+  R(c, x0 + 1, y0 + 8, 58, 2, PAL.redDark);
+  R(c, x0 + 2, y0 + 8, 56, 1, '#a82c16');
+  for (const qx of [x0 + 15, x0 + 45]) {
+    R(c, qx - 2, y0 - 1, 5, 2, PAL.goldDark);
+    R(c, qx - 1, y0 - 2, 3, 2, gold);
+    R(c, qx - 2, y0 + 11, 5, 2, PAL.goldDark);
+    R(c, qx - 1, y0 + 12, 3, 2, PAL.goldDark);
+    R(c, qx - 1, y0 + 11, 3, 1, gold);
+  }
+  // gold trim round the trough
+  R(c, x0 + 3, y0 + 3, 54, 6, PAL.goldDark);
+  R(c, x0 + 3, y0 + 3, 54, 1, gold);
+  R(c, x0 + 3, y0 + 3, 1, 5, gold);
+  // the empty trough: dark maroon, deepest under its upper lip
+  R(c, x0 + 4, y0 + 4, 52, 4, '#3a100c');
+  R(c, x0 + 4, y0 + 4, 52, 1, '#22080a');
+  // the fill, in three flat lengths: gold, then orange, then red; a lighter band along the top
+  const n = Math.round(52 * Math.max(0, Math.min(1, charge)));
+  const seg = (from: number, to: number, hi: string, body: string, lo: string) => {
     const a = Math.min(n, from);
     const b = Math.min(n, to);
     if (b <= a) return;
-    R(c, x0 + 3 + a, y0 + 3, b - a, 1, hi);
-    R(c, x0 + 3 + a, y0 + 4, b - a, 1, mid);
-    R(c, x0 + 3 + a, y0 + 5, b - a, 1, lo);
+    R(c, x0 + 4 + a, y0 + 4, b - a, 1, hi);
+    R(c, x0 + 4 + a, y0 + 5, b - a, 2, body);
+    R(c, x0 + 4 + a, y0 + 7, b - a, 1, lo);
   };
-  seg(0, 17, '#fff0b8', PAL.gold, PAL.goldDark);
-  seg(17, 24, '#ffc070', '#f08a2c', '#c2601a');
-  seg(24, 30, '#ff8a5c', PAL.redLight, PAL.red);
-  if (n > 0 && n < 30) R(c, x0 + 3 + n - 1, y0 + 3, 1, 3, '#fffbe6');
-  R(c, x0 + 3 + 17, y0 + 6, 1, 1, PAL.gold);
-  R(c, x0 + 3 + 24, y0 + 6, 1, 1, PAL.gold);
-  // the key
-  const kx = x0 + 38;
+  seg(0, 31, '#fff0b8', PAL.gold, PAL.goldDark);
+  seg(31, 42, '#ffc070', '#f08a2c', '#c2601a');
+  seg(42, 52, '#ff8a5c', PAL.redLight, PAL.red);
+  if (n > 0 && n < 52) R(c, x0 + 4 + n - 1, y0 + 4, 1, 4, '#fffbe6');
+  // the key: a stem out of the right finial, and two brass loops that flip edge-on as it winds
+  const kx = x0 + 66;
   const turn = full ? 0 : Math.floor(charge * 8) % 2;
-  R(c, kx, y0 + 4, 3, 1, PAL.goldDark);
+  R(c, kx, mid - 1, 4, 3, INK);
+  R(c, kx, mid, 4, 1, PAL.goldDark);
   if (turn === 0) {
-    R(c, kx + 2, y0, 5, 9, INK);
-    R(c, kx + 3, y0 + 1, 3, 3, gold);
-    R(c, kx + 3, y0 + 5, 3, 3, gold);
-    R(c, kx + 4, y0 + 2, 1, 1, INK);
-    R(c, kx + 4, y0 + 6, 1, 1, INK);
-    R(c, kx + 3, y0 + 4, 3, 1, PAL.goldDark);
+    R(c, kx + 3, mid - 5, 5, 11, INK);
+    R(c, kx + 2, mid - 4, 7, 4, INK);
+    R(c, kx + 2, mid + 1, 7, 4, INK);
+    R(c, kx + 4, mid - 4, 3, 9, gold);
+    R(c, kx + 3, mid - 3, 5, 2, gold);
+    R(c, kx + 3, mid + 2, 5, 2, gold);
+    R(c, kx + 3, mid + 3, 5, 1, PAL.goldDark);
+    R(c, kx + 5, mid - 3, 1, 2, INK);
+    R(c, kx + 5, mid + 2, 1, 2, INK);
+    R(c, kx + 4, mid, 3, 1, PAL.goldDark);
   } else {
-    R(c, kx + 2, y0 + 2, 4, 5, INK);
-    R(c, kx + 3, y0 + 3, 2, 3, gold);
-    R(c, kx + 3, y0 + 4, 2, 1, PAL.goldDark);
+    R(c, kx + 3, mid - 5, 4, 11, INK);
+    R(c, kx + 4, mid - 4, 2, 9, gold);
+    R(c, kx + 5, mid - 4, 1, 9, PAL.goldDark);
+    R(c, kx + 4, mid, 2, 1, PAL.goldDark);
   }
 };
 
@@ -680,7 +800,7 @@ const CARD_H = 262;
 
 /** Brush-font text snapped to hard pixels, so it sits with the rest of the drawing. */
 const crispText = (c: Ctx, s: string, font: string, x: number, y: number, w: number, h: number, col: string, align: 'left' | 'center' = 'center', cut = 96) => {
-  const [, t] = canvasOf(w, h);
+  const [, t] = canvasOf(w, h, 1);
   t.font = font;
   t.textAlign = align;
   t.textBaseline = 'middle';
@@ -705,9 +825,19 @@ const bakeCard = (w: Win): HTMLCanvasElement => {
     R(c, x + cx + sx * 2, y + cy + sy * 2, 1, 1, PAL.red);
   }
   // heading
-  text(c, 'DAY 1 · THE LYCHEE ROAD', x + 16, y + 13, PAL.red, 2);
-  bodyText(c, w.title, x + 16, y + 26, '#6a5a48');
+  bodyText(c, 'DAY 1 · THE LYCHEE ROAD', x + 16, y + 10, PAL.red, 'left', 2);
+  bodyText(c, w.title, x + 16, y + 27, '#5a4636');
   R(c, x + 14, y + 36, CARD_W - 28, 1, PAL.red);
+  // a second, fainter seal by the heading: the sender's own, long dry
+  const fx = x + CARD_W - 42;
+  const fy = y + 9;
+  const faint = '#e7a890';
+  R(c, fx + 1, fy, 22, 1, faint);
+  R(c, fx + 1, fy + 23, 22, 1, faint);
+  R(c, fx, fy + 1, 1, 22, faint);
+  R(c, fx + 23, fy + 1, 1, 22, faint);
+  bitmap(c, fx + 3, fy + 3, SEAL_MARKS[2] ?? [], { '1': faint }, 2);
+  for (let k = 0; k < 16; k++) R(c, fx + Math.floor(hash(k, 401) * 23), fy + Math.floor(hash(k, 402) * 23), 2, 1, PAL.paper);
   R(c, x + 14, y + 38, CARD_W - 28, 1, RULE);
   // ruled lines, one under every line of writing
   for (const ry of [60, 75, 90, 105, 138, 156, 170]) R(c, x + 14, y + ry, CARD_W - 28, 1, RULE);
@@ -731,25 +861,25 @@ const bakeCard = (w: Win): HTMLCanvasElement => {
   ];
   rows.forEach(([icon, ix, iy, label, value], i) => {
     const ry = y + 190 + i * 17;
-    bitmap(c, x + 16 + ix, ry + iy, icon, ICON_PAL);
-    text(c, label, x + 36, ry + 1, '#7a6a52', 2);
-    text(c, value, x + 142, ry + 1, PAL.line, 2, 'right');
-    R(c, x + 16, ry + 13, 128, 1, RULE);
-    for (let d = x + 36 + textWidth(label, 2) + 4; d < x + 142 - textWidth(value, 2) - 3; d += 4) R(c, d, ry + 9, 2, 2, RULE);
+    bitmap(c, x + 16 + ix, ry + iy + 1, icon, ICON_PAL);
+    bodyText(c, label, x + 36, ry + 3, '#4a3626');
+    bodyText(c, value, x + 176, ry - 1, PAL.redDark, 'right', 2);
+    R(c, x + 16, ry + 14, 162, 1, RULE);
+    for (let d = x + 36 + bodyWidth(label) + 5; d < x + 176 - bodyWidth(value, 2) - 4; d += 4) R(c, d, ry + 8, 2, 2, '#b89a6e');
   });
-  bodyText(c, coarsePointer() ? 'Tap Reset to ride again for fewer throws' : 'Press R to ride again for fewer throws', x + 16, y + 243, '#6a5a48');
+  bodyText(c, coarsePointer() ? 'Tap Reset to ride again for fewer throws' : 'Press R to ride again for fewer throws', x + 16, y + 244, '#4a3626');
   return cv;
 };
 
 /** The postmark: a red square seal with cancel lines, pressed on slightly askew. */
 const bakeStamp = (): HTMLCanvasElement => {
-  const W = 116;
-  const H = 62;
+  const W = 142;
+  const H = 76;
   const [src, s] = canvasOf(W, H);
-  const fx = 42;
+  const fx = 52;
   const fy = 2;
-  const fw = 72;
-  const fh = 58;
+  const fw = 88;
+  const fh = 72;
   const ink = PAL.red;
   // frame: a heavy outer line with cut corners, a fine inner line
   R(s, fx + 2, fy, fw - 4, 3, ink);
@@ -764,22 +894,24 @@ const bakeStamp = (): HTMLCanvasElement => {
   R(s, fx + 5, fy + fh - 6, fw - 10, 1, ink);
   R(s, fx + 5, fy + 5, 1, fh - 10, ink);
   R(s, fx + fw - 6, fy + 5, 1, fh - 10, ink);
-  crispText(s, '已达', 'bold 24px "Songti SC", "Noto Serif CJK SC", "SimSun", serif', fx + 8, fy + 16, fw - 16, 26, ink);
-  R(s, fx + 9, fy + 16, 8, 1, ink);
-  R(s, fx + fw - 17, fy + 16, 8, 1, ink);
+  crispText(s, '已达', 'bold 30px "Songti SC", "Noto Serif CJK SC", "SimSun", serif', fx + 8, fy + 19, fw - 16, 34, ink);
+  R(s, fx + 9, fy + 19, 10, 1, ink);
+  R(s, fx + fw - 19, fy + 19, 10, 1, ink);
+  R(s, fx + 9, fy + 52, 10, 1, ink);
+  R(s, fx + fw - 19, fy + 52, 10, 1, ink);
   // wavy cancel lines, running off to the left
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 50; j++) {
-    const yy = fy + 11 + i * 10 + Math.round(Math.sin(j * 0.42 + i * 0.5) * 2.4);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 60; j++) {
+    const yy = fy + 13 + i * 12 + Math.round(Math.sin(j * 0.36 + i * 0.5) * 2.8);
     R(s, j + 2, yy, 1, j % 9 === 4 ? 1 : 2, ink);
   }
   // the ink did not take everywhere
-  for (let k = 0; k < 380; k++) {
+  for (let k = 0; k < 520; k++) {
     const px = Math.floor(hash(k, 301) * W);
     const py = Math.floor(hash(k, 302) * H);
     const big = hash(k, 303) > 0.86;
     s.clearRect(px, py, big ? 2 : 1, big ? 2 : 1);
   }
-  for (let k = 0; k < 9; k++) s.clearRect(Math.floor(hash(k, 304) * W), Math.floor(hash(k, 305) * H), 4 + Math.floor(hash(k, 306) * 5), 1);
+  for (let k = 0; k < 11; k++) s.clearRect(Math.floor(hash(k, 304) * W), Math.floor(hash(k, 305) * H), 4 + Math.floor(hash(k, 306) * 6), 1);
   // askew by two crisp shears (rows slide, then columns slide): no blurred rotation
   const lean = 0.09;
   const padX = Math.ceil(H * lean);
@@ -790,15 +922,16 @@ const bakeStamp = (): HTMLCanvasElement => {
   for (let i = 0; i < W + padX; i++) o.drawImage(mid, i, 0, 1, H, i, Math.round((W + padX - i) * lean), 1, H);
   // small lettering goes on last, letter by letter along the lean, so no glyph is cut by a shear step
   const letters = (str: string, cx: number, y: number) => {
-    let lx = Math.round(cx - textWidth(str) / 2);
+    let lx = Math.round(cx - bodyWidth(str) / 2);
     for (const ch of str) {
       const X = lx + Math.round(y * lean);
-      text(o, ch, X, y + Math.round((W + padX - X) * lean), ink);
-      lx += 4;
+      bodyText(o, ch, X, y + Math.round((W + padX - X) * lean), ink);
+      lx += bodyWidth(ch) + 1;
+      if (ch === ' ') lx += 2;
     }
   };
   letters('DELIVERED', fx + fw / 2, fy + 9);
-  letters('HUAQING · 750', fx + fw / 2, fy + 45);
+  letters('HUAQING · 750', fx + fw / 2, fy + 57);
   return out;
 };
 
@@ -817,7 +950,7 @@ export const paintWin = (c: Ctx, w: Win) => {
     const stamp = baked('stamp', bakeStamp);
     c.globalAlpha = s;
     const off = Math.round((1 - s) * 6);
-    c.drawImage(stamp, x + CARD_W - stamp.width - 10 - off, y + 176 - off);
+    c.drawImage(stamp, x + CARD_W - stamp.width - 8 - off, y + 163 - off);
     c.globalAlpha = 1;
   }
 };

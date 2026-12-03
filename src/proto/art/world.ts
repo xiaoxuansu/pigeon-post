@@ -86,78 +86,114 @@ const stoneWall = (c: Ctx, x: number, y: number, w: number, h: number, base: str
 /* ---------- building blocks of Tang architecture ---------- */
 
 type RoofPal = { tile: string; light: string; dark: string; out: string; ends: string; near: boolean };
-const NEAR_ROOF: RoofPal = { tile: PAL.tile, light: PAL.tileLight, dark: PAL.tileDark, out: INK, ends: '#8f9aa6', near: true };
+const NEAR_ROOF: RoofPal = { tile: PAL.tile, light: '#6a7078', dark: PAL.tileDark, out: INK, ends: '#a2acb8', near: true };
 const FAR_ROOF: RoofPal = { tile: '#6a8b91', light: '#78999e', dark: '#55787f', out: '#55787f', ends: '#78999e', near: false };
-const MIST_ROOF: RoofPal = { tile: '#8f9296', light: '#a2a5a6', dark: '#787b82', out: '#787b82', ends: '#a2a5a6', near: false };
-const QUIET_ROOF: RoofPal = { tile: '#4a515b', light: '#636c77', dark: '#31363e', out: '#2a2630', ends: '#8a94a0', near: true };
+const QUIET_ROOF: RoofPal = { tile: '#474e58', light: '#6c7480', dark: '#2e333b', out: '#221e29', ends: '#98a2ae', near: true };
 
-const SIL_ROOF: RoofPal = { tile: '#33294a', light: '#4a3d63', dark: '#2a2140', out: '#2a2140', ends: '#33294a', near: false };
+/**
+ * One pixel column of a tiled slope. Ribs run down it on a four-pixel pitch (a lit face, a dark face,
+ * a two-pixel channel); a course line every four rows cuts the ribs into tiles; three value bands lie
+ * across the whole roof: lit under the ridge, plain, shaded toward the eave.
+ */
+const tileCol = (c: Ctx, X: number, y0: number, y1: number, i: number, p: RoofPal, bandTop: number, bandH: number) => {
+  if (y1 <= y0) return;
+  const m = ((i % 4) + 4) % 4;
+  R(c, X, y0, 1, y1 - y0, m === 0 ? p.light : m === 1 ? p.dark : p.tile);
+  for (let r = bandTop + 3; r < y1; r += 4) if (r >= y0) R(c, X, r, 1, 1, m === 0 ? p.tile : p.dark);
+  const lit = bandTop + Math.round(bandH * 0.34);
+  const shade = bandTop + Math.round(bandH * 0.66);
+  if (y0 < lit) R(c, X, y0, 1, Math.min(y1, lit) - y0, 'rgba(205,220,240,0.14)');
+  if (y1 > shade) R(c, X, Math.max(y0, shade), 1, y1 - Math.max(y0, shade), 'rgba(10,8,20,0.28)');
+};
+
+/** One pixel column of the eave's edge: round tile ends three wide with a bright lip, a heavy shadow line beneath. b is the eave's underside. */
+const eaveCol = (c: Ctx, X: number, b: number, i: number, p: RoofPal) => {
+  const k = ((i % 4) + 4) % 4;
+  R(c, X, b - 4, 1, 1, p.dark);
+  if (k === 3) R(c, X, b - 3, 1, 3, p.out);
+  else {
+    R(c, X, b - 3, 1, 1, p.ends);
+    R(c, X, b - 2, 1, 2, k === 0 ? p.light : k === 1 ? p.tile : p.dark);
+  }
+  R(c, X, b, 1, 2, p.out);
+};
 
 /**
  * A hipped roof in side elevation. The slope sags: steep under the ridge, flattening to the eave,
- * and the last few pixels of the eave lift at full thickness. Built column by column.
+ * and the corners sweep up as one solid stroke. Built column by column.
  */
-const roofWith = (c: Ctx, x: number, y: number, w: number, h: number, p: RoofPal, finials = true) => {
+const roofWith = (c: Ctx, x: number, y: number, w: number, h: number, p: RoofPal, finials = true, ridge = true) => {
   const span = Math.max(4, Math.round(w * 0.27)); // how far the ridge stops short of the eave ends
-  const T = w >= 100 ? 9 : w >= 60 ? 5 : 3; // how far the lifted corners reach past the eave
-  const S = w >= 100 ? 18 : 8; // where the lift begins
-  const LIFT = Math.max(2, Math.min(7, Math.round(h * 0.26)));
-  const thick = Math.max(3, Math.min(5, Math.round(h * 0.22)));
+  const T = w >= 100 ? 11 : w >= 60 ? 8 : 5; // how far the lifted corners reach past the eave
+  const S = w >= 100 ? 22 : w >= 60 ? 14 : 8; // where the lift begins
+  const LIFT = Math.max(3, Math.min(8, Math.round(h * 0.36)));
+  const thick = p.near ? Math.max(5, Math.min(7, Math.round(h * 0.28))) : 3;
   const slope = (d: number) => (d >= span ? 0 : Math.round((h - 1) * Math.pow(1 - d / span, 0.62)));
   const bottom = (d: number) => h - (d >= S ? 0 : Math.round(LIFT * Math.pow((S - d) / (S + T), 1.5)));
   const top = (d: number): number => {
-    if (d < -T) return bottom(-T);
     const b = bottom(d);
-    if (d < 0) return b - thick + (d <= -T + 1 ? 1 : 0);
+    if (d < 0) return b - 3 - (d <= -T + 2 ? 2 : 0); // the tip: three pixels of body, the very end curls up
     return Math.min(slope(d), b - thick);
   };
-  const lit = Math.max(2, Math.round(h * 0.3));
-  const shade = Math.max(2, Math.round(h * 0.22));
   for (let i = -T; i < w + T; i++) {
     const d = Math.min(i, w - 1 - i);
     const t = top(d);
     const b = bottom(d);
     const X = x + i;
-    R(c, X, y + t, 1, b - t, p.tile);
-    if (p.near) {
-      if (t < lit) R(c, X, y + t, 1, lit - t, 'rgba(190,210,235,0.1)');
-      R(c, X, y + Math.max(t, b - shade), 1, b - Math.max(t, b - shade), 'rgba(10,8,20,0.2)');
-      // tile ribs run down the slope: a light crest and its shadow
-      const m = ((i % 4) + 4) % 4;
-      if (m === 2) R(c, X, y + t + 1, 1, b - t - 1, p.light);
-      else if (m === 3) R(c, X, y + t + 1, 1, b - t - 1, p.dark);
-      for (let r = 3; r < h; r += 4) if (r > t && r < b - 2) R(c, X, y + r, 1, 1, 'rgba(10,8,20,0.26)');
-      R(c, X, y + t, 1, Math.max(1, Math.min(top(d - 1), b) - t), p.out); // outline of the slope
-      R(c, X, y + b - 2, 1, 1, p.dark);
-      R(c, X, y + b - 1, 1, 1, ((i + T) & 3) < 2 ? p.ends : p.dark); // round tile ends
-      R(c, X, y + b, 1, 1 + Math.max(0, bottom(d + 1) - b), p.out);
-    } else {
+    if (!p.near) {
       // far roofs: flat colour and ribs one step darker, nothing that could shimmer
+      R(c, X, y + t, 1, b - t, p.tile);
       if (((i % 3) + 3) % 3 === 0) R(c, X, y + t + 1, 1, b - t - 1, p.dark);
       R(c, X, y + b - 2, 1, 2, p.dark);
+      continue;
     }
+    if (d < 0) {
+      // the upswept corner: a solid stroke in the outline colour with a lit spine
+      R(c, X, y + t - 1, 1, b - t + 3, p.out);
+      R(c, X, y + t, 1, 1, p.light);
+      R(c, X, y + t + 1, 1, b - t - 1, p.tile);
+      continue;
+    }
+    tileCol(c, X, y + t, y + b - 4, i, p, y, h);
+    eaveCol(c, X, y + b, i, p);
+    R(c, X, y + b, 1, 2 + Math.max(0, bottom(d + 1) - b), p.out);
+    R(c, X, y + t - 1, 1, Math.max(2, Math.min(top(d - 1), b) - t + 1), p.out); // the hip: a heavy line down the slope
   }
-  // ridge: a dark body under a lighter band
+  if (!ridge) return;
+  // ridge beam
   const rx = x + span - 2;
   const rw = w - span * 2 + 4;
-  R(c, rx, y - 3, rw, 4, p.dark);
-  R(c, rx + 1, y - 3, rw - 2, 2, p.light);
   if (p.near) {
-    R(c, rx, y - 4, rw, 1, p.out);
-    R(c, rx, y, rw, 1, p.out);
+    R(c, rx, y - 4, rw, 5, p.out);
+    R(c, rx + 1, y - 3, rw - 2, 1, p.light);
+    R(c, rx + 1, y - 2, rw - 2, 1, p.tile);
+    for (let i = 5; i < rw - 3; i += 6) R(c, rx + i, y - 3, 1, 2, p.out);
+  } else {
+    R(c, rx, y - 3, rw, 4, p.dark);
+    R(c, rx + 1, y - 3, rw - 2, 2, p.light);
   }
   if (!finials) return;
-  // owl-tail ridge ends: small solid blocks whose tip turns inward
-  const big = w >= 120 ? 1 : 0;
-  const fw = 5 + big;
+  // owl-tail ridge ends (chiwen): a tall block whose horn curls inward over the ridge
+  const g = w >= 120 ? 1 : 0;
+  const body = p.near ? p.out : p.dark;
   for (const side of [0, 1]) {
-    const fx = side === 0 ? rx - 2 : rx + rw + 2 - fw;
-    const nub = side === 0 ? fx + 2 : fx;
-    R(c, fx, y - 7 - big, fw, 7 + big, p.near ? p.out : p.dark);
-    R(c, nub, y - 9 - big, fw - 2, 2, p.near ? p.out : p.dark);
+    const ex = side === 0 ? rx - 2 : rx + rw + 2;
+    const blk = (dx: number, dy: number, bw: number, bh: number, col: string) => R(c, side === 0 ? ex + dx : ex - dx - bw, y + dy, bw, bh, col);
+    blk(0, -8 - g, 6 + g, 8 + g, body);
+    blk(0, -10 - g, 4, 2, body);
+    if (w >= 60) {
+      blk(1, -12 - g, 4, 2, body);
+      blk(3, -14 - g, 4, 2, body);
+      blk(6, -13 - g, 2, 3, body);
+    }
     if (p.near) {
-      R(c, fx + 1, y - 6 - big, fw - 2, 4 + big, p.dark);
-      R(c, nub + 1, y - 8 - big, fw - 4, 2, p.dark);
+      blk(1, -7 - g, 2, 5 + g, p.tile);
+      blk(1, -9 - g, 2, 2, p.tile);
+      blk(1, -7 - g, 1, 3, p.light);
+      if (w >= 60) {
+        blk(2, -11 - g, 2, 1, p.tile);
+        blk(4, -13 - g, 2, 1, p.light);
+      }
     }
   }
   if (p.near && w >= 120) {
@@ -171,21 +207,24 @@ const roofWith = (c: Ctx, x: number, y: number, w: number, h: number, p: RoofPal
 /** A tiled roof seen from the side: a low, wide slope, eaves that lift at the ends. */
 export const roof = (c: Ctx, x: number, y: number, w: number, h: number, far = false) => roofWith(c, x, y, w, h, far ? FAR_ROOF : NEAR_ROOF);
 
-/** The tiled cap of a long wall: a straight strip of ribs over a row of round tile ends. */
+/** The tiled cap of a long wall: a straight strip of ribbed tile under a ridge, over a row of round tile ends. */
 const tileBand = (c: Ctx, x: number, y: number, w: number, h: number, p: RoofPal) => {
-  R(c, x, y, w, h, p.tile);
-  R(c, x, y, w, 2, p.dark);
-  R(c, x, y + 1, w, 1, p.light);
-  for (let i = 1; i < w - 1; i += p.near ? 4 : 3) {
-    R(c, x + i, y + 2, 1, h - 2, p.light);
-    if (p.near) R(c, x + i + 1, y + 2, 1, h - 2, p.dark);
+  if (!p.near) {
+    R(c, x, y, w, h, p.tile);
+    R(c, x, y, w, 2, p.dark);
+    R(c, x, y + 1, w, 1, p.light);
+    for (let i = 1; i < w - 1; i += 3) R(c, x + i, y + 2, 1, h - 2, p.light);
+    R(c, x, y + h - 2, w, 2, p.dark);
+    return;
   }
-  R(c, x, y + Math.floor(h / 2) + 1, w, 1, 'rgba(10,8,20,0.2)');
-  R(c, x - 1, y + h, w + 2, 1, p.dark);
-  for (let i = 0; i < w; i += p.near ? 4 : 3) R(c, x + i, y + h, 2, 1, p.ends);
-  R(c, x, y + h + 1, w, 1, p.out);
+  for (let i = 0; i < w; i++) {
+    tileCol(c, x + i, y + 3, y + h - 4, i, p, y, h);
+    eaveCol(c, x + i, y + h, i, p);
+  }
+  R(c, x, y - 1, w, 4, p.out);
+  R(c, x, y, w, 1, p.light);
+  R(c, x, y + 1, w, 1, p.tile);
 };
-
 /** A row of bracket sets (dougong) under an eave, on a painted beam. Ten pixels tall. */
 export const brackets = (c: Ctx, x: number, y: number, w: number, far = false) => {
   if (far) {
@@ -199,26 +238,31 @@ export const brackets = (c: Ctx, x: number, y: number, w: number, far = false) =
     }
     return;
   }
-  R(c, x, y, w, 7, '#c9b49c'); // shadowed plaster behind the sets
-  R(c, x, y, w, 1, RED_DEEP);
-  R(c, x, y + 1, w, 1, PAL.redDark);
+  R(c, x, y, w, 7, '#8a7264'); // the band sits in the eave's shade
+  R(c, x, y, w, 2, '#5a4640');
+  R(c, x, y + 5, w, 2, '#a48c7a');
   const n = Math.max(1, Math.floor((w - 4) / 16));
   const pad = Math.floor((w - n * 16 + 5) / 2);
   for (let k = 0; k < n; k++) {
     const i = x + pad + k * 16;
-    R(c, i, y + 2, 11, 2, PAL.red); // top arm
-    R(c, i, y + 2, 11, 1, PAL.redLight);
-    R(c, i - 1, y + 1, 2, 2, PAL.redDark); // end blocks
-    R(c, i + 10, y + 1, 2, 2, PAL.redDark);
-    R(c, i + 2, y + 4, 7, 2, PAL.red); // lower arm
-    R(c, i + 2, y + 5, 7, 1, PAL.redDark);
-    R(c, i + 4, y + 6, 3, 1, RED_DEEP); // the block it stands on
+    R(c, i, y + 1, 11, 3, PAL.red); // top arm, three pixels: lit, body, dark underside
+    R(c, i, y + 1, 11, 1, PAL.redLight);
+    R(c, i, y + 3, 11, 1, RED_DEEP);
+    R(c, i, y + 2, 1, 1, PAL.gold); // gilt arm ends
+    R(c, i + 10, y + 2, 1, 1, PAL.gold);
+    R(c, i + 2, y + 4, 7, 3, PAL.red); // lower arm
+    R(c, i + 2, y + 6, 7, 1, RED_DEEP);
+    R(c, i + 2, y + 5, 1, 1, PAL.gold);
+    R(c, i + 8, y + 5, 1, 1, PAL.gold);
+    R(c, i + 4, y + 2, 3, 4, PAL.redDark); // the block the arms cross on
     R(c, i + 5, y + 3, 1, 1, PAL.gold);
     if (k < n - 1) {
       // an inverted-V strut between two sets
-      R(c, i + 13, y + 2, 1, 2, PAL.red);
-      R(c, i + 12, y + 4, 1, 2, PAL.redDark);
-      R(c, i + 14, y + 4, 1, 2, PAL.redDark);
+      R(c, i + 13, y + 1, 1, 2, PAL.red);
+      R(c, i + 12, y + 3, 1, 2, PAL.redDark);
+      R(c, i + 14, y + 3, 1, 2, PAL.redDark);
+      R(c, i + 11, y + 5, 2, 2, RED_DEEP);
+      R(c, i + 14, y + 5, 2, 2, RED_DEEP);
     }
   }
   // the painted beam: vermilion with jade, blue and gold panels
@@ -232,7 +276,6 @@ export const brackets = (c: Ctx, x: number, y: number, w: number, far = false) =
     R(c, x + i + 10, y + 8, 1, 1, PAL.gold);
   }
 };
-
 export const column = (c: Ctx, x: number, y: number, h: number, w = 5, far = false) => {
   if (far) {
     R(c, x, y, w, h, '#7f9496');
@@ -279,58 +322,48 @@ export const column = (c: Ctx, x: number, y: number, h: number, w = 5, far = fal
 
 export type Light = { x: number; y: number; r: number; col: string };
 
-/** A round silk lantern with ribs, gilt caps and a tassel. (x, y) is the top-left of its 7-wide core. */
-export const lantern = (c: Ctx, x: number, y: number, lights: Light[] | null, drop = 6, big = false) => {
-  R(c, x + 3, y - drop, 1, drop, PAL.line);
-  if (big) {
-    // the hall's great lanterns: eleven wide, ribbed, a long tassel
-    const dkc = '#7a1810';
-    R(c, x + 1, y, 5, 1, PAL.gold);
-    R(c, x, y + 1, 7, 1, PAL.goldDark);
-    R(c, x, y + 2, 7, 11, dkc);
-    R(c, x - 1, y + 3, 9, 9, dkc);
-    R(c, x - 2, y + 4, 11, 7, dkc);
-    R(c, x + 1, y + 3, 5, 9, '#d8361a');
-    R(c, x, y + 4, 7, 7, '#d8361a');
-    R(c, x - 1, y + 5, 9, 5, '#d8361a');
-    R(c, x + 1, y + 4, 5, 7, '#f0562a'); // lit belly
-    R(c, x + 2, y + 3, 3, 9, '#f0562a');
-    R(c, x + 2, y + 5, 3, 5, '#ff9a4a');
-    R(c, x + 3, y + 4, 1, 7, '#ff9a4a');
-    R(c, x + 3, y + 5, 1, 5, '#ffd88a');
-    R(c, x + 6, y + 4, 1, 7, '#b22a14'); // ribs in shade
-    R(c, x + 8, y + 5, 1, 5, '#a02410');
-    R(c, x, y + 5, 1, 5, '#e84a22');
-    R(c, x - 1, y + 5, 1, 2, '#ff8a5a');
-    R(c, x, y + 13, 7, 1, PAL.goldDark);
-    R(c, x + 1, y + 14, 5, 1, PAL.gold);
-    R(c, x + 3, y + 15, 1, 2, PAL.gold);
-    R(c, x + 2, y + 17, 3, 2, '#d8361a');
-    R(c, x + 3, y + 19, 1, 2, '#b22a14');
-    if (lights) lights.push({ x: x + 3.5, y: y + 7, r: 28, col: '255,150,60' });
-    return;
+/**
+ * A round silk lantern: a stepped oval nine wide (eleven when big) in three reds round a hot core,
+ * two ribs, gilt caps, a knotted tassel. (x, y) is the top-left of its 7-wide cap; halo paints two
+ * warm discs on whatever wall is behind it.
+ */
+export const lantern = (c: Ctx, x: number, y: number, lights: Light[] | null, drop = 6, big = false, halo = false) => {
+  const cx = x + 3;
+  const hw = big ? 5 : 4;
+  const bh = big ? 13 : 10;
+  const my = y + 2 + Math.floor(bh / 2);
+  if (halo) {
+    blob(c, cx, my, 16, 'rgba(255,170,80,0.10)');
+    blob(c, cx, my, 10, 'rgba(255,186,96,0.18)');
   }
-  R(c, x + 2, y, 3, 1, PAL.gold);
-  R(c, x + 1, y + 1, 5, 1, PAL.goldDark);
-  R(c, x, y + 2, 7, 7, '#7a1810'); // outline
-  R(c, x - 1, y + 3, 9, 5, '#7a1810');
-  R(c, x + 1, y + 2, 5, 7, '#d8361a');
-  R(c, x, y + 3, 7, 5, '#d8361a');
-  R(c, x + 2, y + 2, 3, 7, '#f0562a'); // lit belly
-  R(c, x + 1, y + 4, 5, 3, '#f0562a');
-  R(c, x + 3, y + 3, 1, 5, '#ff9a4a');
-  R(c, x + 3, y + 4, 1, 3, '#ffd88a');
-  R(c, x + 2, y + 4, 1, 2, '#ff9a4a');
-  R(c, x + 5, y + 3, 1, 5, '#b22a14'); // rib in shade
-  R(c, x + 1, y + 3, 1, 1, '#ff8a5a');
-  R(c, x + 1, y + 9, 5, 1, PAL.goldDark);
-  R(c, x + 2, y + 10, 3, 1, PAL.gold);
-  R(c, x + 3, y + 11, 1, 2, PAL.gold);
-  R(c, x + 2, y + 13, 3, 1, '#d8361a');
-  R(c, x + 3, y + 14, 1, 1, '#b22a14');
-  if (lights) lights.push({ x: x + 3.5, y: y + 5, r: 24, col: '255,150,60' });
+  R(c, cx, y - drop, 1, drop, PAL.line);
+  R(c, cx - 1, y, 3, 1, PAL.gold);
+  R(c, cx - 2, y + 1, 5, 1, PAL.goldDark);
+  const dk = '#4a0f0c';
+  for (let r = 0; r < bh; r++) {
+    const e = Math.min(r, bh - 1 - r);
+    const half = e === 0 ? hw - 2 : e === 1 ? hw - 1 : hw;
+    const Y = y + 2 + r;
+    R(c, cx - half, Y, half * 2 + 1, 1, dk);
+    R(c, cx - half + 1, Y, half * 2 - 1, 1, r > bh - 3 ? '#8f1e10' : '#b22a14'); // deep red at the edge
+    if (e === 0) continue;
+    R(c, cx - half + 2, Y, half * 2 - 3, 1, '#d8361a'); // vermilion
+    R(c, cx - 1, Y, 3, 1, r > bh - 4 ? '#d8361a' : '#f0562a'); // orange belly
+  }
+  R(c, cx - 1, my - 2, 2, 4, '#ffb85a'); // the flame showing through
+  R(c, cx - 1, my - 1, 2, 2, '#ffe9a8');
+  R(c, cx - hw + 2, y + 4, 1, bh - 4, '#a02410'); // two ribs
+  R(c, cx + hw - 2, y + 4, 1, bh - 4, '#8f1e10');
+  R(c, cx - hw + 1, y + 5, 1, 2, '#ff8a5a'); // sheen on the lit side
+  const yb = y + 2 + bh;
+  R(c, cx - 2, yb, 5, 1, PAL.goldDark);
+  R(c, cx - 1, yb + 1, 3, 1, PAL.gold);
+  R(c, cx, yb + 2, 1, 1, PAL.gold); // the knot
+  R(c, cx - 1, yb + 3, 3, big ? 3 : 2, '#d8361a');
+  R(c, cx - 1, yb + 3, 1, big ? 3 : 2, '#f0562a');
+  R(c, cx, yb + (big ? 6 : 5), 1, big ? 2 : 1, '#b22a14');
+  if (lights) lights.push({ x: cx + 0.5, y: my, r: big ? 28 : 24, col: '255,150,60' });
 };
-
 /** An embroidered hanging banner on a rod, swallow-tailed. Seven pixels wide. */
 export const banner = (c: Ctx, x: number, y: number, col: string, len = 14) => {
   const dk = mix(col, '#1a1420', 0.35);
@@ -365,52 +398,93 @@ export const banner = (c: Ctx, x: number, y: number, col: string, len = 14) => {
   R(c, x - 1, y + len + 1, 1, 4, lt);
 };
 
-/** Peonies in a blue-and-white porcelain basin. y is the ground it stands on. */
-export const peonies = (c: Ctx, x: number, y: number) => {
-  const navy = '#27405f';
-  // basin
-  R(c, x - 1, y - 8, 18, 1, navy);
-  R(c, x - 1, y - 7, 18, 2, '#f4f6f6');
-  R(c, x - 1, y - 6, 18, 1, PAL.blue);
-  R(c, x, y - 5, 16, 3, '#eef2f4');
-  R(c, x + 12, y - 5, 4, 3, '#cfd8e0');
-  R(c, x + 1, y - 2, 14, 1, '#dfe6ea');
-  R(c, x + 3, y - 1, 10, 1, '#9fb0c2');
-  R(c, x - 2, y - 7, 1, 2, navy);
-  R(c, x + 17, y - 7, 1, 2, navy);
-  R(c, x - 1, y - 5, 1, 3, navy);
-  R(c, x + 16, y - 5, 1, 3, navy);
-  R(c, x, y - 2, 1, 1, navy);
-  R(c, x + 15, y - 2, 1, 1, navy);
-  R(c, x + 2, y - 1, 1, 1, navy);
-  R(c, x + 13, y - 1, 1, 1, navy);
-  for (const [dx, dy, w, h] of [[2, -4, 2, 1], [5, -5, 1, 2], [7, -4, 2, 2], [10, -5, 1, 2], [12, -4, 2, 1], [4, -3, 1, 1], [9, -3, 1, 1]] as const) R(c, x + dx, y + dy, w, h, PAL.blue);
-  // leaves
-  const dk = PAL.leafDark;
-  R(c, x - 1, y - 11, 18, 3, dk);
-  R(c, x + 1, y - 14, 14, 3, dk);
-  R(c, x + 3, y - 17, 10, 3, dk);
-  R(c, x - 3, y - 10, 2, 1, PAL.leaf);
-  R(c, x + 17, y - 11, 2, 1, PAL.leaf);
-  for (const [dx, dy, w] of [[1, -11, 4], [9, -13, 5], [5, -10, 3], [12, -10, 3], [3, -15, 3], [8, -16, 3]] as const) R(c, x + dx, y + dy, w, 2, PAL.leaf);
-  for (const [dx, dy] of [[2, -11], [10, -13], [4, -15], [13, -10], [7, -9]] as const) R(c, x + dx, y + dy, 2, 1, '#6aa864');
-  R(c, x + 6, y - 9, 1, 1, '#17302b');
-  R(c, x + 11, y - 9, 1, 1, '#17302b');
-  // blossoms: a rounded head, a pale heart, a deep fold
-  const bloom = (fx: number, fy: number, col: string, deep: string, hi: string) => {
-    R(c, fx + 1, fy, 3, 5, col);
-    R(c, fx, fy + 1, 5, 3, col);
-    R(c, fx + 1, fy + 1, 2, 1, hi);
-    R(c, fx + 3, fy + 3, 1, 1, deep);
-    R(c, fx + 1, fy + 4, 3, 1, deep);
+/**
+ * Peonies, lush, about 28 by 27: big layered blooms over a dark leaf mass that spills over the rim.
+ * kind 0 stands in a blue-and-white porcelain bowl, kind 1 in an ochre trough with a gilt fret.
+ * x is the left of a 16-wide footprint (the planter overhangs it), y the ground it stands on.
+ */
+export const peonies = (c: Ctx, x: number, y: number, kind = 0) => {
+  const cx = x + 8;
+  const top = y - 10;
+  if (kind === 0) {
+    const navy = '#27405f';
+    R(c, cx - 12, y - 10, 24, 1, navy);
+    R(c, cx - 13, y - 9, 26, 2, navy);
+    R(c, cx - 12, y - 9, 24, 2, '#f4f6f6');
+    R(c, cx - 12, y - 7, 24, 4, navy);
+    R(c, cx - 11, y - 7, 22, 4, '#eef2f4');
+    R(c, cx - 11, y - 7, 22, 1, PAL.blue);
+    R(c, cx - 10, y - 3, 20, 1, navy);
+    R(c, cx - 9, y - 3, 18, 1, '#e4eaee');
+    R(c, cx - 8, y - 2, 16, 1, navy);
+    R(c, cx - 7, y - 2, 14, 1, '#cfd8e0');
+    R(c, cx - 6, y - 1, 12, 1, navy);
+    R(c, cx - 5, y - 1, 10, 1, '#9fb0c2');
+    R(c, cx + 5, y - 9, 7, 2, '#dfe6ea'); // the side turned from the light
+    R(c, cx + 6, y - 6, 5, 3, '#cfd8e0');
+    R(c, cx + 5, y - 3, 4, 1, '#b8c4d0');
+    for (let k = -10; k <= 6; k += 5) {
+      // a painted cobalt scroll
+      R(c, cx + k, y - 5, 3, 1, PAL.blue);
+      R(c, cx + k + 2, y - 6, 2, 1, PAL.blue);
+      R(c, cx + k + 1, y - 4, 1, 1, navy);
+      R(c, cx + k + 3, y - 4, 1, 1, PAL.blue);
+    }
+  } else {
+    const och = '#b88838';
+    const ochD = '#7a5418';
+    R(c, cx - 15, y - 11, 30, 4, ochD);
+    R(c, cx - 14, y - 10, 28, 2, '#e0b660');
+    R(c, cx - 14, y - 10, 28, 1, '#f6dc98');
+    R(c, cx - 14, y - 8, 28, 7, ochD);
+    R(c, cx - 13, y - 8, 26, 6, och);
+    R(c, cx - 13, y - 8, 26, 1, '#8f6a26');
+    R(c, cx + 6, y - 7, 7, 5, '#9c7030');
+    for (let k = -11; k <= 7; k += 6) {
+      // a gilt key-fret
+      R(c, cx + k, y - 6, 5, 1, PAL.gold);
+      R(c, cx + k, y - 6, 1, 3, PAL.gold);
+      R(c, cx + k, y - 4, 3, 1, PAL.gold);
+      R(c, cx + k + 2, y - 5, 1, 1, PAL.goldDark);
+    }
+    R(c, cx - 12, y - 1, 5, 1, ochD);
+    R(c, cx + 7, y - 1, 5, 1, ochD);
+  }
+  // the leaf mass, with a few leaves hanging over the rim
+  const discs: Disc[] = [[cx - 8, top - 4, 6], [cx + 8, top - 4, 6], [cx, top - 7, 8], [cx - 5, top - 11, 5], [cx + 5, top - 11, 5], [cx - 12, top - 2, 3.4], [cx + 12, top - 2, 3.4]];
+  foliage(c, discs, x * 7 + kind * 3, LEAF, 0);
+  for (const [dx, dy, w, col] of [[-14, 0, 4, LEAF.mid], [-12, 2, 2, LEAF.dark], [10, 0, 4, LEAF.dark], [11, 2, 2, LEAF.mid], [-3, 0, 3, LEAF.light], [3, 1, 2, LEAF.mid]] as const) R(c, cx + dx, top + dy, w, 1, col);
+  // blooms: seven across, three tones — a pale lit rim, the petal colour, a deep heart and underside
+  const bloom = (fx: number, fy: number, mid: string, deep: string, pale: string) => {
+    R(c, fx + 2, fy, 3, 7, mid);
+    R(c, fx + 1, fy + 1, 5, 5, mid);
+    R(c, fx, fy + 2, 7, 3, mid);
+    R(c, fx + 2, fy, 3, 1, pale);
+    R(c, fx + 1, fy + 1, 2, 1, pale);
+    R(c, fx, fy + 2, 1, 2, pale);
+    R(c, fx + 4, fy + 2, 2, 1, pale);
+    R(c, fx + 2, fy + 3, 3, 2, deep);
+    R(c, fx + 3, fy + 2, 1, 1, deep);
+    R(c, fx + 3, fy + 3, 1, 1, '#f6d06a');
+    R(c, fx + 5, fy + 4, 1, 1, deep);
+    R(c, fx + 2, fy + 6, 3, 1, deep);
+    R(c, fx + 1, fy + 5, 1, 1, deep);
   };
-  bloom(x, y - 17, '#e86a8a', '#b03a5e', '#ffd0d8');
-  bloom(x + 6, y - 21, '#d8455a', '#8f2236', '#ff9aa6');
-  bloom(x + 11, y - 18, '#f4a6b8', '#cc6a86', '#fff0f2');
-  bloom(x + 4, y - 14, '#f4a6b8', '#cc6a86', '#fff0f2');
-  bloom(x + 9, y - 13, '#e86a8a', '#b03a5e', '#ffd0d8');
+  const PINK = ['#e8799a', '#b03a5e', '#ffd0d8'] as const;
+  const RED = ['#d2364c', '#8a1a2e', '#ff8f9c'] as const;
+  const PALE = ['#f6c3cf', '#d98aa2', '#fff4f4'] as const;
+  const order = kind === 0 ? [PINK, RED, PALE, RED, PALE, PINK] : [RED, PINK, RED, PALE, PINK, RED];
+  const SPOTS = [[-14, -9], [-8, -15], [0, -18], [7, -12], [-5, -8], [2, -9]] as const;
+  SPOTS.forEach(([dx, dy], i) => {
+    const p = order[i] ?? PINK;
+    bloom(cx + dx, top + dy, p[0], p[1], p[2]);
+  });
+  // one bud on a stem
+  R(c, cx + 12, top - 13, 1, 5, LEAF.mid);
+  R(c, cx + 11, top - 17, 3, 4, RED[0]);
+  R(c, cx + 11, top - 17, 1, 2, RED[2]);
+  R(c, cx + 12, top - 14, 2, 1, RED[1]);
 };
-
 export const blob = (c: Ctx, cx: number, cy: number, r: number, col: string) => {
   for (let dy = -r; dy <= r; dy += 2) {
     const w = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)));
@@ -485,24 +559,29 @@ const foliage = (c: Ctx, discs: readonly Disc[], seed: number, p: LeafPal, under
   }
 };
 
-/** A lychee tree in fruit: a round, heavy crown of leaf clumps on a forked trunk. */
+/**
+ * A lychee tree in fruit: a round, heavy crown of leaf clumps on a forked trunk, small red fruit in
+ * threes hanging through the lower two thirds. fade pushes it back into the air of the scene.
+ */
 export const lycheeTree = (c: Ctx, x: number, y: number, s: number, scale = 1, fade = 0) => {
   x = Math.round(x);
   y = Math.round(y);
   const f = (col: string) => (fade > 0 ? mix(col, '#5f9388', fade) : col);
-  const h = Math.round((27 + Math.round(hash(s, 1) * 6)) * scale);
+  const h = Math.round((32 + Math.round(hash(s, 1) * 6)) * scale);
   const bark = f('#2e1a10');
   const wood = f(PAL.wood);
   const woodDk = f(PAL.woodDark);
+  const woodLt = f('#a06a3c');
   const lean = hash(s, 2) > 0.5 ? 1 : -1;
   // trunk: a flared foot, a slight lean, then a Y fork whose limbs vanish into the crown
-  const fork = Math.round(h * 0.5);
+  const fork = Math.round(h * 0.52);
   for (let k = 0; k < fork; k++) {
     const tx = x + (k > fork * 0.5 ? lean : 0);
     R(c, tx - 3, y - k - 1, 7, 1, bark);
     R(c, tx - 2, y - k - 1, 5, 1, woodDk);
     R(c, tx - 2, y - k - 1, 2, 1, wood);
-    if (k % 5 === 2) R(c, tx - 1 + (k % 2), y - k - 1, 2, 1, bark);
+    if (k % 3 === 0) R(c, tx - 2, y - k - 1, 1, 1, woodLt);
+    if (k % 5 === 2) R(c, tx - 1 + (k % 2), y - k - 1, 2, 1, bark); // bark furrows
   }
   R(c, x - 5, y - 3, 11, 3, bark);
   R(c, x - 4, y - 3, 9, 2, woodDk);
@@ -520,54 +599,58 @@ export const lycheeTree = (c: Ctx, x: number, y: number, s: number, scale = 1, f
     R(c, fx0 + 1 + dr, y - fork - k - 1, 2, 1, woodDk);
   }
   R(c, fx0 - 1, y - fork - 3, 3, 3, bark); // the crotch of the fork
-  // a short side twig
-  for (let k = 0; k < 4; k++) R(c, fx0 + 5 + Math.round(rise * 0.4) + k * 2, y - fork - Math.round(rise * 0.7) - k, 2, 1, bark);
-  const cy = y - h - Math.round(12 * scale);
+  for (let k = 0; k < 4; k++) R(c, fx0 + 5 + Math.round(rise * 0.4) + k * 2, y - fork - Math.round(rise * 0.7) - k, 2, 1, bark); // a side twig
+  const q = scale * 1.15;
+  const cy = y - h - Math.round(13 * q);
   const discs: Disc[] = [
-    [x, cy, 17 * scale],
-    [x - 10 * scale, cy + 3 * scale, 13 * scale],
-    [x + 10 * scale, cy + 3 * scale, 13 * scale],
+    [x, cy, 17 * q],
+    [x - 10 * q, cy + 3 * q, 13 * q],
+    [x + 10 * q, cy + 3 * q, 13 * q],
   ];
   const N = 10;
   for (let i = 0; i < N; i++) {
     const a = (i / N) * Math.PI * 2 + hash(s + 11, i) * 0.4;
     const low = Math.sin(a) > 0.3;
-    discs.push([x + Math.cos(a) * 20 * scale, cy + Math.sin(a) * (low ? 11 : 14) * scale, (low ? 6 : 7 + hash(s + 13, i) * 3) * scale]);
+    discs.push([x + Math.cos(a) * 20 * q, cy + Math.sin(a) * (low ? 11 : 14) * q, (low ? 6 : 7 + hash(s + 13, i) * 3) * q]);
   }
-  discs.push([x - 5 * scale, cy - 5 * scale, 9 * scale], [x + 7 * scale, cy - 2 * scale, 8 * scale], [x - 2 * scale, cy + 6 * scale, 7 * scale]);
+  discs.push([x - 5 * q, cy - 5 * q, 9 * q], [x + 7 * q, cy - 2 * q, 8 * q], [x - 2 * q, cy + 6 * q, 7 * q]);
   const pal = fade > 0 ? fadeLeaf(fade) : LEAF;
-  foliage(c, discs, s * 17, pal, 3);
-  // fruit: drooping clusters hanging from the lower half of the clumps
-  const red = f('#d43a2f');
-  const hi = f('#ff9a7a');
-  const deep = f('#8a1f1c');
-  const inside = (px: number, py: number) => discAt(discs, px - 2, py - 2) >= 0 && discAt(discs, px + 4, py + 4) >= 0;
-  const berry = (bx: number, by: number) => {
-    R(c, bx - 1, by + 1, 4, 3, pal.out);
-    R(c, bx, by, 3, 3, red);
-    R(c, bx, by, 1, 1, hi);
-    R(c, bx + 2, by + 2, 1, 1, deep);
-  };
-  const BUNCH = [[0, 0], [3, 1], [1, 3], [-2, 2], [2, 5]] as const;
-  const bunches = Math.round(7 * scale);
+  if (fade >= 0.1) pal.out = pal.dark; // set back from the play layer: no outline darker than its own shade
+  foliage(c, discs, s * 17, pal, 5);
+  // lighter leaf clumps where the light falls, upper left
+  for (let i = 0; i < 9; i++) {
+    const lx = Math.round(x - 16 * q + hash(s + 21, i) * 20 * q);
+    const ly = Math.round(cy - 14 * q + hash(s + 22, i) * 14 * q);
+    if (discAt(discs, lx - 2, ly - 2) < 0 || discAt(discs, lx + 4, ly + 3) < 0) continue;
+    R(c, lx, ly, 3, 1, pal.hi);
+    R(c, lx + 1, ly + 1, 3, 1, pal.light);
+  }
+  // fruit: single small lychees, grouped in threes
+  const red = f('#d8382c');
+  const hi = f('#ff9c6a');
+  const deep = f('#7e1a1a');
+  const far = fade >= 0.3;
+  const inside = (px: number, py: number) => discAt(discs, px - 2, py - 2) >= 0 && discAt(discs, px + 5, py + 5) >= 0;
+  const groups = Math.round((far ? 4 : 6) * scale);
   const placed: [number, number][] = [];
-  let made = 0;
-  for (let i = 0; made < bunches && i < 60; i++) {
-    const bx = Math.round(x + (hash(s + 3, i) - 0.5) * 56 * scale);
-    const by = Math.round(cy + (hash(s + 5, i) - 0.42) * 36 * scale);
-    if (!inside(bx - 2, by) || !inside(bx + 3, by + 5)) continue;
-    if (placed.some(([qx, qy]) => Math.abs(qx - bx) < 11 && Math.abs(qy - by) < 10)) continue;
+  const TRIO = [[0, 0, 3], [4, 2, 2], [-2, 3, 2]] as const;
+  for (let i = 0, made = 0; made < groups && i < 80; i++) {
+    const bx = Math.round(x + (hash(s + 3, i) - 0.5) * 60 * q);
+    const by = Math.round(cy + (hash(s + 5, i) - 0.3) * 34 * q);
+    if (!inside(bx - 2, by) || !inside(bx + 4, by + 4)) continue;
+    if (placed.some(([qx, qy]) => Math.abs(qx - bx) < 10 && Math.abs(qy - by) < 8)) continue;
     placed.push([bx, by]);
-    const n = 3 + Math.floor(hash(s + 7, i) * 3);
-    R(c, bx + 1, by - 2, 1, 2, pal.out); // the stalk
-    for (let k = 0; k < n; k++) {
-      const o = BUNCH[k];
-      if (o) berry(bx + o[0], by + o[1]);
-    }
     made++;
+    for (const [dx, dy, sz] of TRIO) {
+      const z = far ? 2 : sz;
+      R(c, bx + dx, by + dy + z, z, 1, pal.dark); // its shadow on the leaves
+      R(c, bx + dx, by + dy, z, z, red);
+      if (!far) R(c, bx + dx, by + dy, 1, 1, hi);
+      if (z === 3) R(c, bx + dx, by + dy + 2, 3, 1, deep);
+      else if (!far) R(c, bx + dx + 1, by + dy + 1, 1, 1, deep);
+    }
   }
 };
-
 /** A low run of hedge or shrubs between x0 and x1, standing on yb. */
 const hedge = (c: Ctx, x0: number, x1: number, yb: number, hgt: number, seed: number, p: LeafPal) => {
   const discs: Disc[] = [];
@@ -613,13 +696,16 @@ const dougong = (c: Ctx, cx: number, yb: number) => {
   const arm = (half: number, y: number) => {
     R(c, cx - half, y, half * 2, 4, PAL.red);
     R(c, cx - half, y, half * 2, 1, PAL.redLight);
+    R(c, cx - half, y + 2, half * 2, 2, PAL.redDark); // a dark underside: the arm is a heavy timber
     R(c, cx - half, y + 3, half * 2, 1, RED_DEEP);
     R(c, cx - half - 2, y - 3, 5, 4, PAL.redDark); // bearing blocks at the ends
     R(c, cx + half - 3, y - 3, 5, 4, PAL.redDark);
     R(c, cx - half - 2, y - 3, 5, 1, PAL.red);
     R(c, cx + half - 3, y - 3, 5, 1, PAL.red);
-    R(c, cx - half, y + 1, 2, 2, PAL.jade);
-    R(c, cx + half - 2, y + 1, 2, 2, PAL.jade);
+    R(c, cx - half - 1, y, 2, 3, PAL.goldDark); // gilt arm ends
+    R(c, cx + half - 1, y, 2, 3, PAL.goldDark);
+    R(c, cx - half - 1, y, 1, 2, PAL.gold);
+    R(c, cx + half - 1, y, 1, 2, PAL.gold);
   };
   R(c, cx - 5, yb - 5, 10, 5, PAL.redDark);
   R(c, cx - 5, yb - 5, 10, 1, PAL.red);
@@ -637,13 +723,16 @@ const dougong = (c: Ctx, cx: number, yb: number) => {
 /** The inverted-V strut that stands between two bracket sets. */
 const strut = (c: Ctx, mx: number, yb: number) => {
   for (let k = 0; k < 7; k++) {
-    R(c, mx - 2 - k * 2, yb - 16 + k * 2, 3, 3, PAL.red);
-    R(c, mx - 1 + k * 2, yb - 16 + k * 2, 3, 3, PAL.redDark);
+    R(c, mx - 3 - k * 2, yb - 16 + k * 2, 4, 3, PAL.red);
+    R(c, mx - 1 + k * 2, yb - 16 + k * 2, 4, 3, PAL.redDark);
+    R(c, mx - 3 - k * 2, yb - 14 + k * 2, 4, 1, RED_DEEP);
+    R(c, mx - 1 + k * 2, yb - 14 + k * 2, 4, 1, RED_DEEP);
   }
-  R(c, mx - 3, yb - 21, 6, 5, PAL.redDark);
-  R(c, mx - 3, yb - 21, 6, 1, PAL.red);
-  R(c, mx - 16, yb - 2, 5, 2, PAL.redDark);
-  R(c, mx + 11, yb - 2, 5, 2, PAL.redDark);
+  R(c, mx - 4, yb - 22, 8, 6, PAL.redDark);
+  R(c, mx - 4, yb - 22, 8, 1, PAL.red);
+  R(c, mx - 1, yb - 20, 2, 2, PAL.gold);
+  R(c, mx - 17, yb - 2, 6, 2, PAL.redDark);
+  R(c, mx + 11, yb - 2, 6, 2, PAL.redDark);
 };
 
 /* ---------- the room itself ---------- */
@@ -659,8 +748,31 @@ export type RoomView = {
   isBox: (ch: string) => boolean;
 };
 
+/** The room last baked: the per-frame painters ask it where a zone of wind or steam begins and ends. */
+let roomRef: RoomView | null = null;
+
+/** Old plaster in two bands: the upper wall catches the lantern light, the lower third sits a tone darker. */
+const plasterWall = (c: Ctx, x: number, y: number, w: number, h: number, top: string, low: string, seed: number) => {
+  const split = Math.round(h * 0.62);
+  R(c, x, y, w, h, top);
+  R(c, x, y + split + 3, w, h - split - 3, low);
+  dith(c, x, y + split, w, 3, low);
+  for (let i = x; i < x + w; i += 2) if (hash(i, seed + 70) > 0.5) R(c, i, y + split - 1 - Math.floor(hash(i, seed + 71) * 2), 1, 1, low);
+  plasterTex(c, x, y + 4, w, h - 8, top, seed);
+  // sparse brick marks where the render has worn through
+  const mark = mix(low, '#6a5448', 0.3);
+  for (let i = x + 14; i < x + w - 14; i += 26) {
+    if (hash(i, seed + 72) < 0.55) continue;
+    const my = y + 10 + Math.floor(hash(i, seed + 73) * (h - 22));
+    R(c, i, my, 8, 1, mark);
+    R(c, i + (hash(i, seed + 74) > 0.5 ? 0 : 7), my - 4, 1, 4, mark);
+    if (hash(i, seed + 75) > 0.5) R(c, i + 3, my + 4, 7, 1, mark);
+  }
+};
+
 /** Scenery behind the play space: never collides, no ink outline, always a tone quieter. */
 export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => {
+  roomRef = v;
   const [cv, c] = canvasOf(v.W * U, VH);
   let gate = v.W;
   for (let x = 0; x < v.W; x++) for (let y = 0; y < v.H; y++) if (v.at(x, y) === 'A' && x < gate) gate = x;
@@ -686,7 +798,9 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
   const roadW = Math.min(v.W, gate + 1) * U; // runs on behind the gate's own tile
   const wx = 36 * U;
   const far = fadeLeaf(0.42);
+  far.out = far.dark;
   const soft = fadeLeaf(0.5, '#9cc87a'); // low growth that sits with the verge, never darker than it
+  soft.out = soft.dark;
   // orchard depth: a pale back row of trees, a hedge, a fence
   for (let x = 2; x * U < wx; x += 4) lycheeTree(c, x * U + hash(x, 21) * 24, gy - 18, x + 40, 0.72 + hash(x, 22) * 0.14, 0.45);
   hedge(c, -6, wx + 8, gy - 8, 20, 5, far);
@@ -703,9 +817,9 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
   const wb = gy - 10;
   const wt = wb - 84;
   const ww = roadW - wx;
-  const plaster = '#dcc8b2';
-  R(c, wx, wt, ww, wb - wt, plaster);
-  plasterTex(c, wx, wt + 4, ww, wb - wt - 22, plaster, 15);
+  const plaster = '#e2d0c6'; // pink-grey lime
+  const plasterLow = '#cfbbb0';
+  plasterWall(c, wx, wt, ww, wb - wt, plaster, plasterLow, 15);
   // posts keep clear of anything that hangs in front of the wall
   const spans: [number, number][] = [];
   for (let x = 0; x < gate; x++) for (let y = gRow - 8; y < gRow; y++) if (v.at(x, y) === '=') spans.push([x * U - 7, x * U + U + 2]);
@@ -718,23 +832,19 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
       break;
     }
   }
-  for (let x = wx + phase - 24; x < wx + ww; x += 64) {
-    if (x - 20 < wx) continue;
-    // a sunk panel in every bay
-    R(c, x - 20, wt + 34, 40, 1, '#c9b49c');
-    R(c, x - 20, wt + 34, 1, 26, '#c9b49c');
-    R(c, x + 19, wt + 34, 1, 26, '#ecdcc8');
-    R(c, x - 20, wt + 60, 40, 1, '#ecdcc8');
+  // a stone plinth course along the foot
+  R(c, wx, wb - 8, ww, 8, '#b7a694');
+  R(c, wx, wb - 9, ww, 1, '#e6dccf');
+  R(c, wx, wb - 8, ww, 1, '#9a8a7a');
+  R(c, wx, wb - 2, ww, 2, '#9f8f7e');
+  for (let x = wx + 9; x < wx + ww; x += 22) {
+    R(c, x, wb - 7, 1, 7, '#9a8a7a');
+    if (hash(x, 62) > 0.6) R(c, x + 4, wb - 1, 5, 1, '#7f9a5c');
   }
-  R(c, wx, wb - 18, ww, 18, '#d6c4ac'); // dado: a pale band behind whoever walks the road
-  R(c, wx, wb - 19, ww, 1, '#a8937a');
-  dith(c, wx, wb - 18, ww, 1, '#c4b098');
-  stoneWall(c, wx, wb - 6, ww, 6, '#b3a183', 61);
-  R(c, wx, wb - 7, ww, 1, '#d9cbb0');
   // a gatehouse stands on the wall and breaks the long cap: column stubs, a bracket band, its roof
   const ghx = wx + Math.floor(ww * 0.42);
-  const capTop = wt - 12;
-  R(c, ghx, capTop - 22, 150, 22, '#cdb9a2');
+  const capTop = wt - 22;
+  R(c, ghx, capTop - 22, 150, 22, '#c9b6a8');
   for (let i = 0; i < 150; i += 37) {
     const cxp = ghx + Math.min(i, 146);
     R(c, cxp, capTop - 12, 4, 12, PAL.red);
@@ -750,29 +860,31 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
   }
   brackets(c, ghx - 3, capTop - 22, 156);
   R(c, ghx, capTop - 12, 150, 2, SHADOW);
-  roofWith(c, ghx - 16, capTop - 22 - 15, 182, 14, QUIET_ROOF);
-  tileBand(c, wx - 6, capTop, ww + 6, 10, QUIET_ROOF);
-  R(c, wx - 8, wt - 14, 6, 14, PAL.tileDark); // the cap's end
-  R(c, wx - 10, wt - 16, 5, 3, PAL.tileDark);
+  roofWith(c, ghx - 18, capTop - 22 - 20, 186, 17, QUIET_ROOF);
+  // the wall's long tiled cap, a tile and a half tall
+  tileBand(c, wx - 6, capTop, ww + 6, 20, QUIET_ROOF);
+  R(c, wx - 9, capTop - 3, 5, 25, QUIET_ROOF.out); // the cap's end
+  R(c, wx - 12, capTop - 6, 5, 5, QUIET_ROOF.out);
+  R(c, wx - 8, capTop - 2, 2, 20, QUIET_ROOF.tile);
   R(c, wx, wt, ww, 4, PAL.red);
   R(c, wx, wt, ww, 1, PAL.redLight);
   R(c, wx, wt + 3, ww, 1, RED_DEEP);
-  R(c, wx, wt + 4, ww, 3, SHADOW); // shadow of the eave on the plaster
-  dith(c, wx, wt + 7, ww, 2, SHADOW);
+  R(c, wx, wt + 4, ww, 4, SHADOW); // shadow of the eave on the plaster
+  dith(c, wx, wt + 8, ww, 2, SHADOW);
   R(c, wx - 3, wt - 2, 6, wb - wt + 2, PAL.redDark); // end pier
   R(c, wx - 3, wt - 2, 2, wb - wt + 2, PAL.red);
   for (let x = wx + phase, k = 0; x < wx + ww - 4; x += 64, k++) {
-    column(c, x, wt + 4, wb - wt - 4, 5);
-    R(c, x + 5, wt + 10, 2, wb - wt - 16, SHADOW_SOFT);
     if (x + 50 < wx + ww) {
-      const clear = !busy(x + 19) && !busy(x + 45);
-      if (clear) {
-        lantern(c, x + 17, wt + 13, null, 9);
-        lantern(c, x + 43, wt + 13, null, 9);
+      // a dense string of lanterns in every bay, each with its halo on the plaster
+      const mid = k % 2 === 1;
+      for (const dx of mid ? [12, 50] : [12, 31, 50]) if (!busy(x + dx + 3)) lantern(c, x + dx, wt + 13, null, 9, false, true);
+      if (!busy(x + 34)) {
         lights.push({ x: x + 34, y: wt + 20, r: 32, col: '255,150,60' });
-        if (k % 2 === 1) banner(c, x + 30, wt + 5, k % 4 === 1 ? PAL.jade : '#c9902e', 18);
+        if (mid) banner(c, x + 31, wt + 5, k % 4 === 1 ? PAL.jade : '#c9902e', 18);
       }
     }
+    column(c, x, wt + 4, wb - wt - 4, 5);
+    R(c, x + 5, wt + 10, 2, wb - wt - 16, SHADOW_SOFT);
   }
 
   // the verge: light turf in three tones with seed heads and a few flowers
@@ -792,17 +904,22 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
     if (hash(x, 48) > 0.8) R(c, x, gy - 6 + hash(x, 49) * 4, 2, 1, '#538f4e');
   }
 
-  // the orchard proper: uneven spacing, uneven size
+  // before the wall, a second, quieter row of round trees: their crowns stand above head height
+  for (let x = 38, k = 0; x < gate - 2; x += 5 + Math.floor(hash(k, 73) * 2), k++) {
+    const tx = Math.round(x * U + 30 + hash(x, 12) * 14);
+    if (!busy(tx)) lycheeTree(c, tx, gy - 8, x + 70, 0.74 + hash(x, 14) * 0.1, 0.34);
+  }
+  // the orchard proper: uneven spacing, uneven size; a step back from the play layer
   for (let x = 15, k = 0; x < gate - 2; x += 4 + Math.floor(hash(k, 71) * 3), k++) {
     const tx = Math.round(x * U + hash(x, 2) * 22);
-    const sc = 0.88 + hash(x, 8) * 0.3;
+    const sc = 0.88 + hash(x, 8) * 0.24;
     if (busy(tx)) hedge(c, tx - 16, tx + 16, gy - 4, 8, x, soft);
-    else lycheeTree(c, tx, gy - 4 - Math.round(hash(x, 9) * 3), x, sc);
+    else lycheeTree(c, tx, gy - 4 - Math.round(hash(x, 9) * 3), x, sc, 0.12);
   }
-  lycheeTree(c, 1.2 * U, gy - 4, 99, 0.94);
+  lycheeTree(c, 1.2 * U, gy - 4, 99, 0.94, 0.12);
   for (let x = 20; x < roadW; x += 70 + hash(x, 3) * 50) if (!busy(x)) hedge(c, x, x + 22 + hash(x, 4) * 16, gy - 3, 7, x, soft);
 
-  // the relay station where the horse waits: an open pavilion on a stone plinth
+  // the relay station where the horse waits: an open pavilion on a stone plinth under a two-tier roof
   const sx = 4 * U - 6;
   const sw = 112;
   const colTop = gy - 52;
@@ -828,7 +945,7 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
     R(c, a, gy - 14, b - a, 1, PAL.red);
   }
   for (const x of colsX) column(c, x, colTop, 46, 5);
-  // tie beam, bracket band, the great roof
+  // tie beam, bracket band
   R(c, sx - 2, colTop - 1, sw + 4, 5, PAL.red);
   R(c, sx - 2, colTop - 1, sw + 4, 1, PAL.redLight);
   R(c, sx - 2, colTop + 3, sw + 4, 1, RED_DEEP);
@@ -838,9 +955,32 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
     R(c, sx + i + 11, colTop + 1, 7, 2, PAL.blue);
   }
   R(c, sx + 2, colTop + 4, sw - 4, 2, SHADOW);
-  brackets(c, sx - 6, colTop - 11, sw + 12);
-  R(c, sx - 6, colTop - 11, sw + 12, 2, 'rgba(10,8,20,0.3)'); // the eave's shadow on the bracket band
-  roofWith(c, sx - 26, colTop - 42, sw + 52, 29, NEAR_ROOF);
+  const eaveY = colTop - 11;
+  brackets(c, sx - 6, eaveY, sw + 12);
+  R(c, sx - 6, eaveY, sw + 12, 2, 'rgba(10,8,20,0.3)'); // the eave's shadow on the bracket band
+  // lower tier: a broad skirt of tile; then a short red-and-white drum; then the upper roof with its ridge and horns
+  const lw = sw + 56;
+  const lx = sx - 28;
+  const lh = 16;
+  const ly = eaveY - lh - 2;
+  roofWith(c, lx, ly, lw, lh, NEAR_ROOF, false, false);
+  const lspan = Math.round(lw * 0.27);
+  const dx0 = lx + lspan - 6;
+  const dw = lw - lspan * 2 + 12;
+  const dy = ly - 7;
+  R(c, dx0, dy, dw, 8, '#e4d6ca');
+  R(c, dx0, dy + 5, dw, 3, PAL.red);
+  R(c, dx0, dy + 5, dw, 1, PAL.redLight);
+  R(c, dx0, dy + 7, dw, 1, RED_DEEP);
+  for (let i = 0; i < dw; i += 13) {
+    R(c, dx0 + i, dy, 3, 5, PAL.red);
+    R(c, dx0 + i, dy, 1, 5, PAL.redLight);
+    R(c, dx0 + i + 2, dy, 1, 5, PAL.redDark);
+    if (i + 13 < dw) R(c, dx0 + i + 5, dy + 2, 6, 2, '#b98a4a');
+  }
+  R(c, dx0, dy, dw, 2, 'rgba(10,8,20,0.34)');
+  const uh = 18;
+  roofWith(c, dx0 - 20, dy - uh - 2, dw + 40, uh, NEAR_ROOF);
   // the station's name board
   const bx = sx + sw / 2 - 12;
   R(c, bx - 1, colTop + 5, 26, 11, RED_DEEP);
@@ -850,21 +990,10 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
   R(c, bx, colTop + 6, 1, 9, PAL.goldDark);
   R(c, bx + 23, colTop + 6, 1, 9, PAL.goldDark);
   text(c, 'POST', bx + 5, colTop + 8, PAL.gold);
-  lantern(c, sx - 18, colTop - 1, lights, 12, true);
-  lantern(c, sx + sw + 11, colTop - 1, lights, 12, true);
+  lantern(c, sx - 22, colTop - 1, lights, 10, true);
+  lantern(c, sx + sw + 15, colTop - 1, lights, 10, true);
   banner(c, sx + 12, colTop + 5, PAL.jade, 18);
   banner(c, sx + sw - 17, colTop + 5, PAL.blue, 18);
-  // hitching rail with a looped rope
-  const hx = sx + sw + 18;
-  for (let i = 0; i < 3; i++) {
-    R(c, hx + i * 15 - 1, gy - 14, 4, 14, '#2e1a10');
-    R(c, hx + i * 15, gy - 13, 2, 13, PAL.wood);
-    R(c, hx + i * 15 - 1, gy - 15, 4, 2, PAL.woodDark);
-  }
-  R(c, hx - 3, gy - 11, 38, 3, '#2e1a10');
-  R(c, hx - 2, gy - 11, 36, 2, PAL.wood);
-  R(c, hx - 2, gy - 11, 36, 1, '#96623a');
-  for (const [dx, dy] of [[6, -8], [7, -6], [8, -5], [10, -5], [11, -6], [12, -8]] as const) R(c, hx + dx, gy + dy, 1, 2, '#d8c49a');
 
   /* --- the great hall, filling the screen behind the first court --- */
   const px0 = (gate + 1) * U;
@@ -875,26 +1004,31 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
     const [hcv, hc] = canvasOf(hw, VH);
     hc.translate(-px0, 0);
     const OFF = 14; // room for the eave above the bracket tier
-    const wallCol = '#dfcfb7';
+    const wallCol = '#e3d4c9';
+    const wallLow = '#d3c1b5';
     const LEDGE = pgy - 84;
     R(hc, px0, 0, hw, LEDGE, wallCol);
     plasterTex(hc, px0, 44 + OFF, hw, 40, wallCol, 5);
-    plasterTex(hc, px0, 166 + OFF, hw, LEDGE - 168 - OFF, wallCol, 6);
+    R(hc, px0, 180 + OFF, hw, LEDGE - 180 - OFF, wallLow);
+    dith(hc, px0, 177 + OFF, hw, 3, wallLow);
+    plasterTex(hc, px0, 166 + OFF, hw, LEDGE - 168 - OFF, wallLow, 6);
     // the eave seen from below: tile ends, then rafters in shadow
     R(hc, px0, 0, hw, 4, PAL.tileDark);
-    for (let i = 1; i < hw; i += 4) R(hc, px0 + i, 2, 2, 2, '#8f9aa6');
-    R(hc, px0, 4, hw, 1, '#1f1a24');
-    R(hc, px0, 5, hw, OFF - 5, '#4f2016');
+    for (let i = 1; i < hw; i += 4) R(hc, px0 + i, 1, 3, 3, i % 8 === 1 ? '#a2acb8' : '#8f9aa6');
+    R(hc, px0, 4, hw, 2, '#1f1a24');
+    R(hc, px0, 6, hw, OFF - 6, '#3f1810');
     for (let i = 2; i < hw; i += 7) {
-      R(hc, px0 + i, 6, 4, OFF - 8, '#8a3620');
-      R(hc, px0 + i, 6, 4, 1, '#b24c2a');
-      R(hc, px0 + i + 3, 6, 1, OFF - 8, '#662818');
+      R(hc, px0 + i, 6, 4, OFF - 8, '#7a2e1c');
+      R(hc, px0 + i, 6, 4, 1, '#a04426');
+      R(hc, px0 + i + 3, 6, 1, OFF - 8, '#5a2214');
     }
     R(hc, px0, OFF - 2, hw, 2, RED_DEEP);
-    // under the eave: bracket sets in three tiers and struts between them
-    R(hc, px0, OFF, hw, 30, '#cbb8a0');
-    R(hc, px0, OFF, hw, 5, '#a3907a');
-    dith(hc, px0, OFF + 5, hw, 3, '#a3907a');
+    // under the eave: bracket sets in three tiers and struts between them, all in deep shade
+    R(hc, px0, OFF, hw, 30, '#a8917f');
+    R(hc, px0, OFF, hw, 8, '#5e4a44');
+    dith(hc, px0, OFF + 8, hw, 2, '#5e4a44');
+    R(hc, px0, OFF + 10, hw, 8, '#8a7466');
+    dith(hc, px0, OFF + 18, hw, 2, '#8a7466');
     const BAY = 88;
     const bays = Math.max(1, Math.round(hw / BAY));
     const bay = hw / bays;
@@ -903,7 +1037,8 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
       dougong(hc, axis(k), OFF + 30);
       if (k < bays) strut(hc, Math.round((axis(k) + axis(k + 1)) / 2), OFF + 30);
     }
-    R(hc, px0, OFF, hw, 3, 'rgba(10,8,20,0.28)'); // the eave's shadow falls across the top tier
+    R(hc, px0, OFF, hw, 4, 'rgba(10,8,20,0.34)'); // the eave's shadow falls across the top tier
+    dith(hc, px0, OFF + 4, hw, 2, 'rgba(10,8,20,0.3)');
     // the great architrave, painted in panels
     const AR = OFF + 30;
     R(hc, px0, AR, hw, 9, PAL.red);
@@ -943,26 +1078,26 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
       const a = axis(k);
       const b = axis(k + 1);
       const w = Math.min(60, b - a - 28);
-      const lx = Math.round((a + b) / 2 - w / 2);
-      lattice(hc, lx, 96 + OFF, w, 60, k % 2);
-      lights.push({ x: (a + b) / 2, y: 126 + OFF, r: 46, col: '255,190,90' });
-      // apron panels under the sill
-      for (let i = a + 12; i + 18 < b - 6; i += 22) {
-        R(hc, i, 170 + OFF, 18, 22, '#d6c4aa');
-        R(hc, i, 170 + OFF, 18, 1, '#bfab90');
-        R(hc, i, 170 + OFF, 1, 22, '#bfab90');
-        R(hc, i + 17, 170 + OFF, 1, 22, '#efe2cc');
-        R(hc, i, 191 + OFF, 18, 1, '#efe2cc');
-      }
-      // lanterns in a row, a pair of banners in the middle of every other bay
+      const lx2 = Math.round((a + b) / 2 - w / 2);
+      // lanterns in a row with their halos on the wall, a pair of banners in the middle of every other bay
       const m = Math.round((a + b) / 2);
       const hang = k % 2 === 0 ? [a + 13, a + 29, b - 36, b - 20] : [a + 13, a + 29, m - 3, b - 36, b - 20];
-      for (const x of hang) lantern(hc, x, 48 + OFF, null, 9, true);
+      for (const x of hang) lantern(hc, x, 48 + OFF, null, 9, true, true);
       lights.push({ x: a + 24, y: 56 + OFF, r: 28, col: '255,150,60' }, { x: b - 24, y: 56 + OFF, r: 28, col: '255,150,60' });
       if (k % 2 === 0) {
         const cols = [PAL.jade, '#c9902e', PAL.blue, '#b84a6a'];
         banner(hc, m - 8, 41 + OFF, cols[k % 4] ?? PAL.jade, 24);
         banner(hc, m + 4, 41 + OFF, cols[(k + 1) % 4] ?? PAL.blue, 20);
+      }
+      lattice(hc, lx2, 96 + OFF, w, 60, k % 2);
+      lights.push({ x: (a + b) / 2, y: 126 + OFF, r: 46, col: '255,190,90' });
+      // apron panels under the sill
+      for (let i = a + 12; i + 18 < b - 6; i += 22) {
+        R(hc, i, 170 + OFF, 18, 22, '#d9c8bb');
+        R(hc, i, 170 + OFF, 18, 1, '#c2ae9f');
+        R(hc, i, 170 + OFF, 1, 22, '#c2ae9f');
+        R(hc, i + 17, 170 + OFF, 1, 22, '#efe4d8');
+        R(hc, i, 191 + OFF, 18, 1, '#efe4d8');
       }
     }
     // stout columns, each under its own bracket cluster
@@ -970,150 +1105,81 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
       column(hc, axis(k) - 5, AR + 9, LEDGE - AR - 9, 10);
       R(hc, axis(k) + 5, AR + 16, 3, LEDGE - AR - 21, SHADOW_SOFT); // the column's shadow on the wall
     }
-    // the stone podium the hall stands on: regular courses, a moulded lip, a band of sunk panels, a footing
-    const pod = '#c8b596';
-    const podJ = '#b3a082';
-    const podL = '#d8c8aa';
-    R(hc, px0, LEDGE, hw, pgy - LEDGE, pod);
-    for (let y = LEDGE + 10, row = 0; y < pgy - 12; y += 12, row++) {
-      R(hc, px0, y + 11, hw, 1, podJ);
-      R(hc, px0, y + 12, hw, 1, podL);
-      for (let x = px0 + (row % 2) * 14 + 5; x < px0 + hw; x += 28) {
-        R(hc, x, y, 1, 11, podJ);
-        if (hash(x, row + 400) > 0.72) R(hc, x, y + 9, 2, 2, podJ); // a chipped corner
-        if (hash(x, row + 410) > 0.8) R(hc, x + 3, y + 11, 5, 1, '#8fa068'); // moss in a joint
-      }
-    }
-    R(hc, px0, LEDGE - 1, hw, 2, '#efe3ca'); // the lip
-    R(hc, px0, LEDGE + 1, hw, 3, '#d2c2a2');
-    R(hc, px0, LEDGE + 4, hw, 1, '#8f7f66');
-    R(hc, px0, LEDGE + 5, hw, 3, SHADOW);
-    dith(hc, px0, LEDGE + 8, hw, 2, SHADOW);
-    const PY = LEDGE + 26;
-    R(hc, px0, PY - 3, hw, 1, podL);
-    R(hc, px0, PY - 2, hw, 1, podJ);
-    R(hc, px0, PY + 25, hw, 1, podJ);
-    R(hc, px0, PY + 26, hw, 1, podL);
-    R(hc, px0, PY - 1, hw, 26, '#c2af90');
+    // the podium the hall stands on: plain pink-grey render a tone under the paving in front of it, so
+    // that nothing here can be taken for a floor. No dark line, no cast shadow under the ledge.
+    const pod = '#cdbfb4';
+    const podD = '#bfb0a5';
+    const podL = '#dacfc5';
+    plasterWall(hc, px0, LEDGE, hw, pgy - LEDGE, pod, podD, 44);
+    R(hc, px0, LEDGE - 1, hw, 3, '#e6dcd0'); // the ledge: a pale lip, nothing more
+    R(hc, px0, LEDGE + 2, hw, 1, podL);
+    R(hc, px0, LEDGE + 3, hw, 1, podD);
+    // one long sunk panel band, carved very low
+    const PY = LEDGE + 22;
     for (let x = px0 + 6; x + 38 < px0 + hw; x += 44) {
-      R(hc, x, PY + 2, 38, 20, '#b8a586');
-      R(hc, x, PY + 2, 38, 1, '#9c8a6e');
-      R(hc, x, PY + 2, 1, 20, '#9c8a6e');
-      R(hc, x + 37, PY + 2, 1, 20, podL);
+      R(hc, x, PY, 38, 1, podD);
+      R(hc, x, PY, 1, 22, podD);
+      R(hc, x + 37, PY, 1, 22, podL);
       R(hc, x, PY + 21, 38, 1, podL);
-      R(hc, x + 1, PY + 3, 36, 1, '#aa987a');
-      // a carved lozenge with a boss, in low relief
-      for (let k = 0; k < 5; k++) {
-        R(hc, x + 19 - 2 - k * 2, PY + 7 + k, 2, 1, '#9c8a6e');
-        R(hc, x + 19 + k * 2, PY + 7 + k, 2, 1, '#9c8a6e');
-        R(hc, x + 19 - 2 - k * 2, PY + 16 - k, 2, 1, podL);
-        R(hc, x + 19 + k * 2, PY + 16 - k, 2, 1, podL);
-      }
-      R(hc, x + 17, PY + 10, 4, 4, '#cdbb9c');
-      R(hc, x + 17, PY + 13, 4, 1, '#9c8a6e');
-      R(hc, x + 5, PY + 11, 4, 2, '#a6937a');
-      R(hc, x + 29, PY + 11, 4, 2, '#a6937a');
     }
-    R(hc, px0, pgy - 12, hw, 12, '#b5a283'); // footing course
-    R(hc, px0, pgy - 13, hw, 1, '#dccdb0');
-    R(hc, px0, pgy - 12, hw, 1, '#9c8a6e');
-    for (let x = px0 + 7; x < px0 + hw; x += 26) R(hc, x, pgy - 11, 1, 11, '#9c8a6e');
-    dith(hc, px0, pgy - 3, hw, 3, '#9c8a6e');
-    for (let x = px0 + 3; x < px0 + hw; x += 9) if (hash(x, 420) > 0.6) R(hc, x, pgy - 2 - Math.floor(hash(x, 421) * 2), 3 + Math.floor(hash(x, 422) * 4), 1, '#7f9a5c');
-    for (let k = 1; k < bays; k++) {
-      if (k % 3 === 2) continue;
+    // footing course
+    R(hc, px0, pgy - 9, hw, 9, '#b8a89b');
+    R(hc, px0, pgy - 10, hw, 1, podL);
+    for (let x = px0 + 7; x < px0 + hw; x += 26) R(hc, x, pgy - 9, 1, 9, '#a39386');
+    for (let x = px0 + 3; x < px0 + hw; x += 9) if (hash(x, 420) > 0.7) R(hc, x, pgy - 1 - Math.floor(hash(x, 421) * 2), 3 + Math.floor(hash(x, 422) * 4), 1, '#8fa27a');
+    // peonies along the ledge: bowls and troughs by turns
+    for (let k = 0, n = 0; k < bays; k++) {
       const m = Math.round((axis(k) + axis(k + 1)) / 2);
-      if (!busy(m - 18)) peonies(hc, m - 26, LEDGE - 1);
-      if (!busy(m + 18)) peonies(hc, m + 10, LEDGE - 1);
+      if (k % 3 !== 2 && !busy(m - 22)) peonies(hc, m - 30, LEDGE - 1, n++ % 2);
+      if (!busy(m + 22)) peonies(hc, m + 14, LEDGE - 1, n++ % 2);
     }
-    // a gate in dusk silhouette before the hall, its lanterns lit
-    const gx = px0 + 22;
-    const gt = pgy - 82;
-    const DUSK = SIL_ROOF.tile;
-    const RIM = SIL_ROOF.light;
-    for (const p of [gx, gx + 50]) {
-      R(hc, p, gt, 6, 82, DUSK);
-      R(hc, p, gt, 1, 82, RIM);
-      R(hc, p + 5, gt, 1, 82, SIL_ROOF.dark);
-      R(hc, p - 2, pgy - 6, 10, 6, SIL_ROOF.dark);
-      R(hc, p - 1, pgy - 8, 8, 2, DUSK);
-      R(hc, p - 1, pgy - 8, 8, 1, RIM);
-      R(hc, p - 3, gt + 1, 12, 4, SIL_ROOF.dark); // bearing block under the roof
-    }
-    R(hc, gx - 9, gt + 6, 74, 5, DUSK);
-    R(hc, gx - 9, gt + 6, 74, 1, RIM);
-    R(hc, gx - 9, gt + 10, 74, 1, SIL_ROOF.dark);
-    R(hc, gx - 4, gt + 16, 64, 3, DUSK);
-    R(hc, gx - 4, gt + 16, 64, 1, RIM);
-    for (const i of [14, 26, 38]) R(hc, gx + i, gt + 11, 4, 5, SIL_ROOF.dark);
-    roofWith(hc, gx - 16, gt - 9, 88, 10, SIL_ROOF);
-    for (const dx of [11, 25, 39]) lantern(hc, gx + dx, gt + 25, null, 6);
-    lights.push({ x: gx + 28, y: gt + 31, r: 26, col: '255,150,60' });
     c.drawImage(hcv, px0, 0);
   }
 
-  /* --- the open court beyond the hall: mist, a far hall, a marble balustrade --- */
+  /* --- the open court beyond the hall: far crowns, a wall under a tiled cap, a marble balustrade --- */
   const cx0 = Math.min(v.W, hallEnd + 1) * U;
   const cx1 = Math.min(v.W, lastWall + 1) * U;
   const cw = cx1 - cx0;
   if (cw > 0) {
-    // a hall in the mist
-    const mh = cx0 + 22;
-    R(c, mh + 34, 174, 110, 20, '#d8cab8');
-    for (let i = 0; i < 110; i += 18) R(c, mh + 36 + i, 176, 3, 18, '#c49a86');
-    R(c, mh + 34, 174, 110, 3, '#b98f7c');
-    roofWith(c, mh + 20, 152, 138, 17, MIST_ROOF);
-    R(c, mh + 10, 222, 158, 34, '#d8cab8');
-    R(c, mh + 10, 222, 158, 3, '#b98f7c');
-    for (let i = 0; i < 158; i += 20) {
-      R(c, mh + 12 + i, 225, 3, 31, '#c49a86');
-      if (i + 20 < 158) R(c, mh + 19 + i, 232, 10, 14, '#c2b4a4');
+    // tree crowns over the far wall: overlapping rounds in two teal greens, a lighter rim on top
+    for (let x = cx0 - 8; x < cx1 + 8; x += 13) {
+      const r = 9 + Math.floor(hash(x, 601) * 6);
+      const ty = 258 - Math.floor(hash(x, 602) * 8);
+      blob(c, x, ty, r, '#4f837c');
+      blob(c, x - 1, ty - 2, r - 2, '#62978c');
+      R(c, x - r + 4, ty - r + 1, r, 2, '#7fb09e');
+      R(c, x - r + 2, ty - r + 3, 4, 2, '#7fb09e');
     }
-    roofWith(c, mh - 8, 196, 194, 21, MIST_ROOF);
-    // tree tops and a garden kiosk showing over the far wall
-    const mist = fadeLeaf(0.62, '#b3b5a4');
-    hedge(c, mh + 204, cx1, 266, 24, 7, mist);
-    const kx = cx0 + Math.floor(cw * 0.7);
-    R(c, kx + 12, 238, 76, 16, '#d8cab8');
-    for (let i = 0; i < 76; i += 24) R(c, kx + 13 + i, 238, 3, 16, '#c49a86');
-    R(c, kx + 12, 238, 76, 2, '#b98f7c');
-    roofWith(c, kx, 222, 100, 13, MIST_ROOF);
-    // the court's far wall under a tiled cap
-    R(c, cx0, 262, cw, 44, '#d6c8b5');
-    plasterTex(c, cx0, 266, cw, 24, '#d6c8b5', 33);
-    R(c, cx0, 262, cw, 2, '#b98f7c');
+    // the court's far wall under a tiled cap: pink-grey, a tone under the paving
+    const fw = '#cbbdb2';
+    R(c, cx0, 262, cw, 46, fw);
+    plasterTex(c, cx0, 268, cw, 22, fw, 33);
+    R(c, cx0, 262, cw, 2, '#b08a7a');
     R(c, cx0, 264, cw, 2, SHADOW_SOFT);
     for (let x = cx0 + 20; x < cx1; x += 58) {
-      R(c, x, 264, 3, 40, '#c49a86');
-      R(c, x, 264, 1, 40, '#d2ab98');
+      R(c, x, 264, 3, 40, '#bf998a');
+      R(c, x, 264, 1, 40, '#cfad9e');
     }
-    tileBand(c, cx0, 252, cw, 8, MIST_ROOF);
-    // marble balustrade on a plinth, a tone into the mist
-    const mb = '#e6dccb';
-    const mbL = '#f3ebdd';
-    const mbS = '#bfb39f';
-    stoneWall(c, cx0, pgy - 14, cw, 14, '#d2c6b2', 81);
-    R(c, cx0, pgy - 15, cw, 2, mbL);
-    R(c, cx0, pgy - 13, cw, 1, mbS);
-    R(c, cx0, pgy - 31, cw, 3, mb); // handrail
-    R(c, cx0, pgy - 31, cw, 1, mbL);
-    R(c, cx0, pgy - 28, cw, 1, mbS);
-    R(c, cx0, pgy - 26, cw, 9, mb); // carved panels
-    R(c, cx0, pgy - 17, cw, 2, '#d8cdba');
+    const HAZE_ROOF: RoofPal = { tile: '#878b92', light: '#9a9ea4', dark: '#6c7079', out: '#6c7079', ends: '#9a9ea4', near: false };
+    tileBand(c, cx0, 250, cw, 12, HAZE_ROOF);
+    // marble balustrade on a plinth, in two clear bands: a light rail, a mid body
+    const mb = '#d6ccc1';
+    const mbL = '#e8e0d6';
+    const mbS = '#b9ada1';
+    R(c, cx0, pgy - 13, cw, 13, '#c0b3a7');
+    R(c, cx0, pgy - 14, cw, 1, mbL);
+    for (let x = cx0 + 11; x < cx1; x += 24) R(c, x, pgy - 12, 1, 12, '#b0a397');
+    R(c, cx0, pgy - 26, cw, 12, mb); // body
+    R(c, cx0, pgy - 31, cw, 4, mbL); // handrail
+    R(c, cx0, pgy - 27, cw, 1, mbS);
     for (let x = cx0 + 6; x < cx1 - 6; x += 34) {
-      for (const dx of [8, 20]) {
-        R(c, x + dx, pgy - 24, 8, 5, mbS); // cloud-shaped piercings
-        R(c, x + dx + 1, pgy - 25, 6, 1, mbS);
-        R(c, x + dx + 2, pgy - 23, 4, 2, '#d6c8b5');
-      }
-      R(c, x - 1, pgy - 36, 7, 21, mb); // post
-      R(c, x - 1, pgy - 36, 2, 21, mbL);
-      R(c, x + 5, pgy - 36, 1, 21, mbS);
-      R(c, x - 2, pgy - 38, 9, 2, mbL);
-      R(c, x - 2, pgy - 36, 9, 1, mbS);
-      R(c, x, pgy - 42, 5, 4, mb); // lotus-bud finial
-      R(c, x + 1, pgy - 44, 3, 2, mbL);
-      R(c, x + 4, pgy - 42, 1, 4, mbS);
+      R(c, x + 9, pgy - 23, 18, 6, mbS); // one long sunk panel between posts
+      R(c, x + 10, pgy - 22, 16, 5, '#c8bdb1');
+      R(c, x - 1, pgy - 36, 7, 22, mbL); // post
+      R(c, x + 4, pgy - 36, 2, 22, mb);
+      R(c, x, pgy - 40, 5, 4, mbL); // bud finial
+      R(c, x + 1, pgy - 42, 3, 2, mbL);
+      R(c, x + 4, pgy - 40, 1, 4, mb);
     }
   }
 
@@ -1134,12 +1200,8 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
       for (let X = L - 8; X < Rt; X++) {
         const d = X - (L - 8);
         const top = d >= 52 ? 0 : Math.round(Y - 1 - (Y - 1) * Math.pow(d / 52, 1.8));
-        R(c, X, top, 1, Y - top, q.tile);
-        const m = X & 3;
-        if (m === 2) R(c, X, top + 1, 1, Y - top - 1, q.light);
-        else if (m === 3) R(c, X, top + 1, 1, Y - top - 1, q.dark);
-        for (let r = Y - 4; r > top; r -= 5) R(c, X, r, 1, 1, 'rgba(10,8,20,0.26)');
-        R(c, X, top, 1, 1, q.out);
+        tileCol(c, X, top, Y, X, q, 0, Y);
+        R(c, X, top, 1, 2, q.out);
       }
       // where the eave meets the wall: fascia, rafter ends
       const nx = (x1 + 1) * U;
@@ -1154,9 +1216,9 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
         R(c, nx, Y + 14, Rt - nx, 2, RED_DEEP);
       }
       // bracket sets on a painted beam, in the eave's shadow
-      R(c, L + 2, Y + 16, Rt - L - 2, 12, '#b9a58d');
+      R(c, L + 2, Y + 16, Rt - L - 2, 12, '#8a7264');
       brackets(c, L + 2, Y + 17, Rt - L - 2);
-      R(c, L + 2, Y + 16, Rt - L - 2, 4, 'rgba(10,8,20,0.3)');
+      R(c, L + 2, Y + 16, Rt - L - 2, 3, 'rgba(10,8,20,0.34)');
       R(c, L + 2, Y + 27, Rt - L - 2, 2, SHADOW);
       dith(c, L + 2, Y + 29, Rt - L - 2, 2, SHADOW);
       R(c, L, Y + 22, 3, 6, PAL.redDark); // the beam's carved end
@@ -1165,11 +1227,11 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
     }
   }
 
-  /* --- the inner room past the last wall: dim and warm, so the open door still blazes --- */
+  /* --- the inner room past the last wall: dim above, but warm and light to head height, where the courier stands --- */
   const ix0 = (lastWall + 1) * U;
   if (lastWall + 1 < v.W) {
     const iw = v.W * U - ix0;
-    const wallD = '#57424e';
+    const wallD = '#5e4852';
     const wallD2 = '#4a3846';
     const lacq = '#7a2a22';
     const lacqL = '#9a3a2a';
@@ -1177,7 +1239,7 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
     R(c, ix0, 0, iw, pgy, wallD);
     R(c, ix0, 0, iw, 60, wallD2);
     dith(c, ix0, 60, iw, 3, wallD2);
-    for (let x = ix0 + 9; x < ix0 + iw; x += 17) R(c, x, 70, 1, 20 + hash(x, 500) * 60, '#4f3c4a'); // old stains
+    for (let x = ix0 + 9; x < ix0 + iw; x += 17) R(c, x, 70, 1, 20 + hash(x, 500) * 60, '#523f4b'); // old stains
     // ceiling beam on dim bracket sets
     R(c, ix0, 34, iw, 4, lacqD);
     for (let x = ix0 + 4; x + 12 < ix0 + iw; x += 18) {
@@ -1210,18 +1272,28 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
     for (let i = 3; i < sww; i += 8) for (let j = 3; j < 56; j += 8) R(c, sxx + i - 1, 101 + j - 1, 3, 3, '#5e2c18');
     R(c, sxx + Math.floor(sww / 2) - 1, 101, 3, 56, lacqD);
     lights.push({ x: sxx + sww / 2, y: 128, r: 24, col: '255,180,90' });
-    // rails across the wall, a dado below
+    // the wall brightens in steps toward the floor: the light of the open door fills the room's lower half
+    const warm1 = '#7c5f5a';
+    const warm2 = '#a07a62';
+    const warm3 = '#c29a72';
+    R(c, ix0, 176, iw, pgy - 176, warm1);
+    dith(c, ix0, 173, iw, 3, warm1);
+    R(c, ix0, pgy - 84, iw, 84, warm2);
+    dith(c, ix0, pgy - 87, iw, 3, warm2);
+    // rails across the wall, a dado below: light, so a dark courier stands out against it
     R(c, ix0, 170, iw, 4, lacq);
     R(c, ix0, 170, iw, 1, lacqL);
     R(c, ix0, 173, iw, 1, lacqD);
-    R(c, ix0, 174, iw, 2, 'rgba(20,10,30,0.25)');
-    R(c, ix0, pgy - 40, iw, 40, '#4c3a48');
-    R(c, ix0, pgy - 41, iw, 1, '#75606a');
-    R(c, ix0, pgy - 40, iw, 1, '#3a2a3a');
+    R(c, ix0, pgy - 54, iw, 54, warm3);
+    R(c, ix0, pgy - 56, iw, 2, lacq);
+    R(c, ix0, pgy - 56, iw, 1, lacqL);
+    R(c, ix0, pgy - 54, iw, 1, '#8a6a52');
     for (let x = ix0 + 34; x + 20 < ix0 + iw; x += 24) {
-      R(c, x, pgy - 34, 20, 24, '#453442');
-      R(c, x, pgy - 34, 20, 1, '#3a2a3a');
-      R(c, x + 19, pgy - 34, 1, 24, '#5c4856');
+      R(c, x, pgy - 46, 20, 34, '#cfa87e');
+      R(c, x, pgy - 46, 20, 1, '#a88462');
+      R(c, x, pgy - 46, 1, 34, '#a88462');
+      R(c, x + 19, pgy - 46, 1, 34, '#e0bc90');
+      R(c, x, pgy - 13, 20, 1, '#e0bc90');
     }
     // dark red columns with gilt collars; the nearer one catches the light of the door
     for (const [x, warm] of [[ix0 + 2, false], [ix0 + 24, true]] as const) {
@@ -1236,21 +1308,19 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
         R(c, x + 6, pgy - 46, 1, 46, '#f09a4a');
         dith(c, x + 4, pgy - 50, 1, 50, '#c8632e');
       }
-      R(c, x - 1, pgy - 5, 9, 2, '#8a7c84');
-      R(c, x - 2, pgy - 3, 11, 3, '#75686f');
-      R(c, x - 2, pgy - 3, 11, 1, '#9a8c92');
+      R(c, x - 1, pgy - 5, 9, 2, '#b8a898');
+      R(c, x - 2, pgy - 3, 11, 3, '#a09080');
+      R(c, x - 2, pgy - 3, 11, 1, '#cfc0ae');
     }
     // two hanging lanterns
-    lantern(c, ix0 + 12, 186, lights, 12);
-    lantern(c, ix0 + 52, 186, lights, 12);
+    lantern(c, ix0 + 12, 150, lights, 12);
+    lantern(c, ix0 + 52, 176, lights, 12);
     // the floor line: a skirting and a stone threshold step toward the door
-    R(c, ix0, pgy - 4, iw, 4, '#6f626a');
-    R(c, ix0, pgy - 4, iw, 1, '#94868c');
-    R(c, ix0 + 30, pgy - 6, iw - 30, 6, '#8a7c80');
-    R(c, ix0 + 30, pgy - 6, iw - 30, 1, '#c8b08a');
-    R(c, ix0 + 30, pgy - 6, 1, 6, '#5a4c56');
-    // the door's light on wall and floor beside it
-    dith(c, ix0 + 31, pgy - 60, 3, 54, 'rgba(255,200,120,0.35)');
+    R(c, ix0, pgy - 4, iw, 4, '#a89482');
+    R(c, ix0, pgy - 4, iw, 1, '#d8c8b0');
+    R(c, ix0 + 30, pgy - 6, iw - 30, 6, '#b8a48e');
+    R(c, ix0 + 30, pgy - 6, iw - 30, 1, '#ecdcc0');
+    R(c, ix0 + 30, pgy - 6, 1, 6, '#8a7868');
   }
 
   // doorways in the tall walls: the thickness of the wall shades what shows through
@@ -1261,15 +1331,15 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
     for (let y = v.H - 2; y < v.H; y++) {
       const ch = v.at(x, y);
       if (ch === '#' || ch === '^') continue;
-      stoneWall(c, x * U, y * U, U, U, '#9c8d74', 91 + x, false);
+      stoneWall(c, x * U, y * U, U, U, '#8a7c68', 91 + x, false);
       R(c, x * U, y * U, U, 3, SHADOW);
     }
   }
   return cv;
 };
-
 /** Everything the courier can touch. Re-baked when a door or a bridge changes. Crisp, outlined in ink. */
 export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
+  roomRef = v;
   const [cv, c] = canvasOf(v.W * U, VH);
   let gate = v.W;
   for (let x = 0; x < v.W; x++) for (let y = 0; y < v.H; y++) if (v.at(x, y) === 'A' && x < gate) gate = x;
@@ -1279,39 +1349,50 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
   const earth = (x: number, y: number, top: boolean) => {
     const X = x * U;
     const Y = y * U;
-    const base = top ? PAL.earth : '#b08352';
+    const base = top ? '#c4935e' : '#a87c4e';
     R(c, X, Y, U, U, base);
     // rammed in layers: faint broken strata
-    for (const sy of [6, 11]) for (let i = 0; i < 4; i++) if (hash(x * 4 + i, y * 9 + sy) > 0.35) R(c, X + i * 4, Y + sy + (hash(x + i, sy) > 0.7 ? 1 : 0), 4, 1, mix(base, PAL.earthDark, 0.4));
-    for (let i = 0; i < 3; i++) R(c, X + hash(x * 9 + i, y) * 14, Y + 5 + hash(x, y * 7 + i) * 9, 2, 1, mix(base, PAL.earthLight, 0.6));
-    // pebbles pressed into the earth
-    for (let i = 0; i < 2; i++) {
-      if (hash(x * 5 + i, y + 60) < 0.45) continue;
-      const pxx = Math.floor(X + 1 + hash(x * 3 + i, y + 61) * 11);
-      const pyy = Math.floor(Y + 6 + hash(x * 3 + i, y + 62) * 7);
-      R(c, pxx, pyy, 3, 2, PAL.stoneShade);
-      R(c, pxx, pyy, 2, 1, PAL.stoneLight);
-      R(c, pxx, pyy + 2, 3, 1, PAL.earthDark);
-    }
+    for (const sy of [10, 13]) for (let i = 0; i < 4; i++) if (hash(x * 4 + i, y * 9 + sy) > 0.5) R(c, X + i * 4, Y + sy + (hash(x + i, sy) > 0.7 ? 1 : 0), 4, 1, mix(base, PAL.earthDark, 0.4));
     if (top) {
-      R(c, X, Y, U, 1, '#5a3c22');
-      R(c, X, Y + 1, U, 2, PAL.earthLight);
-      for (let i = 0; i < U; i += 2) if (hash(X + i, 70) > 0.6) R(c, X + i, Y + 1, 2, 1, '#ecc892');
-      dith(c, X, Y + 3, U, 1, PAL.earthLight);
-      // the trodden middle of the road is paler; two cart ruts run along it
-      for (let i = 0; i < U; i += 4) if (hash(X + i, 82) > 0.3) R(c, X + i, Y + 7 + (hash(X + i, 83) > 0.5 ? 1 : 0), 4, 2, '#cb9d68');
-      if (hash(x, 77) > 0.15) R(c, X, Y + 5, U, 1, '#a57645');
-      else R(c, X + 3, Y + 5, 6, 1, '#a57645');
-      if (hash(x, 77) > 0.15) R(c, X + 2, Y + 6, 5, 1, '#d6aa72');
-      if (hash(x, 80) > 0.25) R(c, X + hash(x, 81) * 4, Y + 11, 10 + hash(x, 84) * 6, 1, '#a57645');
-      if (hash(x, 85) > 0.6) R(c, X + 4, Y + 12, 6, 1, '#d6aa72');
-      // grass creeping in from the verge
-      if (hash(x, 31) > 0.4 && !sol(x, y - 1)) {
-        const tx = Math.floor(X + hash(x, 4) * 11);
-        R(c, tx, Y - 2, 1, 3, PAL.leaf);
-        R(c, tx + 1, Y - 4, 1, 5, '#6fa35f');
-        R(c, tx + 2, Y - 1, 1, 2, PAL.leafDark);
-        if (hash(x, 32) > 0.6) R(c, tx + 3, Y - 3, 1, 4, PAL.leaf);
+      // the trodden surface: pale sand, breaking up into the earth below in ragged patches
+      const sand = '#d9b98a';
+      R(c, X, Y + 1, U, 5, sand);
+      R(c, X, Y + 1, U, 1, '#efd6a8');
+      for (let i = 0; i < U; i += 2) {
+        const n = hash(X + i, 70);
+        if (n > 0.6) R(c, X + i, Y + 1, 2, 1, '#f8e4bc');
+        if (n > 0.35) R(c, X + i, Y + 6, 2, n > 0.7 ? 2 : 1, sand);
+        if (n < 0.2) R(c, X + i, Y + 5, 2, 1, base);
+        if (hash(X + i, 71) > 0.82) R(c, X + i, Y + 8 + Math.floor(hash(X + i, 72) * 2), 2, 1, sand);
+      }
+      for (let i = 0; i < 2; i++) if (hash(x * 3 + i, 73) > 0.4) R(c, X + 1 + hash(x * 7 + i, 74) * 11, Y + 3 + i, 3, 1, '#caa676');
+      // a hoof print now and then, a pebble or two in two tones
+      if (hash(x, 75) > 0.62) {
+        const hx = Math.floor(X + 3 + hash(x, 76) * 8);
+        R(c, hx, Y + 3, 1, 2, '#b08a5a');
+        R(c, hx + 3, Y + 3, 1, 2, '#b08a5a');
+        R(c, hx + 1, Y + 2, 2, 1, '#b08a5a');
+      }
+      for (let i = 0; i < 2; i++) {
+        if (hash(x * 5 + i, y + 60) < 0.5) continue;
+        const pxx = Math.floor(X + 1 + hash(x * 3 + i, y + 61) * 11);
+        const pyy = Math.floor(Y + 7 + hash(x * 3 + i, y + 62) * 6);
+        R(c, pxx, pyy, 3, 2, i ? PAL.stoneShade : '#bfae8e');
+        R(c, pxx, pyy, 2, 1, PAL.stoneLight);
+        R(c, pxx, pyy + 2, 3, 1, PAL.earthDark);
+      }
+      R(c, X, Y, U, 1, INK);
+      // grass breaks the top line: a tuft every ten to twenty pixels
+      if (!sol(x, y - 1)) {
+        for (let i = 0; i < 2; i++) {
+          if (hash(x * 2 + i, 31) < 0.42) continue;
+          const tx = Math.floor(X + i * 8 + hash(x * 2 + i, 4) * 5);
+          R(c, tx, Y - 2, 1, 4, PAL.leaf);
+          R(c, tx + 1, Y - 4, 1, 6, '#6fa35f');
+          R(c, tx + 2, Y - 1, 1, 3, PAL.leafDark);
+          if (hash(x * 2 + i, 32) > 0.5) R(c, tx + 3, Y - 3, 1, 4, '#8cc47c');
+          R(c, tx - 1, Y, 5, 1, '#538f4e');
+        }
       }
     } else {
       dith(c, X, Y + 7, U, 2, '#96693f');
@@ -1325,21 +1406,21 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
       R(c, ex, Y, 1, U, INK);
       if (top && wet(x + side, y)) {
         // the bank: a dark cut of wet earth, stones shoring it, turf hanging over the edge
-        R(c, side < 0 ? X + 1 : X + U - 4, Y + 3, 3, U - 3, '#6e4a2c');
+        R(c, side < 0 ? X + 1 : X + U - 4, Y + 3, 3, U - 3, '#5e3e24');
         dith(c, side < 0 ? X + 4 : X + U - 6, Y + 3, 2, U - 3, '#6e4a2c');
-        R(c, side < 0 ? X + 1 : X + U - 6, Y + 6, 5, 4, PAL.stoneShade);
-        R(c, side < 0 ? X + 1 : X + U - 6, Y + 6, 4, 1, PAL.stoneLight);
+        R(c, side < 0 ? X + 1 : X + U - 6, Y + 7, 5, 4, PAL.stoneShade);
+        R(c, side < 0 ? X + 1 : X + U - 6, Y + 7, 4, 1, PAL.stoneLight);
         R(c, side < 0 ? X + 1 : X + U - 5, Y + 12, 4, 3, PAL.stoneDark);
-        const gx = side < 0 ? X - 3 : X + U - 7;
-        R(c, gx, Y - 1, 10, 3, '#538f4e');
-        R(c, gx + 1, Y - 2, 8, 2, '#6aa65a');
-        R(c, gx + 2, Y - 3, 5, 1, '#93c672');
-        for (const [dx, hh] of [[0, 4], [2, 6], [5, 5], [7, 7], [9, 4]] as const) {
-          const bx = side < 0 ? gx + 9 - dx : gx + dx;
-          R(c, bx, Y - 2 - (hh >> 1), 1, hh >> 1, '#7fb568'); // blades standing
-          if ((side < 0 && dx > 5) || (side > 0 && dx > 5)) R(c, bx, Y + 1, 1, hh - 2, '#3f7a4a'); // blades hanging over the water
+        const gx = side < 0 ? X - 4 : X + U - 8;
+        R(c, gx, Y - 1, 12, 4, '#3f7a4a');
+        R(c, gx + 1, Y - 2, 10, 4, '#538f4e');
+        R(c, gx + 1, Y - 2, 10, 2, '#6aa65a');
+        R(c, gx + 2, Y - 3, 7, 1, '#93c672');
+        for (const [dx, hh] of [[0, 4], [2, 7], [4, 5], [6, 8], [8, 5], [10, 7], [11, 4]] as const) {
+          const bx = side < 0 ? gx + 11 - dx : gx + dx;
+          R(c, bx, Y - 2 - (hh >> 1), 1, hh >> 1, dx % 4 ? '#7fb568' : '#a4d27e'); // blades standing
+          if (dx > 5) R(c, bx, Y + 2, 1, hh - 2, dx % 4 ? '#3f7a4a' : '#538f4e'); // blades hanging over the water
         }
-        R(c, side < 0 ? X - 3 : X + U + 2, Y + 1, 1, 3, '#538f4e');
       }
     }
   };
@@ -1347,78 +1428,98 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
   const paving = (x: number, y: number, top: boolean) => {
     const X = x * U;
     const Y = y * U;
+    const brick = '#a89880';
+    const joint = '#7d6e58';
     if (top) {
-      // a dressed slab course over brick
-      const tone = hash(x, 50);
-      R(c, X, Y, U, U, tone > 0.75 ? '#d4c7a8' : tone < 0.2 ? '#c4b594' : PAL.stone);
-      R(c, X, Y, U, 1, '#4f4438');
-      R(c, X, Y + 1, U, 2, PAL.stoneLight);
-      dith(c, X, Y + 3, U, 1, PAL.stoneLight);
+      // a dressed slab over brick: ink line, bright lip, the slab's face, a kerb shadow, then two courses in running bond
+      R(c, X, Y, U, U, brick);
+      R(c, X, Y, U, 1, INK);
+      R(c, X, Y + 1, U, 2, '#f0e6d0');
+      for (let i = 0; i < U; i += 2) if (hash(X + i, 50) > 0.7) R(c, X + i, Y + 1, 2, 1, '#fbf4e2');
+      R(c, X, Y + 3, U, 3, '#bfb092');
+      dith(c, X, Y + 3, U, 1, '#d6c9ab');
+      R(c, X, Y + 6, U, 1, '#5f5446');
       if (x % 2 === 0) {
-        R(c, X, Y + 1, 1, 8, PAL.stoneShade);
-        R(c, X + 1, Y + 1, 1, 2, '#f3ead2');
+        R(c, X, Y + 1, 1, 5, PAL.stoneShade); // a joint between slabs
+        R(c, X + 1, Y + 1, 1, 2, '#fbf4e2');
       }
-      if (hash(x, 51) > 0.7) for (let k = 0; k < 4; k++) R(c, X + 5 + k, Y + 3 + k, 1, 1, PAL.stoneShade); // crack
-      if (hash(x, 52) > 0.8) R(c, X + 9, Y + 6, 3, 1, PAL.stoneShade);
-      R(c, X, Y + 8, U, 1, PAL.stoneShade);
-      R(c, X, Y + 9, U, 1, PAL.stoneDark);
-      R(c, X, Y + 10, U, 6, '#b3a384');
-      R(c, X, Y + 10, U, 1, '#9a8a6e'); // the slab's shadow
-      R(c, X + ((x % 2) * 8 + 3), Y + 11, 1, 5, '#8f7f66');
-      if (v.at(x, y - 1) === 'u') {
-        // a bronze grate over the steam vent
-        R(c, X, Y + 1, U, 4, '#4a3f36');
-        R(c, X, Y + 1, U, 1, '#8a6a3a');
-        for (let i = 1; i < U; i += 3) R(c, X + i, Y + 2, 2, 2, INK);
-        R(c, X, Y + 5, U, 1, '#2e2620');
-      }
-    } else {
-      R(c, X, Y, U, U, '#a39375');
-      for (const [yy, off] of [[0, 0], [8, 8]] as const) {
-        R(c, X, Y + yy, U, 1, '#857660');
-        R(c, X + ((off + (x % 2) * 4) % 16), Y + yy + 1, 1, 7, '#857660');
-        if (hash(x, yy + 53) > 0.6) R(c, X + 2 + hash(x, yy + 54) * 8, Y + yy + 2, 5, 1, '#b3a384');
-        if (hash(x, yy + 55) > 0.55) {
+      if (hash(x, 51) > 0.72) for (let k = 0; k < 3; k++) R(c, X + 6 + k, Y + 2 + k, 1, 1, PAL.stoneShade); // crack
+      if (hash(x, 52) > 0.8) R(c, X + 10, Y + 1, 3, 1, '#d6c9ab'); // a chip out of the lip
+      for (const [yy, off] of [[7, 3], [12, 11]] as const) {
+        R(c, X, Y + yy, U, 1, yy === 7 ? '#8f806a' : joint);
+        R(c, X + ((off + (x % 2) * 5) % 16), Y + yy + 1, 1, 4, joint);
+        if (hash(x, yy + 53) > 0.55) R(c, X + 1 + hash(x, yy + 54) * 9, Y + yy + 2, 5, 1, '#b8a88e');
+        if (hash(x, yy + 57) > 0.7) R(c, X + 2 + hash(x, yy + 58) * 10, Y + yy + 3, 2, 1, '#94846e');
+        if (hash(x, yy + 55) > 0.62) {
           const mx = X + hash(x, yy + 56) * 11;
           R(c, mx, Y + yy, 4, 1, '#6f8a4f');
           R(c, mx + 1, Y + yy + 1, 2, 1, '#557040');
         }
       }
-      dith(c, X, Y + 12, U, 4, '#857660');
+      if (v.at(x, y - 1) === 'u') {
+        // a bronze grille over the steam vent, let into a stone surround
+        const first = v.at(x - 1, y - 1) !== 'u';
+        const last = v.at(x + 1, y - 1) !== 'u';
+        R(c, X, Y, U, 8, INK);
+        R(c, X, Y + 1, U, 1, '#8a6a3a');
+        for (let i = 0; i < U; i += 4) {
+          R(c, X + i + 1, Y + 1, 2, 6, '#a87a34');
+          R(c, X + i + 1, Y + 1, 2, 1, '#e0b25a');
+          R(c, X + i + 1, Y + 5, 2, 2, '#6f4e22');
+        }
+        R(c, X, Y + 4, U, 1, '#8a6a3a'); // a cross bar
+        if (first) {
+          R(c, X, Y + 1, 3, 6, '#f0e6d0');
+          R(c, X + 2, Y + 1, 1, 6, PAL.stoneShade);
+          R(c, X + 3, Y + 1, 1, 6, INK);
+        }
+        if (last) {
+          R(c, X + 13, Y + 1, 3, 6, '#f0e6d0');
+          R(c, X + 13, Y + 1, 1, 6, PAL.stoneShade);
+          R(c, X + 12, Y + 1, 1, 6, INK);
+        }
+      }
+    } else {
+      R(c, X, Y, U, U, '#9a8a72');
+      for (const [yy, off] of [[0, 0], [5, 8], [10, 4]] as const) {
+        R(c, X, Y + yy, U, 1, joint);
+        R(c, X + ((off + (x % 2) * 5) % 16), Y + yy + 1, 1, 4, joint);
+        if (hash(x, yy + 63) > 0.6) R(c, X + 2 + hash(x, yy + 64) * 8, Y + yy + 2, 5, 1, '#a89880');
+      }
+      dith(c, X, Y + 12, U, 4, joint);
     }
     for (const side of [-1, 1]) {
       if (sol(x + side, y)) continue;
-      R(c, side < 0 ? X + 1 : X + U - 3, Y + 1, 2, U - 1, top ? PAL.stoneShade : '#857660');
+      R(c, side < 0 ? X + 1 : X + U - 3, Y + 1, 2, U - 1, top ? '#8f806a' : joint);
       R(c, side < 0 ? X : X + U - 1, Y, 1, U, INK);
     }
   };
 
   const stele = (X: number, Y: number) => {
-    // a carved way-stone: round-headed tablet on a wider foot
-    R(c, X + 5, Y, 6, 1, INK);
-    R(c, X + 3, Y + 1, 10, 1, INK);
-    R(c, X + 2, Y + 2, 12, 11, INK);
-    R(c, X, Y + 12, 16, 4, INK);
-    R(c, X + 5, Y + 1, 6, 1, PAL.stoneLight);
-    R(c, X + 4, Y + 2, 8, 1, PAL.stone);
-    R(c, X + 3, Y + 3, 10, 10, PAL.stone);
-    R(c, X + 3, Y + 3, 2, 10, PAL.stoneLight);
-    R(c, X + 4, Y + 2, 2, 1, PAL.stoneLight);
-    R(c, X + 11, Y + 3, 2, 10, PAL.stoneShade);
-    dith(c, X + 10, Y + 3, 1, 10, PAL.stoneShade);
-    R(c, X + 1, Y + 13, 14, 3, PAL.stone);
-    R(c, X + 1, Y + 13, 14, 1, PAL.stoneLight);
-    R(c, X + 12, Y + 14, 3, 2, PAL.stoneShade);
+    // a way-stone as broad as its tile: a round-headed block with a pale top, on a foot
+    R(c, X + 3, Y, 10, 1, INK);
+    R(c, X + 1, Y + 1, 14, 1, INK);
+    R(c, X, Y + 2, 16, 14, INK);
+    R(c, X + 3, Y + 1, 10, 1, '#f6eeda');
+    R(c, X + 1, Y + 2, 14, 2, '#f0e6d0');
+    R(c, X + 1, Y + 4, 14, 9, PAL.stone);
+    R(c, X + 1, Y + 4, 2, 9, PAL.stoneLight);
+    R(c, X + 12, Y + 4, 3, 9, PAL.stoneShade);
+    dith(c, X + 11, Y + 4, 1, 9, PAL.stoneShade);
+    R(c, X + 1, Y + 4, 14, 1, '#b9aa8c');
+    R(c, X + 1, Y + 13, 14, 2, '#b9aa8c');
+    R(c, X + 1, Y + 13, 14, 1, PAL.stoneDark);
+    R(c, X + 12, Y + 14, 3, 1, PAL.stoneShade);
     // three worn characters
-    for (const dy of [4, 7, 10]) {
-      R(c, X + 6, Y + dy, 4, 1, PAL.stoneDark);
+    for (const dy of [5, 8, 11]) {
+      R(c, X + 5, Y + dy, 5, 1, PAL.stoneDark);
       R(c, X + 7, Y + dy, 1, 2, PAL.stoneDark);
-      R(c, X + 6 + ((dy >> 1) & 1) * 3, Y + dy + 1, 1, 1, PAL.stoneDark);
+      R(c, X + 5 + ((dy >> 1) & 1) * 4, Y + dy + 1, 1, 1, PAL.stoneDark);
     }
-    R(c, X + 3, Y + 9, 1, 2, INK); // a chip
-    R(c, X + 2, Y + 13, 3, 1, '#6f8a4f'); // moss at the foot
-    R(c, X + 1, Y + 14, 2, 1, '#557040');
-    R(c, X + 11, Y + 12, 2, 1, '#6f8a4f');
+    R(c, X + 1, Y + 9, 1, 2, INK); // a chip
+    R(c, X + 1, Y + 14, 4, 1, '#6f8a4f'); // moss at the foot
+    R(c, X + 1, Y + 15, 2, 1, '#557040');
+    R(c, X + 10, Y + 15, 3, 1, '#6f8a4f');
   };
 
   const tallWall = (x: number, y: number) => {
@@ -1427,47 +1528,49 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
     let bw = y;
     while (sol(x, bw + 1)) bw++;
     const fromFoot = bw - y;
-    // a palace wall seen end-on: a white plaster panel in a vermilion frame
+    // a palace wall seen end-on: a white plaster panel in a thick vermilion frame
     R(c, X, Y, U, U, PAL.wall);
-    R(c, X + 3, Y, 2, U, PAL.wallShade); // the frame's shadow on the panel
-    R(c, X + 11, Y, 2, U, '#fbf5e8');
+    R(c, X + 4, Y, 2, U, PAL.wallShade); // the frame's shadow on the panel
+    R(c, X + 10, Y, 2, U, '#fbf5e8');
     // rain stains and hairline cracks
     if (hash(x, y + 20) > 0.4) R(c, X + 6 + hash(x, y) * 4, Y + hash(x, y + 21) * 6, 1, 5 + hash(x, y + 22) * 8, '#e2d6c2');
-    if (hash(x, y + 23) > 0.6) R(c, X + 5 + hash(x, y + 24) * 5, Y + 4 + hash(x, y + 25) * 8, 2, 1, '#dccfb8');
-    if (hash(x, y + 26) > 0.8) for (let k = 0; k < 4; k++) R(c, X + 8 - k, Y + 5 + k * 2, 1, 2, '#cfc0a8');
-    R(c, X + 1, Y, 2, U, PAL.red);
+    if (hash(x, y + 23) > 0.6) R(c, X + 6 + hash(x, y + 24) * 3, Y + 4 + hash(x, y + 25) * 8, 2, 1, '#dccfb8');
+    if (hash(x, y + 26) > 0.8) for (let k = 0; k < 4; k++) R(c, X + 9 - k, Y + 5 + k * 2, 1, 2, '#cfc0a8');
+    R(c, X + 1, Y, 3, U, PAL.red);
     R(c, X + 1, Y, 1, U, PAL.redLight);
-    R(c, X + 13, Y, 2, U, PAL.red);
+    R(c, X + 3, Y, 1, U, PAL.redDark);
+    R(c, X + 12, Y, 3, U, PAL.red);
+    R(c, X + 12, Y, 1, U, PAL.redLight);
     R(c, X + 14, Y, 1, U, PAL.redDark);
     if (fromFoot % 5 === 4 && y > 1) {
       // a cross rail closes one long panel and opens the next
       R(c, X + 1, Y + 5, 14, 6, PAL.red);
       R(c, X + 1, Y + 5, 14, 1, PAL.redLight);
       R(c, X + 1, Y + 10, 14, 1, RED_DEEP);
-      R(c, X + 3, Y + 11, 10, 2, PAL.wallShade);
+      R(c, X + 4, Y + 11, 8, 2, PAL.wallShade);
       R(c, X + 6, Y + 7, 4, 2, PAL.gold);
       R(c, X + 7, Y + 7, 2, 2, PAL.jade);
-    } else if (fromFoot % 5 === 3 && y > 1) R(c, X + 3, Y + 14, 10, 2, '#e6dac6'); // the panel's foot
+    } else if (fromFoot % 5 === 3 && y > 1) R(c, X + 4, Y + 14, 8, 2, '#e6dac6'); // the panel's foot
     R(c, X, Y, 1, U, INK);
     R(c, X + 15, Y, 1, U, INK);
     if (y === 0) {
-      // the wall's own roof: a tiled cap that overhangs both faces
+      // the wall's own roof: a heavy tiled cap three tiles wide that overhangs both faces
       R(c, X + 1, Y + 12, 14, 4, PAL.redDark);
-      roofWith(c, X - 15, Y + 4, 46, 10, NEAR_ROOF);
+      roofWith(c, X - 16, Y + 5, 48, 9, NEAR_ROOF);
     }
     if (y === 1) {
-      // one bracket set carries the cap
+      // a cluster of bracket arms carries the cap
       const tier = (half: number, yy: number) => {
         R(c, X + 8 - half - 1, Y + yy - 1, half * 2 + 2, 5, INK);
         R(c, X + 8 - half, Y + yy, half * 2, 3, PAL.red);
         R(c, X + 8 - half, Y + yy, half * 2, 1, PAL.redLight);
         R(c, X + 8 - half, Y + yy + 2, half * 2, 1, PAL.redDark);
-        R(c, X + 8 - half, Y + yy + 1, 2, 1, PAL.jade);
-        R(c, X + 6 + half, Y + yy + 1, 2, 1, PAL.jade);
+        R(c, X + 8 - half, Y + yy + 1, 2, 1, PAL.gold);
+        R(c, X + 6 + half, Y + yy + 1, 2, 1, PAL.gold);
       };
-      R(c, X - 13, Y, U + 26, 2, 'rgba(10,8,20,0.3)');
-      tier(19, 1);
-      tier(14, 5);
+      R(c, X - 14, Y, U + 28, 2, 'rgba(10,8,20,0.34)');
+      tier(20, 1);
+      tier(15, 5);
       tier(10, 9);
       R(c, X + 1, Y + 13, 14, 2, PAL.goldDark);
       R(c, X + 1, Y + 13, 14, 1, PAL.gold);
@@ -1476,7 +1579,7 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
     }
     if (!sol(x, y + 1)) {
       // over the doorway: a tiled hood on a gilt lintel
-      roofWith(c, X - 12, Y + 3, 40, 7, NEAR_ROOF, false);
+      roofWith(c, X - 14, Y + 1, 44, 8, NEAR_ROOF, false);
       R(c, X - 4, Y + 11, U + 8, 5, INK);
       R(c, X - 3, Y + 12, U + 6, 3, PAL.goldDark);
       R(c, X - 3, Y + 12, U + 6, 1, PAL.gold);
@@ -1489,22 +1592,25 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
     const X = x * U;
     const Y = y * U;
     const bottom = !sol(x, y + 1) && !v.isDoor(v.at(x, y + 1));
-    // a lacquered block hung from the eave on cords
-    R(c, X, Y, U, U, PAL.red);
-    R(c, X + 1, Y, 3, U, PAL.redLight);
-    dith(c, X + 4, Y, 1, U, PAL.redLight);
-    R(c, X + 11, Y, 4, U, PAL.redDark);
-    dith(c, X + 10, Y, 1, U, PAL.redDark);
-    R(c, X + 5, Y + 2, 1, U - 4, '#d8452a'); // sheen
+    // a dressed stone block hung from the eave on cords: the same stone as every other thing that stops a throw
+    R(c, X, Y, U, U, PAL.stone);
+    R(c, X + 1, Y, 3, U, PAL.stoneLight);
+    dith(c, X + 4, Y, 1, U, PAL.stoneLight);
+    R(c, X + 11, Y, 4, U, PAL.stoneShade);
+    dith(c, X + 10, Y, 1, U, PAL.stoneShade);
+    R(c, X + 1, Y + 15, 14, 1, PAL.stoneDark); // the joint between two blocks
+    R(c, X + 1, Y, 10, 1, '#f0e6d0');
+    if (hash(x, y + 30) > 0.4) for (let k = 0; k < 3; k++) R(c, X + 6 + k, Y + 5 + k * 2, 1, 2, PAL.stoneShade);
     R(c, X, Y, 1, U, INK);
     R(c, X + 15, Y, 1, U, INK);
     if (!top && !bottom) {
-      R(c, X + 1, Y + 5, 14, 1, PAL.gold);
-      R(c, X + 1, Y + 6, 14, 4, PAL.jade);
-      R(c, X + 1, Y + 6, 14, 1, '#58bcab');
-      R(c, X + 1, Y + 10, 14, 1, PAL.gold);
-      R(c, X + 6, Y + 7, 4, 2, PAL.gold);
-      R(c, X + 7, Y + 7, 2, 2, PAL.blue);
+      // a carved lozenge
+      for (let k = 0; k < 4; k++) {
+        R(c, X + 7 - k, Y + 4 + k, 1, 1, PAL.stoneDark);
+        R(c, X + 8 + k, Y + 4 + k, 1, 1, PAL.stoneDark);
+        R(c, X + 7 - k, Y + 11 - k, 1, 1, '#f0e6d0');
+        R(c, X + 8 + k, Y + 11 - k, 1, 1, '#f0e6d0');
+      }
     }
     if (top) {
       R(c, X - 1, Y, U + 2, 1, INK);
@@ -1536,18 +1642,12 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
   const eave = (x: number, y: number) => {
     const X = x * U;
     const Y = y * U;
-    // a great eave seen from the side: tile above, tile ends, a painted beam below
-    R(c, X, Y, U, 10, PAL.tile);
-    R(c, X, Y, U, 1, INK);
-    R(c, X, Y + 1, U, 1, '#74808c');
-    for (let i = 1; i < U; i += 4) {
-      R(c, X + i, Y + 2, 1, 7, PAL.tileLight);
-      R(c, X + i + 1, Y + 2, 1, 7, PAL.tileDark);
+    // a great eave seen from the side: ribbed tile above, round tile ends, a painted beam below
+    for (let i = 0; i < U; i++) {
+      tileCol(c, X + i, Y + 1, Y + 6, X + i, NEAR_ROOF, Y - 4, 16);
+      eaveCol(c, X + i, Y + 10, X + i, NEAR_ROOF);
     }
-    R(c, X, Y + 5, U, 1, 'rgba(10,8,20,0.3)');
-    R(c, X, Y + 9, U, 2, PAL.tileDark);
-    for (let i = 0; i < U; i += 4) R(c, X + i + 1, Y + 10, 2, 1, '#8f9aa6');
-    R(c, X, Y + 11, U, 1, RED_DEEP);
+    R(c, X, Y, U, 1, INK);
     R(c, X, Y + 12, U, 3, PAL.red);
     R(c, X, Y + 12, U, 1, PAL.redLight);
     R(c, X + 1, Y + 13, 5, 1, PAL.jade);
@@ -1564,11 +1664,12 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
       let joins = false;
       for (let k = 1; k <= 4; k++) if (sol(x + side * k, y) && sol(x + side * k, y + 4)) joins = true;
       if (joins) continue;
-      // the eave's tip lifts
-      for (let k = 0; k < 3; k++) {
+      // the eave's tip lifts as one solid stroke
+      for (let k = 0; k < 4; k++) {
         const tx = side < 0 ? X - 4 - k * 3 : X + U + k * 3;
-        R(c, tx, Y + 6 - k * 2, 4, 4, INK);
-        R(c, tx + (side < 0 ? 1 : 0), Y + 7 - k * 2, 3, 2, PAL.tileDark);
+        R(c, tx, Y + 6 - k * 2 - (k === 3 ? 1 : 0), 4, 5, INK);
+        R(c, tx + (side < 0 ? 1 : 0), Y + 7 - k * 2 - (k === 3 ? 1 : 0), 3, 2, PAL.tile);
+        R(c, tx + (side < 0 ? 1 : 0), Y + 7 - k * 2 - (k === 3 ? 1 : 0), 3, 1, '#6a7078');
       }
     }
   };
@@ -1584,38 +1685,40 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
     while (sol(x, ty - 1)) ty--;
     const depth = y - ty;
     const foot = y + 1 >= v.H - 2;
-    const white = '#f1ebe0';
-    const hi = '#fffaf0';
-    const sh = '#d3cabd';
-    const dk = '#a59b8c';
+    // cool white marble: nothing else on the screen is this colour
+    const white = '#eeedea';
+    const hi = '#ffffff';
+    const sh = '#cfcfd4';
+    const dk = '#9c9ca6';
     R(c, X, Y, U, U, white);
-    // a vein wandering across the block
-    if (hash(x, y + 9) > 0.35) {
-      let vx = X + Math.floor(hash(x * 7, y) * 6);
-      let vy = Y + 3 + Math.floor(hash(x, y * 7) * 8);
-      const dir = hash(x, y + 3) > 0.5 ? 1 : -1;
+    // grey veins wandering across the block
+    for (let n = 0; n < 2; n++) {
+      if (hash(x + n * 5, y + 9) < 0.35) continue;
+      let vx = X + Math.floor(hash(x * 7 + n, y) * 6);
+      let vy = Y + 3 + Math.floor(hash(x + n, y * 7) * 9);
+      const dir = hash(x + n, y + 3) > 0.5 ? 1 : -1;
       for (let k = 0; k < 5 && vx < X + U - 2; k++) {
-        const len = 2 + Math.floor(hash(x + k, y + 4) * 3);
-        R(c, vx, vy, len, 1, '#dbd3c7');
+        const len = 2 + Math.floor(hash(x + k, y + 4 + n) * 3);
+        R(c, vx, vy, len, 1, n ? '#d6d6dc' : '#b6b6c0');
         vx += len;
         vy += dir;
       }
-      R(c, vx - 4, vy - dir * 3, 1, 2, '#e3dcd0');
+      if (!n) R(c, vx - 4, vy - dir * 3, 1, 3, '#c4c4cc');
     }
     const band = depth === 2 || (depth === 1 && foot);
     if (band) {
-      // the carved band: cloud scrolls in low relief inside a sunk panel
+      // the carved frieze: cloud scrolls cut deep into a sunk panel — a dark recess, a white lit edge
       R(c, X, Y, U, 1, sh);
       R(c, X, Y + 1, U, 1, dk);
-      R(c, X, Y + 2, U, 12, '#e3dbcd');
-      R(c, X, Y + 2, U, 1, sh);
+      R(c, X, Y + 2, U, 12, '#d9d9de');
+      R(c, X, Y + 2, U, 2, '#c2c2ca');
       R(c, X, Y + 14, U, 1, hi);
       R(c, X, Y + 15, U, 1, sh);
       SCROLL.forEach((row, j) => {
-        for (let i = 0; i < U; i++) if (row[i] === 'X') R(c, X + i, Y + 5 + j, 1, 1, hi);
+        for (let i = 0; i < U; i++) if (row[i] === 'X') R(c, X + i, Y + 6 + j, 1, 1, hi);
       });
       SCROLL.forEach((row, j) => {
-        for (let i = 0; i < U; i++) if (row[i] === 'X') R(c, X + i, Y + 4 + j, 1, 1, dk);
+        for (let i = 0; i < U; i++) if (row[i] === 'X') R(c, X + i, Y + 5 + j, 1, 1, '#7c7c8a');
       });
       if (left) {
         R(c, X + 1, Y + 1, 3, 14, white);
@@ -1628,15 +1731,15 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
     } else if (!top && !foot) {
       // a plain course with one fine joint
       R(c, X, Y + 15, U, 1, sh);
-      if ((x + y) % 2 === 0) R(c, X + 8, Y, 1, 15, '#e6dfd3');
+      if ((x + y) % 2 === 0) R(c, X + 8, Y, 1, 15, '#dedee2');
     }
     if (left) {
       R(c, X + 1, Y, 2, U, hi);
       R(c, X, Y, 1, U, INK);
     }
     if (right) {
-      R(c, X + 12, Y, 3, U, sh);
-      dith(c, X + 11, Y, 1, U, sh);
+      R(c, X + 11, Y, 4, U, sh);
+      dith(c, X + 10, Y, 1, U, sh);
       R(c, X + 14, Y, 1, U, dk);
       R(c, X + 15, Y, 1, U, INK);
     }
@@ -1651,7 +1754,7 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
       R(c, X - (left ? 1 : 0), Y + 5, U + (left ? 1 : 0) + (right ? 1 : 0), 2, white);
       R(c, X - (left ? 1 : 0), Y + 5, U + (left ? 1 : 0) + (right ? 1 : 0), 1, sh);
       R(c, X, Y + 7, U, 1, dk);
-      R(c, X, Y + 8, U, 2, SHADOW_SOFT);
+      R(c, X, Y + 8, U, 2, 'rgba(60,60,90,0.16)');
       if (left) {
         R(c, X - 4, Y, 1, 5, INK);
         R(c, X - 3, Y + 5, 2, 1, INK);
@@ -1673,7 +1776,7 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
       R(c, X, Y + 7, U, 1, dk);
       R(c, X - e1l, Y + 8, U + e1l + e1r, 4, white);
       R(c, X - e1l, Y + 8, U + e1l + e1r, 1, hi);
-      R(c, X - e1l, Y + 11, U + e1l + e1r, 1, sh);
+      R(c, X - e1l, Y + 11, U + e1l + e1r, 1, dk);
       R(c, X - l, Y + 12, U + l + r, 4, white);
       R(c, X - l, Y + 12, U + l + r, 1, hi);
       R(c, X - l, Y + 14, U + l + r, 1, sh);
@@ -1756,17 +1859,17 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
     const Y = y * U;
     const head = v.at(x, y - 1) !== 'l';
     const y0 = head ? Y - 3 : Y;
-    for (const px of [X + 1, X + 11]) {
+    // two slim rails; between them only the rungs — whatever is behind shows through the gaps
+    for (const [px, inner] of [[X + 1, 2], [X + 11, 1]] as const) {
       R(c, px, y0, 4, Y + U - y0, INK);
       R(c, px + 1, y0 + (head ? 1 : 0), 2, Y + U - y0 - (head ? 1 : 0), PAL.wood);
-      R(c, px + 1, y0 + (head ? 1 : 0), 1, Y + U - y0 - (head ? 1 : 0), '#a06a3c');
-      R(c, px + 2, Y + 2 + Math.floor(hash(x + px, y) * 4), 1, 4, PAL.woodDark); // grain
-      if (hash(x, y + px) > 0.5) R(c, px + 1, Y + 10, 1, 3, '#b98250');
+      R(c, px + inner, y0 + (head ? 1 : 0), 1, Y + U - y0 - (head ? 1 : 0), '#a8703e');
+      if (hash(x + px, y) > 0.5) R(c, px + 3 - inner, Y + 4 + Math.floor(hash(x, y + px) * 6), 1, 3, PAL.woodDark); // grain
     }
-    for (const dy of [1, 5, 9, 13]) {
-      R(c, X + 5, Y + dy, 6, 3, INK);
-      R(c, X + 5, Y + dy, 6, 1, '#b07a48');
-      R(c, X + 5, Y + dy + 1, 6, 1, PAL.wood);
+    for (const dy of [2, 7, 12]) {
+      R(c, X + 5, Y + dy, 6, 1, '#d6a468');
+      R(c, X + 5, Y + dy + 1, 6, 1, PAL.woodDark);
+      R(c, X + 5, Y + dy + 2, 6, 1, 'rgba(26,20,32,0.3)');
     }
   };
 
@@ -1777,21 +1880,23 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
     while (v.at(x, t - 1) === ch) t--;
     let b = y;
     while (v.at(x, b + 1) === ch) b++;
-    // a pair of studded leaves, seen closed: deep red field, gilt studs in a grid, a seam, ring knockers
-    const field = '#a82a16';
+    // a pair of studded leaves, seen closed, in dark green lacquer: no other thing in the palace is this colour
+    const field = '#1f4a3e';
+    const lit = '#33705c';
+    const deep = '#122e26';
     R(c, X, Y, U, U, field);
-    R(c, X + 1, Y, 1, U, PAL.redDark); // jambs
-    R(c, X + 14, Y, 1, U, RED_DEEP);
-    R(c, X + 2, Y, 1, U, '#c8401f'); // each leaf has a lit edge and a shaded one
-    R(c, X + 9, Y, 1, U, '#c8401f');
-    R(c, X + 6, Y, 1, U, PAL.redDark);
-    R(c, X + 13, Y, 1, U, PAL.redDark);
+    R(c, X + 1, Y, 1, U, PAL.goldDark); // gilt jambs
+    R(c, X + 14, Y, 1, U, PAL.goldDark);
+    R(c, X + 2, Y, 1, U, lit); // each leaf has a lit edge and a shaded one
+    R(c, X + 9, Y, 1, U, lit);
+    R(c, X + 6, Y, 1, U, deep);
+    R(c, X + 13, Y, 1, U, deep);
     R(c, X + 7, Y, 1, U, INK); // the seam between the leaves
-    R(c, X + 8, Y, 1, U, RED_DEEP);
-    for (const dy of [1, 5, 9, 13]) {
+    R(c, X + 8, Y, 1, U, deep);
+    for (const dy of [2, 7, 12]) {
       for (const dx of [3, 5, 10, 12]) {
         R(c, X + dx, Y + dy, 1, 1, PAL.gold);
-        R(c, X + dx, Y + dy + 1, 1, 1, '#6a1a10');
+        R(c, X + dx, Y + dy + 1, 1, 1, deep);
       }
     }
     R(c, X, Y, 1, U, INK);
@@ -1803,20 +1908,21 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
       R(c, X + 1, Y + 3, 14, 1, 'rgba(10,8,20,0.18)');
     }
     if (y === Math.floor((t + b + 1) / 2)) {
-      // ring knockers on round plates
-      for (const dx of [3, 10]) {
-        R(c, X + dx - 1, Y, 5, 7, field);
-        R(c, X + dx, Y, 3, 3, PAL.goldDark);
-        R(c, X + dx + 1, Y, 1, 1, PAL.gold);
-        R(c, X + dx, Y + 3, 3, 3, PAL.gold);
-        R(c, X + dx + 1, Y + 3, 1, 2, field);
-        R(c, X + dx, Y + 6, 3, 1, '#6a1a10');
-      }
+      // one great ring knocker on a round plate across the seam
+      R(c, X + 4, Y + 1, 8, 9, field);
+      R(c, X + 5, Y + 1, 6, 4, PAL.goldDark);
+      R(c, X + 6, Y, 4, 6, PAL.goldDark);
+      R(c, X + 6, Y + 1, 4, 3, PAL.gold);
+      R(c, X + 7, Y + 2, 2, 1, deep);
+      R(c, X + 5, Y + 6, 6, 5, PAL.gold); // the ring
+      R(c, X + 6, Y + 6, 4, 4, field);
+      R(c, X + 5, Y + 10, 6, 1, PAL.goldDark);
+      R(c, X + 6, Y + 11, 4, 1, deep);
     }
     if (y === b) {
       // a gilt kick-plate over a stone threshold
-      R(c, X + 1, Y + 10, 14, 1, PAL.goldDark);
-      R(c, X + 1, Y + 11, 14, 1, PAL.redDark);
+      R(c, X + 1, Y + 10, 14, 1, PAL.gold);
+      R(c, X + 1, Y + 11, 14, 1, PAL.goldDark);
       R(c, X - 1, Y + 12, U + 2, 4, INK);
       R(c, X, Y + 13, U, 3, PAL.stone);
       R(c, X, Y + 13, U, 1, PAL.stoneLight);
@@ -1829,35 +1935,53 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
     const Y = y * U;
     const left = v.at(x - 1, y) !== ch;
     const right = v.at(x + 1, y) !== ch;
-    // handrail
-    R(c, X, Y - 11, U, 1, INK);
-    R(c, X, Y - 10, U, 2, PAL.red);
-    R(c, X, Y - 10, U, 1, PAL.redLight);
-    R(c, X, Y - 8, U, 1, RED_DEEP);
-    R(c, X, Y - 4, U, 1, PAL.redDark);
-    for (let i = 2; i < U; i += 4) R(c, X + i, Y - 7, 1, 7, PAL.redDark);
-    if (x % 3 === 0 || left || right) {
-      const px = left ? X : right ? X + U - 5 : X + 6;
-      R(c, px, Y - 14, 5, 14, INK);
-      R(c, px + 1, Y - 13, 3, 13, PAL.red);
-      R(c, px + 1, Y - 13, 1, 13, PAL.redLight);
-      R(c, px + 3, Y - 13, 1, 13, PAL.redDark);
-      R(c, px + 1, Y - 16, 3, 2, INK);
-      R(c, px + 1, Y - 16, 3, 1, PAL.gold);
-      R(c, px + 2, Y - 17, 1, 1, PAL.gold);
-      R(c, px + 1, Y - 15, 3, 1, PAL.goldDark);
-      R(c, px + 1, Y + 7, 3, 9, INK); // a leg into the water
-      R(c, px + 2, Y + 7, 1, 9, RED_DEEP);
+    // balustrade: a top rail, a mid rail, a solid lower panel in every bay
+    R(c, X, Y - 12, U, 4, INK);
+    R(c, X, Y - 11, U, 2, PAL.red);
+    R(c, X, Y - 11, U, 1, PAL.redLight);
+    R(c, X, Y - 7, U, 2, INK);
+    R(c, X, Y - 7, U, 1, PAL.redDark);
+    R(c, X, Y - 5, U, 5, PAL.redDark);
+    R(c, X, Y - 5, U, 1, PAL.red);
+    R(c, X, Y - 1, U, 1, RED_DEEP);
+    const post = left || right || x % 3 === 0;
+    if (post) {
+      const px = left ? X : right ? X + U - 6 : X + 5;
+      R(c, px, Y - 15, 6, 15, INK);
+      R(c, px + 1, Y - 14, 4, 14, PAL.red);
+      R(c, px + 1, Y - 14, 1, 14, PAL.redLight);
+      R(c, px + 4, Y - 14, 1, 14, PAL.redDark);
+      R(c, px + 1, Y - 14, 4, 1, PAL.goldDark);
+      R(c, px + 1, Y - 19, 4, 4, INK); // a gilt ball finial
+      R(c, px, Y - 18, 6, 2, INK);
+      R(c, px + 1, Y - 18, 4, 2, PAL.gold);
+      R(c, px + 2, Y - 19, 2, 4, PAL.gold);
+      R(c, px + 3, Y - 17, 2, 1, PAL.goldDark);
+      R(c, px + 1, Y + 7, 4, 9, INK); // a leg into the water
+      R(c, px + 2, Y + 7, 2, 9, RED_DEEP);
+      R(c, px + 2, Y + 7, 1, 9, PAL.redDark);
     }
-    // plank deck
-    R(c, X, Y, U, 7, INK);
+    // plank deck: a lit top, joints every eight pixels, a dark underside
+    R(c, X, Y, U, 8, INK);
     R(c, X, Y + 1, U, 1, '#f08a50');
     R(c, X, Y + 2, U, 3, PAL.red);
     R(c, X, Y + 5, U, 1, PAL.redDark);
-    for (let i = 3; i < U; i += 4) R(c, X + i, Y + 1, 1, 4, PAL.redDark);
-    R(c, X, Y + 7, U, 2, SHADOW);
-    if (left) R(c, X, Y, 1, 7, INK);
-    if (right) R(c, X + U - 1, Y, 1, 7, INK);
+    R(c, X, Y + 6, U, 1, RED_DEEP);
+    for (const i of [0, 8]) R(c, X + i, Y + 1, 1, 5, PAL.redDark);
+    R(c, X, Y + 8, U, 2, SHADOW);
+    if (left) R(c, X, Y, 1, 8, INK);
+    if (right) R(c, X + U - 1, Y, 1, 8, INK);
+  };
+
+  /** A mooring post on a bank, a rope looped round it: here the water begins. */
+  const mooring = (px: number, Y: number) => {
+    R(c, px, Y - 12, 5, 12, PAL.woodDark);
+    R(c, px + 1, Y - 11, 3, 11, PAL.wood);
+    R(c, px + 1, Y - 11, 1, 11, '#a8703e');
+    R(c, px, Y - 13, 5, 2, '#2e1a10');
+    R(c, px + 1, Y - 13, 3, 1, '#a8703e');
+    R(c, px, Y - 8, 5, 2, '#d8c49a');
+    R(c, px, Y - 7, 5, 1, '#a8946a');
   };
 
   const exitDoor = (X: number, Y: number) => {
@@ -1895,7 +2019,10 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
     R(c, x0, y0 - 2, 44, 1, PAL.gold);
     for (let i = 4; i < 42; i += 8) R(c, x0 + i, y0, 4, 2, PAL.red);
     R(c, x0 - 3, y0 - 6, 50, 4, PAL.tile);
-    for (let i = -2; i < 47; i += 3) R(c, x0 + i, y0 - 6, 1, 4, PAL.tileLight);
+    for (let i = -2; i < 47; i += 4) {
+      R(c, x0 + i, y0 - 6, 1, 4, '#6a7078');
+      R(c, x0 + i + 1, y0 - 6, 1, 4, PAL.tileDark);
+    }
     R(c, x0 - 4, y0 - 7, 52, 1, INK);
     R(c, x0 - 4, y0 - 7, 1, 5, INK);
     R(c, x0 + 47, y0 - 7, 1, 5, INK);
@@ -1969,6 +2096,34 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
           R(c, bx + 5, Y - 11, 1, 3, '#6b4226');
           R(c, bx + 1, Y - 3, 1, 1, '#6fa35f');
         }
+        if (!sol(x - 1, y) && !sol(x + 1, y)) {
+          if (x % 3 === 1) {
+            // a lily pad, now and then in flower
+            const lx = X + 2 + Math.floor(hash(x, 95) * 6);
+            const ly = Y + 5 + Math.floor(hash(x, 96) * 4);
+            R(c, lx, ly, 7, 2, '#2f7a52');
+            R(c, lx + 1, ly - 1, 5, 1, '#4f9f62');
+            R(c, lx + 1, ly, 4, 1, '#6fc078');
+            R(c, lx + 3, ly, 1, 2, '#2f7a52');
+            if (hash(x, 97) > 0.4) {
+              R(c, lx + 4, ly - 2, 2, 2, '#f6c3cf');
+              R(c, lx + 4, ly - 2, 1, 1, '#fff4f4');
+            }
+          } else if (x % 5 === 2) {
+            // a rock breaking the surface
+            R(c, X + 4, Y, 9, 5, PAL.stoneDark);
+            R(c, X + 5, Y - 2, 6, 3, PAL.stoneDark);
+            R(c, X + 5, Y - 1, 6, 5, PAL.stoneShade);
+            R(c, X + 6, Y - 1, 4, 2, PAL.stoneLight);
+            R(c, X + 9, Y + 1, 3, 3, PAL.stoneDark);
+            R(c, X + 3, Y + 4, 11, 1, '#f4fff6');
+          }
+        }
+      }
+      // a mooring post on each bank of a ford
+      if (v.isBridge(ch) && wet(x, y + 1)) {
+        if (sol(x - 1, y)) mooring(X - 8, Y);
+        if (sol(x + 1, y)) mooring(X + U + 3, Y);
       }
     }
   }
@@ -1988,7 +2143,6 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
   }
   return cv;
 };
-
 /** Water, steam and wind: the parts of the room that move. */
 export const paintWater = (c: Ctx, v: RoomView, camPx: number, t: number, sx: number, sy: number) => {
   const x0 = Math.floor(camPx / U) - 1;

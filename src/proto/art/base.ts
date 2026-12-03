@@ -42,22 +42,58 @@ export const PAL = {
   paperShade: '#e2d3b0',
 };
 
+/**
+ * Internal resolution. All drawing code works in UNITS: the screen is 640 x 352 units and a
+ * tile is 16 units, exactly as before. One unit is HD real pixels, so a rectangle may now be
+ * placed and sized in steps of 1 / HD of a unit — that half-unit is the finest mark there is.
+ */
+export const HD = 2;
+
 export const R = (c: Ctx, x: number, y: number, w: number, h: number, col: string) => {
   c.fillStyle = col;
-  c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  c.fillRect(Math.round(x * HD) / HD, Math.round(y * HD) / HD, Math.round(w * HD) / HD, Math.round(h * HD) / HD);
 };
 export const hash = (a: number, b = 0) => {
   let h = (a * 374761393 + b * 668265263) | 0;
   h = (h ^ (h >>> 13)) * 1274126177;
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
-export const canvasOf = (w: number, h: number): [HTMLCanvasElement, Ctx] => {
-  const cv = document.createElement('canvas');
-  cv.width = w;
-  cv.height = h;
+const scaled = new WeakMap<CanvasImageSource, { s: number; w: number; h: number }>();
+
+/**
+ * Sets a canvas up to be drawn on in units: its bitmap is `scale` times larger, its context is
+ * scaled to match, `width` / `height` keep reporting units, and drawImage understands that a
+ * canvas made this way is measured in units too. Code that draws never needs to know HD.
+ */
+export const unitContext = (cv: HTMLCanvasElement, w: number, h: number, scale = HD): Ctx => {
+  cv.width = Math.ceil(w * scale);
+  cv.height = Math.ceil(h * scale);
   const c = cv.getContext('2d');
   if (!c) throw new Error('no 2d context');
-  return [cv, c];
+  c.scale(scale, scale);
+  c.imageSmoothingEnabled = false;
+  scaled.set(cv, { s: scale, w, h });
+  Object.defineProperty(cv, 'width', { get: () => w, configurable: true });
+  Object.defineProperty(cv, 'height', { get: () => h, configurable: true });
+  const draw = c.drawImage.bind(c);
+  Object.defineProperty(c, 'drawImage', {
+    configurable: true,
+    value: (img: CanvasImageSource, ...a: number[]) => {
+      const m = scaled.get(img);
+      const [a0 = 0, a1 = 0, a2 = 0, a3 = 0, a4 = 0, a5 = 0, a6 = 0, a7 = 0] = a;
+      if (a.length >= 8) draw(img, a0 * (m?.s ?? 1), a1 * (m?.s ?? 1), a2 * (m?.s ?? 1), a3 * (m?.s ?? 1), a4, a5, a6, a7);
+      else if (a.length >= 4) draw(img, a0, a1, a2, a3);
+      else if (m) draw(img, a0, a1, m.w, m.h);
+      else draw(img, a0, a1);
+    },
+  });
+  return c;
+};
+
+/** An offscreen canvas of w x h units. Pass scale 1 for work that must read its own pixels back. */
+export const canvasOf = (w: number, h: number, scale = HD): [HTMLCanvasElement, Ctx] => {
+  const cv = document.createElement('canvas');
+  return [cv, unitContext(cv, w, h, scale)];
 };
 
 /* ---------- a 3 x 5 pixel alphabet ---------- */

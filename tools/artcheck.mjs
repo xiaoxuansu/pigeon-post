@@ -38,9 +38,10 @@ try {
   const show = (w, h) => ev(`(()=>{const c=document.getElementById('game');if(c.parentNode!==document.body){document.body.innerHTML='';document.body.appendChild(c);}document.body.style.cssText='margin:0;padding:0;background:#000';c.style.cssText='width:${w}px;height:${h}px;image-rendering:pixelated;border:0;display:block';})()`);
   const shot = async (name, w, h, wait = 200) => { await sleep(wait); const s = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: w, height: h, scale: 1 } }); writeFileSync(join(out, name), Buffer.from(s.data, 'base64')); };
   const run = (js) => ev(`(()=>{const L=__ld;L.manual=true;${js}})()`);
-  await show(1920, 1056);
+  await show(1280, 704);
   await run('L.specimen(true); L.step([],1);');
-  await shot('specimen.png', 1920, 1056);
+  await sleep(200);
+  { const sp = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 1280, height: 704, scale: 1 } }); writeFileSync(join(out, 'specimen.png'), Buffer.from(sp.data, 'base64')); }
   await run('L.specimen(false);');
   await show(1280, 704);
   const scenes = [
@@ -52,7 +53,7 @@ try {
   ];
   for (const [name, js] of scenes) { await run(js); await shot(name, 1280, 704); }
   // motion strips: consecutive moments of each action, cropped around the courier, 3x
-  const strip = (name, setup, keys, frames, every) => ev(`(()=>{const L=__ld;L.manual=true;${setup};const cv=document.getElementById('game');let s=document.getElementById('strip');if(!s){s=document.createElement('canvas');s.id='strip';document.body.appendChild(s);}const CW=112,CH=96;s.width=CW*${frames};s.height=CH;s.style.cssText='position:absolute;left:0;top:0;width:'+(CW*${frames}*2)+'px;height:'+(CH*2)+'px;image-rendering:pixelated;z-index:9';const x=s.getContext('2d');for(let i=0;i<${frames};i++){L.step(${JSON.stringify(keys)},${every});L.redraw();x.drawImage(cv,Math.max(0,Math.min(640-CW,Math.round(L.screenX()-CW/2))),Math.max(0,Math.min(352-CH,Math.round(L.player.y*16-CH+20))),CW,CH,i*CW,0,CW,CH);}})()`);
+  const strip = (name, setup, keys, frames, every) => ev(`(()=>{const L=__ld;L.manual=true;${setup};const cv=document.getElementById('game');let s=document.getElementById('strip');if(!s){s=document.createElement('canvas');s.id='strip';document.body.appendChild(s);}const CW=112,CH=96;s.width=CW*${frames}*2;s.height=CH*2;s.style.cssText='position:absolute;left:0;top:0;width:'+(CW*${frames}*2)+'px;height:'+(CH*2)+'px;image-rendering:pixelated;z-index:9';const x=s.getContext('2d');x.imageSmoothingEnabled=false;for(let i=0;i<${frames};i++){L.step(${JSON.stringify(keys)},${every});L.redraw();x.drawImage(cv,2*Math.max(0,Math.min(640-CW,Math.round(L.screenX()-CW/2))),2*Math.max(0,Math.min(352-CH,Math.round(L.player.y*16-CH+20))),CW*2,CH*2,i*CW*2,0,CW*2,CH*2);}})()`);
   const motions = [
     ['m-run.png', "L.reset(); L.player.x=40; L.step(['right'],30)", ['right'], 10, 3],
     ['m-jump.png', "L.reset(); L.player.x=40; L.step(['right'],30); L.step(['right','jump'],1)", ['right', 'jump'], 10, 4],

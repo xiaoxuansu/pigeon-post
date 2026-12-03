@@ -249,3 +249,15 @@ One entry per change: who (which agent/role), what, why.
 - [tools] artcheck now also writes motion strips (run, jump, throw, gallop,
   horse jump, climb) and the cost of one full redraw (0.28 ms here).
 - [proto] Bug from the user's play: the single Letter/Kite button showed the mode in use, so tapping "Kite" switched back to a plain letter and the kite "disappeared". Now two choices side by side, the one in use lit; a short banner confirms each switch. Tested with emulated touch.
+- [art] Round 2 critics (style x3, motion, play, performance): 5, 4, 6.5, 7,
+  6 (all fail) and 8.5 (performance, pass). Reviews in
+  docs/reviews/art/round2/REVIEW.md. The fix pass was cut off by the usage
+  limit part-way; what it left compiles, plays and is kept. Foreground gates
+  the fix pass re-added over throw spots were removed again, with a rule in
+  the code.
+- [engine] Internal resolution doubled (user: "reach the reference's
+  precision"): drawing code still works in units (640 x 352, 16 per tile)
+  but one unit is now 2 real pixels, so marks can be half a unit. Done in
+  art/base.ts (`HD`, `unitContext`, `canvasOf`, `R`); no drawing code had to
+  change. Layout, physics and feel are untouched; play tests pass; redraw
+  0.27 ms.

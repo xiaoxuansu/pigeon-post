@@ -153,47 +153,50 @@ const paintClouds = (k: Ctx) => {
 
 /* ---------- mountains ---------- */
 
-type Peak = [number, number, number, number]; // centre x, height, half-width, roundness 0..1
-type RidgeTone = { body: string; lit: string; fold: string; mist: string };
+// Soft humps in flat tones, paler with distance: no modelling, only a one-pixel
+// pale rim along the crest and a band of haze lying over the foot of each layer.
+type Hump = [number, number, number, number, number]; // centre x, height, reach to the left, reach to the right, flat share of the top 0..1
+type RidgeTone = { body: string; rim: string; haze: string };
 
-const ridgeTop = (x: number, base: number, peaks: Peak[], seed: number) => {
+const ridgeTop = (x: number, base: number, humps: Hump[], seed: number) => {
   let h = 0;
-  for (const [cx, ph, hw, round] of peaks) {
-    let d = Math.abs(x - cx);
-    d = Math.min(d, VW - d);
-    const k = 1 - d / hw;
-    if (k <= 0) continue;
-    const bell = k * k * (3 - 2 * k);
-    h = Math.max(h, ph * (round * bell + (1 - round) * k));
+  for (const [cx, ph, hl, hr, flat] of humps) {
+    let d = x - cx;
+    if (d > VW / 2) d -= VW;
+    if (d < -VW / 2) d += VW;
+    const u = Math.abs(d) / (d < 0 ? hl : hr);
+    if (u >= 1) continue;
+    // a level top, then a rounded shoulder that eases out at the foot
+    const v = u <= flat ? 1 : 0.5 + 0.5 * Math.cos((Math.PI * (u - flat)) / (1 - flat));
+    h = Math.max(h, ph * v);
   }
-  h += 2.5 * wave(x, 9, seed) + 1.5 * wave(x, 17, seed * 2.1) + 1 * wave(x, 31, seed * 0.7);
-  return Math.round(base - Math.max(0, h));
+  h += 2 * wave(x, 5, seed) + 1.5 * wave(x, 11, seed * 2.1);
+  // stepped: the crest moves in two-pixel treads
+  return Math.round(base - Math.max(0, Math.round(h / 2) * 2));
 };
 
-const ridge = (f: Ctx, base: number, peaks: Peak[], seed: number, t: RidgeTone, mistTo: number) => {
+const ridge = (f: Ctx, base: number, humps: Hump[], seed: number, t: RidgeTone, hazeH = 26) => {
   const tops: number[] = [];
-  for (let x = 0; x < VW; x++) tops.push(ridgeTop(x, base, peaks, seed));
+  for (let x = 0; x < VW; x++) tops.push(ridgeTop(x - (x % 2), base, humps, seed));
   for (let x = 0; x < VW; x++) {
     const y = tops[x] ?? base;
-    const prev = tops[(x + VW - 2) % VW] ?? y;
-    const next = tops[(x + 2) % VW] ?? y;
     R(f, x, y, 1, VH - y, t.body);
-    // folds: a darker tone hangs below the crest, deeper on the slopes away from the sun
-    const away = next > prev ? 1 : next < prev ? 0 : 0.5; // falling to the right = facing right
-    const sunSide = x < SUN_X ? away : 1 - away;
-    const foldAt = y + 5 + Math.round(5 * sunSide + 3 * (0.5 + 0.5 * wave(x, 23, seed + 1)));
-    R(f, x, foldAt + 2, 1, VH - foldAt - 2, t.fold);
-    for (let d = 0; d < 3; d++) if (bayer(x, foldAt + d) < 0.3 + d * 0.25) R(f, x, foldAt + d, 1, 1, t.fold);
-    // the lit edge: thicker on the slope that faces the sun
-    R(f, x, y, 1, sunSide > 0.5 ? 2 : 1, t.lit);
-    if (sunSide > 0.5 && bayer(x, y + 2) < 0.5) R(f, x, y + 2, 1, 1, t.lit);
+    R(f, x, y, 1, 1, t.rim);
   }
-  // evening mist lies solid at the foot of the ridge; only its upper edge is dithered
+  // haze over the foot, in two dithered steps and a solid sill
+  const y0 = base - hazeH;
+  const a = Math.round(hazeH * 0.42);
+  const b = Math.round(hazeH * 0.8);
   for (let x = 0; x < VW; x++) {
-    const top = base - 10 + Math.round(3 * wave(x, 3, seed) + 2 * wave(x, 7, seed * 1.7));
-    if (top < (tops[x] ?? base) + 6) continue;
-    R(f, x, top, 1, mistTo - top, t.mist);
-    for (let d = 1; d <= 3; d++) if (bayer(x, top - d) < 0.8 - d * 0.22) R(f, x, top - d, 1, 1, t.mist);
+    const top = tops[x] ?? base;
+    const lift = Math.round(2 * wave(x, 3, seed + 0.5) + wave(x, 7, seed * 1.3));
+    for (let j = 0; j < hazeH; j++) {
+      const y = y0 + j + lift;
+      if (y <= top + 3) continue;
+      const k = j < a ? 0.25 : j < b ? 0.5 : 0.8;
+      if (bayer(x, y) < k) R(f, x, y, 1, 1, t.haze);
+    }
+    R(f, x, base + lift, 1, 6, t.haze);
   }
   return tops;
 };
@@ -266,20 +269,21 @@ const pine = (f: Ctx, x: number, y: number, h: number, col: string, lit: string)
 };
 
 const paintFar = (f: Ctx) => {
-  // four ridges, each a step darker and nearer; the sun sits in the saddle of the first
-  ridge(f, 236, [[60, 130, 135, 0.9], [SUN_X, 66, 75, 1], [335, 122, 125, 0.8], [470, 92, 100, 0.5], [588, 112, 105, 0.6]], 1.2, { body: '#86bdb6', lit: '#c4e0c6', fold: '#78b0ae', mist: '#b4d6c8' }, 262);
-  ridge(f, 252, [[10, 98, 110, 0.6], [140, 104, 110, 0.8], [282, 52, 70, 0.3], [400, 86, 100, 0.9], [530, 114, 120, 0.6]], 4.1, { body: '#63a5a8', lit: '#92c8bc', fold: '#5697a0', mist: '#96c4bc' }, 276);
+  // three mountain layers, each a step deeper and nearer; the sun sits in the saddle of the first
+  ridge(f, 238, [[52, 138, 150, 118, 0.07], [SUN_X, 58, 84, 80, 0.22], [338, 112, 104, 96, 0.12], [432, 84, 80, 96, 0.3], [584, 100, 112, 104, 0.1]], 1.2, { body: '#a2cbc4', rim: '#c8e4d2', haze: '#cfe6d2' }, 30);
+  ridge(f, 254, [[4, 84, 120, 150, 0.2], [146, 102, 124, 96, 0.1], [282, 48, 84, 90, 0.34], [404, 80, 104, 124, 0.24], [536, 116, 134, 104, 0.06]], 4.1, { body: '#74aeae', rim: '#98cabe', haze: '#a9d0c6' }, 28);
   pagoda(f, 290, 222, 6, { body: '#76849a', lit: '#9ea8b0', dark: '#62708a', glow: '#f6d79a' }, true, 1.5);
   // a small hill temple on the other shoulder
   pagoda(f, 498, 176, 3, { body: '#6c93a2', lit: '#8fb4b0', dark: '#5c8496', glow: '#f6d79a' }, true);
-  const t3 = ridge(f, 270, [[60, 50, 100, 0.5], [225, 64, 110, 0.9], [350, 40, 90, 0.6], [470, 62, 90, 0.4], [600, 54, 80, 0.8]], 2.6, { body: '#41868e', lit: '#66aaa6', fold: '#357881', mist: '#6fb0ac' }, 292);
-  // pines along the third ridge, as specks
+  const t3 = ridge(f, 272, [[66, 54, 124, 110, 0.3], [226, 68, 118, 132, 0.2], [352, 40, 100, 90, 0.4], [470, 62, 100, 96, 0.26], [602, 54, 92, 100, 0.3]], 2.6, { body: '#4a8d93', rim: '#6eaea8', haze: '#84b9b2' }, 22);
+  // pines along the third layer, as specks
   for (let x = 6; x < VW; x += 5 + Math.floor(hash(x, 41) * 9)) {
     if (hash(x, 5) < 0.45) continue;
     const y = (t3[x] ?? 270) + 2;
-    pine(f, x, y, 5 + Math.floor(hash(x, 9) * 4), '#357881', '#4f9498');
+    pine(f, x, y, 5 + Math.floor(hash(x, 9) * 4), '#3d7f87', '#5a9a9c');
   }
-  const t4 = ridge(f, 296, [[120, 50, 120, 0.7], [300, 34, 100, 0.5], [420, 58, 110, 0.8], [560, 44, 90, 0.6], [0, 30, 70, 0.6]], 5.3, { body: '#2d6c76', lit: '#458c90', fold: '#245c66', mist: '#3f7f86' }, 330);
+  // wooded foothills close the mountains off from the palace
+  const t4 = ridge(f, 298, [[120, 46, 130, 120, 0.3], [300, 32, 100, 110, 0.4], [420, 54, 110, 110, 0.3], [560, 42, 96, 96, 0.4], [0, 30, 80, 80, 0.4]], 5.3, { body: '#2f6f78', rim: '#468c90', haze: '#4a8a8e' }, 16);
   for (let x = 3; x < VW; x += 4 + Math.floor(hash(x, 43) * 7)) {
     if (hash(x, 6) < 0.3) continue;
     const y = (t4[x] ?? 296) + 3;
@@ -290,7 +294,9 @@ const paintFar = (f: Ctx) => {
 /* ---------- middle distance: the other halls of the palace, in mist ---------- */
 
 type HallTone = { roof: string; roofLit: string; roofDark: string; wall: string; wallLit: string; post: string; dark: string; glow: string };
-const HALL_FAR: HallTone = { roof: '#5a8692', roofLit: '#74a0a4', roofDark: '#4a7684', wall: '#a8c6be', wallLit: '#c0d8c8', post: '#8cb0ae', dark: '#74a0a2', glow: '#f2dfae' };
+// One haze family per depth: the farther court is a pale teal silhouette with almost no drawing,
+// the nearer court is teal in two shade bands with its bays and a few lit windows.
+const HALL_FAR: HallTone = { roof: '#6c9aa0', roofLit: '#6c9aa0', roofDark: '#5f8e96', wall: '#8db6b0', wallLit: '#9cc2b8', post: '#8db6b0', dark: '#7ea9a6', glow: '#f2dfae' };
 const HALL_NEAR: HallTone = { roof: '#3c6474', roofLit: '#527c88', roofDark: '#2c5264', wall: '#8eb0ae', wallLit: '#a8c6bc', post: '#6f989c', dark: '#56848c', glow: '#f6d898' };
 
 /** One sweeping hip roof, flat: the eave line curves up to the corner tips. */
@@ -306,13 +312,15 @@ const farRoof = (c: Ctx, x: number, y: number, w: number, h: number, t: HallTone
   }
   const cx = Math.round(x + w / 2);
   const th = Math.round(topHalf);
-  // ridge beam with owl-tail ends
+  // ridge beam; at each end a thin horn that rises and curls inward
   R(c, cx - th - 1, y - 2, th * 2 + 2, 2, t.roofDark);
   R(c, cx - th - 1, y - 2, th * 2 + 2, 1, t.roofLit);
-  R(c, cx - th - 2, y - 4, 2, 4, t.roofDark);
-  R(c, cx + th, y - 4, 2, 4, t.roofDark);
-  R(c, cx - th - 3, y - 5, 2, 2, t.roofDark);
-  R(c, cx + th + 1, y - 5, 2, 2, t.roofDark);
+  R(c, cx - th - 2, y - 5, 2, 5, t.roofDark);
+  R(c, cx + th, y - 5, 2, 5, t.roofDark);
+  R(c, cx - th - 1, y - 7, 1, 3, t.roofDark);
+  R(c, cx + th, y - 7, 1, 3, t.roofDark);
+  R(c, cx - th, y - 7, 1, 1, t.roofDark);
+  R(c, cx + th - 1, y - 7, 1, 1, t.roofDark);
   // eave: dark edge, lit lip, tips turned up
   R(c, x, y + h - 1, w, 1, t.roofDark);
   R(c, x - 2, y + h - 2, 3, 1, t.roofDark);
@@ -324,7 +332,7 @@ const farRoof = (c: Ctx, x: number, y: number, w: number, h: number, t: HallTone
   R(c, x + 2, y + h - 2, w - 4, 1, t.roofLit);
 };
 
-const farHall = (c: Ctx, x: number, baseY: number, w: number, tiers: number, t: HallTone, seed: number, grand = false) => {
+const farHall = (c: Ctx, x: number, baseY: number, w: number, tiers: number, t: HallTone, seed: number, grand = false, plain = false) => {
   // terrace
   R(c, x - 8, baseY - 5, w + 16, 5, t.post);
   R(c, x - 8, baseY - 5, w + 16, 1, t.wallLit);
@@ -339,23 +347,43 @@ const farHall = (c: Ctx, x: number, baseY: number, w: number, tiers: number, t: 
     // body
     R(c, tx + 5, y - bodyH, tw - 10, bodyH, t.wall);
     R(c, tx + 5, y - bodyH, tw - 10, 2, t.dark); // shadow under the eave
-    for (let i = tx + 5; i < tx + tw - 5; i += 2) R(c, i, y - bodyH + 2, 1, 1, t.dark); // bracket row
     const bays = Math.max(2, Math.round((tw - 10) / (grand ? 17 : 13)));
     const bw = (tw - 12) / bays;
-    for (let b = 0; b <= bays; b++) {
-      const px = Math.round(tx + 5 + b * bw);
-      R(c, px, y - bodyH + 3, 2, bodyH - 3, t.post);
-      R(c, px, y - bodyH + 3, 1, bodyH - 3, t.dark);
-      if (b < bays) {
-        // a lattice window in each bay; a few are lit
-        const wx = px + 4;
-        const ww = Math.round(bw) - 6;
-        const lit = hash(b + k * 7, seed) > 0.6;
-        if (ww > 2) {
-          R(c, wx, y - bodyH + 5, ww, bodyH - 9, lit ? t.glow : t.dark);
-          R(c, wx + Math.floor(ww / 2), y - bodyH + 5, 1, bodyH - 9, t.post);
-          R(c, wx, y - bodyH + 5 + Math.floor((bodyH - 9) / 2), ww, 1, t.post);
-        }
+    if (plain) {
+      // too far for drawing: one long slot of shade, and a single lit bay
+      R(c, tx + 8, y - bodyH + 5, tw - 16, Math.max(2, bodyH - 10), t.dark);
+      const lb = Math.floor(hash(k, seed) * bays);
+      R(c, Math.round(tx + 8 + lb * bw), y - bodyH + 5, Math.max(3, Math.round(bw) - 4), Math.max(2, bodyH - 10), t.glow);
+    } else if (k > 0) {
+      // upper storey: one long horizontal slot under the eave, cut by the posts, a stretch of it lit
+      for (let i = tx + 5; i < tx + tw - 5; i += 2) R(c, i, y - bodyH + 2, 1, 1, t.dark); // bracket row
+      const sy = y - bodyH + 5;
+      const sh = Math.max(3, bodyH - 10);
+      R(c, tx + 8, sy, tw - 16, sh, t.dark);
+      const lb = 1 + Math.floor(hash(k, seed + 2) * Math.max(1, bays - 2));
+      R(c, Math.round(tx + 6 + lb * bw), sy, Math.round(bw * (grand ? 2 : 1)), sh, t.glow);
+      for (let b = 0; b <= bays; b++) {
+        const px = Math.round(tx + 5 + b * bw);
+        R(c, px, y - bodyH + 3, 2, bodyH - 3, t.post);
+        R(c, px, y - bodyH + 3, 1, bodyH - 3, t.dark);
+      }
+    } else {
+      // ground storey: column bays, each filled with narrow upright bars; two or three glow
+      for (let i = tx + 5; i < tx + tw - 5; i += 2) R(c, i, y - bodyH + 2, 1, 1, t.dark); // bracket row
+      for (let b = 0; b <= bays; b++) {
+        const px = Math.round(tx + 5 + b * bw);
+        R(c, px, y - bodyH + 3, 2, bodyH - 3, t.post);
+        R(c, px, y - bodyH + 3, 1, bodyH - 3, t.dark);
+        if (b >= bays) continue;
+        const wx = px + 3;
+        const ww = Math.round(bw) - 4;
+        const wy = y - bodyH + 5;
+        const wh = bodyH - 10;
+        if (ww < 3 || wh < 3) continue;
+        const lit = hash(b + k * 7, seed) > 0.72;
+        R(c, wx, wy, ww, wh, lit ? t.glow : t.dark);
+        for (let i = wx + 1; i < wx + ww; i += 2) R(c, i, wy, 1, wh, lit ? '#d9a860' : t.post); // the bars
+        R(c, wx, wy + wh, ww, 1, t.wallLit); // sill
       }
     }
     R(c, tx + 3, y - 2, tw - 6, 2, t.post); // balcony / sill
@@ -473,8 +501,8 @@ const paintMid = (m: Ctx) => {
   // the farther court, pale with distance
   wrapped((ox) => {
     farWall(m, ox + 150, 248, 150, HALL_FAR);
-    farHall(m, ox + 196, 250, 96, 2, HALL_FAR, 3);
-    farHall(m, ox + 318, 252, 70, 1, HALL_FAR, 5);
+    farHall(m, ox + 196, 250, 96, 2, HALL_FAR, 3, false, true);
+    farHall(m, ox + 318, 252, 70, 1, HALL_FAR, 5, false, true);
   });
   const farTrees: LeafTone = { dark: '#4a8a8a', mid: '#5b9c96', lit: '#74b2a4' };
   for (let x = -6; x < VW + 10; x += 11) {
@@ -504,16 +532,19 @@ const paintMid = (m: Ctx) => {
 /* ---------- nearest of all: flat blue-black shapes that frame the view ---------- */
 
 const NIGHT = '#0e1420';
-const FORE_K = 1.35; // how much faster than the room this layer slides
+const FORE_K = 1.15; // how much faster than the room this layer slides
+const FORE_H = 176; // only this much of the bottom of the screen is ever touched by the layer, so only that is stored
+const GROUND = 32; // the walking line lies this far above the bottom edge
 
-/** One broad pointed leaf: full where it leaves the bush, widest a third of the way out, curling to a point. */
-const leafBlade = (g: Ctx, x: number, y: number, ang: number, len: number, wid: number, bend: number) => {
+/** One leaf as stepped squares along a curving spine; `tear` cuts a notch every so many steps, as on a banana leaf. */
+const blade = (g: Ctx, x: number, y: number, ang: number, len: number, wid: number, bend: number, tear = 0) => {
   let px = x;
   let py = y;
   let a = ang;
   for (let s = 0; s < len; s++) {
     const k = s / len;
-    const w = Math.max(1, Math.round(wid * Math.sin(Math.PI * (0.22 + 0.78 * k ** 0.85))));
+    let w = Math.max(1, Math.round(wid * Math.sin(Math.PI * (0.2 + 0.8 * k ** 0.8))));
+    if (tear && s % tear === tear - 1 && w > 3) w = Math.ceil(w * 0.4);
     R(g, Math.round(px - w / 2), Math.round(py - w / 2), w, w, NIGHT);
     px += Math.cos(a);
     py -= Math.sin(a);
@@ -521,32 +552,101 @@ const leafBlade = (g: Ctx, x: number, y: number, ang: number, len: number, wid: 
   }
 };
 
-/** A bush of broad leaves, h pixels tall: a solid mound, and pointed leaves fanning out of it. */
-const frond = (g: Ctx, cx: number, h: number, seed: number) => {
-  const rw = Math.round(h * 0.5);
-  const mh = h * 0.5;
-  for (let dx = -rw; dx <= rw; dx++) {
-    const hh = Math.round(mh * Math.sqrt(1 - (dx / (rw + 0.5)) ** 2));
-    R(g, cx + dx, VH - hh, 1, hh, NIGHT);
-  }
-  const n = 7 + Math.floor(hash(seed, 1) * 3);
+/** Banana: a short trunk and four or five broad torn leaves that arch out and droop. */
+const banana = (g: Ctx, cx: number, h: number, seed: number) => {
+  R(g, cx - 2, VH - Math.round(h * 0.45), 5, Math.round(h * 0.45), NIGHT);
+  const n = 4 + Math.floor(hash(seed, 1) * 2);
   for (let i = 0; i < n; i++) {
     const u = (i + 0.5) / n;
-    const a = Math.PI * (0.93 - 0.86 * u) + (hash(seed, i + 2) - 0.5) * 0.2;
-    const up = Math.sin(a);
-    const len = h * (0.42 + 0.26 * up) * (0.82 + 0.3 * hash(seed, i + 9));
-    const ox = cx + Math.cos(a) * rw * 0.7;
-    const oy = VH - 2 - up * mh * 0.7;
-    leafBlade(g, ox, oy, a, len, Math.max(3, Math.round(h * 0.17)), (u - 0.5) * 1.5);
+    const a = Math.PI * (0.86 - 0.72 * u) + (hash(seed, i + 2) - 0.5) * 0.16;
+    const side = u < 0.5 ? -1 : 1;
+    const len = h * (0.62 + 0.3 * Math.sin(a)) * (0.9 + 0.2 * hash(seed, i + 9));
+    blade(g, cx + side * 1, VH - h * 0.42, a, len, Math.max(5, Math.round(h * 0.24)), side * (0.9 + 1.2 * Math.abs(u - 0.5)), 5);
+  }
+  blade(g, cx, VH - h * 0.4, Math.PI / 2, h * 0.6, Math.max(3, Math.round(h * 0.12)), 0.2); // the furled new leaf
+};
+
+/** Fern: many thin fronds that rise and fall over, each feathered with leaflets. */
+const fern = (g: Ctx, cx: number, h: number, seed: number) => {
+  const n = 8 + Math.floor(hash(seed, 1) * 3);
+  for (let i = 0; i < n; i++) {
+    const u = (i + 0.5) / n;
+    const side = u < 0.5 ? -1 : 1;
+    let a = Math.PI * (0.8 - 0.6 * u) + (hash(seed, i + 2) - 0.5) * 0.2;
+    const len = Math.round(h * (0.75 + 0.45 * Math.sin(a)) * (0.85 + 0.3 * hash(seed, i + 5)));
+    let px = cx + side * 2;
+    let py = VH - 2;
+    for (let s = 0; s < len; s++) {
+      const k = s / len;
+      R(g, Math.round(px), Math.round(py), k < 0.6 ? 2 : 1, 2, NIGHT);
+      if (s % 3 === 1 && k > 0.15) {
+        const l = Math.max(1, Math.round(4 * Math.sin(Math.PI * k) + 1));
+        R(g, Math.round(px), Math.round(py) - l, 1, l * 2 + 1, NIGHT);
+        if (l > 2) R(g, Math.round(px) + 1, Math.round(py) - l + 1, 1, l * 2 - 1, NIGHT);
+      }
+      px += Math.cos(a);
+      py -= Math.sin(a);
+      a -= (side * 2.1) / len;
+    }
+  }
+  R(g, cx - 4, VH - 5, 9, 5, NIGHT);
+};
+
+/** Peony bush: a mound of rounded masses with three-lobed leaves breaking the outline and a few buds on stalks. */
+const bush = (g: Ctx, cx: number, h: number, seed: number) => {
+  const n = 5 + Math.floor(hash(seed, 1) * 2);
+  for (let i = 0; i < n; i++) {
+    const u = (i + 0.5) / n - 0.5;
+    const r = Math.round(h * (0.3 + 0.16 * hash(seed, i + 2)));
+    const x = Math.round(cx + u * h * 1.5);
+    const y = Math.round(VH - (h - r) * (1 - 1.5 * u * u) * (0.75 + 0.25 * hash(seed, i + 7)));
+    disc(g, x, y, r, NIGHT);
+    R(g, x - r, y, r * 2 + 1, VH - y, NIGHT);
+    // leaves: a stepped point with two side lobes, pushed out of the mass
+    for (let j = 0; j < 5; j++) {
+      const a = Math.PI * (0.1 + 0.8 * hash(seed + i, j + 11));
+      const lx = Math.round(x + Math.cos(a) * (r + 1));
+      const ly = Math.round(y - Math.sin(a) * (r + 1));
+      R(g, lx - 2, ly - 1, 5, 3, NIGHT);
+      R(g, lx - 1, ly - 3, 3, 2, NIGHT);
+      R(g, lx + (Math.cos(a) > 0 ? 2 : -3), ly - 2, 2, 2, NIGHT);
+    }
+  }
+  for (let i = 0; i < 2; i++) {
+    const x = Math.round(cx + (hash(seed, i + 20) - 0.5) * h);
+    const top = VH - h - 3 - Math.floor(hash(seed, i + 22) * 4);
+    R(g, x, top, 1, h, NIGHT);
+    R(g, x - 1, top - 3, 3, 3, NIGHT);
+    R(g, x - 2, top - 2, 5, 1, NIGHT);
   }
 };
 
-/** A lantern's glow as two flat rings, the outer edge of each broken by an ordered dither. */
+/** Reeds: thin jointed stalks of uneven height with seed heads, and a skirt of short blades. */
+const reeds = (g: Ctx, cx: number, h: number, seed: number) => {
+  const n = 6 + Math.floor(hash(seed, 1) * 3);
+  for (let i = 0; i < n; i++) {
+    const x0 = cx + Math.round((i - n / 2) * 4 + hash(seed, i + 2) * 3);
+    const hh = Math.round(h * (0.55 + 0.45 * hash(seed, i + 4)));
+    const lean = (hash(seed, i + 6) - 0.5) * 0.5;
+    for (let s = 0; s < hh; s++) R(g, Math.round(x0 + lean * s), VH - s, s < hh * 0.5 ? 2 : 1, 1, NIGHT);
+    const tx = Math.round(x0 + lean * hh);
+    if (i % 2 === 0) {
+      R(g, tx - 1, VH - hh - 5, 3, 6, NIGHT);
+      R(g, tx, VH - hh - 7, 1, 2, NIGHT);
+    } else blade(g, tx, VH - hh * 0.7, lean > 0 ? 0.5 : Math.PI - 0.5, hh * 0.4, 3, lean > 0 ? 0.8 : -0.8);
+  }
+  for (let i = -3; i <= 3; i++) blade(g, cx + i * 4, VH - 2, Math.PI / 2 - i * 0.28, h * 0.42, 3, i * 0.3);
+};
+
+const PLANTS = [banana, fern, bush, reeds];
+const plant = (g: Ctx, kind: number, cx: number, h: number, seed: number) => (PLANTS[kind % PLANTS.length] ?? fern)(g, Math.round(cx), Math.round(h), seed);
+
+/** A lantern's glow as two flat rings; the outer one is an ordered dither. */
 const ringHalo = (g: Ctx, x: number, y: number) => {
-  for (let dy = -13; dy <= 13; dy++) for (let dx = -13; dx <= 13; dx++) {
-    const d = Math.hypot(dx, dy) + (bayer(x + dx, y + dy) - 0.5) * 0.9;
-    if (d < 7.5) R(g, x + dx, y + dy, 1, 1, 'rgba(255,170,84,0.34)');
-    else if (d < 11.5) R(g, x + dx, y + dy, 1, 1, 'rgba(255,150,70,0.16)');
+  for (let dy = -16; dy <= 16; dy++) for (let dx = -16; dx <= 16; dx++) {
+    const d = Math.hypot(dx, dy);
+    if (d < 9.5) R(g, x + dx, y + dy, 1, 1, 'rgba(255,170,84,0.36)');
+    else if (d < 15.5 && bayer(x + dx, y + dy) < 0.5) R(g, x + dx, y + dy, 1, 1, 'rgba(255,150,70,0.3)');
   }
 };
 
@@ -566,93 +666,123 @@ const gateLantern = (g: Ctx, x: number, y: number, drop: number) => {
 };
 
 /**
- * A roofed gate in silhouette, 162 px across: swept roof with upturned tips,
- * two thick posts, a tie beam, and small lit lanterns hanging under the beam.
+ * A roofed gate in silhouette: swept roof with a ridge and upturned tips, two posts on plinths,
+ * a tie beam, a rail of struts, and lit lanterns hanging under the beam so red glows through the black.
+ * k is its size (1 = 124 px of roof); lamps are offsets from the centre line.
  */
-const gate = (g: Ctx, cx: number) => {
-  const top = VH - 150;
-  const lamps: [number, number][] = [[-54, 5], [-18, 4], [0, 9], [18, 5], [54, 7]];
-  const beamY = top + 46;
-  for (const [dx, drop] of lamps) ringHalo(g, cx + dx, beamY + 5 + drop + 5);
+const gate = (g: Ctx, cx: number, k: number, lamps: number[]) => {
+  const q = (v: number) => Math.round(v * k);
+  const top = VH - q(142);
+  const beamY = top + q(46);
+  const eave = q(62);
+  const ridgeHalf = q(16);
+  const roofH = q(24);
+  const drops = lamps.map((dx, i) => 4 + Math.floor(hash(i, Math.round(cx) + 7) * 3) * 3);
+  lamps.forEach((dx, i) => ringHalo(g, cx + dx, beamY + 5 + (drops[i] ?? 4) + 5));
   // roof: a concave sweep from the short ridge out to the eaves
-  for (let r = 0; r < 26; r++) {
-    const half = Math.round(18 + 55 * (r / 25) ** 1.7);
+  for (let r = 0; r < roofH; r++) {
+    const half = Math.round(ridgeHalf + (eave - ridgeHalf) * (r / (roofH - 1)) ** 1.7);
     R(g, cx - half, top + r, half * 2, 1, NIGHT);
   }
-  R(g, cx - 73, top + 26, 146, 5, NIGHT); // eave board
+  R(g, cx - eave, top + roofH, eave * 2, 5, NIGHT); // eave board
+  for (let i = -eave + 3; i < eave - 2; i += 4) R(g, cx + i, top + roofH + 5, 2, 1, NIGHT); // rafter ends
+  const pw = k < 0.9 ? 7 : 8;
   for (const sgn of [-1, 1]) {
     // upturned tips, stepping up and out
-    const e = cx + sgn * 73;
-    R(g, sgn > 0 ? e : e - 4, top + 23, 4, 6, NIGHT);
-    R(g, sgn > 0 ? e + 3 : e - 7, top + 20, 4, 6, NIGHT);
-    R(g, sgn > 0 ? e + 6 : e - 9, top + 16, 3, 6, NIGHT);
-    R(g, sgn > 0 ? e + 8 : e - 10, top + 12, 2, 6, NIGHT);
-    // ridge end: an owl-tail finial
-    const rr = cx + sgn * 18;
-    R(g, sgn > 0 ? rr - 1 : rr - 3, top - 4, 4, 5, NIGHT);
-    R(g, sgn > 0 ? rr + 1 : rr - 4, top - 7, 3, 4, NIGHT);
+    const e = cx + sgn * eave;
+    R(g, sgn > 0 ? e : e - 4, top + roofH - 3, 4, 6, NIGHT);
+    R(g, sgn > 0 ? e + 3 : e - 7, top + roofH - 6, 4, 6, NIGHT);
+    R(g, sgn > 0 ? e + 6 : e - 9, top + roofH - 10, 3, 6, NIGHT);
+    R(g, sgn > 0 ? e + 8 : e - 10, top + roofH - 14, 2, 6, NIGHT);
+    // ridge end: a horn that curls inward
+    const rr = cx + sgn * ridgeHalf;
+    R(g, sgn > 0 ? rr - 2 : rr - 1, top - 5, 3, 6, NIGHT);
+    R(g, sgn > 0 ? rr - 3 : rr + 1, top - 8, 2, 4, NIGHT);
     // post, its bracket arms under the eave, and a plinth
-    const px = cx + sgn * 36 - 5;
-    R(g, px, top + 30, 10, VH - top - 30, NIGHT);
-    R(g, px - 3, top + 31, 16, 3, NIGHT);
-    R(g, px - 6, top + 31, 22, 1, NIGHT);
-    R(g, px - 2, top + 34, 14, 2, NIGHT);
-    R(g, px - 2, VH - 9, 14, 9, NIGHT);
-    R(g, px - 1, VH - 12, 12, 3, NIGHT);
-    // tie-beam end, cut on the slant in two steps
-    const be = cx + sgn * 64;
+    const px = cx + sgn * q(32) - pw / 2;
+    R(g, px, top + roofH + 4, pw, VH - top - roofH - 4, NIGHT);
+    R(g, px - 3, top + roofH + 5, pw + 6, 3, NIGHT);
+    R(g, px - 6, top + roofH + 5, pw + 12, 1, NIGHT);
+    R(g, px - 2, top + roofH + 8, pw + 4, 2, NIGHT);
+    R(g, px - 2, VH - 9, pw + 4, 9, NIGHT);
+    R(g, px - 1, VH - 12, pw + 2, 3, NIGHT);
+    // tie-beam end, stepped
+    const be = cx + sgn * q(56);
     R(g, sgn > 0 ? be : be - 3, beamY + 1, 3, 3, NIGHT);
   }
-  R(g, cx - 14, top - 1, 28, 2, NIGHT); // ridge beam
-  R(g, cx - 64, beamY, 128, 5, NIGHT); // tie beam
-  R(g, cx - 31, top + 38, 62, 2, NIGHT); // upper rail between the posts
-  for (let i = -26; i <= 24; i += 10) R(g, cx + i, top + 40, 2, 6, NIGHT); // its struts
-  for (const [dx, drop] of lamps) gateLantern(g, cx + dx, beamY + 5 + drop, drop);
+  R(g, cx - ridgeHalf + 2, top - 1, ridgeHalf * 2 - 4, 2, NIGHT); // ridge beam
+  R(g, cx - 1, top - 5, 3, 4, NIGHT); // ridge jewel
+  R(g, cx - q(56), beamY, q(112), 5, NIGHT); // tie beam
+  R(g, cx - q(32), top + roofH + q(12), q(64), 2, NIGHT); // upper rail between the posts
+  for (let i = -q(26); i <= q(24); i += 8) R(g, cx + i, top + roofH + q(12) + 2, 2, beamY - top - roofH - q(12) - 2, NIGHT); // its struts
+  lamps.forEach((dx, i) => gateLantern(g, cx + dx, beamY + 5 + (drops[i] ?? 4), drops[i] ?? 4));
 };
 
 // Where things stand that the foreground must never hide, in room pixels:
 // the three low letterbox brackets, both ladders, the high eave jar and the exit door.
 const KEEP_CLEAR = [64, 100, 131, 133, 139, 149, 157].map((t) => t * U);
-// Water the courier has to judge: the ford and the spring pool.
-const KEEP_LOW: [number, number][] = [[26 * U, 35 * U], [114 * U, 126 * U]];
+// Water the courier has to judge (the ford and the spring pool), with two tiles of bank on either side.
+const KEEP_LOW: [number, number][] = [[24 * U, 37 * U], [112 * U, 128 * U]];
 
 /** The stretch of this layer that can ever lie over a room object while that object is on screen. */
 const shadowOf = (x0: number, x1: number): [number, number] => [FORE_K * x0 - (FORE_K - 1) * VW, FORE_K * x1];
 
 const paintFore = (g: Ctx, W: number) => {
-  // a low dark verge along the whole edge
-  for (let x = 0; x < W; x += 2) {
-    const hgt = 5 + Math.round(1.4 * Math.sin(x * 0.045) + 1.1 * Math.sin(x * 0.117 + 2) + hash(x, 61));
-    R(g, x, VH - hgt, 2, hgt, NIGHT);
-    if (hash(x, 63) > 0.9) R(g, x, VH - hgt - 2, 1, 2, NIGHT);
-  }
   const clear = KEEP_CLEAR.map((wx) => shadowOf(wx - 40, wx + U + 40));
   const low = KEEP_LOW.map(([a, b]) => shadowOf(a, b));
   const within = (zs: [number, number][], f: number, pad: number) => zs.some(([a, b]) => f + pad > a && f - pad < b);
-  // gates stand only where nothing they could cover is in play: the left end of the road,
-  // the empty wall before the first bracket, and the open court after the palace gate
-  // only the gate at the very start: playing showed the others hid the horse at the
-  // moment of the saddle throw and the courier in the first court
-  const gates = [-4].filter((cx) => !within(clear, cx, 81));
-  // frond clumps: three or four to a screen, tall only where the ground below them is all they cover
-  const clumps: [number, number][] = [];
-  for (let f = 96; f < W - 30; f += 150 + Math.floor(hash(f, 71) * 70)) {
-    if (gates.some((cx) => Math.abs(f - cx) < 100)) continue;
-    const tall = within(low, f, 20) ? 15 : within(clear, f, 24) ? 26 : 30 + Math.floor(hash(f, 73) * 7);
-    clumps.push([f, tall + Math.floor(hash(f, 75) * 3)]);
+  // a thin grass fringe along the very bottom: it never reaches the top tile of the ground, and all but vanishes over water
+  for (let x = 0; x < W; x += 2) {
+    const wet = within(low, x, 0);
+    const hgt = wet ? 1 + Math.round(hash(x, 61)) : 3 + Math.round(1.2 * Math.sin(x * 0.045) + 0.8 * Math.sin(x * 0.117 + 2) + hash(x, 61));
+    R(g, x, VH - hgt, 2, hgt, NIGHT);
+    if (!wet && hash(x, 63) > 0.86) R(g, x, VH - hgt - 2 - Math.floor(hash(x, 64) * 3), 1, 5, NIGHT);
   }
-  // planting at the feet of every gate, and in the corners where the camera comes to rest
-  for (const cx of gates) clumps.push([cx - 92, 30], [cx - 70, 36], [cx + 68, 36], [cx + 92, 28]);
-  clumps.push([606, 36], [634, 28], [W - VW + 4, 32], [W - VW + 30, 24], [W - 36, 22], [W - 8, 28]);
-  for (const cx of gates) gate(g, cx);
-  clumps.forEach(([f, h], i) => frond(g, f, h, i * 7 + 3));
+  // Gates, as [centre, size, lamps]. This layer slides only a little faster than the room, so each
+  // gate stays over one short stretch of it: the left edge of the road (posts off screen at the start,
+  // only eave and lanterns reach in), the blank hall wall between the second and third letterbox,
+  // and the bank before the spring pool. None can cover a letterbox, a ladder, the door or water.
+  const gates: [number, number, number[]][] = [
+    [-30, 1, [38, 51]],
+    // PLAY RULE (do not add gates back): a gate anywhere but the very start stood over a
+    // place where the player throws — the first court (jar b) and the bank of the pool
+    // (the run-up for jar c). Foreground may frame the start; it may never cover play.
+  ];
+  const stand = gates.filter(([cx, k]) => cx < 0 || !within(clear, cx, 72 * k));
+  // Planting. Away from the gates nothing rises above the walking line, so a clump can pass
+  // in front of the ground but never in front of the courier's feet or a letterbox.
+  type Clump = [number, number, number]; // kind, centre, height
+  const clumps: Clump[] = [];
+  let n = 0;
+  for (let f = 236; f < W - 60; f += 250 + Math.floor(hash(f, 71) * 120)) {
+    n++;
+    if (within(low, f, 56) || stand.some(([cx, k]) => Math.abs(f - cx) < 130 * k)) continue;
+    const cap = within(clear, f, 30) ? 20 : GROUND - 4;
+    const h = Math.min(cap, 22 + Math.floor(hash(f, 73) * 8));
+    // a pile: one leading plant with one or two smaller neighbours of other kinds
+    clumps.push([n, f, h], [n + 1, f + h * 1.1, h * 0.72], [n + 2, f - h * 1.2, h * 0.6]);
+  }
+  // the corners where the camera comes to rest: left of the start (no taller than the courier's knee), right of the door
+  clumps.push([1, -2, 38], [2, 24, 22], [3, 6, 30]);
+  clumps.push([2, W - 14, 26], [0, W - 40, 22], [1, W - 2, 30]);
+  // at the feet of every gate that stands clear of the start
+  for (const [cx, k] of stand) {
+    if (cx < 0) continue;
+    const o = Math.round(32 * k);
+    clumps.push([0, cx - o - 22, 40 * k], [1, cx - o - 44, 28 * k], [2, cx + o + 20, 30 * k], [3, cx + o + 40, 34 * k], [1, cx + o - 12, 20 * k]);
+  }
+  for (const [cx, k, lamps] of stand) gate(g, cx, k, lamps);
+  clumps.forEach(([kind, f, h], i) => {
+    if (within(low, f, h)) return;
+    plant(g, kind, f, h, i * 7 + 3);
+  });
 };
 
 /* ---------- baking and scrolling ---------- */
 
 export type Backdrop = { sky: HTMLCanvasElement; clouds: HTMLCanvasElement; far: HTMLCanvasElement; mid: HTMLCanvasElement; fore: HTMLCanvasElement };
 
-/** roomPx: the room's width in pixels; the foreground is one long strip made to that length, so nothing in it repeats. */
+/** roomPx: the room's width in pixels; the foreground is one long low strip made to that length, so nothing in it repeats. */
 export const bakeBackdrop = (roomPx = 160 * U): Backdrop => {
   const [sky, s] = canvasOf(VW, VH);
   paintSky(s);
@@ -663,8 +793,11 @@ export const bakeBackdrop = (roomPx = 160 * U): Backdrop => {
   const [mid, m] = canvasOf(VW, VH);
   paintMid(m);
   const W = Math.ceil(Math.max(0, roomPx - VW) * FORE_K) + VW;
-  const [fore, g] = canvasOf(W, VH);
+  if (W > 4096) console.warn(`foreground strip is ${W} px wide: past 4096 px many phones stop drawing canvases on the GPU; split it into chunks`);
+  const [fore, g] = canvasOf(W, FORE_H);
+  g.translate(0, FORE_H - VH);
   paintFore(g, W);
+  g.setTransform(1, 0, 0, 1, 0, 0);
   return { sky, clouds, far, mid, fore };
 };
 
@@ -682,7 +815,10 @@ export const paintBackdrop = (c: Ctx, b: Backdrop, camPx: number) => {
   strip(c, b.far, camPx * 0.08);
   strip(c, b.mid, camPx * 0.25);
 };
-export const paintForeground = (c: Ctx, b: Backdrop, camPx: number) => strip(c, b.fore, camPx * FORE_K);
+export const paintForeground = (c: Ctx, b: Backdrop, camPx: number) => {
+  const o = Math.max(0, Math.min(b.fore.width - VW, Math.round(camPx * FORE_K)));
+  c.drawImage(b.fore, o, 0, VW, FORE_H, 0, VH - FORE_H, VW, FORE_H);
+};
 
 /* ---------- light ---------- */
 
@@ -700,12 +836,25 @@ type Sprite = { cv: HTMLCanvasElement; ox: number; oy: number };
  */
 const stepSprite = (w: number, h: number, ox: number, oy: number, fills: string[], level: (dx: number, dy: number) => number): Sprite => {
   const [cv, c] = canvasOf(w, h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const v = level(x - ox, y - oy);
-    if (v < 0.5) continue;
-    const n = Math.min(fills.length, Math.floor(v + (bayer(x, y) - 0.5) * 0.36));
-    const col = fills[n - 1];
-    if (n >= 1 && col) R(c, x, y, 1, 1, col);
+  for (let y = 0; y < h; y++) {
+    // pixels of one step that lie side by side go down as a single rectangle
+    let run = 0;
+    let from = 0;
+    for (let x = 0; x <= w; x++) {
+      let n = 0;
+      if (x < w) {
+        const v = level(x - ox, y - oy);
+        if (v >= 0.5) n = Math.max(0, Math.min(fills.length, Math.floor(v + (bayer(x, y) - 0.5) * 0.36)));
+      }
+      if (n === run) continue;
+      const col = fills[run - 1];
+      if (run > 0 && col) {
+        c.fillStyle = col;
+        c.fillRect(from, y, x - from, 1);
+      }
+      run = n;
+      from = x;
+    }
   }
   return { cv, ox, oy };
 };
@@ -736,11 +885,25 @@ const lanternLift = (r: number) =>
     const down = Math.round(r * 0.86);
     return stepSprite(rx * 2 + 5, up + down + 5, rx + 2, up + 2, LIFT, ovalLevel(rx, up, down));
   });
+/**
+ * A lantern's halo, laid over the picture as translucent warm colour (so it tints a pale wall
+ * instead of bleaching it): a flat inner disc about ten pixels out, and an outer ring to about
+ * eighteen that is half dither. A third, taller pool hangs on the wall below the lantern.
+ */
 const lanternHalo = (r: number, col: string) =>
   sprite(`lh${r}${col}`, () => {
-    const rx = Math.round(r * 0.56);
-    const ry = Math.round(r * 0.5);
-    return stepSprite(rx * 2 + 5, ry * 2 + 5, rx + 2, ry + 2, [`rgba(${col},0.07)`, `rgba(${col},0.15)`], ovalLevel(rx, ry, ry));
+    const r1 = Math.round(r * 0.38);
+    const r2 = Math.round(r * 0.66);
+    const down = Math.round(r * 1.05);
+    const half = r2 + 2;
+    return stepSprite(half * 2 + 1, half + down + 3, half, half, [`rgba(${col},0.1)`, `rgba(${col},0.15)`, `rgba(${col},0.27)`], (dx, dy) => {
+      const d = Math.hypot(dx, dy);
+      if (d <= r1) return 3.4;
+      if (d <= r2) return (dx + dy) & 1 ? 2.4 : 1.4; // the ring: two tones in a checker
+      // the pool on the wall below
+      if (dy > 0 && Math.hypot(dx / (r2 * 0.8), dy / down) < 1) return ((dx + dy * 3) & 3) === 0 ? 0 : 1.4;
+      return 0;
+    });
   });
 
 /** A window: the lattice itself at full strength, and one stepped band of light on the wall under the sill. */
@@ -767,39 +930,61 @@ const windowHalo = (r: number, col: string) =>
   });
 
 /**
- * The open door: its inside held to pale yellow, and a flat wedge of light
- * in two steps that falls from the lintel down and to the left, over wall and floor.
+ * The open door. In the dusk tint its light is three nested wedges falling from the lintel down
+ * and to the left over wall and floor: a bright core, a middle step, and an outer edge that is
+ * only a dither. The same three wedges are then laid over the picture as warm colour, with a
+ * one-pixel bright rim where the light strikes the edge of the terrace.
  */
-const DOOR_REACH = 78;
+const DOOR_REACH = 84;
+const DOOR = { top: -34, floor: 22, left: -22, depth: 120 };
+const doorLevel = (dx: number, dy: number): number => {
+  const { top, floor, left } = DOOR;
+  if (dx > 22) return 0;
+  if (dx >= left) return dy >= top + 4 ? 3.5 : 0; // the doorway and the floor right under it
+  const u = left - dx;
+  const v = (dy - top) / (floor - top);
+  if (v - u / (DOOR_REACH * 0.34) > 0) return 3.4;
+  if (v - u / (DOOR_REACH * 0.66) > 0) return 2.4;
+  if (v - u / DOOR_REACH > 0) return (dx + dy) & 1 ? 1.4 : 0;
+  if (v - u / (DOOR_REACH * 1.16) > 0) return ((dx & 1) === 0 && (dy & 1) === 0) ? 1.4 : 0;
+  return 0;
+};
+const doorBox = () => {
+  const reach = Math.ceil((DOOR_REACH * 1.16 * (DOOR.depth - DOOR.top)) / (DOOR.floor - DOOR.top));
+  return { w: reach + 46, h: DOOR.depth - DOOR.top, ox: reach + 22, oy: -DOOR.top };
+};
 const doorWedge = () =>
   sprite('door', () => {
-    const top = -34; // lintel, measured from the light
-    const floor = 22;
-    const H = floor - top;
-    const left = -22; // outer edge of the door frame
-    const depth = 120; // far enough down to run off the bottom of the screen
-    const reach = Math.ceil((DOOR_REACH * (depth - top)) / H);
-    return stepSprite(reach + 46, depth - top, reach + 22, -top, ['rgb(248,220,166)', 'rgb(255,236,156)'], (dx, dy) => {
-      if (dx > 22) return 0;
-      if (dx >= left) return dy >= top + 4 ? 2.5 : 0; // the doorway and the floor right under it
-      const u = left - dx;
-      const v = (dy - top) / H;
-      const outer = v - u / DOOR_REACH;
-      const inner = v - u / (DOOR_REACH * 0.52);
-      if (inner > -0.03) return 2 + Math.max(-0.5, Math.min(0.5, inner * 9));
-      return 1 + Math.max(-1, Math.min(0.49, outer * 9));
-    });
+    const b = doorBox();
+    return stepSprite(b.w, b.h, b.ox, b.oy, ['rgb(244,218,176)', 'rgb(250,226,166)', 'rgb(255,238,160)'], doorLevel);
+  });
+const doorGlow = () =>
+  sprite('doorglow', () => {
+    const b = doorBox();
+    const sp = stepSprite(b.w, b.h, b.ox, b.oy, ['rgba(255,196,110,0.1)', 'rgba(255,206,120,0.16)', 'rgba(255,222,140,0.24)'], (dx, dy) => (dx >= DOOR.left ? 0 : doorLevel(dx, dy)));
+    const c = sp.cv.getContext('2d');
+    if (c) {
+      // the lit edge of the terrace: brightest by the door, broken up where the light thins
+      for (let u = 0; u < DOOR_REACH; u++) {
+        const k = u / DOOR_REACH;
+        if (k > 0.66 && u % 2) continue;
+        R(c, b.ox + DOOR.left - 1 - u, b.oy + DOOR.floor, 1, 1, k < 0.34 ? 'rgba(255,244,196,0.85)' : 'rgba(255,226,150,0.6)');
+      }
+    }
+    return sp;
   });
 
 let lightLayer: [HTMLCanvasElement, Ctx] | null = null;
 let ambient: HTMLCanvasElement | null = null;
 
 // the dusk tint by height: clear above, warm beige over the walls, deeper at the ground
+// cool mauve high on the walls, clear through the middle, warm peach towards the ground
 const TINT: [number, [number, number, number]][] = [
-  [0, [255, 246, 236]],
-  [92, [240, 226, 212]],
-  [206, [228, 211, 197]],
-  [298, [214, 197, 186]],
+  [0, [240, 232, 244]],
+  [64, [246, 236, 238]],
+  [124, [244, 230, 218]],
+  [214, [236, 214, 194]],
+  [300, [222, 198, 180]],
 ];
 
 const bakeAmbient = (): HTMLCanvasElement => {
@@ -810,8 +995,8 @@ const bakeAmbient = (): HTMLCanvasElement => {
     R(a, 0, y, VW, nextY - y, rgb(t));
     const next = TINT[i + 1]?.[1];
     if (!next) return;
-    // three dithered rows carry one band into the next
-    for (let d = 0; d < 3; d++) for (let x = 0; x < VW; x++) if (bayer(x, nextY - 3 + d) < 0.25 + d * 0.25) R(a, x, nextY - 3 + d, 1, 1, rgb(next));
+    // eight dithered rows carry one band into the next, in two steps
+    for (let d = 0; d < 8; d++) for (let x = 0; x < VW; x++) if (bayer(x, nextY - 8 + d) < (d < 4 ? 0.25 : 0.5)) R(a, x, nextY - 8 + d, 1, 1, rgb(next));
   });
   // a gentle vignette in two steps: the corners sink a little into evening
   a.globalCompositeOperation = 'multiply';
@@ -830,8 +1015,32 @@ const bakeAmbient = (): HTMLCanvasElement => {
 const isDoor = (li: Light) => li.r >= 80;
 const isWindow = (li: Light) => li.r >= 40 && li.r < 80;
 
+let warmed = false;
+/**
+ * Build every light shape the room will ever need. Call once at load with the full list of lights;
+ * paintLight also does it on its first call, so nothing is ever baked when a light first scrolls into view.
+ */
+export const warmLights = (lights: Light[]) => {
+  warmed = true;
+  lightLayer ??= canvasOf(VW, VH);
+  ambient ??= bakeAmbient();
+  for (const li of lights) {
+    if (isDoor(li)) {
+      doorWedge();
+      doorGlow();
+    } else if (isWindow(li)) {
+      windowLift(li.r);
+      windowHalo(li.r, li.col);
+    } else {
+      lanternLift(li.r);
+      lanternHalo(li.r, li.col);
+    }
+  }
+};
+
 /** Dusk falls over everything; lanterns and windows push it back. */
 export const paintLight = (c: Ctx, lights: Light[], camPx: number, t: number) => {
+  if (!warmed) warmLights(lights);
   lightLayer ??= canvasOf(VW, VH);
   ambient ??= bakeAmbient();
   const [cv, l] = lightLayer;
@@ -852,17 +1061,30 @@ export const paintLight = (c: Ctx, lights: Light[], camPx: number, t: number) =>
   l.globalCompositeOperation = 'source-over';
   for (const li of lights) {
     const x = li.x - camPx;
-    if (isDoor(li) && x > -40 && x < VW + 220) put(l, doorWedge(), x, li.y);
+    if (isDoor(li) && x > -40 && x < VW + 260) put(l, doorWedge(), x, li.y);
   }
   c.globalCompositeOperation = 'multiply';
   c.drawImage(cv, 0, 0);
-  // glow: two flat warm rings round each lantern, one warm band under each window
-  c.globalCompositeOperation = 'lighter';
+  // glow: a warm band under each window (added light), a tinted halo and wall pool round each lantern, the door's fan
   for (const li of lights) {
     const x = li.x - camPx;
-    if (x < -80 || x > VW + 80 || isDoor(li)) continue;
+    if (isDoor(li)) {
+      if (x > -40 && x < VW + 260) {
+        c.globalCompositeOperation = 'lighter';
+        put(c, doorGlow(), x, li.y);
+      }
+      continue;
+    }
+    if (x < -80 || x > VW + 80) continue;
     c.globalAlpha = 0.88 + 0.12 * Math.sin(t * 7 + li.x);
-    put(c, isWindow(li) ? windowHalo(li.r, li.col) : lanternHalo(li.r, li.col), x, li.y);
+    if (isWindow(li)) {
+      c.globalCompositeOperation = 'lighter';
+      put(c, windowHalo(li.r, li.col), x, li.y);
+    } else {
+      c.globalCompositeOperation = 'source-over';
+      put(c, lanternHalo(li.r, li.col), x, li.y);
+    }
+    c.globalAlpha = 1;
   }
   c.globalAlpha = 1;
   c.globalCompositeOperation = 'source-over';
