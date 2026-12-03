@@ -17,3 +17,17 @@ Candidates and rejects stay in `refs/candidates/` (not in git).
 | props.png | props_a2 | sancai jar letterbox and its four moods; letter, kite, lantern, stele, peonies, lychee box |
 | props_structures.png | props_a1 (row 3 only) | balcony with brackets, ladder, plank bridge, studded door, marble block |
 | ui.png | ui_a1 | paper slip with seal slots, scroll banner, gold-to-red gauge, stamped delivery card, carved seal buttons |
+
+## Locked references — the rescue screen (portrait), 2026-12-03
+
+The owner approved the style of these candidates ("参考图风格可以"). The pick among each pair is the lead's and is provisional: the owner may swap any of them. Everything drawn in code for the rescue screen is judged against these pictures.
+
+| File | From candidate | What it fixes |
+|---|---|---|
+| scene_changan.png | rescue_changan_a2 | portrait layout: pigeon on a roof corner at lower left, a five-storey Tang post tower on the right edge whose five windows are the pigeonholes, open sunset sky between, brazier, teal mountain layers, lantern at every eave |
+| scene_lagoon.png | rescue_lagoon_a1 | drowned Venetian bell tower with five arched windows and a bronze bell, pigeon in a diving hood on a broken column, light shafts, sunken palace facades as pale layers, gondola and lion of St Mark on the sea bed |
+| scene_moon.png | rescue_moon_a2 | lunar post tower of stacked habitat drums with five round hatches lit from inside, pigeon in a pressure suit on a rock ledge, black sky with a small Earth, rover and solar panels on the dust plain |
+| courier_lagoon_poses.png | outfit_lagoon_a2 | the courier under the lagoon: red doublet, leather diving hood with glass eye-windows and a breathing tube; six poses |
+| courier_moon_poses.png | outfit_moon_a2 | the courier on the Moon: white pressure suit with orange trim, clear bubble helmet, pack; six poses |
+
+Not yet locked (no place in the game yet): outfit_iceage_a*, outfit_persia_a*.
