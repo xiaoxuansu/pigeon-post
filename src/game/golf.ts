@@ -4,10 +4,10 @@
 // The page plays with this file, the solver finds par with it, and the server
 // can re-run any record with it.
 
-export const ENGINE = 2;
+export const ENGINE = 3;
 export const W = 22;
 export const H = 40;
-export const ARM = 40; // cells per second at full pull: a full throw crosses the screen
+export const ARM = 40; // cells per second at full pull, unless the place says otherwise
 
 export type Carrier = {
   id: string;
@@ -30,6 +30,8 @@ export type Place = {
   lift: number;
   carriers: Carrier[];
   blurb: string;
+  /** cells per second at full pull here, when it is not ARM (a stiff suit on the Moon) */
+  arm?: number;
 };
 
 const plain = (drag: number): Carrier => ({ id: 'letter', name: 'Letter', drag, buoy: 1, bounce: 1 });
@@ -47,9 +49,11 @@ export const PLACES: Record<string, Place> = {
   moon: {
     id: 'moon', name: 'Mare Tranquillitatis, 2150', gravity: 9.3, drag: 0, lift: 0,
     carriers: [plain(1), { id: 'capsule', name: 'Capsule', drag: 1, buoy: 1, bounce: 3 }],
-    blurb: 'One sixth the pull and no air at all. Nothing slows down; the gentlest throw goes a long way.',
+    blurb: 'One sixth the pull and no air at all. Nothing slows down, and the gentlest throw goes a long way.',
+    arm: 16,
   },
 };
+export const armOf = (p: Place): number => p.arm ?? ARM;
 
 export type Zone = { x: number; y: number; w: number; h: number; fx: number; fy: number };
 export type Hole = {
@@ -61,11 +65,19 @@ export type Hole = {
   start: { x: number; y: number };
   /** the one thing here that goes against instinct: every hole must have one (shown as the hint) */
   twist: string;
+  /** the question the hole asks when it opens: it must not give the answer away */
+  ask: string;
+  /** the first, small hint: where to look, not what to do */
+  nudge: string;
   story: string;
+  /** which of the place's carriers this hole offers; without it, all of them */
+  offers?: string[];
   /** how many of each carrier the courier is given; without it, as many as needed */
   hand?: Record<string, number>;
-  /** par as the solver found it (tools/golf-check.mjs proves it), so the page need not search */
-  par?: number;
+  /** the fewest throws there are, as the solver found it (tools/golf-check.mjs proves it) */
+  best: number;
+  /** par: what a good thumb makes of it. Never below `best`; golf-check holds it against a noisy thumb */
+  par: number;
   /** stamps: optional things to pick up on the way, by flying the mail through them */
   stamps?: { x: number; y: number }[];
 };
@@ -87,46 +99,67 @@ const build = (boxes: Box[]): string[] => {
 export const HOLES: Hole[] = [
   {
     id: 'tang-1', place: 'tang', name: 'The balcony',
-    rows: build([[0, 38, W, 2, '#'], [10, 35, 5, 3, '#'], [12, 34, 1, 1, 'a']]),
+    rows: build([[0, 38, W, 2, '#'], [0, 24, 1, 14, '#'], [10, 35, 5, 3, '#'], [13, 28, 1, 7, '#'], [12, 34, 1, 1, 'a']]),
     zones: [],
     start: { x: 4.5, y: 38 },
-    twist: 'A full pull sails over the wall. The jar wants a soft, high lob.',
+    offers: ['letter'],
+    twist: 'Do not drop it in from above. Pull back most of the way, aim high, and let the wall behind the jar stop it.',
+    ask: 'Pull back, let go. Feed the jar.',
+    nudge: 'Watch the dots: they show the first breath of the flight.',
     story: 'Chang\'an under the Tang was the largest city on Earth, a million people inside its walls. Its post stations stood a day\'s ride apart, and an urgent letter could cross the empire by relay in days.',
+    best: 1, par: 1,
   },
   {
     id: 'tang-2', place: 'tang', name: 'Under the eave',
-    rows: build([[0, 38, W, 2, '#'], [14, 13, 7, 25, '#'], [12, 5, 10, 1, '#'], [17, 12, 1, 1, 'a']]),
-    zones: [{ x: 6, y: 9, w: 3, h: 29, fx: 0, fy: -33 }, { x: 4, y: 7, w: 14, h: 4, fx: 15, fy: 0 }],
+    rows: build([[0, 38, W, 2, '#'], [12, 13, 7, 25, '#'], [10, 5, 12, 1, '#'], [21, 6, 1, 32, '#'], [20, 37, 1, 1, 'a']]),
+    zones: [{ x: 6, y: 9, w: 3, h: 29, fx: 0, fy: -33 }, { x: 4, y: 7, w: 11, h: 4, fx: 15, fy: 0 }],
     start: { x: 3.5, y: 38 },
-    twist: 'Do not aim at the jar. Give the kite to the hot air over the brazier and let the wind under the eave finish it.',
+    hand: { letter: 2, kite: 2 },
+    stamps: [{ x: 10.5, y: 24.5 }],
+    twist: 'No arm can throw over the tower. Give a kite to the hot air over the brazier, let the wind under the eave set you on the roof, then drop a letter down the far side.',
+    ask: 'The jar is behind the tower. What goes up by itself?',
+    nudge: 'Something is burning at the foot of the tower. Watch the air above it.',
     story: 'In 549 the besieged city of Jiankang is said to have sent a kite over the enemy lines to call for help. Paper kites carried messages in China long before they were toys.',
+    best: 2, par: 2,
   },
   {
     id: 'sea-1', place: 'sea', name: 'The bell',
-    rows: build([[0, 38, W, 2, 's'], [9, 18, 13, 2, '#'], [9, 20, 1, 6, '#'], [16, 20, 1, 1, 'v'], [0, 30, 4, 8, '#']]),
+    rows: build([[0, 38, W, 2, 's'], [0, 0, W, 1, '#'], [9, 18, 13, 2, '#'], [9, 20, 1, 6, '#'], [16, 20, 1, 1, 'v'], [0, 30, 4, 8, '#']]),
     zones: [{ x: 4, y: 26, w: 18, h: 4, fx: -9, fy: 0 }],
     start: { x: 6.5, y: 38 },
-    twist: 'The jar hangs mouth down, so the way in is from below: a corked bottle falls upward.',
+    hand: { bottle: 3, stone: 2 },
+    stamps: [{ x: 5.5, y: 10.5 }],
+    twist: 'The jar hangs mouth down, so the way in is from below. A corked bottle falls upward, and a stone walks you along the floor to stand under it.',
+    ask: 'The jar hangs mouth down. How do you get in from below?',
+    nudge: 'Throw one of each and watch which way it falls.',
     story: 'Around 1500 Leonardo da Vinci, working for Venice, sketched a diving apparatus of leather and cane so that men might walk the lagoon floor. He kept the full design to himself, writing that men would use it for murder at the bottom of the sea.',
+    best: 2, par: 2,
   },
   {
     id: 'moon-1', place: 'moon', name: 'The rille',
-    rows: build([[0, 36, 7, 4, 's'], [7, 39, 9, 1, 'x'], [16, 34, 6, 6, 's'], [19, 33, 1, 1, 'a'], [10, 0, 2, 22, '#']]),
+    rows: build([[0, 30, 7, 2, 's'], [0, 30, 1, 10, 's'], [1, 38, 6, 2, '#'], [2, 32, 1, 1, 'v'], [7, 39, 6, 1, 'x'], [13, 36, 9, 4, 's'], [21, 22, 1, 14, 's']]),
     zones: [],
-    start: { x: 3.5, y: 36 },
-    twist: 'Nothing slows down up here. Throw far more gently than feels right, and mind the wall overhead.',
-    story: 'In 1971 Alan Shepard hit two golf balls on the Moon with a club head fixed to a sampling tool. He said the second went "miles and miles"; later measurements put it at about forty yards. With no air and one sixth the pull, even that was a one-handed swing in a stiff suit.',
+    start: { x: 3.5, y: 30 },
+    hand: { letter: 2, capsule: 2 },
+    stamps: [{ x: 9.5, y: 36.5 }],
+    twist: 'Dust swallows a throw and bare rock gives it back, but only to a capsule. Bounce one off the cave floor from the far side, or get into the cave and throw straight up.',
+    ask: 'The jar hangs under your own feet. Nothing floats on the Moon.',
+    nudge: 'The cave floor is bare rock, not dust. See what each thing does when it hits it.',
+    story: 'In 1971 Alan Shepard hit two golf balls on the Moon with a club head fixed to a sampling tool. He said the second went "miles and miles". Later measurements put it at about forty yards. With no air and one sixth the pull, even that was a one-handed swing in a stiff suit.',
+    best: 2, par: 3,
   },
   {
     id: 'sea-2', place: 'sea', name: 'The wreck',
-    rows: build([[0, 38, W, 2, 's'], [0, 8, 8, 1, '#'], [8, 24, 14, 2, '#'], [14, 11, 8, 1, '#'], [19, 12, 1, 1, 'v'], [21, 12, 1, 12, '#'], [17, 12, 1, 9, '#']]),
+    rows: build([[0, 38, W, 2, 's'], [0, 0, W, 1, '#'], [0, 8, 8, 1, '#'], [8, 24, 14, 2, '#'], [14, 11, 8, 1, '#'], [19, 12, 1, 1, 'v'], [21, 12, 1, 12, '#'], [17, 12, 1, 9, '#']]),
     zones: [{ x: 9, y: 14, w: 8, h: 6, fx: -4, fy: 0 }],
     start: { x: 5.5, y: 38 },
-    twist: 'Two bottles, two stones, and each does one job. A bottle takes you up; a stone takes you across; and the current moves whatever rises through it.',
-    story: 'Messages in bottles were once science. From 1846 the US Coast Survey threw bottles overboard to chart the Gulf Stream, each with a note asking the finder to write back with where it washed up.',
     hand: { bottle: 2, stone: 2 },
-    par: 3,
-    stamps: [{ x: 13.5, y: 12.5 }],
+    stamps: [{ x: 17.5, y: 8 }],
+    twist: 'Each thing does one job. A bottle takes you up, a stone takes you across, and the current moves whatever passes through it.',
+    ask: 'Two bottles, two stones. The jar is up in the wreck.',
+    nudge: 'You cannot reach the jar from the floor. Where can a bottle take you?',
+    story: 'Messages in bottles were once science. From 1846 the US Coast Survey threw bottles overboard to chart the Gulf Stream, each with a note asking the finder to write back with where it washed up.',
+    best: 3, par: 3,
   },
 ];
 
@@ -141,10 +174,32 @@ export const flow = (h: Hole, x: number, y: number) => {
   }
   return { x: fx, y: fy };
 };
+/** The carriers a hole offers, in the order of the place. */
+export const offered = (h: Hole): Carrier[] => (PLACES[h.place]?.carriers ?? []).filter((c) => !h.offers || h.offers.includes(c.id));
+
+/** A jar's mouth: the middle of its rim, and which way it opens. Mail is caught a little to either side of the cell, as by a funnel. */
+export type Mouth = { x: number; y: number; up: boolean };
+export const CATCH = 0.95; // half the width of the funnel, in cells
+const REACH = 0.7; // how far out from the rim the funnel reaches
+const mouthsOf = new WeakMap<Hole, Mouth[]>();
+export const mouths = (h: Hole): Mouth[] => {
+  const have = mouthsOf.get(h);
+  if (have) return have;
+  const out: Mouth[] = [];
+  h.rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] === 'a') out.push({ x: x + 0.5, y, up: true });
+      if (row[x] === 'v') out.push({ x: x + 0.5, y: y + 1, up: false });
+    }
+  });
+  mouthsOf.set(h, out);
+  return out;
+};
 
 export type Ball = { x: number; y: number; vx: number; vy: number };
 export type Outcome = { end: 'in' | 'rest' | 'lost'; x: number; y: number; hang: boolean; steps: number; got: number[] };
 export type Trail = { x: number; y: number }[];
+export type Spot = { x: number; y: number; hang: boolean };
 
 const DT = 1 / 240;
 /**
@@ -158,11 +213,17 @@ export const fly = (h: Hole, carrier: Carrier, from: Ball, trail: Trail | null):
   const b = { ...from };
   const k = p.drag * carrier.drag;
   const g = p.gravity * (1 - p.lift * carrier.buoy);
+  const jars = mouths(h);
   let still = 0;
   for (let i = 0; i < 240 * 30; i++) {
     if (h.stamps && i % 4 === 0) h.stamps.forEach((s, n) => {
       if (!got.includes(n) && Math.hypot(s.x - b.x, s.y - b.y) < 0.9) got.push(n);
     });
+    // the funnel: mail moving into a mouth, a little to either side of it, is in
+    for (const m of jars) {
+      if (Math.abs(b.x - m.x) >= CATCH) continue;
+      if (m.up ? b.vy > 0 && b.y > m.y - REACH && b.y < m.y + 0.15 : b.vy < 0 && b.y < m.y + REACH && b.y > m.y - 0.15) return { end: 'in', x: b.x, y: b.y, hang: false, steps: i, got };
+    }
     const f = flow(h, b.x, b.y);
     b.vx += k * (f.x - b.vx) * DT;
     b.vy += (g + k * (f.y - b.vy)) * DT;
@@ -202,7 +263,8 @@ export const fly = (h: Hole, carrier: Carrier, from: Ball, trail: Trail | null):
     }
     if (trail && i % 6 === 0) trail.push({ x: b.x, y: b.y });
     const here = cell(h, Math.floor(b.x), Math.floor(b.y));
-    if (here === 'x' || b.x < -1 || b.x > W + 1 || b.y > H + 1 || b.y < -12) return { end: 'lost', x: b.x, y: b.y, hang: false, steps: i, got };
+    // gone: into a chasm, off a side, or out of the top with nothing to bring it back (anything that rises is gone at once)
+    if (here === 'x' || b.x < -1 || b.x > W + 1 || b.y > H + 1 || b.y < (g < 0 ? -1 : -12)) return { end: 'lost', x: b.x, y: b.y, hang: false, steps: i, got };
   }
   return { end: 'lost', x: b.x, y: b.y, hang: false, steps: 240 * 30, got };
 };
@@ -221,15 +283,15 @@ export const judge = (r: Round): Verdict => {
   const p = h ? PLACES[h.place] : undefined;
   if (!h || !p) return { ok: false, why: 'no such hole' };
   if (r.strokes.length === 0 || r.strokes.length > 60) return { ok: false, why: 'no throws, or far too many' };
-  let at = { x: h.start.x, y: h.start.y, hang: false };
+  let at: Spot = { x: h.start.x, y: h.start.y, hang: false };
   let lost = 0;
   const used: Record<string, number> = {};
   const stamps = new Set<number>();
   for (let i = 0; i < r.strokes.length; i++) {
     const s = r.strokes[i];
-    const carrier = p.carriers.find((c) => c.id === s?.c);
-    if (!s || !carrier) return { ok: false, why: 'a carrier this place does not have' };
-    if (!Number.isFinite(s.vx) || !Number.isFinite(s.vy) || Math.hypot(s.vx, s.vy) > ARM + 0.01) return { ok: false, why: 'thrown harder than an arm can throw' };
+    const carrier = offered(h).find((c) => c.id === s?.c);
+    if (!s || !carrier) return { ok: false, why: 'a carrier this hole does not offer' };
+    if (!Number.isFinite(s.vx) || !Number.isFinite(s.vy) || Math.hypot(s.vx, s.vy) > armOf(p) + 0.01) return { ok: false, why: 'thrown harder than an arm can throw' };
     used[carrier.id] = (used[carrier.id] ?? 0) + 1;
     if (h.hand && (used[carrier.id] ?? 0) > (h.hand[carrier.id] ?? 0)) return { ok: false, why: 'more mail than the courier was given' };
     const from = hand(at);
@@ -242,38 +304,47 @@ export const judge = (r: Round): Verdict => {
   return { ok: false, why: 'the mail never reaches the jar' };
 };
 
+export type Found = { par: number; way: Stroke[]; tried: number; spots: Spot[] };
+/** Where a search starts when it is not the tee: a resting place, what is left in the bag, the stamps already taken. */
+export type Lie = { at: Spot; left: Record<string, number> | null; got: number[] };
+const POWERS = [0.12, 0.2, 0.3, 0.42, 0.55, 0.7, 0.85, 1];
 /**
- * Par by search: breadth-first over resting places, trying every carrier at a spread of
- * angles and strengths. Returns the fewest throws found and one way to do it.
+ * The fewest throws by search: breadth-first over resting places, trying every carrier at a spread of
+ * angles and strengths. Returns the number found and one way to do it. With `from` it answers
+ * "can it still be done from here with what is left", which is how the page knows a dead end.
  */
-export const solve = (h: Hole, maxDepth = 4, withStamps = false): { par: number; way: Stroke[]; tried: number } | null => {
+export const solve = (h: Hole, maxDepth = 4, withStamps = false, from?: Lie, step = 5): Found | null => {
   const want = withStamps ? (h.stamps?.length ?? 0) : 0;
   const p = PLACES[h.place];
   if (!p) return null;
-  type Node = { at: { x: number; y: number; hang: boolean }; way: Stroke[]; got: number[] };
-  const spent = (way: Stroke[], id: string) => way.filter((s) => s.c === id).length;
-  let frontier: Node[] = [{ at: { x: h.start.x, y: h.start.y, hang: false }, way: [], got: [] }];
+  const arm = armOf(p);
+  const cs = offered(h);
+  type Node = { at: Spot; way: Stroke[]; got: number[]; left: Record<string, number> | null; spots: Spot[] };
+  const bag0 = from ? from.left : h.hand ? { ...h.hand } : null;
+  let frontier: Node[] = [{ at: from?.at ?? { x: h.start.x, y: h.start.y, hang: false }, way: [], got: from?.got ?? [], left: bag0, spots: [] }];
   const seen = new Set<string>();
   let tried = 0;
   for (let depth = 1; depth <= maxDepth; depth++) {
     const next: Node[] = [];
     for (const n of frontier) {
-      const from = hand(n.at);
-      for (const c of p.carriers) if (!h.hand || spent(n.way, c.id) < (h.hand[c.id] ?? 0)) for (let deg = 0; deg < 360; deg += 5) for (const pw of [0.12, 0.2, 0.3, 0.42, 0.55, 0.7, 0.85, 1]) {
+      const o = hand(n.at);
+      for (const c of cs) if (!n.left || (n.left[c.id] ?? 0) > 0) for (let deg = 0; deg < 360; deg += step) for (const pw of POWERS) {
         tried++;
         const a = (deg * Math.PI) / 180;
-        const s: Stroke = { c: c.id, vx: Math.cos(a) * ARM * pw, vy: -Math.sin(a) * ARM * pw };
-        const out = fly(h, c, { x: from.x, y: from.y, vx: s.vx, vy: s.vy }, null);
+        const s: Stroke = { c: c.id, vx: Math.cos(a) * arm * pw, vy: -Math.sin(a) * arm * pw };
+        const out = fly(h, c, { x: o.x, y: o.y, vx: s.vx, vy: s.vy }, null);
         const got = [...new Set([...n.got, ...out.got])].sort();
         if (out.end === 'in') {
-          if (got.length >= want) return { par: depth, way: [...n.way, s], tried };
+          if (got.length >= want) return { par: depth, way: [...n.way, s], tried, spots: n.spots };
           continue;
         }
         if (out.end !== 'rest') continue;
-        const key = `${Math.round(out.x * 2)},${Math.round(out.y * 2)},${out.hang ? 1 : 0}${h.hand ? ',' + p.carriers.map((k) => spent(n.way, k.id) + (k.id === c.id ? 1 : 0)).join('') : ''}${want ? ',s' + got.join('') : ''}`;
+        const left = n.left ? { ...n.left, [c.id]: (n.left[c.id] ?? 0) - 1 } : null;
+        const key = `${Math.round(out.x * 2)},${Math.round(out.y * 2)},${out.hang ? 1 : 0}${left ? ',' + cs.map((k) => left[k.id] ?? 0).join('') : ''}${want ? ',s' + got.join('') : ''}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        next.push({ at: { x: out.x, y: out.y, hang: out.hang }, way: [...n.way, s], got });
+        const at = { x: out.x, y: out.y, hang: out.hang };
+        next.push({ at, way: [...n.way, s], got, left, spots: [...n.spots, at] });
       }
     }
     frontier = next.slice(0, 400);

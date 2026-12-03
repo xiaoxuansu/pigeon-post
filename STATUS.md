@@ -99,3 +99,9 @@ Blocked on the user: `devvit login`, a test subreddit.
 - ENGINE 2. A hole may ration the bag (`hand`), carry `stamps` (optional pick-ups on the flight path) and state its `par` (golf-check proves it against the solver, and proves every stamp can be had).
 - New hole `sea-2` "The wreck": par 3, bottle up -> stone across -> bottle into the jar; 2 bottles + 2 stones; one stamp on the harder line across. Empty bag = tap to start again.
 - Played by script in the page (par line with stamp, empty bag, the four older holes). Not yet played by a person.
+
+### 2026-12-03 — review rounds 1 and 2 (builder/critic loop; bar: 7 on every lens, no blocker)
+- Reports: docs/reviews/play/round1.json, round1-builder.json, round2.json.
+- Round 1: hackathon 3.5, clarity 4, feel 4.5, fun 4.5. Builder rebuilt days 2-4 to the "wreck" standard (ENGINE 3), funnel jars, per-place arm, eased pull, best/par split, ask/nudge hints, ghost-finger tutorial, bag on the picture, visible zones, delivery celebration, local best scores.
+- Round 2 (fresh critics): hackathon 4.5, clarity 5.8, fun 5.5, feel 5.5. Not passed. Round 3 adds sound and the daily/community layer behind a local store.
+- Note: the project tsconfig does not cover src/proto or src/game; check those files directly.

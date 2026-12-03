@@ -1,0 +1,137 @@
+{
+ "fixed": [
+  {
+   "finding": "Four of five holes are one throw dialled in (fun, blocker); only Day 5 is at the standard (hackathon)",
+   "change": "ENGINE 3. Days 2, 3 and 4 rebuilt to the Day 5 pattern, each with a rationed bag and a stamp. tang-2: the jar is behind a tower no arm can clear, so a kite rides the brazier's hot air and the wind onto the roof, then a letter is dropped down the far side (bag letter x2, kite x2). sea-1: bag bottle x3, stone x2, a rock ceiling so wrong bottles become places to stand, stamp near the ceiling. moon-1: new layout, the jar hangs in a cave under the courier's own cliff; cross the rille, then bounce a capsule off the bare-rock cave floor, or get into the cave and throw up (bag letter x2, capsule x2). golf-check now fails any bagged hole where a single throw from the start can go in.",
+   "proof": "golf-check: one-throw share is 0.0% for every carrier on tang-2, sea-1, moon-1 and sea-2 (2-degree by 0.02-power grid). Fewest throws 2, 2, 2, 3. Solver answers played in the page: all four won, referee confirmed."
+  },
+  {
+   "finding": "Day 1 is too tight for a first success; final throw is a precision test everywhere; hole-in-one windows 1-2 px wide (clarity blocker, feel blocker, fun minor)",
+   "change": "Rules: every jar catches like a funnel, 1.9 cells wide and 0.7 cells out from the rim (the jar art is already that wide). Day 1 only offers the letter, has a backboard wall right behind the jar so a too-hard throw drops in or stays on the balcony, and a wall on the left edge so a backwards throw comes back.",
+   "proof": "Day 1: 10.2% of up-and-forward pulls go in (was 2.1%), 0.2% are lost. Winning stretch of finger travel is 16 / 19.5 / 23.5 / 21 px at 35 / 45 / 60 / 70 degrees (was about 5 px). A thumb with 3 degrees and 0.04 power of noise repeats the steady line 97% of the time. A real touch pull of 113 px at 45 degrees delivered in one in the page."
+  },
+  {
+   "finding": "Power mapping is one linear scale; on the Moon three quarters of it is dead (feel blocker, hackathon major)",
+   "change": "A place can set its own arm (Moon: 16 cells/s instead of 40; the referee enforces it). The pull is eased: power = (pull/140)^1.5. A sand bank on the far side stops overshoots.",
+   "proof": "Finger pulls on moon-1, flat, of 30 / 60 / 87 / 110 / 140 px landed at x 4.4 / 6.4 / 14.7 / 20.1 / 21.0 with 0 lost (before: every pull from 20 to 60 px was lost). The crossing is now a mid-range 87 px pull. First-throw losses on the Moon are 23.6% of all directions (was 71%), all backwards or into the rille."
+  },
+  {
+   "finding": "Par is the solver's minimum and reads as unfair; moon-1 par was wrong (fun major)",
+   "change": "Each hole now states `best` (the solver's fewest, proven) and `par` (what a good thumb makes). golf-check moves the solver's answer to its widest line, replays each throw 150 times with thumb noise, and fails a hole whose par is below that estimate, below `best`, or more than one above it. It also fails if a one-throw win exists on the fine grid that the solver missed.",
+   "proof": "golf-check thumb estimates: 1.0, 2.0, 2.1, 2.8, 3.3 throws against stated par 1, 2, 2, 3, 3. moon-1 is fewest 2, par 3. All holes pass."
+  },
+  {
+   "finding": "The stamp is free; the bag is not a real constraint (fun major)",
+   "change": "Every stamp now costs one throw and a different plan. sea-2's stamp moved above the upper beam: taking it means stone up onto the beam, stone back down to the deck, then the last bottle, which uses the whole bag. The win card and the share text show the stamp taken or missed.",
+   "proof": "golf-check with every stamp: tang-2 3 throws (fewest 2), sea-1 3 (2), moon-1 3 (2), sea-2 4 (3). All four stamp lines played in the page: won, stamps 1, referee confirmed."
+  },
+  {
+   "finding": "Carrier choice is fake on two holes (fun major)",
+   "change": "Day 1 offers only the letter. On the Moon the capsule has a job: only it bounces off bare rock into the hanging jar from across the rille. Bare rock on the Moon is drawn as dark basalt with a bright edge so it is not mistaken for dust.",
+   "proof": "Restricted solver runs: moon-1 with letters only needs 3 throws, with capsules only 2. A real touch pull with the capsule from the far pad delivered in the page (2 throws)."
+  },
+  {
+   "finding": "All in-canvas text is 5 px tall; glyphs break at 0.994 scale; missing semicolon glyph (clarity blocker, feel major, hackathon minor)",
+   "change": "The canvas is now exactly 360 css px wide at a 390 px viewport, so one art unit is one pixel. All canvas text is scale 2 or larger (10 px). Every sentence (opening line, hints, loss lines, empty bag, the true story) moved to a 14 px serif note laid over the top of the picture. Copy rewritten without semicolons.",
+   "proof": "Measured canvas rect 360 x 640 at x 15, y 46. Screenshots h1-ghost.png, h2-load.png, gag-goose.png, eave-empty.png read at 1x."
+  },
+  {
+   "finding": "Day 1 does not teach the gesture; the instruction is below the fold; first screen wastes ten seconds (clarity blocker, hackathon major)",
+   "change": "On Day 1 a ghost finger loops on the picture (touch, pull back, let go, with the band and dots and the words PULL BACK / LET GO) until the first real throw. A tap or a pull under 6 px on any hole replays it for 5 s. Day 1's opening line is 'Pull back, let go. Feed the jar.'",
+   "proof": "Screenshot h1-ghost.png. A touch tap left throws at 0 and restarted the demo; no page errors."
+  },
+  {
+   "finding": "The pull has no band, no feedback at the finger; preview too short and half invisible on dark places; last trace nearly invisible (feel major, clarity major)",
+   "change": "While pulling: a ring where the finger went down, a dotted line to the finger, a band from the hand that thickens and reddens with power, the mail held back on it, and the power as a number by the courier. The bottom power bar is gone. The preview is measured in distance (about 6 cells) with light dots that have a dark rim. The last two flights stay as rimmed dots with a cross where each ended (red if lost).",
+   "proof": "Screenshots h1-drag.png, moon-capsule-drag.png, sea-stone-drag.png and sea-bottle-drag.png: the stone preview bends down, the bottle preview bends up, and the dots show on the Moon's black."
+  },
+  {
+   "finding": "Carriers cannot be told apart; bag is a text string; Day 2 and 5 give no cue to switch (clarity major x2, hackathon major)",
+   "change": "The text button is gone. The bag is drawn on the picture as one tile per carrier, with the carrier's own sprite and the count left, in a bottom corner of plain ground. Tapping a tile selects it; the tiles pulse on load. The selected carrier is drawn in the courier's hand and on the band.",
+   "proof": "A touch on the stone tile switched the carrier to stone with throws still 0. Screenshots h2-load.png, h3-load.png, h4-load.png, sea-stone-inhand.png."
+  },
+  {
+   "finding": "Wind, heat and current zones are nearly invisible with no direction; no brazier drawn (clarity major, hackathon major, fun major)",
+   "change": "Each zone has a faint tinted body and chevrons that travel the way it pushes. A brazier with a live flame is drawn under every rising-air zone.",
+   "proof": "Screenshots h2-load.png (thermal, wind, brazier) and h3-load.png (current pointing left)."
+  },
+  {
+   "finding": "The game tells the answer before the player can find it (fun major, clarity minor)",
+   "change": "Each hole has an `ask` (a question shown at load that does not give the answer) and a `nudge` (where to look). The nudge appears at par+2 throws or on the first empty bag; the full twist only at par+5 or on the second empty bag. The place blurb is no longer shown. golf-check fails a hole without all three.",
+   "proof": "In the page: Day 1 note after par+2 was the nudge and after par+5 the twist; tang-2's first empty bag gave the nudge and the second gave the twist."
+  },
+  {
+   "finding": "Dead positions are not detected (fun major)",
+   "change": "With one or two things left in the bag the page looks ahead with the solver from the current spot. If nothing reaches the jar it says so at once and the RETRY button flashes; it does not block further throws. A RETRY button is on the picture from the first throw.",
+   "proof": "sea-2 with both bottles wasted: dead true, note 'No way to the jar with what is left in the bag. Tap RETRY.' RETRY by touch reset throws to 0. Against the fine search on 88 positions two throws in (tang-2, moon-1, sea-2): 0 wrong 'dead', 0 missed dead ends; slowest look-ahead 327 ms on desktop."
+  },
+  {
+   "finding": "Delivery has no payoff; result is below the fold and wiped by one tap; no way forward (feel blocker, clarity major, hackathon major)",
+   "change": "On delivery the jar plays its chew frames, paper and gold burst from it, and the courier hops with wings out. After 0.8 s a card slides in on the picture, away from the jar: DELIVERED, one envelope per throw counted out (red past par), the score, stamp taken or missed, best, and two buttons, AGAIN and NEXT DAY. The true story shows in the note on the first screen. A stray tap no longer erases the result.",
+   "proof": "Screenshots win-420.png (hop and burst), h1-after.png, won-3.png, moon-stamp-won.png. Two stray taps after a win: still won, share panel still shown. NEXT DAY by touch loaded the next hole."
+  },
+  {
+   "finding": "Exploring is punished; sea throws cost 3.5-5 s; skip undiscoverable and swallows the next pull (fun major, feel major, clarity minor)",
+   "change": "Anything that rises is lost the moment it leaves the top. Both sea holes have a rock ceiling, so a wrong bottle hangs there instead of being lost. Flights speed up from 1.2 s and ease back for the landing. 'TAP TO SKIP' shows on long flights the first three times. A touch during a flight skips it and the same touch starts the next pull.",
+   "proof": "sea-1 first throws lost: bottle 0.0%, stone 0.4% (bottle was 84.5%). A bottle thrown straight up settles after 2994 ms (was 4.8-5.45 s, then lost). A touch 0.3 s into a flight ended it and that same touch threw the next: throws went 1 to 2."
+  },
+  {
+   "finding": "Landings have no impact and the mail vanishes at rest; courier frozen at idle; loss scenes small or hidden (feel major, minor, minor)",
+   "change": "A puff in the surface's colour on every landing, on a stamp and on delivery. The mail stays drawn where it landed until the courier reaches it. The courier turns to face the jar, gives a small hop when idle, and breathes bubbles under the sea. The goose and fish cross the whole screen at 1.8x with HONK/GULP at scale 3; the lost Moon letter streaks up the sky and twinkles. Scenes are kept below the note.",
+   "proof": "Screenshots gag-goose.png, gag-fish.png, gag-star.png, win-420.png. 121 frames in 2 s while holding a full pull in the sea; no page errors in any run."
+  },
+  {
+   "finding": "Nothing carries over between rounds (fun minor)",
+   "change": "Best throws and stamps per hole are kept in this browser (localStorage, guarded so the page works without it) and shown on the slip (BEST n) and on the win card (NEW BEST).",
+   "proof": "Screenshots h1-after.png (NEW BEST) and h3-load.png (BEST 2 on the slip)."
+  },
+  {
+   "finding": "First screen layout: carrier button cut by the fold, dev chrome (clarity, hackathon minor)",
+   "change": "The title and day picker are one 30 px row. The 'How it works' and keys paragraphs are gone and the raw record sits in a closed details element.",
+   "proof": "At 390x844 the canvas runs y 46 to 686, so the whole hole, the bag and the win card are on the first screen; no horizontal scroll (scrollWidth 390)."
+  }
+ ],
+ "skipped": [
+  {
+   "finding": "Par Avion is not a Reddit app; no comment-section play; one hole per post, streak, stamp album, tomorrow teaser",
+   "why": "Reddit and server work was excluded this round. It also still needs `devvit login` and a test subreddit from the user."
+  },
+  {
+   "finding": "No sound or haptics",
+   "why": "Web Audio was excluded this round as a separate task."
+  },
+  {
+   "finding": "Ask for the letter line on the Delivered card and show other players' lines",
+   "why": "The input stays under the picture. Moving it only pays off with the comment feature, which was out of scope."
+  },
+  {
+   "finding": "Fine aim (angle and power settle while the finger is held still)",
+   "why": "Not done. The eased pull, the power number and the wider catch were enough for a noisy thumb in golf-check (66-100% per throw). Needs a real hand to judge."
+  },
+  {
+   "finding": "Squash on landing and a full reaction pose for the courier",
+   "why": "The pigeon painter is frozen art and its squash input drives its jump logic, so I left it at 0. He gets a hop, a facing turn and a dip during a loss instead."
+  },
+  {
+   "finding": "Day 1 first screen is still mostly empty sky; the goose no longer appears on Day 1",
+   "why": "I did not raise the jar: it would have narrowed the easy first throw again. With the backboard and left wall only 0.2% of sensible Day 1 pulls are lost, so the goose now first shows on Day 2 (23% of letter throws there are lost). This trades the hackathon critic's favourite moment for the clarity critic's first success."
+  },
+  {
+   "finding": "golf-check rule 'fewer than two carrier types in the par line fails'",
+   "why": "Not enforced. sea-1's fewest line is bottle then bottle (the stone is needed for the stamp and for getting down from the ceiling), and tang-2 can be done with two kites. The check prints the carriers on the fewest line instead."
+  },
+  {
+   "finding": "Do not show the loss scene on consecutive losses of the same kind",
+   "why": "Left as is: the scene does not block input (a new throw is accepted at once)."
+  },
+  {
+   "finding": "STATUS.md update",
+   "why": "Not written: only the four named files were mine to edit. It should record ENGINE 3, the `best`/`par` split, `ask`/`nudge`, per-place arm, the funnel catch and the new holes."
+  },
+  {
+   "finding": "Things not verified",
+   "why": "No person has played it. All evidence is scripted play in headless desktop Chrome at 390x844 with CDP touch events, plus rules-level sweeps. The dead-end look-ahead took up to 327 ms on desktop and will be slower on a phone. The steady-line thumb estimate assumes a miss costs one throw, which is optimistic on the Moon (78% and 66% per throw). On moon-1 the stand-under-the-jar route means a capsule is only required for the 2-throw line, not to finish."
+  }
+ ],
+ "checks": "TYPE-CHECK\n- `npx tsc --noEmit -p .`: exit 0, no output. Note this project config does not include src/proto or src/game, so it proves little.\n- Direct strict check of the page and rules (`npx tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes --noImplicitOverride --noUnusedLocals --noUnusedParameters ... src/proto/golf.ts`): 0 errors in src/proto/golf.ts and src/game/golf.ts. It reports 2 unused-variable errors in the frozen art file src/proto/art/cast.ts (lines 101 and 907), which I did not touch.\n\nGOLF-CHECK (`node tools/run-ts.mjs tools/golf-check.mjs`): exit 0, \"all holes pass\"\n- tang-1: fewest 1 (letter 30deg 100%), referee accepts, 4 ms. Steady line letter 45deg 76%, thumb repeats 97%, about 1.0 throws, par 1. One-throw share letter 2.7%.\n- tang-2: fewest 2 (kite 0deg 55% -> letter 0deg 20%), referee accepts, 274 ms. Thumb 100%, 100%, about 2.0, par 2. One-throw share 0.0% / 0.0%. With stamp: 3 throws, 850 ms.\n- sea-1: fewest 2 (bottle 0deg 55% -> bottle -55deg 70%), referee accepts, 118 ms. Thumb 100%, 93%, about 2.1, par 2. One-throw share 0.0% / 0.0%. With stamp: 3 throws, 2857 ms.\n- moon-1: fewest 2 (letter 0deg 42% -> capsule 125deg 55%), referee accepts, 55 ms. Thumb 78%, 66%, about 2.8, par 3. One-throw share 0.0% / 0.0%. With stamp: 3 throws, 1348 ms.\n- sea-2: fewest 3 (bottle 0deg 12% -> stone 0deg 12% -> bottle 0deg 70%), referee accepts, 1522 ms. Thumb 92%, 95%, 89%, about 3.3, par 3. One-throw share 0.0% / 0.0%. With stamp: 4 throws, 3016 ms (10-degree sweep; this is the slowest search).\n- Changed meaning: the check now proves `best` against the solver and holds `par` against the thumb estimate, instead of requiring par to equal the solver's minimum.\n\nBUILD: `node tools/build-golf.mjs /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/builder-r1/par-avion.html` wrote 66 KB.\n\nSCRIPTED PLAYTHROUGH (headless Chrome, port 9239, 390x844, own user-data-dir; page errors: none in every run)\n- Solver's answer played in the page on every hole: tang-1 won in 1, tang-2 in 2, sea-1 in 2, moon-1 in 2 (par 3), sea-2 in 3. Each time the page's referee said \"re-flew all N throws: confirmed\".\n- Stamp lines in the page: tang-2 3 throws, sea-1 3, moon-1 3, sea-2 4; each won with stamps 1.\n- Real touch input: a Day 1 pull of 113 px at 45 degrees delivered in one; a tap did not throw; the stone tile was selected by touch; a capsule pull from the Moon's far pad delivered (2 throws); a flat 94 px kite pull landed on the tower roof at x 17.3; RETRY, NEXT DAY and stray taps after a win behaved as intended.\n- Moon flat finger pulls of 30 / 60 / 87 / 110 / 140 px: 0 lost.\n- Dead end on sea-2 detected; empty bag on tang-2 gave the nudge, then the twist on the second time; Day 1 hints at par+2 and par+5.\n- Pacing: sea-1 bottle straight up settles in 2994 ms, sea-2 first par-line bottle in 3099 ms; 121 frames in 2 s while holding a full pull.\n- After a win the document is 990 px tall, the canvas ends at y 686 and the share panel starts at y 739.\n\nFILES\n- Changed: /Users/xiaoxuansu/second-guess/src/game/golf.ts, /Users/xiaoxuansu/second-guess/src/proto/golf.ts, /Users/xiaoxuansu/second-guess/tools/build-golf.mjs, /Users/xiaoxuansu/second-guess/tools/golf-check.mjs.\n- Temporary tools/tmp-builder-*.mjs scripts deleted; Chrome on 9239 stopped; nothing committed.\n- Screenshots and drivers: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/builder-r1 (h1-ghost.png, h1-drag.png, h1-after.png, h2-load.png to h5-load.png, won-1.png to won-5.png, win-120/420/900/1500.png, gag-*.png, sea-*-drag.png, moon-*.png, kite-*.png, wreck-dead.png, eave-empty.png; drivers lib.mjs, a.mjs, b.mjs, c.mjs, d.mjs)."
+}

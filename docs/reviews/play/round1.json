@@ -1,0 +1,611 @@
+[
+ {
+  "scores": [
+   {
+    "metric": "Launch readiness on Reddit (is it a Devvit post at all)",
+    "score": 1.5,
+    "evidence": "grep for 'golf' / 'Par Avion' under src/client, src/server, src/shared returns nothing. devvit.json still names the app 'second-guess' and its menu item is 'Create today's Second Guess post'. Par Avion exists only as a standalone page built by tools/build-golf.mjs. STATUS.md lists 'devvit login' and a test subreddit as blocked on the user."
+   },
+   {
+    "metric": "Hook (60 seconds in a feed)",
+    "score": 4.5,
+    "evidence": "Screenshot 01-first.png: about 70% of the first screen is empty sky and all play sits in the bottom 20%. The blurb is 5 px tall and describes a brazier and a kite that Day 1 does not have. A real-finger full pull loses the letter in 0.8 s and the goose scene plays (05-after-naive.png), which is the best moment in the build. A sensible-player model run in the page (aim toward the jar, learn from over/undershoot, hand noise) needs a median of 6 throws on Day 1; 43% finish within 3 throws and 61% within 6."
+   },
+   {
+    "metric": "Daily retention",
+    "score": 3,
+    "evidence": "All five 'days' are open at once as buttons (01-first.png). Nothing is saved: no streak, no best score, no stamp album, although the page says 'A stamp for the album' (15-wreck-2.png). 'Tap to play it again' reloads the same hole. Only five holes exist, and two share a place."
+   },
+   {
+    "metric": "Community / comment-section play",
+    "score": 2,
+    "evidence": "After a win the page shows a text line ('Par Avion \u00b7 Chang'an, 750 \u00b7 The balcony / \u2709\ufe0f 1/1 \u2014 in one!'), a Copy button and a 144-character base64 record (09-won-full.png). Nothing posts a comment, shows other players' landings, replays someone else's round or ranks anyone. The letter line input is below the canvas and only appears inside the copied text."
+   },
+   {
+    "metric": "Originality versus what Reddit has seen",
+    "score": 7,
+    "evidence": "A different physics per place with one gesture is not on Reddit's list of things it has seen too much of (space shooters, Wordle clones, simple platformers, trivia). The sea holes show it best: after a naive pull on Day 3 the pigeon hangs under a ledge beside an upside-down jar (13-hole2-after.png). The nearest neighbours in RESEARCH.md are Rigged and Gradient Descent; this differs from both by letting the player throw."
+   },
+   {
+    "metric": "Polish versus 'AI slop'",
+    "score": 5,
+    "evidence": "The pigeon, jar, Tang roofs and goose are charming and consistent (01-first.png, 05-after-naive.png). Against that: no sound at all (0 matches for AudioContext in src/proto); a win shows only a flat card with no celebration (09-won-full.png); in-canvas text uses a 3x5 font at 5 CSS px; the font has no semicolon glyph, so blurbs read 'BRAZIER  A KITE' and 'SLOWS DOWN  THE GENTLEST'; on the Moon the wall is drawn behind the HUD slip (10-hole3-start.png); the page chrome is a dev page with a five-button day selector, a 'How it works' paragraph and keyboard hints."
+   },
+   {
+    "metric": "Portrait phone webview fit",
+    "score": 5,
+    "evidence": "At 390x844 the canvas runs from y=155 to y=790, so the carrier button is cut by the fold and the letter input, story, referee line and share are below it; the page is 1205 px tall and 1519 px after a win. No horizontal overflow (scrollWidth 390). Pull scale is 130 px for full power; the Moon par line needs a 16 px pull inside a 2 px window, then a 39 px pull inside a 0.7 px window, which is below finger precision."
+   }
+  ],
+  "overall": 3.5,
+  "perHole": [
+   {
+    "hole": "Day 1 \u00b7 The balcony (tang-1)",
+    "score": 4.5,
+    "note": "Works as a first screen only because of the goose. Just 0.43% of first throws go in; the sensible-player model has a median of 6 throws and 43% finish within 3. Visually the emptiest hole, and its blurb describes things that are not there. Par 1 leaves nothing to discuss in comments."
+   },
+   {
+    "hole": "Day 2 \u00b7 Under the eave (tang-2)",
+    "score": 4,
+    "note": "The default carrier is Letter, which can never go in (0.00% of first throws); the answer needs the Kite. The brazier named in the hint is not drawn; the updraft is only faint streaks (11-hole1-aim.png). The par line has a 5 px power window and a 5 degree angle window. A judge will not find the kite in 60 seconds."
+   },
+   {
+    "hole": "Day 3 \u00b7 The bell (sea-1)",
+    "score": 6.5,
+    "note": "The best 'aha' in one picture: an upside-down jar, a bottle that falls upward, the pigeon hanging under the ledge (13-hole2-after.png). The first throw is forgiving (31 px power window, 60 degrees); the second is tight (5 px, 5 degrees). 85% of first bottle throws are lost, which will produce many fish scenes."
+   },
+   {
+    "hole": "Day 4 \u00b7 The rille (moon-1)",
+    "score": 3.5,
+    "note": "70% of first throws are lost. The par line needs a 16 px pull within 2 px, then a 39 px pull within 0.7 px. The sensible-player model never finishes in 20 throws in half its runs. The idea (throw far more gently than feels right) is good, but the pull scale makes it a precision test, which is the opposite of the intended puzzle."
+   },
+   {
+    "hole": "Day 5 \u00b7 The wreck (sea-2)",
+    "score": 6.5,
+    "note": "The only hole with a plan to discuss: three steps, a rationed bag and a stamp (15-wreck-2.png). The par line windows are 6 to 8 px of pull, which is workable. The random player finished 1 run in 1500, so it is not solved by luck. The first pull is 16 px, again very short. This is the standard a daily hole needs, and the only hole whose result line ('3/3 \u2014 par, Stamps 1/1') is worth posting."
+   }
+  ],
+  "findings": [
+   {
+    "title": "Par Avion is not a Reddit app yet",
+    "severity": "blocker",
+    "evidence": "No file under src/client, src/server or src/shared mentions golf or Par Avion. devvit.json is still the Second Guess app (name, menu label, splash). The game runs only as a standalone HTML page. A judge cannot open it in a feed, so every other score is hypothetical.",
+    "fix": "Day 1 of the four: mount src/proto/golf.ts as game.html and a small splash as splash.html, rename the menu item, and reuse the Second Guess scheduler (daily-post cron already exists) and streak code (src/server/routes/api.ts lines 45-72). Needs the user to run `devvit login` and name a test subreddit; ask for that today.",
+    "cost": "medium"
+   },
+   {
+    "title": "No comment-section play: the result never leaves the page",
+    "severity": "blocker",
+    "evidence": "The win panel offers only 'Copy result' and a base64 record (09-won-full.png). Reddit's brief asks for games that 'turn the comment section into part of the gameplay'. Myndrot, Gradient Descent and Hearthvale all post results as comments; Miirps stores seed plus engine version and replays. The deterministic record and referee already exist here (judge() confirmed both scripted wins) but nothing uses them.",
+    "fix": "Cheapest first. (1) One button, 'Post my delivery', which sends the record to the server; the server runs judge() and submits a comment as the user: the letter line in quotes, throws against par, stamps. (2) Store each verified record in Redis per post and draw every player's final landing dots and the best three trails on the hole after you finish. (3) A 'watch' link on a comment that replays that record in the canvas. Stop there.",
+    "cost": "medium"
+   },
+   {
+    "title": "The letter line is the cheapest inside joke and it is buried",
+    "severity": "major",
+    "evidence": "The 'What does the letter say?' input sits below the canvas and below the fold (09-won-full.png), is optional, and only appears in copied text. Miirps built its daily repost titles from player-written catchphrases; the overall winner won on players leaving something others want to look at.",
+    "fix": "Ask for the line on the Delivered card, after the win, when the player is pleased. Show three other players' lines as letters already sitting in the jar when the hole opens, and make the line the first line of the posted comment so upvotes rank the funniest. The loss scenes can quote it too ('A goose took \"...\"').",
+    "cost": "small"
+   },
+   {
+    "title": "No reason to come back tomorrow",
+    "severity": "major",
+    "evidence": "All five days are selectable at once (01-first.png). No streak, no saved best, no album, though the page says 'A stamp for the album' (15-wreck-2.png). Echoic, Gradient Descent and Cattack each listed named retention mechanics: a daily level with a streak, a hidden second version, a daily pack.",
+    "fix": "One hole per post, picked by date; remove the day buttons from the player's view. Reuse the existing streak code. Add a stamp album screen: one stamp per place visited, a gold one for par or better. Show tomorrow's place as a silhouette on the Delivered card ('Tomorrow: the Moon').",
+    "cost": "medium"
+   },
+   {
+    "title": "The first screen wastes the first ten seconds",
+    "severity": "major",
+    "evidence": "01-first.png: about 70% of the canvas is empty sky; the pigeon and jar occupy the bottom fifth. The blurb is 5 px tall and talks about a brazier and a kite that Day 1 lacks. Nothing shows the gesture; the instruction 'Pull back anywhere on the picture' is below the fold. Hearthvale's note in RESEARCH.md: every hook worked better shown than explained.",
+    "fix": "On first load, animate a ghost finger doing one pull-and-release on the canvas, looping until the first touch. Replace the place blurb on Day 1 with one line at double size ('Pull back. Let go.'). Raise the Day 1 jar so the hole uses the height of the screen, and put something to hit in the sky (the goose flying past).",
+    "cost": "small"
+   },
+   {
+    "title": "The pull scale makes two holes a precision test, not a puzzle",
+    "severity": "major",
+    "evidence": "Full power is a 130 px pull. Moon par line: a 16 px pull with a 2 px window, then 39 px with a 0.7 px window; the sensible-player model fails to finish in 20 throws in 50% of runs. Day 2: 5 px and 5 degree windows. Day 5 opens with a 16 px pull. These windows are along the solver's line and other lines may be wider, but the Moon result agrees with the model.",
+    "fix": "Make the pull non-linear so the bottom third of power takes half the pull length, or lengthen the full pull to about 200 px. On the Moon, lower ARM for that place instead of asking for tiny pulls. Add a rule to golf-check: fail a hole whose par line has a power window under 8 px of pull.",
+    "cost": "small"
+   },
+   {
+    "title": "Silent, and the win has no payoff",
+    "severity": "major",
+    "evidence": "0 matches for AudioContext or Audio in src/proto. The win state is a flat card reading DELIVERED over the scene (09-won-full.png); the jar's face changes and nothing else moves. Echoic synthesised all its sound with Web Audio; Left for Loot named its first-time experience as what it was proudest of.",
+    "fix": "Six synthesised sounds with Web Audio: pull stretch (pitch follows power), release, bounce, splash or thud, the goose honk, a three-note delivery chime. On delivery, have the jar swallow, burp a postmark and the pigeon hop; stamp the par word onto the card.",
+    "cost": "small"
+   },
+   {
+    "title": "Day 2 opens on the wrong carrier and hides its own mechanism",
+    "severity": "major",
+    "evidence": "The carrier defaults to Letter on tang-2, and 0.00% of letter first throws go in. The brazier is not drawn; the updraft is thin pale streaks (11-hole1-aim.png). The carrier switch is a wide button cut by the fold.",
+    "fix": "Draw the brazier with visible rising heat at the base of the updraft. Show the carriers as two picture tokens inside the canvas, beside the pigeon, with the count on each; tapping a token selects it. Keep the letter as default so choosing the kite stays the discovery.",
+    "cost": "small"
+   },
+   {
+    "title": "Text and chrome read as a developer page",
+    "severity": "minor",
+    "evidence": "The 3x5 font renders at 5 CSS px for the HUD, hole name, blurbs and hints. Semicolons are missing from the glyph table, so two blurbs lose their punctuation (01-first.png, 10-hole3-start.png). The Moon wall is drawn through the HUD slip. Below the canvas: a 'How it works' paragraph, keyboard hints and a raw base64 field.",
+    "fix": "Draw all canvas text at scale 2 minimum, shorten the lines to fit, add the missing glyphs (or rewrite the lines without semicolons). Keep walls out of the top 2 rows. In the Devvit build, drop the paragraph, the keys line and the record field; the canvas should fill the webview height with the HUD inside it.",
+    "cost": "small"
+   },
+   {
+    "title": "Only Day 3 and Day 5 are at the standard a judge will remember",
+    "severity": "minor",
+    "evidence": "Per-hole scores: 4.5, 4, 6.5, 3.5, 6.5. Days 1 and 2 are par 1 with one answer, so there is nothing to compare in comments. Day 5's result line carries throws, par and stamps.",
+    "fix": "If time allows after the Reddit shell works: give Days 2 and 4 a bag and a stamp as on Day 5, keep Day 1 simple for teaching, and make the judged launch-day post a sea hole. Do not add more places; three is enough to show the idea.",
+    "cost": "medium"
+   }
+  ],
+  "summary": "As a Reddit judge I score the current build 3.5 out of 10: the idea is original, but it is not a Reddit app yet and it has no community or retention features.\n\n**What I did.** I built the page, ran the hole checker, measured throw outcomes at rules level, and played all five holes in headless Chrome at 390x844 with real touch input. No page errors. No person has played it; the \"sensible player\" numbers come from a scripted model.\n\n**What holds up**\n- **Originality (7):** different physics per place with one gesture is not something Reddit has said it is tired of. The sea holes show it in one picture.\n- **Loss scenes:** a full pull on Day 1 loses the letter in 0.8 s and a goose takes it. This is the best moment in the build.\n- **Solver and referee:** every hole has a proven par and a replayable record. This is the same foundation Echoic and Miirps built their community features on, but here nothing uses it yet.\n\n**What sinks it**\n- **Not on Reddit:** Par Avion is not wired into the Devvit app at all; `devvit.json` is still Second Guess.\n- **No community play:** the result is a copyable text line. Nothing posts a comment, shows other players, or replays a round.\n- **No retention:** all five days are open at once and nothing is saved.\n- **Weak first screen:** mostly empty sky, 5 px text, no demonstration of the gesture.\n- **Finger precision:** the Moon par line needs a 16 px pull within 2 px. The model player never finishes that hole in half its runs.\n- **Silent**, and the win is a flat card.\n\n**Against past winners**\n- **Echoic** had the same \"solver-proven par\" claim, plus synthesised sound, a hidden second version of each daily, and a level builder.\n- **Miirps** stored a seed and engine version and turned every battle into a replayable post with player-written titles. Par Avion has the record but no post.\n- **Gradient Descent** (honourable mention) is the closest in spirit and shipped 30 levels, a daily with a streak, a leaderboard, and solution paths shared in comments.\n\n**What moves the outcome most in four days, cheapest first**\n1. Ghost-finger demo, larger text, and a fuller Day 1 screen.\n2. Fix the pull scale so soft throws are possible with a finger.\n3. Six synthesised sounds and a real delivery payoff.\n4. Ask for the letter line on the win card and show other players' lines in the jar.\n5. Mount the game in Devvit with one hole per daily post and the existing streak code. This needs `devvit login` and a test subreddit from the user today.\n6. \"Post my delivery\" as a referee-checked comment, then everyone's landing dots on the hole.\n7. Stamp album and a \"tomorrow\" teaser.\n\nItems 5 and 6 are the ones the prize headings pay for. Without them the entry cannot place, however good the holes are.\n\nScreenshots and the driver are in `/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/critic-hackathon-r1`. My temporary rules script is deleted; `tools/tmp-critic-feel.mjs` belongs to another critic and I left it."
+ },
+ {
+  "scores": [
+   {
+    "metric": "Gesture is taught without reading (day 1)",
+    "score": 4,
+    "evidence": "Real-finger run on day 1 (b.mjs): a tap on the jar does nothing and gives no feedback (throws stays 0). A drag from the pigeon toward the jar throws the letter backwards off the left edge (state: throws 1, lost 1). Nothing on the canvas shows the gesture. The only instruction, 'Pull back anywhere on the picture and let go', sits at y=897-919, below the 844 px fold. Saving grace: during the wrong-way drag the preview dots visibly go left (b-push-drag-zoom.png), so a careful player can self-correct."
+   },
+   {
+    "metric": "Target and goal are obvious",
+    "score": 7,
+    "evidence": "In every start screenshot (a-first.png, c-h1..h4-start.png) the jar has a face and an envelope icon at its mouth, above for upright jars and below for the hanging ones. It is the one thing that reads at a glance. Weakness: jar is about 16 px wide and the pigeon about 20 px tall on a 358x635 canvas."
+   },
+   {
+    "metric": "On-canvas text is readable on a phone",
+    "score": 2,
+    "evidence": "Canvas is 358 css px wide for 360 art units (0.994 px/unit), font is 3x5 units, so THROWS/PAR/LOST/STAMPS, place blurb, loss reason, hint, 'bag is empty' and 'TAP TO PLAY IT AGAIN' are all 5 css px tall (b-hud-zoom.png is only legible at 3x zoom). Only DELIVERED (15 px) and the score line (10 px) are larger. The font has no ';' glyph, so two blurbs show a gap ('BRAZIER  A KITE', 'RISES  A LETTER')."
+   },
+   {
+    "metric": "Carrier behaviour is visible before throwing",
+    "score": 3,
+    "evidence": "The pigeon holds the same envelope for Letter, Bottle, Stone and Capsule (d-h2-bottle-drag.png and d-h2-stone-drag.png are identical apart from the dots); only the kite is drawn in hand. Measured preview-tip difference for the same pull: bottle vs stone 10.5-12 px although one ends at the ceiling/off the top and the other on the floor; letter vs capsule 0.0 px. Carrier is named only in a text button below the canvas."
+   },
+   {
+    "metric": "Wind, heat and current zones are visible and show direction",
+    "score": 3,
+    "evidence": "d-h1-clean.png and d-h1-thermal.png: the day 2 thermal is about six faint 1.5x7 px dashes at up to 50% alpha, with no brazier drawn although the text names one; the wind under the eave is pale dashes on a pale orange sky and is close to invisible. d-h2-current.png: the current is faint 9x1 px dashes with no arrowhead, no zone edge and no strength cue; direction is only inferable from a 2.4-cell drift."
+   },
+   {
+    "metric": "Aim preview and last-throw trace are enough to learn from",
+    "score": 5,
+    "evidence": "Preview is 8 dots = 0.2 s of flight. Measured share of the real path on the solver's par lines: day 1 57% (73 px), day 2 kite 4% (33 px), day 3 14% and 33%, Moon 29% and 17%, day 5 3%, 7%, 23% (13 px on its first throw). Every second dot is dark ink, invisible on the Moon and sea (e-moon-drag.png shows 4 dots, not 8). The last-flight trace is clear on sea and Moon (d-h2-hang.png, e-moon-lost.png) but nearly invisible on Chang'an (b-pull-after-zoom.png)."
+   },
+   {
+    "metric": "Why a throw was lost",
+    "score": 6,
+    "evidence": "Each loss gets a creature, a word and a line (b-push-mid.png HONK, e-sea-top-lost.png GULP, e-moon-lost.png) and the trace shows the exit point, which is good. But the reason line is 5 px text, the sea loss says 'A fish ate it' when the bottle actually floated out of the top, and that throw took 5.45 s to resolve with the bottle off-screen (lost only at y=-12 cells)."
+   },
+   {
+    "metric": "Par, bag and stamps are understood",
+    "score": 4,
+    "evidence": "PAR and STAMPS 0/1 exist only as 5 px text. The stamp is a 10x12 px red square with no label until collected (e-wreck-stamp.png). The bag is a two-line text string in the button ('Sending: Bottle \u2014 tap to change \u00b7 bag: Bottle \u00d72, Stone \u00d72', c-h4-button.png) and after throwing a stone the selection stays on Stone, so the player has to remember to tap. The DELIVERED panel does not mention the stamp."
+   },
+   {
+    "metric": "Everything important is on the first screen",
+    "score": 4,
+    "evidence": "Measured at 390x844: title and day buttons take y 12-145, canvas 155-790, carrier button 800-840. Below the fold: the letter input (850), the gesture instruction (897), Start again (925), and after a win the whole result/true-story/referee/copy panel (top 975, bottom 1299, scrollY 0). Document height 1205. No horizontal scroll (scrollWidth 390)."
+   },
+   {
+    "metric": "First success inside thirty seconds",
+    "score": 3,
+    "evidence": "Day 1 rules sweep: 2.1% of forward throws go in; the winning power window is 5 px of finger pull at 45, 60 and 70 degrees, and no throw under 68% power can win from the start. A scripted non-learning player throwing toward the jar at sensible random angles and strengths needed a median of 25 throws over 300 rounds; 13/300 won in one, 29/300 within three, 84/300 had not won after 40."
+   }
+  ],
+  "overall": 4,
+  "perHole": [
+   {
+    "hole": "Day 1 \u00b7 The balcony (tang-1)",
+    "score": 4,
+    "note": "Goal is clear, but it does not teach the gesture and is too tight for a first hole: 5 px winning window, median 25 throws for an unlearning player. The blurb talks about a brazier and a kite that are not in this hole, and the hint says 'soft' when nothing below 68% power wins from the start."
+   },
+   {
+    "hole": "Day 2 \u00b7 Under the eave (tang-2)",
+    "score": 3,
+    "note": "Starts on Letter, which the solver cannot finish with in 4 throws; the player must find the carrier button. The thermal and wind that the whole hole depends on are faint dashes and there is no brazier. Kite preview covers 4% of the flight. My first kite pull (45 degrees, 54%) went in by luck, so nothing was learned."
+   },
+   {
+    "hole": "Day 3 \u00b7 The bell (sea-1)",
+    "score": 5,
+    "note": "Hanging jar with the envelope below it reads well and the trace is clear on dark water. Bottle and stone look the same in hand and in preview; the current has no direction mark; a bottle thrown upward takes 5.45 s to be declared lost."
+   },
+   {
+    "hole": "Day 4 \u00b7 The rille (moon-1)",
+    "score": 5,
+    "note": "Cleanest scene: gap, jar and wall all read. Half the preview dots are invisible on black; the capsule is indistinguishable from the letter (0.0 px preview difference); the wall runs behind the HUD slip and blurb."
+   },
+   {
+    "hole": "Day 5 \u00b7 The wreck (sea-2)",
+    "score": 4,
+    "note": "The three-step idea is good but nothing on screen suggests it: first-throw preview is 13 px (3% of the path), the stamp is an unlabeled 10 px square, the bag is a text string, and the default bottle aimed at the jar sticks under the deck (x 12.4, y 26) with no explanation until the bag runs out and a four-line 5 px message appears."
+   }
+  ],
+  "findings": [
+   {
+    "title": "All in-canvas text is 5 px tall",
+    "severity": "blocker",
+    "evidence": "Canvas renders at 0.994 css px per art unit and the font is 3x5 units, so PAR, THROWS, LOST, STAMPS, the place blurb, every loss reason, the hint, the 'bag is empty' message (four lines) and 'TAP TO PLAY IT AGAIN' are 5 px high. b-hud-zoom.png, e-hint-z.png and e-wreck-empty.png are readable only at 3x zoom. The ';' glyph is missing, leaving gaps in two blurbs.",
+    "fix": "Draw HUD and message text at scale 2 minimum (10 px) and cut copy to fit: one line of at most about 28 characters per message. Or move messages into an HTML overlay at 13-15 px on top of the canvas. Replace ';' in the blurbs or add the glyph. Show par and throws as large numerals plus envelope icons instead of words.",
+    "cost": "medium"
+   },
+   {
+    "title": "Day 1 does not teach the gesture; the only instruction is below the fold",
+    "severity": "blocker",
+    "evidence": "Finger test: tap on the jar gives no response; dragging from the pigeon toward the jar throws the letter off the left edge and costs a throw (throws 1, lost 1). 'Pull back anywhere on the picture and let go' is at y=897, fold is 844. No hand, arrow or band is drawn on the canvas at any point.",
+    "fix": "On day 1, until the first valid throw, loop a ghost finger on the canvas that pulls back from the pigeon and releases, with the dotted arc. Draw the band from the hand to the pull point while dragging (the code comment promises it; only dots are drawn). On a tap or a pull under 6 px, pulse the ghost again. Make the very first throw free if it leaves the screen backwards.",
+    "cost": "medium"
+   },
+   {
+    "title": "Day 1 is too tight to be the thirty-second first success",
+    "severity": "blocker",
+    "evidence": "Rules sweep: 2.1% of forward throws go in; winning power window is 5 px of pull at 45/60/70 degrees; nothing under 68% power can win from the start. Scripted non-learning player in the page: median 25 throws, 84 of 300 rounds unfinished after 40 throws, 4.9 lost letters per round. Full pull loses the letter over the wall (b-full-mid.png).",
+    "fix": "Keep the hole and widen the catch for day 1 only: a wider jar mouth or a funnel/basket prop (2-3 cells), a lower wall, and a backstop behind the jar so a full pull bounces back instead of being lost. Target a window of at least 25-30 px of pull and prove it in golf-check with a 'forgiveness' number per hole.",
+    "cost": "small"
+   },
+   {
+    "title": "Wind, heat and current zones are nearly invisible and carry no direction",
+    "severity": "major",
+    "evidence": "d-h1-clean.png / d-h1-thermal.png: about six faint dashes mark a 3x29-cell thermal; the wind under the eave cannot be picked out against the sky; no brazier is drawn although the blurb and hint both name it. d-h2-current.png: current is thin dashes, no arrows, no edges. Day 2 par line depends entirely on these two zones.",
+    "fix": "Give every zone a drawn source and a readable body: a brazier with flame under the thermal, a banner or wind-sock at the eave, kelp or bubbles bent by the current. Fill the zone with a soft tint and draw chevrons that travel in the push direction, spaced by strength. Add one object already drifting in it (a leaf, a bubble) so the direction is shown before the first throw.",
+    "cost": "medium"
+   },
+   {
+    "title": "Carriers cannot be told apart before throwing",
+    "severity": "major",
+    "evidence": "The pigeon holds an envelope for bottle, stone and capsule (d-h2-bottle-drag.png vs d-h2-stone-drag.png). Preview tips differ by 10.5-12 px for bottle vs stone and 0.0 px for letter vs capsule, while real outcomes are opposite (bottle 45 degrees 50% leaves by the top after 8.5 s, stone lands on the floor at x 12.6). The carrier is only named in a text button.",
+    "fix": "Draw the selected carrier in the pigeon's hand using the existing drawMail sprites. Replace the text button with icon chips, one per carrier, each with a count badge and a tiny behaviour glyph (up arrow for bottle, down arrow for stone, bounce mark for capsule, wavy line for kite). Lengthen the preview for slow media so the bend up or down is visible (see next finding).",
+    "cost": "medium"
+   },
+   {
+    "title": "Aim preview is too short where it matters and half of it is invisible on dark places",
+    "severity": "major",
+    "evidence": "Fixed 0.2 s preview covers 57% of the day 1 par throw but 4% of the day 2 kite, 14% of the day 3 first throw and 3% (13 px) of the day 5 first throw. Alternate dots are dark ink: on the Moon only 4 of 8 show (e-moon-drag.png). The previous-flight trace is almost invisible on Chang'an (b-pull-after-zoom.png).",
+    "fix": "Make preview length a property of the place by distance, not time (for example the first 5-6 cells of path, or until the first zone edge), still far short of the target. Use light dots with a dark outline everywhere. Draw the last trace with the same outlined dots and keep the last two attempts, the older one dimmer, with a small mark where each ended.",
+    "cost": "small"
+   },
+   {
+    "title": "Day 2 and Day 5 start on a carrier or line that cannot work, with no cue to switch",
+    "severity": "major",
+    "evidence": "Solver restricted to the default carrier: day 2 Letter 'CANNOT finish in 4'; day 5 Bottle alone 'CANNOT finish in 4'. In the page a full letter throw on day 2 just lands at x 10.9. On day 5 a bottle aimed at the jar sticks under the deck at (12.4, 26). After a stone throw the selection stays on Stone (button text: 'Sending: Stone \u2026 bag: Bottle \u00d71, Stone \u00d71').",
+    "fix": "When a hole introduces a carrier, start with it selected and pulse its chip once. Allow switching by tapping the pigeon as well as the chip. On day 5, show the bag as icons at the pigeon's feet so the two kinds are seen as a plan, and flash the other chip when the current one cannot reach anything new.",
+    "cost": "small"
+   },
+   {
+    "title": "The result, the true story and sharing are entirely below the fold, and there is no way forward",
+    "severity": "major",
+    "evidence": "After a win the share panel spans y=975-1299 with scrollY 0 (e-wreck-won-full.png); the canvas shows only DELIVERED, the score and a 5 px 'TAP TO PLAY IT AGAIN'. The stamp is not mentioned in the panel. Nothing points to the next day; the day buttons are at the top.",
+    "fix": "Put the outcome on the canvas card: score as envelopes against par, stamp earned or missed, one sentence of the story, and two large buttons, 'Next day' and 'Post result'. Shrink the title and day strip to a single 40 px row so the canvas and carrier chips own the first screen.",
+    "cost": "medium"
+   },
+   {
+    "title": "Text that misleads on day 1",
+    "severity": "minor",
+    "evidence": "The 9-second place blurb on day 1 says 'Heat rises from a brazier; a kite goes where the air goes' in a hole with no zones (a-first.png). The hint at throw 3 says 'The jar wants a soft, high lob' (e-hint-z.png), but the sweep shows winning power is 68-100% from the start.",
+    "fix": "Write one short line per hole instead of per place, and make day 1's about the gesture only. Reword the hint to match the numbers ('Not all the way back. About three quarters, aimed high.'). Hide the kite on day 1 so the first hole has one carrier.",
+    "cost": "small"
+   },
+   {
+    "title": "Loss reasons are funny but not always the reason, and some take too long",
+    "severity": "minor",
+    "evidence": "A bottle thrown up on day 3 took 5.45 s to be declared lost, most of it off-screen (lost only at y=-12 cells), then 'A fish ate it' (e-sea-top-lost.png). The message panel also covers the top of the canvas where that loss happens.",
+    "fix": "Declare the loss as soon as the mail crosses the top edge with nothing above it, and add an edge marker (a splash ring or arrow) where it left. Give the top exit its own line ('It floated up and away'). Keep the joke but put a three-word cause first.",
+    "cost": "small"
+   },
+   {
+    "title": "Stamps and par are never introduced",
+    "severity": "minor",
+    "evidence": "The stamp is a 10x12 px red square with no label (e-wreck-stamp.png); its meaning appears only after collection as 5 px text 'A STAMP FOR THE ALBUM'. PAR appears as a bare number from day 1.",
+    "fix": "Draw the stamp larger (about 16 px) with a perforated edge and a soft glint, and show an empty stamp slot in the HUD that it flies into. Show par as a row of envelope outlines that fill as throws are used, turning red past par.",
+    "cost": "small"
+   },
+   {
+    "title": "HUD and scene overlap; power bar sits under the thumb",
+    "severity": "minor",
+    "evidence": "On the Moon the wall column runs behind the THROWS slip and the blurb (c-h3-start.png). The power bar is drawn at the bottom 16 units of the canvas (y about 774 px), where a downward pull puts the finger; for a pull starting at the pigeon the 45 degree/70% release point is at (28, 806), outside the canvas.",
+    "fix": "Reserve a HUD band above the playfield that hole geometry never enters. Draw power as a ring or band at the pigeon, or as dot spacing in the preview, instead of a bar at the bottom edge.",
+    "cost": "small"
+   }
+  ],
+  "summary": "Clarity and first thirty seconds: 4/10. The target reads at a glance and the loss scenes are charming, but a new player who reads nothing is not taught the gesture, cannot read any in-canvas text, and is unlikely to deliver on day 1 within thirty seconds.\n\nI built the page and played it in headless Chrome at 390x844 with real touch events and scripted throws, plus one rules-level sweep. No page errors. My temporary script in tools/ is deleted; nothing in src or tools was edited.\n\nConfusions in the order a new player hits them:\n1. **First screen.** A 9-second blurb in 5 px text talks about a brazier and a kite that are not in day 1. Nothing shows what to do; the gesture instruction is below the fold (y=897 of 844).\n2. **First touch.** Tapping the jar does nothing. Dragging toward the jar throws the letter backwards off-screen and costs a throw.\n3. **First real throws.** The winning window on day 1 is 5 px of pull, and a full pull loses the letter over the wall. A non-learning scripted player needed a median of 25 throws.\n4. **After a miss.** The trace of the last throw is nearly invisible on the Chang'an sky. The hint at throw 3 is 5 px text and says \"soft\" when only 68-100% power wins from the start.\n5. **After a win.** \"TAP TO PLAY IT AGAIN\" is 5 px. The story, result and copy button are entirely below the fold (y=975-1299), and nothing leads to the next day.\n6. **Day 2.** It starts on Letter, which cannot finish the hole in 4 throws. The thermal and wind are faint dashes with no brazier drawn. The kite preview covers 4% of its flight.\n7. **Day 3.** Bottle and stone look identical in hand and their previews differ by about 11 px. The current shows no direction. A bottle thrown up takes 5.45 s to be lost, then \"a fish ate it\".\n8. **Day 4.** Half the preview dots are invisible on black. The capsule is indistinguishable from the letter. The wall runs behind the HUD.\n9. **Day 5.** The stamp is an unlabeled 10 px square. The bag is a two-line text string. The first-throw preview is 13 px. The bottle aimed at the jar sticks under the deck with no explanation until the bag is empty.\n\nThe three blockers are text size, teaching the gesture on the canvas, and widening day 1. All findings are fixable inside the locked direction.\n\nScreenshots and drivers are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/critic-clarity-r1 (a-first.png, b-*.png, c-*.png, d-*.png, e-*.png; drivers a.mjs to f.mjs)."
+ },
+ {
+  "scores": [
+   {
+    "metric": "Pull-back feel (range, dead zone, power mapping, precision)",
+    "score": 4.5,
+    "evidence": "Real touch over CDP at 390x844: canvas is 358 css px wide (0.994 px per unit). Dead zone: a 3 px pull does nothing, 6 px throws. Full power at 141 px; 220 px is clamped. Cancelling by returning inside the dead zone works (4/4), and a pull that runs off the bottom of the canvas still throws with scrollY 0. Mapping is linear and identical in every place. Screenshots a-drag-mid.png / a-drag-over.png: the only aim feedback is 8 small dots at the courier and a thin power bar on the floor line; nothing is drawn at the finger and there is no band. Precision demanded is finger-hostile: widest hole-in-one line on tang-1 is 8.4 px of pull length but only 1.0 deg = 2.2 px sideways; moon-1 is 0.5 deg = 1.1 px sideways."
+   },
+   {
+    "metric": "Gentle throw on the Moon with a finger",
+    "score": 3,
+    "evidence": "Finger pulls on moon-1, horizontal: 8 px (6%) lands x=4.98, 12 px lands 5.81, 16 px lands 6.69, and every pull from 20 px to 60 px is lost. Rules sweep: 82.6% of all upward throws on the Moon are lost and only 25% of all pulls are not lost, so roughly the outer three quarters of the 141 px range is dead. The par approach is a 15 px pull with an 8 px window. Screenshot a-moon-gentle-drag.png: at a 16 px pull the preview dots are hidden behind the courier and the power bar shows a 12% sliver, so a gentle throw has no visible aim."
+   },
+   {
+    "metric": "Flight speed and waiting per throw",
+    "score": 6,
+    "evidence": "Real-clock waits from finger release to landing: tang-1 letter 0.45-1.4 s; tang-2 kite par line 2.84 s (a good watch); moon lob 2.08 s; sea-1 bottle first throw 3.58 s; sea-2 bottle first throw 4.45 s; sea-1 bottle straight up and lost 4.79 s. Rules sweep, median screen time of an upward bottle throw: 4.98 s on sea-1 and 3.43 s on sea-2, against 0.70 s for a letter in Chang'an. The tap-to-skip works (lost bottle resolved in 451 ms with a tap at 0.4 s) but nothing on screen says it exists."
+   },
+   {
+    "metric": "Failure to next attempt",
+    "score": 8,
+    "evidence": "After each of the four loss types a second finger throw was accepted 120-192 ms after landing (throws went 1 to 2 every time); the 1.5 s loss scene does not block input. After a delivery one tap reloads the hole (the first 0.7 s is ignored). A pull begun during a flight is consumed as a skip and not kept (throws stayed 1)."
+   },
+   {
+    "metric": "Landing and impact feedback",
+    "score": 3,
+    "evidence": "Frame strips s-walk.png and s-sea.png: on landing the mail simply stops; no dust, splash, bounce mark, squash or shake. Once the flight ends the mail is no longer drawn at all until the courier arrives (c-walk-950: letter gone, courier still mid-way). The page passes squash:0 and lean:0 to the pigeon painter on every frame."
+   },
+   {
+    "metric": "Delivery payoff (anticipation, celebration, share-worthiness)",
+    "score": 3.5,
+    "evidence": "Strip s-win.png (frames at 140/291/442/703/821 ms): letter enters, the jar's face switches to a smile, and a static DELIVERED card is up on the next captured frame. No slow-in, no particles, no courier reaction (same standing pose in every frame). paintJar has chew and bite frames, but the page always passes chew=0. The share text, story and referee line sit at y=975 on an 844 px viewport, so they are below the fold with no scroll or pointer to them. One tap on the canvas after the win reloads the hole and sets share hidden=true."
+   },
+   {
+    "metric": "Loss scenes (funny, readable)",
+    "score": 6,
+    "evidence": "All four scenes play and each has a written line (s-goose.png, s-fish.png, s-moon.png). The goose with HONK reads and the lines are funny. Weak points seen in frames: the actors are about 14-18 px on a 635 px canvas; in the fish scene (b-fish-500/900/1300) GULP is drawn under the top note banner and is cut off; the star scene is a 7 px cross next to the jar with BYE overlapping the jar; the courier's whole reaction is a red ?! with no pose change. The joke line is set in roughly 5 css px type (c-dpr3-banner.png at device scale 3)."
+   },
+   {
+    "metric": "Courier aliveness",
+    "score": 5,
+    "evidence": "Good: a charge pose with the letter held back while pulling (b-win-0-charge.png) and a wings-out flight to the mail's resting place taking about 0.4 s (s-walk.png frames 950-1300). Bad: 24 captures of the courier over 6 s of idle hashed to 1 distinct frame, so he does not blink, breathe or look around; there is no reaction pose on delivery or loss."
+   },
+   {
+    "metric": "Legibility of in-canvas feedback text",
+    "score": 3,
+    "evidence": "Canvas backing store is 360x640 at any device scale (measured at dpr 3). Scale-1 text (blurb, loss lines, hint, empty-bag message, TAP TO PLAY IT AGAIN) has about 5 css px cap height. At device scale 1 the glyphs are mangled by the 0.994 downscale (s-goose.png reads \"TOOK I'\", s-moon.png reads \"M*ON\" and \"SL)WLY\"); at device scale 3 they are clean but still about 5 px. c-empty.png: the empty-bag screen is four lines of this type and is the only place the restart is explained."
+   },
+   {
+    "metric": "Frame cost",
+    "score": 9,
+    "evidence": "rAF counter plus CDP Performance metrics: 59.9 fps on all five holes, idle and while holding a full pull (which re-simulates the flight every frame). Script cost 0.17-0.23 ms per frame unthrottled, at most 0.94 ms per frame at 6x CPU throttle; worst frame gap 17 ms. No page errors in any run. Headless desktop Chrome, not a real phone."
+   },
+   {
+    "metric": "Sound and haptics",
+    "score": 1,
+    "evidence": "The built page contains no AudioContext, Audio element or vibrate call (string search of the bundle). Every event measured above is silent."
+   }
+  ],
+  "overall": 4.5,
+  "perHole": [
+   {
+    "hole": "tang-1 The balcony",
+    "score": 5,
+    "note": "Fastest loop: 0.45 s flight to the jar, retry in about 0.12 s. As the first-success hole it is too sharp for a finger: only 0.44% of all pulls go in, and the widest line is 8.4 px long by 2.2 px wide. A simulated finger aiming exactly at that line went in 43% of the time with 3 px of noise and 21% with 6 px. Delivery is a face swap and a card."
+   },
+   {
+    "hole": "tang-2 Under the eave",
+    "score": 5.5,
+    "note": "The 2.84 s kite ride up the hot air and along the eave is the best thing to watch in the build. Window is 16.7 px by 6.1 px; noisy finger 77% / 47% / 30% at 3 / 6 / 10 px. No feedback when the kite enters the thermal or the wind beyond its path bending."
+   },
+   {
+    "hole": "sea-1 The bell",
+    "score": 4.5,
+    "note": "3.58 s then 1.93 s of waiting on the par line, and a bottle thrown straight up takes 4.79 s to be declared lost. The bottle is 5x8 units and hard to follow. The fish's GULP is cut off by the banner. The DELIVERED card's lower edge sits right on the jar."
+   },
+   {
+    "hole": "moon-1 The rille",
+    "score": 3.5,
+    "note": "The place whose lesson is 'throw gently' has the worst gentle control: pulls of 20 px and beyond are all lost, only 25% of pulls are not lost, the widest hole-in-one line is 1.1 px wide, and the preview is invisible at a 16 px pull. The star and pit scenes are the smallest of the four."
+   },
+   {
+    "hole": "sea-2 The wreck",
+    "score": 5,
+    "note": "Most forgiving final throw (24.4 px by 11.9 px) and the three-step plan gives the waits a purpose, but the first bottle takes 4.45 s and the empty-bag state is a four-line wall of 5 px text with no picture of failure."
+   }
+  ],
+  "findings": [
+   {
+    "title": "Power mapping is one linear 141 px scale for every place; on the Moon three quarters of it is dead",
+    "severity": "blocker",
+    "evidence": "Finger pulls on moon-1: 8/12/16 px land at x=4.98/5.81/6.69; every pull from 20 to 60 px is lost. Rules sweep: 82.6% of upward Moon throws are lost, 25% of all pulls are not lost. Par approach is a 15 px pull with an 8 px window. The preview is hidden behind the courier at 16 px (a-moon-gentle-drag.png).",
+    "fix": "Keep the gesture but make the pull curve per place and eased: power = (len/130)^1.8 or so, so the first 60 px cover 0-25%. Alternatively give each Place its own ARM so that a full pull is merely 'too far', not off the planet. Start the preview dots outside the courier sprite and space them by distance, not time, so a slow Moon throw still shows a direction. Re-run golf-check afterwards, since par lines move.",
+    "cost": "medium"
+   },
+   {
+    "title": "Hole-in-one windows are 1-2 px wide sideways: the puzzle is solved in the head but failed in the thumb",
+    "severity": "blocker",
+    "evidence": "Widest 'in' line per hole, in finger travel: tang-1 8.4 px long by 2.2 px wide; moon-1 13.5 by 1.1; tang-2 16.7 by 6.1; sea-1 12.9 by 10.6; sea-2 24.4 by 11.9. A noisy finger aimed exactly at the best tang-1 line goes in 43% (3 px noise), 21% (6 px), 17% (10 px). Day 1 is the thirty-seconds-to-first-success hole.",
+    "fix": "Widen the catch, not the puzzle: give jars a mouth 2 cells wide or a short funnel/lip that guides near misses in; have golf-check fail any hole whose best final line is under about 12 px by 8 px of finger travel. Add fine aim to the same gesture: while the finger is held still, angle and power settle to a stable value, and the pulled length is shown as a number.",
+    "cost": "medium"
+   },
+   {
+    "title": "Delivery has no payoff: a face swap, an instant static card, and the shareable part is below the fold and wiped by one tap",
+    "severity": "blocker",
+    "evidence": "s-win.png frames 140-821 ms: letter enters, jar smiles, card is up; courier pose unchanged in every frame. paintJar's chew and bite frames are never used (page passes chew=0). Share panel top is at y=975 on an 844 px viewport, scrollY 0. One tap after the win gives throws:0 and share hidden:true.",
+    "fix": "Stage it in about 1.2 s: slow the last 0.15 s of flight into the mouth, play the existing chew/bite frames, burst paper or stamp particles from the jar, have the courier hop with wings up, then slide the card in with the score counting up. Draw the result (trail, throws against par, stamps, the player's line) on the canvas card with a visible share button, and make replay a labelled tap target on that card so a stray tap cannot erase the result.",
+    "cost": "medium"
+   },
+   {
+    "title": "No sound or haptics at all",
+    "severity": "major",
+    "evidence": "No AudioContext, Audio or vibrate in the bundle. Flights of 3.5-4.8 s in the sea pass in silence.",
+    "fix": "Synthesise with Web Audio (Echoic, a past winner, did all sound this way). Most missed, in order: (1) a pull-tension tone whose pitch follows power, which also gives the ear a way to repeat a throw; (2) release whoosh, different per carrier; (3) landing per surface: paper slap on stone, soft thud in sand, bottle clink under a ledge, near silence on the Moon; (4) jar gulp and a short rising chime on delivery; (5) HONK and GULP for the loss scenes; (6) a stamp ding; (7) a quiet bed per place: wind, bubbles, radio hiss. Add navigator.vibrate ticks at full power and on delivery where available.",
+    "cost": "medium"
+   },
+   {
+    "title": "Landings have no impact and the mail vanishes when it comes to rest",
+    "severity": "major",
+    "evidence": "s-walk.png: at 800 ms the letter lies on the floor; at 950 ms it is gone while the courier is still flying to it. s-sea.png: the bottle stops under the ledge with no bump. No dust, splash, squash or shake in any captured frame; squash and lean are hard-coded to 0.",
+    "fix": "On each bounce and on rest, spawn 4-6 particles in the surface's colour (dust on stone, sand puff, bubbles under a ledge, slow regolith arcs on the Moon), squash the mail for 3 frames, and keep drawing it at rest until the courier picks it up. Feed the pigeon painter a real squash value when he lands beside it.",
+    "cost": "small"
+   },
+   {
+    "title": "Sea throws cost 3.5-5 s each and the skip is undiscoverable",
+    "severity": "major",
+    "evidence": "Real clock: sea-1 bottle 3.58 s, sea-2 first bottle 4.45 s, lost bottle 4.79 s; median upward bottle throw 4.98 s on sea-1 against 0.70 s for a letter in Chang'an. Skip tap resolves in 451 ms but no text or icon mentions it.",
+    "fix": "Speed up from 1.5 s instead of 3 s when the mail is in open water with nothing nearby, and slow back to real time near surfaces, stamps and the jar, so the interesting part is watched. End a flight as lost as soon as the mail is off-screen and moving away, not after it has travelled 12 cells further. Show a small 'tap to skip' the first two times a flight passes 1.5 s.",
+    "cost": "small"
+   },
+   {
+    "title": "The pull has no visible band and no feedback at the finger",
+    "severity": "major",
+    "evidence": "a-drag-mid.png and a-drag-over.png: only 8 dots near the courier and a 4-unit bar at the very bottom, which a thumb pulling down-left covers. Nothing marks the touch origin, the pull vector or the clamp at 141 px (the bar only turns red).",
+    "fix": "Draw the pull as a band from the courier's hand, mirroring the finger vector, with thickness and colour by power and a hard stop mark at full. Put a small ring at the touch origin. Move the power read-out next to the courier. Leave a faint ghost of the last pull vector so the player can adjust relative to it; the last trail is already kept.",
+    "cost": "small"
+   },
+   {
+    "title": "All feedback text inside the canvas is about 5 css px tall",
+    "severity": "major",
+    "evidence": "Canvas bitmap is 360x640 at any device scale; scale-1 text has about 5 px cap height (c-dpr3-banner.png). At device scale 1 the glyphs break (\"TOOK I'\", \"M*ON\", \"SL)WLY\" in s-goose.png and s-moon.png). The loss jokes, the hint, the blurb and the whole empty-bag explanation (c-empty.png, four lines) use this size.",
+    "fix": "Render note text at scale 2 with at most two short lines, or move the note, hint and loss line into a DOM strip directly under the canvas in a real font. Make the canvas css width an exact multiple of 360 so pixel glyphs do not resample. Cut the empty-bag text to 'Bag empty - tap to retry' and show the twist only as the hint.",
+    "cost": "small"
+   },
+   {
+    "title": "Loss scenes are too small, sometimes hidden, and the courier barely reacts",
+    "severity": "minor",
+    "evidence": "s-fish.png: GULP is cut off under the note banner in the 500/900/1300 ms frames because the scene is clamped only to y>=4 cells. s-moon.png: the star is a 7 px cross beside the jar with BYE drawn over the jar. Goose and fish are 14-18 px on a 635 px canvas. The courier's reaction is a ?! glyph with no pose change.",
+    "fix": "Clamp the scene below the banner (y >= about 60 units). Draw the actors at 2x. For the star, streak the mail up the whole screen and then twinkle near the top. Give the courier a real reaction pose (wings on head, slump) for the 1.5 s, and let the thief cross the whole screen so the eye catches it.",
+    "cost": "small"
+   },
+   {
+    "title": "The courier is frozen when idle",
+    "severity": "minor",
+    "evidence": "24 captures over 6 s of idle on tang-1 hashed to 1 distinct frame. The page passes phase:0 and moving:false every frame.",
+    "fix": "Feed the painter a running phase and add a blink every 3-4 s, a head turn toward the jar, a foot tap after 5 s without a throw, and bubbles from the helmet under the sea. The art kit already has rigs for charge, release and flight.",
+    "cost": "small"
+   },
+   {
+    "title": "The DELIVERED card is fixed at mid-screen and can sit on the jar",
+    "severity": "minor",
+    "evidence": "s-sea.png lower row: on sea-1 the card (y 250-320 units) ends exactly at the hanging jar at y=320, crowding the one spot the player is looking at. b-win-6.png: on tang-1 the card floats over empty sky, far from the jar at the bottom.",
+    "fix": "Anchor the card to the half of the screen opposite the jar, or attach it to the jar as a speech slip, so the celebration and the result are read together.",
+    "cost": "small"
+   }
+  ],
+  "summary": "Feel, feedback and pacing, round 1: 4.5/10. Below the bar of past winners on this lens, although the base is sound. All evidence is from the real build driven by touch events over CDP at 390x844, plus rules-level sweeps; no human played it and headless desktop Chrome is not a phone.\n\nWhat holds up:\n- **Retry loop:** a second throw is accepted 120-190 ms after landing, and the loss scene does not block it.\n- **Gesture basics:** 6 px dead zone, full power at 141 px, cancel works, and a pull that leaves the canvas still throws.\n- **Frame cost:** 59.9 fps everywhere, under 1 ms of script per frame even at 6x CPU throttle, no page errors.\n- **Charm that exists:** the kite ride on tang-2 (2.8 s) is worth watching, the loss lines are funny, and the courier has a charge pose and flies to the mail.\n\nWhat sinks it:\n1. **Precision is beyond a thumb.** The widest hole-in-one line is 2.2 px wide on Day 1 and 1.1 px on the Moon. A finger aimed perfectly at the Day 1 line with 6 px of noise goes in 21% of the time. The player can solve the hole and still not execute it.\n2. **The Moon cannot be thrown gently.** Every pull from 20 px to 60 px was lost, and 82.6% of upward throws are lost; the aim preview is hidden behind the courier at the pull lengths that matter.\n3. **Delivery is not a payoff.** It is a face swap and an instant card with no courier reaction; the jar's chew frames exist but are unused. The share text sits at y=975, below the fold, and one tap erases it.\n4. **Silent and weightless.** There is no sound, and landings have no dust, squash or bounce; the mail disappears at rest.\n5. **Sea waits are long.** A bottle throw takes 3.5-4.8 s, and the working tap-to-skip is never mentioned on screen.\n6. **Text is about 5 css px tall.** That covers the jokes, the hint and the whole empty-bag explanation; the fish's GULP is also cut off by the banner.\n7. **The courier is frozen at idle:** 1 distinct frame in 6 s.\n\nAll fixes stay inside the locked direction: a per-place eased power curve, wider jar mouths enforced by golf-check, a staged 1.2 s delivery with the result drawn on the canvas, Web Audio synthesis led by a pull-tension tone, landing particles, an earlier speed-up, and larger text.\n\nFrame strips and screenshots are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/critic-feel-r1 (s-win.png, s-goose.png, s-fish.png, s-moon.png, s-walk.png, s-sea.png, a-drag-*.png, c-empty.png, c-dpr3-banner.png). My temporary script in /Users/xiaoxuansu/second-guess/tools is deleted and Chrome on port 9252 is stopped; nothing under src or tools was changed."
+ },
+ {
+  "scores": [
+   {
+    "metric": "Real decisions per round",
+    "score": 4,
+    "evidence": "Route enumeration over every resting place (3 deg x 0.05 power grid, both carriers): tang-1 has one decision (angle and power of a letter; a kite never goes in from the start, 0.0%). moon-1 has one: letter and capsule give a different result on only 5% of first throws. tang-2 has one and a half (pick the kite, then dial it). sea-1 has two throws and two carriers that both matter. Only sea-2 has three ordered decisions with a carrier choice at each."
+   },
+   {
+    "metric": "Aha and whether it can be found by experiment",
+    "score": 4,
+    "evidence": "Screenshots h1-load/h2-load/h3-load/h5-load: the place blurb states the physics in words before the first throw (Day 2: 'Heat rises from a brazier; a kite goes where the air goes'). The twist is then printed verbatim at par+2 throws; a scripted jar-aiming first-timer reaches that hint in 85% (tang-1), 93% (tang-2), 97% (sea-1), 87% (moon-1) of 1000 runs. On sea-2 the first empty bag (4 throws) prints the whole route (h5-empty.png). No brazier is drawn on Day 2, only faint streaks (h2-load.png)."
+   },
+   {
+    "metric": "Forgiveness of the solution",
+    "score": 5,
+    "evidence": "Share of all first throws that go straight in (1 deg x 0.01 grid): tang-1 0.2%, tang-2 0.6%, moon-1 0.3%, sea-1 and sea-2 0%. A simulated player who knows the best line but has a thumb (sd 3 deg, 0.04 power, 200 rounds each) needs mean 2.0 / 1.6 / 2.2 / 2.9 / 3.0 throws on the five holes; moon-1 p90 is 6 throws. sea-2 steps are wide: step 1 46.0% of throws, step 2 39.8%, step 3 2.8-9.2% from the far half of the deck."
+   },
+   {
+    "metric": "Several distinct ways to solve",
+    "score": 5,
+    "evidence": "Surface-route enumeration: tang-1 one real line (soft lob, or land on the wall top first: 1-2% of throws land there). tang-2: kite on the thermal, or kite onto the tower roof then a letter toss. sea-1: bottle-hang-bottle or stone-walk-bottle (the thumb player preferred stone first in 200/200 rounds, which is not the route the twist text describes). moon-1: soft lob at 0.32-0.40 power or a ricochet off the overhead wall at 60 deg up to full power. sea-2: bottle-stone-bottle or bottle-stone-stone (a stone thrown up from the deck also enters the hanging jar)."
+   },
+   {
+    "metric": "Naive player: stuck, bored or lucky",
+    "score": 4,
+    "evidence": "400 runs per model, cap 40 throws. Random thrower delivers in 23% / 57% / 18% / 28% / 2% of runs on holes 1-5. Jar-aiming thrower: 90% / 98% / 36% / 88% / 3%, median 13 / 12 / 41+ / 16 / 41+ throws. On sea-1, 84.5% of bottle throws from the start float away and each lost bottle is on screen 5.1 s plus a 1.5 s loss scene. On moon-1, 71% of first throws are lost (16.6 lost letters per jar-aiming run)."
+   },
+   {
+    "metric": "Par, stamps and the bag as reasons to replay",
+    "score": 3,
+    "evidence": "Par is the solver's minimum: Days 1 and 2 show PAR 1, which the thumb-expert makes 34% and 48% of the time. moon-1 shows PAR 2 but a hole in one exists (0.3% of throws; the solver's 5 deg grid misses it). One stamp in the whole game, and it sits on the best line (throws that take it land at x 11.8-17.4, nearer the gap). Par with stamp equals par. The win card (h5-won.png) does not mention the stamp. No best score is kept; a tap resets the hole."
+   },
+   {
+    "metric": "Delivers 'figure out the physics, then find a way'",
+    "score": 4.5,
+    "evidence": "Played all five holes by finger over CDP at 390x844. sea-2 reads as a route puzzle at first sight (h5-load.png) and its par line with the stamp worked by finger in 3 throws, referee confirmed. The other four are dial-in throws at a one-cell jar: the physics differs per place, but 'finding a way' is one throw repeated with adjustments."
+   }
+  ],
+  "overall": 4.5,
+  "perHole": [
+   {
+    "hole": "tang-1 The balcony",
+    "score": 3,
+    "note": "Worst hole. One decision, one line, a one-cell target: 0.2% of throws go in, and 27% of letter throws sail off screen. PAR 1 tells a perfect-knowledge player they were over par 66% of the time. The blurb talks about a brazier and a kite that play no part here. Fine as a 30-second tutorial, but it teaches precision, not a puzzle."
+   },
+   {
+    "hole": "tang-2 Under the eave",
+    "score": 5,
+    "note": "The idea is good (do not aim at the jar, feed the thermal), and the kite line is forgiving once known (thumb-expert: 48% in one, 95% in two). But the blurb names the answer at load, no brazier is drawn, and it is still one throw. An unplanned second route exists: kite onto the roof, then a letter toss (28% of tosses go in from the best roof spot)."
+   },
+   {
+    "hole": "sea-1 The bell",
+    "score": 6,
+    "note": "Two throws, two working routes, and both carriers matter (they differ on 100% of first throws). The entry from below is a real aha. Punishing to explore: 84.5% of first bottle throws are lost at about 6.6 s each, and the final throw into the one-cell mouth is 0.5-1.0% of throws from any spot."
+   },
+   {
+    "hole": "moon-1 The rille",
+    "score": 4.5,
+    "note": "The wall ricochet is the most surprising shot in the game, but it is found by luck. The capsule is a non-choice (same result as the letter on 95% of throws). Most execution-bound hole: thumb-expert mean 2.9 throws, p90 6; 71% of first throws are lost."
+   },
+   {
+    "hole": "sea-2 The wreck",
+    "score": 6.5,
+    "note": "Best hole. Three ordered steps, each carrier has a job, wide windows, so knowing is what counts (thumb-expert: par in 200/200 rounds). A naive player does not win by accident (2-3% in 40 throws). Weak points: the answer is printed after the first empty bag, the stamp is free, the bag allows exactly one miss, and a dead bag is not detected."
+   }
+  ],
+  "findings": [
+   {
+    "title": "Four of the five holes are one throw dialled in, not a puzzle",
+    "severity": "blocker",
+    "evidence": "Route enumeration: tang-1, tang-2 and moon-1 are solvable in one throw and have one decision each; sea-1 has two. Single-throw win share is 0.2-0.6% of the grid, so play is 'repeat and adjust at a one-cell jar'. Jar-aiming simulated first-timers need a median of 13, 12 and 16 throws on tang-1, tang-2 and moon-1. Only sea-2 has three ordered decisions (bottle 46.0% -> stone 39.8% -> bottle 2.8-9.2%) where knowing beats aiming: a thumb-noisy player who knows the route makes par 200/200.",
+    "fix": "Rebuild holes 2-4 to the sea-2 pattern: at least two intermediate resting surfaces, a job for each carrier, and wide windows per step (30-45% of throws) so the difficulty is the plan. Keep tang-1 short as the tutorial. Add a check to golf-check.mjs that fails a hole with a hole-in-one share above 0 or fewer than two carrier types in the par line.",
+    "cost": "large"
+   },
+   {
+    "title": "The game tells the answer before the player can find it",
+    "severity": "major",
+    "evidence": "Screenshots h2-load.png and h5-load.png: the place blurb states the physics at load ('a kite goes where the air goes', 'a corked bottle rises... a stone sinks'). land() prints the hole's twist verbatim at par+2 throws; 85-97% of 1000 simulated jar-aiming first-timers reach it on holes 1-4. On sea-2 the first empty bag, after 4 throws, shows the full route (h5-empty.png). Day 1's blurb describes a brazier and kite that do not matter on Day 1.",
+    "fix": "Show, do not tell: draw the brazier under the thermal, and let the first throw of each carrier demonstrate its behaviour. Replace the load blurb with the hole name and one question ('How do you get in from below?'). Make hints graded: first a nudge after par+3 ('Watch what the bottle does'), the full twist only after a second empty bag or par+6, and only on request.",
+    "cost": "medium"
+   },
+   {
+    "title": "Par is the solver's minimum, so it reads as unfair and is sometimes wrong",
+    "severity": "major",
+    "evidence": "Days 1 and 2 show PAR 1. A simulated player with perfect knowledge and thumb noise (sd 3 deg, 0.04 power) makes that 34% and 48% of the time. moon-1 shows PAR 2, but 0.3% of throws are a hole in one that solve()'s 5-degree, 8-power grid misses (golf-check itself prints letter 0.4% hole-in-one next to 'par 2'). So Day 1 tells two of three good players they were over par.",
+    "fix": "Set par to what a skilled thumb gets (median of the noisy-expert simulation: 2, 2, 2, 3, 3) and keep the solver minimum as a separate named result ('ace' or 'airmail'). Have golf-check compute both and fail when the stated par is below the simulated median or the minimum is found only on the fine grid.",
+    "cost": "small"
+   },
+   {
+    "title": "The stamp is free and the bag is not a real constraint",
+    "severity": "major",
+    "evidence": "sea-2 stamp: 5.9% of step-2 stone throws take it versus 39.8% that cross at all, but it sits on the flat mid-power line (0-14 deg, 0.40-0.68 power) and those throws land at x 11.8-17.4, where step 3 is easier (2.8-9.2% of throws go in, versus 0.6-0.9% from the near end of the deck). Par with the stamp equals par. The bag: fewest-throw table shows the hole needs 3 of the 4 items, so it only caps misses at one; it never forces a choice between routes. The win card (h5-won.png) does not mention the stamp.",
+    "fix": "Put the stamp where taking it costs something: off the best line so the stone lands at the near end of the deck, or where only the spare bottle can reach it, so 'par with stamp' needs a different plan from 'par'. Size the bag so two different routes each use it up differently. Show the stamp on the DELIVERED card and in the share line as its own mark.",
+    "cost": "medium"
+   },
+   {
+    "title": "Carrier choice is fake on two holes",
+    "severity": "major",
+    "evidence": "moon-1: letter and capsule produce a different outcome on 5% of first throws (the capsule's bounce 3 only matters on the stone wall; both pads are sand). tang-1: the kite goes in on 0.0% of first throws and has no role. On sea-1 and sea-2 the carriers differ on 100% and 98% of throws, and those are the two best holes.",
+    "fix": "On the Moon, give the capsule a job: a stone surface to bank off (the overhead wall ricochet already exists; make it capsule-only by placing the jar where a letter's 0.32 bounce falls short). On Day 1 offer only the letter.",
+    "cost": "medium"
+   },
+   {
+    "title": "Dead positions on sea-2 are not detected",
+    "severity": "major",
+    "evidence": "Finger playthrough: after both bottles ended under the deck (bag bottle 0, stone 2) the hole could not be finished, but the page made me throw both stones before 'The bag is empty' appeared (throws 3 and 4 in the s2 run). The fewest-throws table shows bag 1/1 from the start is also unfinishable.",
+    "fix": "After each landing, run a shallow reachability check from the current spot with the remaining bag. If no delivery exists, show 'No way from here. Tap to start again' at once, without the full hint.",
+    "cost": "small"
+   },
+   {
+    "title": "Exploring is punished where it should be rewarded",
+    "severity": "major",
+    "evidence": "sea-1: 84.5% of bottle throws from the start float off screen; each takes 5.1 s on screen plus a 1.5 s loss scene, and counts as a throw. Random and jar-aiming players deliver in only 18% and 36% of 40-throw runs. moon-1: 71% of first throws are lost, 16.6 lost letters per jar-aiming run. In my own finger run on sea-1, a throw made 4.5 s after a bottle was swallowed as a 'skip' tap because the bottle was still rising.",
+    "fix": "End a flight as lost as soon as nothing solid is above a rising bottle (or cap the on-screen time at about 2 s). On the Moon give the far pad a raised lip or a wider pad so overshoots land instead of leaving. Do not show the loss scene on consecutive losses of the same kind.",
+    "cost": "small"
+   },
+   {
+    "title": "The last throw into the jar is a precision test from every position",
+    "severity": "minor",
+    "evidence": "The jar is one cell of 22. From the wall top beside the jar on tang-1, 11-17% of throws go in; from the far pad on moon-1, 5-13%; from under the ledge on sea-1, 0.5-1.0%. This is why the thumb-expert's p90 on moon-1 is 6 throws.",
+    "fix": "Make the mouth catch about 1.5 cells wide, or let mail that arrives slowly at the jar's rim drop in. Keep precision for the stamp, not for finishing.",
+    "cost": "small"
+   },
+   {
+    "title": "Nothing carries over between rounds",
+    "severity": "minor",
+    "evidence": "src/proto/golf.ts load() resets everything; no best score or stamp is stored. After DELIVERED the only prompt is 'TAP TO PLAY IT AGAIN' (h4-t2b.png, h5-won.png), with no target to beat.",
+    "fix": "Keep the best throws and stamps per hole and show them on the slip ('BEST 4') and on the win card ('4 -> 3, new best'). On a replay, draw the previous best round's trails faintly.",
+    "cost": "small"
+   }
+  ],
+  "summary": "Overall 4.5 out of 10 for fun and puzzle depth: one hole (Day 5, The wreck) delivers \"figure out the physics, then find a way\"; the other four are a single throw dialled in at a one-cell target.\n\nEvidence came from the real build: rules-level sweeps of every throw from every resting place, 400-run naive players, a 200-run \"knows the answer but has a thumb\" player, and finger-driven play of all five holes in headless Chrome at 390x844 with screenshots.\n\n- **Best hole: sea-2, The wreck (6.5).** Three ordered steps with wide windows (46%, 40%, 3-9% of throws), so knowing the route is what matters. A naive player delivers in only 2-3% of 40-throw runs; a player who knows it makes par every time.\n- **Worst hole: tang-1, The balcony (3).** One decision, 0.2% of throws go in, and it shows PAR 1, which even a perfect-knowledge player makes only 34% of the time.\n- **Discovery is cut short.** The physics is stated in text at load, and the full twist is printed at par+2 throws, which 85-97% of simulated first-timers reach. On sea-2 the whole route appears after the first empty bag.\n- **Replay hooks are weak.** The one stamp lies on the best line and costs nothing; the bag only caps misses at one; no best score is kept.\n- **Two carrier choices are fake.** The Moon capsule matches the letter on 95% of throws, and the Day 1 kite has no use.\n- **An inaccuracy in the earlier claim.** The bag does not give \"one miss of each kind\": the hole needs three of the four items, so it is one miss in total, and a dead bag is not detected.\n\nThe decision for the owner: the sea-2 thickness is the right standard, and holes 2-4 need rebuilding to it. Before that, the cheap fixes are par set to what a good thumb achieves, graded hints, dead-bag detection and a stamp that costs something.\n\nScreenshots are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/critic-fun-r1 (h1-*.png to h5-*.png). Temporary scripts under tools/ were deleted and Chrome was stopped; nothing in src or tools was changed."
+ }
+]
