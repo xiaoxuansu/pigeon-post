@@ -30,10 +30,39 @@ shows, and what we take:
 - later movement upgrades arrive as abilities (its "Rootgrip" and "Ember
   Dash"); ours are the era tools
 
-Not yet measured: the exact feel numbers (run speed, jump height in tiles,
-gravity, coyote time). They will be read off the reference clip frame by
-frame in the engine research round, then tuned in play — our rooms use the
-same tile scale so the reference room sizes transfer directly.
+### Controls and feel: copied from the reference game's own controller
+
+Decided by the user (2026-12-02): copy his controls exactly. The values below
+were read from the reference demo's player tuning and input modules (kept out
+of the repo) and converted from pixels to cells (÷16). They live in
+`src/game/physics.ts` (`MOVE`) and nowhere else.
+
+| Key | Action |
+|---|---|
+| ← → or A D | move |
+| Z or Space | jump (release early for a short hop; ↓ + jump drops through a platform) |
+| ↑ ↓ or W S | ladders; while winding up a throw, raise or lower the aim |
+| X (his attack key) | **throw**: hold to wind up, release to let go |
+| E or Enter | interact: mount, dismount, READ, TALK |
+| C (his dash key) | era tool: switch letter / kite in the Tang age |
+
+Input model: actions not keys; the simulation always advances in fixed 60 Hz
+steps; a press is latched so a quick tap is never lost and remembered for
+0.1 s so it can be early.
+
+Feel: run 7.5 cells/s, full speed in 0.1 s, stop in under 0.09 s, turning
+faster still; 65% authority in the air; gravity 56.25 cells/s², halved near
+the apex while jump is held; jump speed 17.8 (apex just under 3 cells);
+releasing keeps 45% of the upward speed; fall capped at 18.75; 0.1 s coyote
+time; a head that clips a corner by up to a quarter cell slips past it;
+ladders 3.75 up, 5.6 down. The courier answers instantly — weight is shown
+only by animation (stretch on take-off, squash on landing, lean), on a damped
+spring (7 Hz, damping 0.35).
+
+Touch: the reference has no touch controls, and Reddit is mostly phones, so
+these are ours, on the same action model: two large direction buttons under
+the left thumb, Jump under the right; Mount/Dismount and the ladder arrows
+appear only when they apply; a throw is press-hold-point-release on the scene.
 
 Room blockouts use the same character format as the reference: `#` solid,
 `.` empty, `=` platform, `-` thin platform, `^` hazard, `l` ladder, letters
@@ -88,9 +117,9 @@ played by the checker.
    reference picture; the engine then draws the room in code against it.
 
 Numbers everything is built on (cells; 1 cell = 16 px, a screen is 40 × 22):
-run 7 cells/s; jump apex ≈ 3 cells, span ≈ 6; arm throw 20 cells/s, so a
-standing throw reaches about 13 cells and a run-up throw about 20; a plain
-letter barely feels the air, a letter on a kite is owned by it.
+see "Controls and feel" above for the courier; arm throw 27.4 cells/s; relay
+horse 20.5 cells/s; a plain letter barely feels the air (drag 0.48), a letter
+on a kite is owned by it (drag 5.75).
 
 First room through the pipeline: `tang_huaqing_1` (Huaqing Palace, first two
 screens). Proof: letterbox a — standing throw; b — only a run-up throw gets

@@ -42,11 +42,26 @@ body { background: var(--bg); color: var(--ink); font-family: var(--body); font-
 h1 { font-family: var(--mono); font-size: 15px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 }
 h1 small { color: var(--dim); font-weight: 400; text-transform: none; letter-spacing: 0 }
 canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; border: 1px solid var(--rule); border-radius: 6px; touch-action: none; cursor: crosshair; background: #000 }
-.pad { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between }
-.pad div { display: flex; gap: 8px }
-.pad button { min-width: 54px; height: 50px; padding: 0 12px; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 10px; font: 600 15px var(--mono); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer }
-.pad button:active { background: var(--rule) }
+.pad { display: flex; gap: 12px; justify-content: space-between; align-items: flex-end }
+.pad .grp { display: flex; gap: 8px; align-items: flex-end }
+[hidden] { display: none !important }
+.pad button { position: relative; display: grid; place-items: center; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-bottom-width: 4px; border-radius: 12px;
+  font: 600 12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; transition: transform 40ms, border-bottom-width 40ms }
+.pad button svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: square; stroke-linejoin: miter; pointer-events: none }
+.pad .dir { width: 64px; height: 64px }
+.pad .sm { width: 46px; height: 29px; border-radius: 9px }
+.pad .sm svg { width: 18px; height: 18px }
+.pad .act { min-width: 76px; height: 29px; padding: 0 10px; border-radius: 9px; font-size: 11px }
+.pad .jump { width: 84px; height: 64px; background: #3a2c12; border-color: #7a5a1c; color: var(--hot); font-size: 13px }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px }
+.reset { background: none; border: 1px solid var(--rule); border-radius: 8px; color: var(--dim); font: 600 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 5px 10px; cursor: pointer }
+.reset:hover { color: var(--ink) }
+.pad button.on, .pad button:active { transform: translateY(3px); border-bottom-width: 1px; background: var(--rule) }
+.pad .jump.on, .pad .jump:active { background: #5a4216 }
 .pad button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px }
+.pad .col { display: flex; flex-direction: column; gap: 6px }
+.keys { display: none }
+@media (hover: hover) and (pointer: fine) { .keys { display: block } }
 p { margin: 0; max-width: 68ch; color: var(--dim) }
 p b { color: var(--ink); font-weight: 600 }
 h2 { font-family: var(--mono); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin: 10px 0 0 }
@@ -59,14 +74,22 @@ td:first-child { font-family: var(--mono); color: var(--hot) }
 kbd { font: 12px var(--mono); border: 1px solid var(--rule); border-radius: 4px; padding: 1px 5px; color: var(--ink) }
 </style>
 <div class="wrap">
-  <h1>The Long Delivery · playtest <small>— Huaqing Palace, grey-box</small></h1>
+  <div class="head"><h1>The Long Delivery · playtest <small>— Huaqing Palace, grey-box</small></h1><button id="b-reset" class="reset" type="button">Reset</button></div>
   <canvas id="game" width="640" height="352" aria-label="Playable room"></canvas>
   <div class="pad">
-    <div><button id="b-left" type="button" aria-label="Move left">◀</button><button id="b-right" type="button" aria-label="Move right">▶</button><button id="b-up" type="button" aria-label="Climb up">▲</button><button id="b-down" type="button" aria-label="Climb down">▼</button></div>
-    <div><button id="b-kite" type="button">Kite</button><button id="b-mount" type="button">Horse</button><button id="b-jump" type="button">Jump</button><button id="b-reset" type="button">Reset</button></div>
+    <div class="grp">
+      <button id="b-left" class="dir" type="button" aria-label="Move left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button>
+      <button id="b-right" class="dir" type="button" aria-label="Move right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
+      <div id="climb" class="col" hidden><button id="b-up" class="sm" type="button" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15l8-8 8 8"/></svg></button><button id="b-down" class="sm" type="button" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l8 8 8-8"/></svg></button></div>
+    </div>
+    <div class="grp">
+      <div class="col"><button id="b-ride" class="act" type="button" hidden>Mount</button><button id="b-swap" class="act" type="button" aria-label="Switch letter and kite">Letter</button></div>
+      <button id="b-jump" class="jump" type="button">Jump</button>
+    </div>
   </div>
   <p><b>Throw:</b> press and hold on the scene to wind up, point where you want it to go, release. There is no trajectory preview. The letter keeps your own speed, so a throw from a galloping horse flies far ahead of where you let go. Jars only take mail that drops in from above.</p>
-  <p><b>Keys:</b> <kbd>A</kbd> <kbd>D</kbd> move · <kbd>Space</kbd> jump (let go early for a short hop) · <kbd>W</kbd> <kbd>S</kbd> ladder · <kbd>E</kbd> mount or dismount · <kbd>Q</kbd> switch letter and kite. The horse cannot pass the palace gate, and the steam vent rests every few seconds.</p>
+  <p class="keys"><b>Keys:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> move · <kbd>Z</kbd> or <kbd>Space</kbd> jump (let go early for a short hop; <kbd>↓</kbd> + jump drops through a platform) · <kbd>↑</kbd> <kbd>↓</kbd> ladder · hold <kbd>X</kbd> to wind up, <kbd>↑</kbd> <kbd>↓</kbd> to aim, release to throw · <kbd>E</kbd> mount or dismount · <kbd>C</kbd> switch letter and kite.</p>
+  <p>The horse cannot pass the palace gate, and the steam vent rests every few seconds.</p>
   <p>This build exists to judge feel and difficulty. The look is a placeholder: the lit pixel world is drawn after the reference pictures are locked.</p>
   <h2>Measured difficulty of this room</h2>
   <div class="tbl"><table><thead><tr><th>Jar</th><th>Easiest way that works</th><th>Standing cells it works from</th><th>Throws that go in</th><th>Grade</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>

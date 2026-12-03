@@ -9,6 +9,7 @@ import {
   LETTER,
   MOVE,
   RIDE,
+  STEP,
   THROW,
   dropsIn,
   stepMail,
@@ -93,9 +94,14 @@ const player = {
   onGround: false,
   onLadder: false,
   coyote: 0,
-  buffer: 0,
+  canCut: false,
+  dropTimer: 0,
+  ladderRegrab: 0,
   facing: 1,
   mounted: false,
+  squash: 0, // animation only: >0 stretched tall, <0 squashed flat
+  squashV: 0,
+  lean: 0,
 };
 const horse = { x: (horseAt?.x ?? -99) + 0.5, y: (horseAt?.y ?? 0) + 1, present: horseAt !== null };
 let safe = { x: player.x, y: player.y };
@@ -110,13 +116,74 @@ let useKite = false;
 let won = false;
 let wonAt = 0;
 const chomp: Record<string, number> = {};
-let toast = { text: 'A/D move · Space jump · E mount · hold mouse to wind up, release to throw · Q kite', until: 9 };
+const TOUCH = window.matchMedia('(pointer: coarse)').matches;
+let toast = {
+  text: TOUCH
+    ? 'Hold on the scene to wind up, point, let go to throw'
+    : '← → move · Z / Space jump · hold X to wind up, ↑ ↓ to aim, release to throw · E horse · C kite',
+  until: 10,
+};
 
-const keys = new Set<string>();
-const press = { jump: false, mount: false, kite: false, jumpHeld: false };
-const aim = { x: 0, y: 0, charging: false, since: 0 };
+/* ---------- input: the reference game's model ----------
+   Actions, not keys; a fixed 60 Hz step; a press is latched so a quick tap
+   is never lost, and remembered for a short buffer so it can be early. */
 
-/* ---------- input ---------- */
+const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'throw', 'swap', 'interact'] as const;
+type Action = (typeof ACTIONS)[number];
+const KEYMAP: Record<string, Action[]> = {
+  ArrowLeft: ['left'], KeyA: ['left'],
+  ArrowRight: ['right'], KeyD: ['right'],
+  ArrowUp: ['up'], KeyW: ['up'],
+  ArrowDown: ['down'], KeyS: ['down'],
+  KeyZ: ['jump'], Space: ['jump'],
+  KeyX: ['throw'],
+  KeyC: ['swap'],
+  KeyE: ['interact'], Enter: ['interact'],
+};
+const held: Record<Action, number> = { left: 0, right: 0, up: 0, down: 0, jump: 0, throw: 0, swap: 0, interact: 0 };
+const latch = new Set<Action>();
+const cur = new Set<Action>();
+const prev = new Set<Action>();
+const age: Record<Action, number> = { left: 1e9, right: 1e9, up: 1e9, down: 1e9, jump: 1e9, throw: 1e9, swap: 1e9, interact: 1e9 };
+const heldCodes = new Set<string>();
+
+const actionDown = (a: Action) => { held[a]++; latch.add(a); };
+const actionUp = (a: Action) => { held[a] = Math.max(0, held[a] - 1); };
+const down = (a: Action) => cur.has(a);
+const pressed = (a: Action) => cur.has(a) && !prev.has(a);
+const released = (a: Action) => !cur.has(a) && prev.has(a);
+const buffered = (a: Action, seconds: number) => age[a] < seconds / STEP - 1e-6;
+const consume = (a: Action) => { age[a] = 1e9; };
+const pollInput = () => {
+  prev.clear();
+  for (const a of cur) prev.add(a);
+  cur.clear();
+  for (const a of ACTIONS) if (held[a] > 0 || latch.has(a)) cur.add(a);
+  latch.clear();
+  for (const a of ACTIONS) age[a] = pressed(a) ? 0 : Math.min(1e9, age[a] + 1);
+};
+
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const list = KEYMAP[e.code];
+  if (!list) return;
+  e.preventDefault();
+  if (heldCodes.has(e.code)) return; // ignore auto-repeat
+  heldCodes.add(e.code);
+  for (const a of list) actionDown(a);
+});
+window.addEventListener('keyup', (e) => {
+  const list = KEYMAP[e.code];
+  if (!list || !heldCodes.delete(e.code)) return;
+  for (const a of list) actionUp(a);
+});
+window.addEventListener('blur', () => {
+  heldCodes.clear();
+  for (const a of ACTIONS) held[a] = 0;
+});
+
+// aiming: keys set an angle; a finger or the mouse may point instead
+const aim = { angle: Math.PI / 4, pointer: false, x: 0, y: 0, charging: false, since: 0 };
 
 const canvas = document.getElementById('game');
 if (!(canvas instanceof HTMLCanvasElement)) throw new Error('no canvas');
@@ -128,18 +195,6 @@ const PX = 16;
 canvas.width = VIEW_W * PX;
 canvas.height = VIEW_H * PX;
 let camX = 0;
-
-window.addEventListener('keydown', (e) => {
-  const k = e.key.toLowerCase();
-  if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
-  if (!keys.has(k)) {
-    if (k === ' ') press.jump = true;
-    if (k === 'e') press.mount = true;
-    if (k === 'q') press.kite = true;
-  }
-  keys.add(k);
-});
-window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 
 const toWorld = (clientX: number, clientY: number): Pt => {
   const r = canvas.getBoundingClientRect();
@@ -154,67 +209,50 @@ canvas.addEventListener('pointerdown', (e) => {
   const p = toWorld(e.clientX, e.clientY);
   aim.x = p.x;
   aim.y = p.y;
-  if (!flying && !won) {
-    aim.charging = true;
-    aim.since = time;
-  }
+  aim.pointer = true;
+  actionDown('throw');
 });
 canvas.addEventListener('pointermove', (e) => {
   const p = toWorld(e.clientX, e.clientY);
   aim.x = p.x;
   aim.y = p.y;
 });
-const releaseThrow = () => {
-  if (!aim.charging) return;
-  aim.charging = false;
-  const charge = Math.min(1, (time - aim.since) / THROW.windUp);
-  const power = THROW.minPower + (1 - THROW.minPower) * charge;
-  const hand = handPos();
-  const dx = aim.x - hand.x;
-  const dy = aim.y - hand.y;
-  const len = Math.hypot(dx, dy) || 1;
-  const speed = LAUNCH.arm * power;
-  // the mail keeps the courier's own velocity: the whole point of the game
-  flying = {
-    m: {
-      x: hand.x,
-      y: hand.y,
-      vx: (dx / len) * speed + player.vx,
-      vy: (dy / len) * speed + player.vy,
-    },
-    carrier: useKite ? KITE : LETTER,
-    trail: [],
-    spin: 0,
-  };
-  throws++;
-  player.facing = dx >= 0 ? 1 : -1;
+const pointerEnd = () => {
+  if (aim.pointer) actionUp('throw');
 };
-canvas.addEventListener('pointerup', releaseThrow);
-canvas.addEventListener('pointercancel', () => {
-  aim.charging = false;
-});
+canvas.addEventListener('pointerup', pointerEnd);
+canvas.addEventListener('pointercancel', pointerEnd);
 
-const bind = (id: string, down: () => void, up?: () => void) => {
+const bindHold = (id: string, a: Action) => {
   const el = document.getElementById(id);
   if (!el) return;
+  let on = false;
+  const off = () => {
+    if (on) actionUp(a);
+    on = false;
+    el.classList.remove('on');
+  };
   el.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    down();
+    if (!on) actionDown(a);
+    on = true;
+    el.classList.add('on');
   });
-  if (up) {
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointerleave', up);
-    el.addEventListener('pointercancel', up);
-  }
+  el.addEventListener('pointerup', off);
+  el.addEventListener('pointerleave', off);
+  el.addEventListener('pointercancel', off);
 };
-bind('b-left', () => keys.add('a'), () => keys.delete('a'));
-bind('b-right', () => keys.add('d'), () => keys.delete('d'));
-bind('b-up', () => keys.add('w'), () => keys.delete('w'));
-bind('b-down', () => keys.add('s'), () => keys.delete('s'));
-bind('b-jump', () => { press.jump = true; keys.add(' '); }, () => keys.delete(' '));
-bind('b-mount', () => { press.mount = true; });
-bind('b-kite', () => { press.kite = true; });
-bind('b-reset', () => resetRoom());
+bindHold('b-left', 'left');
+bindHold('b-right', 'right');
+bindHold('b-up', 'up');
+bindHold('b-down', 'down');
+bindHold('b-jump', 'jump');
+bindHold('b-ride', 'interact');
+bindHold('b-swap', 'swap');
+document.getElementById('b-reset')?.addEventListener('click', () => resetRoom());
+const elRide = document.getElementById('b-ride');
+const elClimb = document.getElementById('climb');
+const elSwap = document.getElementById('b-swap');
 
 /* ---------- simulation ---------- */
 
@@ -253,6 +291,7 @@ const resetRoom = () => {
   player.vx = 0;
   player.vy = 0;
   player.mounted = false;
+  player.onLadder = false;
   if (horseAt) {
     horse.x = horseAt.x + 0.5;
     horse.y = horseAt.y + 1;
@@ -260,65 +299,141 @@ const resetRoom = () => {
   safe = { x: player.x, y: player.y };
 };
 
+const approach = (v: number, target: number, step: number) =>
+  v < target ? Math.min(target, v + step) : Math.max(target, v - step);
+
+const nearLadder = (): number | null => {
+  // the nearest ladder column within reach of the courier's body
+  for (const ox of [0, -0.38, 0.38]) {
+    const cx = Math.floor(player.x + ox);
+    if (at(cx, Math.floor(player.y - 0.5)) === 'l' || at(cx, Math.floor(player.y - 1.2)) === 'l') return cx + 0.5;
+  }
+  return null;
+};
+
+const throwNow = () => {
+  const charge = Math.min(1, (time - aim.since) / THROW.windUp);
+  const power = THROW.minPower + (1 - THROW.minPower) * charge;
+  const hand = handPos();
+  let dx: number;
+  let dy: number;
+  if (aim.pointer) {
+    dx = aim.x - hand.x;
+    dy = aim.y - hand.y;
+    const len = Math.hypot(dx, dy) || 1;
+    dx /= len;
+    dy /= len;
+    player.facing = dx >= 0 ? 1 : -1;
+  } else {
+    dx = Math.cos(aim.angle) * player.facing;
+    dy = -Math.sin(aim.angle);
+  }
+  const speed = LAUNCH.arm * power;
+  // the mail keeps the courier's own velocity: the whole point of the game
+  flying = {
+    m: { x: hand.x, y: hand.y, vx: dx * speed + player.vx, vy: dy * speed + player.vy },
+    carrier: useKite ? KITE : LETTER,
+    trail: [],
+    spin: 0,
+  };
+  throws++;
+};
+
 const stepPlayer = (dt: number) => {
   const P = player.mounted ? RIDE : MOVE;
   const tall = player.mounted ? 2.4 : 1.5;
   const half = player.mounted ? 0.75 : 0.3;
-  const left = keys.has('a') || keys.has('arrowleft');
-  const right = keys.has('d') || keys.has('arrowright');
-  const up = keys.has('w') || keys.has('arrowup');
-  const down = keys.has('s') || keys.has('arrowdown');
-  const dir = (right ? 1 : 0) - (left ? 1 : 0);
-  if (dir !== 0) player.facing = dir;
+  const charging = aim.charging;
+  const mx = (down('right') ? 1 : 0) - (down('left') ? 1 : 0);
+  if (mx !== 0 && !(charging && aim.pointer)) player.facing = mx;
 
-  if (press.kite) useKite = !useKite;
-  if (press.mount && horse.present) {
+  if (pressed('swap')) useKite = !useKite;
+
+  // throw: hold to wind up, release to let go (the reference game's charged action)
+  if (pressed('throw') && !flying && !won) {
+    aim.charging = true;
+    aim.since = time;
+    if (!aim.pointer) aim.angle = Math.PI / 4;
+  }
+  if (aim.charging && !aim.pointer) {
+    aim.angle += ((down('up') ? 1 : 0) - (down('down') ? 1 : 0)) * 1.7 * dt;
+    aim.angle = Math.max(0.05, Math.min(1.52, aim.angle));
+  }
+  if (aim.charging && released('throw')) {
+    aim.charging = false;
+    throwNow();
+    aim.pointer = false;
+  }
+  if (!down('throw')) aim.pointer = aim.charging ? aim.pointer : false;
+
+  // the horse: interact beside it to mount, interact again to dismount
+  const byHorse = horse.present && !player.mounted && Math.abs(horse.x - player.x) < 1.6 && Math.abs(horse.y - player.y) < 1;
+  if (pressed('interact') && horse.present) {
     if (player.mounted) {
       player.mounted = false;
       horse.x = player.x;
       horse.y = player.y;
-    } else if (Math.abs(horse.x - player.x) < 1.6 && Math.abs(horse.y - player.y) < 1 && player.onGround) {
+    } else if (byHorse && player.onGround) {
       player.mounted = true;
       player.x = horse.x;
     }
   }
 
-  // ladders (on foot only)
-  const onLadderCell = at(Math.floor(player.x), Math.floor(player.y - 0.5)) === 'l';
-  if (!player.mounted && onLadderCell && (up || down)) player.onLadder = true;
-  if (!onLadderCell) player.onLadder = false;
+  // ladders (on foot only): press up or down beside one to take hold
+  player.ladderRegrab = Math.max(0, player.ladderRegrab - dt);
+  const ladderX = player.mounted ? null : nearLadder();
+  if (!player.onLadder && ladderX !== null && player.ladderRegrab === 0 && !charging && (down('up') || (down('down') && !player.onGround))) {
+    player.onLadder = true;
+    player.vx = 0;
+  }
+  if (player.onLadder && ladderX === null) player.onLadder = false;
 
-  if (player.onLadder) {
-    player.vx = dir * 2.2;
-    player.vy = ((down ? 1 : 0) - (up ? 1 : 0)) * MOVE.climb;
-    if (press.jump) {
+  if (player.onLadder && ladderX !== null) {
+    player.x = approach(player.x, ladderX, 7.5 * dt);
+    player.vx = 0;
+    player.vy = charging ? 0 : down('up') ? -MOVE.ladderUp : down('down') ? MOVE.ladderDown : 0;
+    if (buffered('jump', MOVE.jumpBuffer)) {
+      consume('jump');
       player.onLadder = false;
-      player.vy = -MOVE.jumpSpeed * 0.8;
+      player.ladderRegrab = 0.2;
+      player.vy = down('down') ? 0 : -MOVE.jumpSpeed;
+      player.vx = mx * MOVE.run;
+      player.canCut = true;
     }
   } else {
-    const accel = player.onGround ? P.accelGround : P.accelAir;
-    if (dir !== 0) {
-      player.vx += dir * accel * dt;
-      if (Math.abs(player.vx) > P.run) player.vx = Math.sign(player.vx) * P.run;
-    } else if (player.onGround) {
-      const f = P.friction * dt;
-      player.vx = Math.abs(player.vx) <= f ? 0 : player.vx - Math.sign(player.vx) * f;
-    }
-    player.vy = Math.min(P.maxFall, player.vy + gravity * dt);
+    // run: instant to answer, quicker still to turn
+    const mult = player.onGround ? 1 : P.airMult;
+    const want = charging && player.onGround && !player.mounted ? mx * P.run * 0.5 : mx * P.run;
+    if (mx === 0) player.vx = approach(player.vx, 0, P.decel * mult * dt);
+    else if (player.vx !== 0 && Math.sign(player.vx) !== mx) {
+      player.vx = approach(player.vx, want, (player.onGround ? P.turn : P.accel * mult) * dt);
+    } else player.vx = approach(player.vx, want, P.accel * mult * dt);
+
+    // gravity, with a held jump hanging a moment at the apex
+    let grav = gravity;
+    if (down('jump') && Math.abs(player.vy) < P.halfGravBelow) grav *= 0.5;
+    player.vy = Math.min(P.maxFall, player.vy + grav * dt);
+
     player.coyote = player.onGround ? P.coyote : Math.max(0, player.coyote - dt);
-    if (press.jump) player.buffer = P.jumpBuffer;
-    else player.buffer = Math.max(0, player.buffer - dt);
-    if (player.buffer > 0 && player.coyote > 0) {
-      player.vy = -P.jumpSpeed;
-      player.buffer = 0;
+    if (buffered('jump', P.jumpBuffer) && player.coyote > 0) {
+      consume('jump');
+      if (down('down') && !player.mounted && platformUnder()) {
+        player.dropTimer = 0.15; // down + jump: drop through a platform
+      } else {
+        player.vy = -P.jumpSpeed;
+        player.canCut = true;
+        kick(P.stretchJump);
+      }
       player.coyote = 0;
       player.onGround = false;
     }
-    if (!keys.has(' ') && player.vy < 0 && !player.onGround) {
-      // let go early: a shorter hop
-      player.vy = Math.max(player.vy, -P.jumpSpeed * P.jumpCut);
+    if (player.canCut && !down('jump') && player.vy < 0) {
+      player.vy *= P.jumpCut; // let go early: a shorter hop
+      player.canCut = false;
     }
+    if (player.vy >= 0) player.canCut = false;
   }
+  player.dropTimer = Math.max(0, player.dropTimer - dt);
 
   // horizontal
   const nx = player.x + player.vx * dt;
@@ -327,6 +442,8 @@ const stepPlayer = (dt: number) => {
 
   // vertical
   const ny = player.y + player.vy * dt;
+  const wasGround = player.onGround;
+  const fallSpeed = player.vy;
   player.onGround = false;
   if (player.vy >= 0) {
     const row = Math.floor(ny);
@@ -335,16 +452,37 @@ const stepPlayer = (dt: number) => {
     for (const ox of [-half * 0.9, half * 0.9]) {
       const cx = Math.floor(player.x + ox);
       if (solid(cx, row)) floor = true;
-      else if (platform(cx, row) && wasAbove && !(down && !player.mounted)) floor = true;
+      else if (platform(cx, row) && wasAbove && player.dropTimer === 0 && !player.onLadder) floor = true;
     }
-    if (floor && (wasAbove || solid(Math.floor(player.x), row))) {
+    if (floor && wasAbove) {
       player.y = row;
       player.vy = 0;
       player.onGround = true;
+      player.onLadder = false;
+      if (!wasGround && fallSpeed > 4) kick(-(0.08 + (P.squashLand - 0.08) * Math.min(1, fallSpeed / P.maxFall)));
     } else player.y = ny;
   } else if (bodyHits(player.x, ny, tall, half * 0.9)) {
-    player.vy = 0;
+    // bonked: slip past a corner if only the edge of the head caught it
+    let slipped = false;
+    if (P.cornerNudge > 0) {
+      for (const n of [0.0625, 0.125, 0.1875, 0.25]) {
+        for (const sgn of [1, -1]) {
+          if (!slipped && !bodyHits(player.x + sgn * n, ny, tall, half * 0.9)) {
+            player.x += sgn * n;
+            player.y = ny;
+            slipped = true;
+          }
+        }
+      }
+    }
+    if (!slipped) player.vy = 0;
   } else player.y = ny;
+
+  // weight lives in the animation: a damped spring for squash and stretch
+  const w = Math.PI * 2 * 7;
+  player.squashV += (-w * w * player.squash - 2 * 0.35 * w * player.squashV) * dt;
+  player.squash += player.squashV * dt;
+  player.lean = approach(player.lean, (player.vx / P.run) * 0.18, 2.4 * dt);
 
   if (player.onGround && solid(Math.floor(player.x), Math.floor(player.y))) {
     safe = { x: player.x, y: player.y };
@@ -356,9 +494,24 @@ const stepPlayer = (dt: number) => {
     won = true;
     wonAt = time;
   }
-  press.jump = false;
-  press.mount = false;
-  press.kite = false;
+
+  // touch controls show only what applies right now
+  if (elRide) {
+    elRide.hidden = !(player.mounted || byHorse);
+    elRide.textContent = player.mounted ? 'Dismount' : 'Mount';
+  }
+  if (elClimb) elClimb.hidden = ladderX === null;
+  if (elSwap) elSwap.textContent = useKite ? 'Kite' : 'Letter';
+};
+
+const platformUnder = (): boolean => {
+  const row = Math.floor(player.y + 0.01);
+  return platform(Math.floor(player.x), row) && !solid(Math.floor(player.x), row);
+};
+
+const kick = (amount: number) => {
+  player.squash = amount;
+  player.squashV = 0;
 };
 
 const nearestBox = (x: number): { id: string; p: Pt } | null => {
@@ -544,13 +697,22 @@ const draw = () => {
   if (aim.charging) {
     const charge = Math.min(1, (time - aim.since) / THROW.windUp);
     const h = handPos();
-    const dx = aim.x - h.x;
-    const dy = aim.y - h.y;
-    const len = Math.hypot(dx, dy) || 1;
+    let dx: number;
+    let dy: number;
+    if (aim.pointer) {
+      dx = aim.x - h.x;
+      dy = aim.y - h.y;
+      const len = Math.hypot(dx, dy) || 1;
+      dx /= len;
+      dy /= len;
+    } else {
+      dx = Math.cos(aim.angle) * player.facing;
+      dy = -Math.sin(aim.angle);
+    }
     // only a short stub of direction — no trajectory preview
     ctx.fillStyle = '#2f2318';
     for (let i = 1; i <= 4; i++) {
-      ctx.fillRect(px(h.x + (dx / len) * i * 0.55 * (0.5 + charge)), py(h.y + (dy / len) * i * 0.55 * (0.5 + charge)), 3, 3);
+      ctx.fillRect(px(h.x + dx * i * 0.55 * (0.5 + charge)), py(h.y + dy * i * 0.55 * (0.5 + charge)), 3, 3);
     }
     rect(player.x - 0.7, player.y - (player.mounted ? 3.1 : 2.1), 1.4, 0.16, '#2f2318');
     rect(player.x - 0.7, player.y - (player.mounted ? 3.1 : 2.1), 1.4 * charge, 0.16, charge >= 1 ? '#c8371b' : '#ffd45e');
@@ -598,16 +760,21 @@ const drawHorse = (x: number, y: number, speed: number) => {
 
 const drawPigeon = () => {
   const base = player.y - (player.mounted ? 1.5 : 0);
-  const lean = aim.charging ? -player.facing * 0.12 : 0;
-  rect(player.x - 0.32 + lean, base - 1.15, 0.64, 0.95, '#7f8ea3');
-  rect(player.x - 0.26 + lean, base - 1.55, 0.52, 0.5, '#93a2b6');
-  rect(player.x + player.facing * 0.26 + lean - 0.08, base - 1.36, 0.22, 0.12, '#e8883a');
-  rect(player.x + player.facing * 0.1 + lean - 0.04, base - 1.42, 0.08, 0.08, '#14161a');
-  rect(player.x - 0.34 + lean, base - 0.95, 0.68, 0.1, '#c8371b');
+  const sy = 1 + player.squash; // taller when stretched
+  const sx = 1 - player.squash * 0.7; // and thinner
+  const lean = (aim.charging ? -player.facing * 0.12 : 0) + (player.mounted ? 0 : player.lean);
+  const bx = (o: number) => player.x + o * sx + lean;
+  const by = (o: number) => base - o * sy;
+  rect(bx(-0.32), by(1.15), 0.64 * sx, 0.95 * sy, '#7f8ea3');
+  rect(bx(-0.26) + lean * 0.6, by(1.55), 0.52 * sx, 0.5 * sy, '#93a2b6');
+  rect(bx(player.facing * 0.26 - 0.08) + lean * 0.6, by(1.36), 0.22, 0.12, '#e8883a');
+  rect(bx(player.facing * 0.1 - 0.04) + lean * 0.6, by(1.42), 0.08, 0.08, '#14161a');
+  rect(bx(-0.34), by(0.95), 0.68 * sx, 0.1, '#c8371b');
   if (!player.mounted) {
-    const step = player.onGround && Math.abs(player.vx) > 0.5 ? Math.sin(time * 22) * 0.12 : 0;
-    rect(player.x - 0.18 + step, base - 0.22, 0.1, 0.22, '#e8883a');
-    rect(player.x + 0.08 - step, base - 0.22, 0.1, 0.22, '#e8883a');
+    const step = player.onGround && Math.abs(player.vx) > 0.5 ? Math.sin(time * 26) * 0.14 : 0;
+    const tuck = player.onGround ? 0 : 0.08;
+    rect(player.x - 0.18 + step, base - 0.22 + tuck, 0.1, 0.22 - tuck, '#e8883a');
+    rect(player.x + 0.08 - step, base - 0.22 + tuck, 0.1, 0.22 - tuck, '#e8883a');
   }
 };
 
@@ -615,15 +782,16 @@ const drawPigeon = () => {
 
 let last = performance.now();
 let acc = 0;
-const STEP = 1 / 120;
 const frame = (now: number) => {
-  acc += Math.min(0.05, (now - last) / 1000);
+  acc += Math.min(0.1, (now - last) / 1000);
   last = now;
   while (acc >= STEP) {
+    pollInput();
     if (!won) {
       time += STEP;
       stepPlayer(STEP);
-      stepMailFlight(STEP);
+      stepMailFlight(STEP / 2);
+      stepMailFlight(STEP / 2);
     }
     acc -= STEP;
   }

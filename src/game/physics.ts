@@ -2,69 +2,89 @@
 // One cell is 16 px on a 640 x 360 screen, so a screen is 40 x 22 cells.
 // This file is used by the game and by tools/roomcheck.mjs alike: a room is
 // only "playable" if this exact code says so.
+//
+// Feel model: taken from the reference game's player tuning (itself in the
+// Celeste tradition), converted from pixels to cells (÷16). The courier
+// answers instantly; weight is shown by animation (stretch on take-off,
+// squash on landing, lean), never by sluggish controls.
 
 export const CELL_PX = 16;
 export const SCREEN = { cols: 40, rows: 22 };
+export const STEP = 1 / 60; // the simulation always advances in 60 Hz steps
 
-/** How the courier moves. */
+/** The pull of the Earth in this world's units. Other bodies scale it. */
+export const EARTH_GRAVITY = 56.25; // 900 px/s^2
+
+/** How the courier moves on foot. */
 export const MOVE = {
-  run: 7, // cells / s
-  jumpSpeed: 13.5, // cells / s upward  -> apex about 3 cells
-  maxFall: 26,
-  // feel: the courier has weight — he takes time to get going and to stop
-  accelGround: 46, // cells / s^2
-  accelAir: 22,
-  friction: 52,
-  coyote: 0.09, // s of grace after leaving a ledge
+  run: 7.5, // 120 px/s
+  accel: 75, // reaches full speed in 0.1 s
+  decel: 87.5, // stops in under 0.09 s
+  turn: 112.5, // reversing is faster still
+  airMult: 0.65, // less authority in the air
+  jumpSpeed: 17.8, // 285 px/s -> apex just under 3 cells
+  jumpCut: 0.45, // let go early: keep this share of the upward speed
+  halfGravBelow: 2.5, // near the apex, while jump is held, gravity halves
+  maxFall: 18.75,
+  coyote: 0.1, // s of grace after leaving a ledge
   jumpBuffer: 0.1, // s a jump press is remembered before landing
-  jumpCut: 0.45, // letting go early keeps this share of the upward speed
-  climb: 4.5,
+  cornerNudge: 0.25, // cells the courier slips sideways past a corner he bonks
+  ladderUp: 3.75,
+  ladderDown: 5.6,
+  // animation-only weight
+  stretchJump: 0.22,
+  squashLand: 0.3,
 };
 
 /**
- * The relay horse of the Tang post roads. Much faster than the courier, and
- * much heavier: slow to get going, slow to stop, a long flat jump.
+ * The relay horse of the Tang post roads. Much faster than the courier and,
+ * unlike him, genuinely heavy: it takes a stretch of road to reach a gallop
+ * and a stretch to stop. A long flat jump. It does not climb.
  */
 export const RIDE = {
-  run: 15,
-  jumpSpeed: 14.5,
-  maxFall: 26,
-  accelGround: 13,
-  accelAir: 5,
-  friction: 17,
+  run: 20.5,
+  accel: 24,
+  decel: 32,
+  turn: 40,
+  airMult: 0.4,
+  jumpSpeed: 19.85,
+  jumpCut: 0.6,
+  halfGravBelow: 0,
+  maxFall: 18.75,
   coyote: 0.06,
   jumpBuffer: 0.1,
-  jumpCut: 0.6,
-  climb: 0,
+  cornerNudge: 0,
+  ladderUp: 0,
+  ladderDown: 0,
+  stretchJump: 0.12,
+  squashLand: 0.2,
   /** hand height above the ground when throwing from the saddle, cells */
   hand: 2.1,
 };
 
 /** Throwing: wind-up time and how much of the launcher's speed a snap throw gets. */
 export const THROW = {
-  windUp: 0.55, // s to full power
+  windUp: 0.45, // s to full power
   minPower: 0.4,
 };
 
-/** Per-place physics. Earth gravity is the baseline; other bodies scale it. */
+/** Per-place physics. */
 export type Place = {
   gravity: number; // cells / s^2, downward
   /** speed of the medium at a point (wind, current, updraft), cells / s */
   flow: (x: number, y: number) => { x: number; y: number };
 };
 
-export const EARTH_GRAVITY = 30;
-
 /** What is being thrown: how hard the medium grips it. */
 export type Carrier = { name: string; drag: number };
-export const LETTER: Carrier = { name: 'letter', drag: 0.35 };
+export const LETTER: Carrier = { name: 'letter', drag: 0.48 };
 /** A letter tied to a paper kite: the air owns it. */
-export const KITE: Carrier = { name: 'kite', drag: 4.2 };
+export const KITE: Carrier = { name: 'kite', drag: 5.75 };
 
 /** How fast each launcher sends the mail, cells / s. */
 export const LAUNCH = {
-  arm: 20,
-  spear: 28,
+  arm: 27.4,
+  spear: 38.3,
 };
 
 export type Vec = { x: number; y: number };
@@ -75,10 +95,6 @@ export type ThrowResult = {
   end: Vec;
 };
 
-/**
- * Flies one piece of mail. `y` grows downward. The mail feels gravity and
- * drag relative to the moving medium; it stops at the first solid cell.
- */
 export type Mail = { x: number; y: number; vx: number; vy: number };
 
 /** Advances one piece of mail by dt. The only place mail physics lives. */
@@ -94,6 +110,10 @@ export const stepMail = (m: Mail, place: Place, carrier: Carrier, dt: number): v
 export const dropsIn = (prevY: number, m: Mail, cy: number): boolean =>
   m.vy > 0 && prevY < cy + 0.35;
 
+/**
+ * Flies one piece of mail. `y` grows downward. The mail feels gravity and
+ * drag relative to the moving medium; it stops at the first solid cell.
+ */
 export const simulateThrow = (
   from: Vec,
   velocity: Vec,
@@ -124,20 +144,4 @@ export const simulateThrow = (
     if (cy >= 0 && isSolid(cx, cy)) return { path, hit: 'solid', end: { x, y } };
   }
   return { path, hit: 'timeout', end: { x: m.x, y: m.y } };
-};
-
-/** One jump arc of the courier, sampled; used to find where a jump can land. */
-export const jumpArc = (from: Vec, runSpeed: number, place: Place): Vec[] => {
-  const dt = 1 / 60;
-  let x = from.x;
-  let y = from.y;
-  let vy = -MOVE.jumpSpeed;
-  const out: Vec[] = [];
-  for (let i = 0; i < 60 * 3; i++) {
-    vy = Math.min(MOVE.maxFall, vy + place.gravity * dt);
-    x += runSpeed * dt;
-    y += vy * dt;
-    out.push({ x, y });
-  }
-  return out;
 };

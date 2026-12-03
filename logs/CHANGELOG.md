@@ -155,3 +155,15 @@ One entry per change: who (which agent/role), what, why.
   beam raised to leave a narrow slot under the eave, cross-wind to x=148,
   jar at (149,9). Jar d now: kite only, 2.5% → hard, 4 of 145 cells. A lobbed
   letter can no longer replace the kite. All four jars hard, none bypassable.
+- [feel] Controls and feel now copy the reference game's own controller
+  (values read from its demo source, px → cells): `physics.ts` MOVE/RIDE
+  rewritten, fixed 60 Hz step, latched + buffered action input, apex
+  half-gravity, coyote, jump cut, corner nudge, drop-through, ladder snap,
+  squash/stretch spring. Keys: arrows/WASD, Z/Space jump, hold X to throw
+  (↑↓ aim), E interact, C era tool. Mail and flow constants rescaled so the
+  tuned trajectories are unchanged.
+- [rooms] tang_huaqing_1 retuned for the new run speed: headwind −11, jar c
+  at (128,19). Roomcheck: a 1.3%, b 2.9%, c 1.3%, d 2.1% — all hard, no bypass.
+- [proto] Touch controls redesigned (chevron direction keys, large Jump,
+  contextual Mount and ladder buttons, pressed state); phone width verified.
+  Playtest republished (v3).
