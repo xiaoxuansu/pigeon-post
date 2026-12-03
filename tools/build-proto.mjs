@@ -130,9 +130,17 @@ kbd { font: 12px var(--mono); border: 1px solid var(--rule); border-radius: 4px;
 .pad .seg { display: flex; gap: 4px }
 .pad .seg .act { min-width: 58px; opacity: 0.6 }
 .pad .seg .act.sel { opacity: 1; background: #c8371b; border-color: #f2c14e; color: #ffe2a8; box-shadow: 0 0 0 2px #f2c14e }
+.mode { display: inline-flex; gap: 0 }
+.mode .reset { border-radius: 0 }
+.mode .reset:first-child { border-radius: 8px 0 0 8px }
+.mode .reset:last-child { border-radius: 0 8px 8px 0; border-left: 0 }
+.reset.sel { background: #c8371b; border-color: #f2c14e; color: #ffe2a8 }
+.share { display: flex; gap: 12px; align-items: center; justify-content: space-between; border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; background: var(--panel) }
+.share pre { margin: 0; font: 13px/1.5 var(--mono); color: var(--ink); white-space: pre-wrap }
+@media (orientation: landscape) and (max-height: 540px) { .share { margin: 8px 12px } }
 </style>
 <div class="wrap">
-  <div class="head"><h1>The Long Delivery · playtest <small>— Huaqing Palace, first art pass</small></h1><span class="tools"><button id="b-skip" class="reset" type="button">Skip to kite</button><button id="b-reset" class="reset" type="button">Reset</button></span></div>
+  <div class="head"><h1>The Long Delivery · playtest <small>— Huaqing Palace, first art pass</small></h1><span class="tools"><span class="mode" role="group" aria-label="What to play"><button id="m-hole" class="reset sel" type="button">Daily hole</button><button id="m-room" class="reset" type="button">Full room</button></span><button id="b-skip" class="reset" type="button" hidden>Skip to kite</button><button id="b-reset" class="reset" type="button">Reset</button></span></div>
   <p class="rotate">Turn your phone sideways: this is played in landscape.</p>
   <div class="stage">
   <canvas id="game" width="640" height="352" aria-label="Playable room"></canvas>
@@ -148,6 +156,7 @@ kbd { font: 12px var(--mono); border: 1px solid var(--rule); border-radius: 4px;
     </div>
   </div>
   </div>
+  <div id="share" class="share" hidden><pre id="share-text"></pre><button id="share-copy" class="reset" type="button">Copy result</button></div>
   <div class="notes">
   <p><b>Throw:</b> press and hold on the scene to wind up, point where you want it to go, release. There is no trajectory preview. The letter keeps your own speed, so a throw from a galloping horse flies far ahead of where you let go. Jars only take mail that drops in from above.</p>
   <p class="keys"><b>Keys:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> move · <kbd>Z</kbd> or <kbd>Space</kbd> jump (let go early for a short hop; <kbd>↓</kbd> + jump drops through a platform) · <kbd>↑</kbd> <kbd>↓</kbd> ladder · hold <kbd>X</kbd> to wind up, <kbd>↑</kbd> <kbd>↓</kbd> to aim (the angle stays where you leave it), release to throw · <kbd>E</kbd> mount or dismount · <kbd>C</kbd> switch letter and kite (once you have found the kite) · <kbd>R</kbd> start the room again · <kbd>K</kbd> skip to the kite.</p>

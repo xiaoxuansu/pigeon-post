@@ -189,6 +189,10 @@ const pollInput = () => {
   for (const a of cur) prev.add(a);
   cur.clear();
   for (const a of ACTIONS) if (held[a] > 0 || latch.has(a)) cur.add(a);
+  if (hole.on && player.mounted && !won && hole.retryAt === 0) {
+    cur.add('right'); // the relay horse knows the road: it runs, you jump and throw
+    cur.delete('left');
+  }
   latch.clear();
   for (const a of ACTIONS) age[a] = pressed(a) ? 0 : Math.min(1e9, age[a] + 1);
 };
@@ -200,7 +204,8 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'KeyR' && !e.repeat) {
-    resetRoom();
+    if (hole.on) startHole(true);
+    else resetRoom();
     return;
   }
   const list = KEYMAP[e.code];
@@ -296,7 +301,8 @@ for (const [id, kite] of [['b-letter', false], ['b-kite', true]] as const) {
 }
 document.getElementById('b-reset')?.addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  resetRoom();
+  if (hole.on) startHole(true);
+  else resetRoom();
 });
 document.getElementById('b-skip')?.addEventListener('pointerdown', (e) => {
   e.preventDefault();
@@ -465,6 +471,113 @@ const skipToKite = () => {
   toast = { text: 'Skipped ahead: the kite is just to your left.', until: 5 };
 };
 
+/* ---------- the daily hole ----------
+   One short piece of the room played like a golf hole: a run, a jump, one
+   throw. Miss and you are back at the start at once; the score is how many
+   letters it took, against a par. Thirty seconds, one thumb. */
+
+const hole = { on: false, jar: 'a', par: 3, startX: 17.5, retryAt: 0, wonAt: 0, lastSoaked: 0, holdUntil: 0 };
+const holeScore = (n: number): string => {
+  const d = n - hole.par;
+  if (n === 1) return 'first throw!';
+  if (d <= -1) return `${n} throws, one under par`;
+  if (d === 0) return `${n} throws, par`;
+  return `${n} throws, ${d} over par`;
+};
+const shareLine = (): string => {
+  const marks = '✉️'.repeat(Math.min(throws, 8)) + (throws > 8 ? '…' : '');
+  return `The Long Delivery · Day 1 · The saddle throw\n${marks} ${throws}/${hole.par} — ${holeScore(throws)} · ${Math.floor(wonAt / 60)}:${String(Math.floor(wonAt % 60)).padStart(2, '0')}`;
+};
+const elShare = document.getElementById('share');
+const elShareText = document.getElementById('share-text');
+const startHole = (fresh: boolean) => {
+  const keep = { throws, soaked, time };
+  resetRoom();
+  if (!fresh) {
+    throws = keep.throws;
+    soaked = keep.soaked;
+    time = keep.time;
+  }
+  hole.retryAt = 0;
+  hole.wonAt = 0;
+  hole.lastSoaked = soaked;
+  hole.holdUntil = time + (fresh ? 1.6 : 0.7); // a breath before each run, so the start can be read
+  player.x = hole.startX;
+  player.y = startAt.y + 1;
+  player.mounted = horse.present;
+  player.vx = RIDE.run; // he arrives at a gallop
+  player.facing = 1;
+  horse.x = player.x;
+  horse.y = player.y;
+  safe = { x: player.x, y: player.y };
+  camX = Math.max(0, Math.min(W - VIEW_W, player.x - VIEW_W / 2 + 6));
+  cam.lookX = 6;
+  if (elShare) elShare.hidden = true;
+  toast = fresh
+    ? { text: TOUCH ? 'The horse runs by itself. Jump the river, then press on the scene, aim, and let go.' : 'The horse runs by itself. Space: jump the river. Hold X, aim with ↑ ↓, let go to throw.', until: time + 7 }
+    : { text: '', until: 0 };
+};
+const stepHole = () => {
+  if (!hole.on || won) return;
+  if (soaked !== hole.lastSoaked) return startHole(false);
+  if (hole.wonAt && time >= hole.wonAt) {
+    won = true;
+    wonAt = time;
+    if (elShareText) elShareText.textContent = shareLine();
+    if (elShare) elShare.hidden = false;
+    return;
+  }
+  // rode past without a letter in the air: that run is spent
+  if (!hole.retryAt && !hole.wonAt && !flying && !aim.charging && player.x > 67.5) hole.retryAt = time + 0.5;
+  if (hole.retryAt && !hole.wonAt && time >= hole.retryAt) startHole(false);
+};
+// the hole uses its own, kinder place for the jar; the full room keeps the hard one
+const setCell = (x: number, y: number, ch: string) => {
+  const r = rows[y];
+  if (r) rows[y] = r.slice(0, x) + ch + r.slice(x + 1);
+};
+const placeJar = (id: string, x: number, y: number) => {
+  const p = boxes[id];
+  if (!p || (p.x === x && p.y === y)) return;
+  setCell(p.x, p.y, '.');
+  for (const dx of [-1, 0, 1]) setCell(p.x + dx, p.y + 1, '.');
+  setCell(x, y, id);
+  for (const dx of [-1, 0, 1]) setCell(x + dx, y + 1, '=');
+  boxes[id] = { x, y };
+  tilesKey = '?';
+};
+const ROOM_JAR = { x: boxes[hole.jar]?.x ?? 64, y: boxes[hole.jar]?.y ?? 14 };
+const HOLE_JAR = { x: 66, y: 17 };
+const setMode = (on: boolean) => {
+  hole.on = on;
+  placeJar(hole.jar, on ? HOLE_JAR.x : ROOM_JAR.x, on ? HOLE_JAR.y : ROOM_JAR.y);
+  document.getElementById('m-hole')?.classList.toggle('sel', on);
+  document.getElementById('m-room')?.classList.toggle('sel', !on);
+  const skip = document.getElementById('b-skip');
+  if (skip) skip.hidden = on;
+  for (const id of ['b-left', 'b-right']) {
+    const b = document.getElementById(id);
+    if (b) b.hidden = on; // in the hole the horse runs by itself: one button, one finger on the scene
+  }
+  if (elShare) elShare.hidden = true;
+  if (on) startHole(true);
+  else resetRoom();
+};
+document.getElementById('m-hole')?.addEventListener('click', () => setMode(true));
+document.getElementById('m-room')?.addEventListener('click', () => setMode(false));
+document.getElementById('share-copy')?.addEventListener('click', () => {
+  const text = shareLine();
+  const done = () => {
+    const b = document.getElementById('share-copy');
+    if (b) b.textContent = 'Copied';
+  };
+  try {
+    navigator.clipboard.writeText(text).then(done, () => undefined);
+  } catch {
+    // clipboard not available here: the text is on screen to copy by hand
+  }
+});
+
 const approach = (v: number, target: number, step: number) =>
   v < target ? Math.min(target, v + step) : Math.max(target, v - step);
 
@@ -549,7 +662,7 @@ const stepPlayer = (dt: number) => {
 
   // the horse: interact beside it to mount, interact again to dismount
   const byHorse = horse.present && !player.mounted && Math.abs(horse.x - player.x) < 1.6 && Math.abs(horse.y - player.y) < 1;
-  if (pressed('interact') && horse.present) {
+  if (pressed('interact') && horse.present && !hole.on) {
     if (player.mounted) {
       player.mounted = false;
       horse.x = player.x;
@@ -739,7 +852,7 @@ const stepPlayer = (dt: number) => {
 
   // touch controls show only what applies right now
   if (elRide) {
-    elRide.hidden = !(player.mounted || byHorse);
+    elRide.hidden = hole.on || !(player.mounted || byHorse);
     elRide.textContent = player.mounted ? 'Dismount' : 'Mount';
   }
   if (elClimb) elClimb.hidden = ladderX === null;
@@ -774,6 +887,7 @@ const endFlight = (text: string) => {
   marks.push({ x: flying.m.x, y: flying.m.y, text, born: time });
   if (marks.length > 6) marks.shift();
   flying = null;
+  if (hole.on) hole.retryAt = time + 0.9; // a miss: straight back to the start of the run
 };
 
 const stepMailFlight = (dt: number) => {
@@ -797,6 +911,7 @@ const stepMailFlight = (dt: number) => {
       burst(FX.spark, cx + 0.5, cy + 0.1);
       hitstop = 4;
       flying = null;
+      if (hole.on && c === hole.jar) hole.wonAt = time + 0.9;
       return;
     }
     return endFlight('HIT THE RIM');
@@ -943,19 +1058,19 @@ const draw = () => {
   }
 
   paintHud(ctx, {
-    fed: Object.keys(boxes).sort().map((id) => fed.has(id)),
+    fed: hole.on ? [fed.has(hole.jar)] : Object.keys(boxes).sort().map((id) => fed.has(id)),
     throws,
     soaked,
     seconds: time,
     kite: useKite,
     hasKite,
     steamOn: geyserOn(),
-    title: 'HUAQING PALACE · TANG, 750',
+    title: hole.on ? `DAY 1 · THE SADDLE THROW · PAR ${hole.par}` : 'HUAQING PALACE · TANG, 750',
   });
   if (time < toast.until && !won) paintToast(ctx, toast.text, toast.until - time);
   if (won) {
     if (!wonWall) wonWall = performance.now();
-    paintWin(ctx, { title: roomName, throws, soaked, seconds: wonAt, k: (performance.now() - wonWall) / 1000 });
+    paintWin(ctx, { title: hole.on ? `The saddle throw — par ${hole.par}: ${holeScore(throws)}` : roomName, throws, soaked, seconds: wonAt, k: (performance.now() - wonWall) / 1000 });
   } else wonWall = 0;
 };
 
@@ -968,11 +1083,18 @@ const tick = () => {
     stepCamera(STEP);
     return;
   }
+  if (hole.on && !won && time < hole.holdUntil) {
+    time += STEP; // the horse paws the ground; nothing moves yet
+    stepParticles(STEP);
+    stepCamera(STEP);
+    return;
+  }
   if (!won) {
     time += STEP;
     stepPlayer(STEP);
     stepMailFlight(STEP / 2);
     stepMailFlight(STEP / 2);
+    stepHole();
   }
   stepParticles(STEP);
   stepCamera(STEP);
@@ -1001,6 +1123,9 @@ const bench = {
   },
   flying: () => flying !== null,
   redraw: () => draw(),
+  mode: (on: boolean) => setMode(on),
+  throws: () => throws,
+  won: () => won,
   screenX: () => px(player.x),
   specimen: (on: boolean) => {
     specimenOn = on;
@@ -1017,6 +1142,7 @@ const bench = {
   },
 };
 Object.assign(window, { __ld: bench });
+setMode(true);
 let last = performance.now();
 let acc = 0;
 const frame = (now: number) => {

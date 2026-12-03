@@ -38,6 +38,7 @@ try {
   const show = (w, h) => ev(`(()=>{const c=document.getElementById('game');if(c.parentNode!==document.body){document.body.innerHTML='';document.body.appendChild(c);}document.body.style.cssText='margin:0;padding:0;background:#000';c.style.cssText='width:${w}px;height:${h}px;image-rendering:pixelated;border:0;display:block';})()`);
   const shot = async (name, w, h, wait = 200) => { await sleep(wait); const s = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: w, height: h, scale: 1 } }); writeFileSync(join(out, name), Buffer.from(s.data, 'base64')); };
   const run = (js) => ev(`(()=>{const L=__ld;L.manual=true;${js}})()`);
+  await ev('__ld.mode(false)');
   await show(1280, 704);
   await run('L.specimen(true); L.step([],1);');
   await sleep(200);

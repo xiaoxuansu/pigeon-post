@@ -261,3 +261,14 @@ One entry per change: who (which agent/role), what, why.
   art/base.ts (`HD`, `unitContext`, `canvasOf`, `R`); no drawing code had to
   change. Layout, physics and feel are untouched; play tests pass; redraw
   0.27 ms.
+- [design] Re-evaluated against last hackathon's winners (700+ entries, 14
+  prizes; four of the five described winners had player-to-player features,
+  all had a daily hook, "thirty seconds is the unit of design"). Sample of a
+  new daily format built for the user to judge: the DAILY HOLE — one short
+  piece of the room played like a golf hole. The relay horse runs by itself;
+  the player jumps the river and throws from the saddle; a miss puts him back
+  at the start at once; score is throws against par 3; the result can be
+  copied as a line for the comments. Kinder jar place in this mode (66,17).
+  Played by script: jump window x 21-26; 6.7% of angle x hold x timing
+  throws go in, every angle from 35 to 60 degrees has a timing that works.
+  Full room still available behind a switch; its play test still passes.
