@@ -1,0 +1,16 @@
+<body style="margin:0;background:#000"><canvas id=c width=1920 height=810></canvas>
+<script>
+const p=new URLSearchParams(location.search); const start=+p.get('s')||0, step=+p.get('d')||5, src=p.get('v')||'how.mp4';
+const v=document.createElement('video'); v.muted=true; v.preload='auto'; fetch(src).then(r=>r.blob()).then(b=>{ v.src=URL.createObjectURL(b); });
+const c=document.getElementById('c'); const ctx=c.getContext('2d');
+v.addEventListener('loadedmetadata', async()=>{
+  for(let i=0;i<12;i++){ const t=start+i*step; if(t>=v.duration) break;
+    await new Promise(r=>{v.onseeked=r; v.currentTime=t;});
+    try { await v.play(); } catch(e) {}
+    await new Promise(r=>{ let done=false; const fin=()=>{ if(!done){done=true;r();} }; if(v.requestVideoFrameCallback) v.requestVideoFrameCallback(fin); setTimeout(fin,1500); });
+    v.pause();
+    const x=(i%4)*480, y=Math.floor(i/4)*270;
+    ctx.drawImage(v,x,y,480,270); ctx.fillStyle='#000'; ctx.fillRect(x,y,58,20); ctx.fillStyle='#fff'; ctx.font='14px monospace'; ctx.fillText(t+'s',x+4,y+15);}
+  document.title='done'; });
+v.addEventListener('error',()=>{document.title='error';});
+</script>
