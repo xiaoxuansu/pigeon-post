@@ -83,12 +83,12 @@ kbd { font: 12px var(--mono); border: 1px solid var(--rule); border-radius: 4px;
       <div id="climb" class="col" hidden><button id="b-up" class="sm" type="button" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15l8-8 8 8"/></svg></button><button id="b-down" class="sm" type="button" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l8 8 8-8"/></svg></button></div>
     </div>
     <div class="grp">
-      <div class="col"><button id="b-ride" class="act" type="button" hidden>Mount</button><button id="b-swap" class="act" type="button" aria-label="Switch letter and kite">Letter</button></div>
+      <div class="col"><button id="b-ride" class="act" type="button" hidden>Mount</button><button id="b-swap" class="act" type="button" aria-label="Switch letter and kite" hidden>Letter</button></div>
       <button id="b-jump" class="jump" type="button">Jump</button>
     </div>
   </div>
   <p><b>Throw:</b> press and hold on the scene to wind up, point where you want it to go, release. There is no trajectory preview. The letter keeps your own speed, so a throw from a galloping horse flies far ahead of where you let go. Jars only take mail that drops in from above.</p>
-  <p class="keys"><b>Keys:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> move · <kbd>Z</kbd> or <kbd>Space</kbd> jump (let go early for a short hop; <kbd>↓</kbd> + jump drops through a platform) · <kbd>↑</kbd> <kbd>↓</kbd> ladder · hold <kbd>X</kbd> to wind up, <kbd>↑</kbd> <kbd>↓</kbd> to aim, release to throw · <kbd>E</kbd> mount or dismount · <kbd>C</kbd> switch letter and kite · <kbd>R</kbd> start the room again.</p>
+  <p class="keys"><b>Keys:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> move · <kbd>Z</kbd> or <kbd>Space</kbd> jump (let go early for a short hop; <kbd>↓</kbd> + jump drops through a platform) · <kbd>↑</kbd> <kbd>↓</kbd> ladder · hold <kbd>X</kbd> to wind up, <kbd>↑</kbd> <kbd>↓</kbd> to aim, release to throw · <kbd>E</kbd> mount or dismount · <kbd>C</kbd> switch letter and kite (once you have found the kite) · <kbd>R</kbd> start the room again.</p>
   <p><b>The little brown pots with eyes</b> are the letterboxes: each one waits for a letter (an envelope floats over it until it is fed), and feeding one opens the gate or bridge ahead.</p>
   <p>The horse cannot pass the palace gate, and the steam vent rests every few seconds.</p>
   <p>This build exists to judge feel and difficulty. The look is a placeholder: the lit pixel world is drawn after the reference pictures are locked.</p>

@@ -174,3 +174,7 @@ One entry per change: who (which agent/role), what, why.
   Test: 80 drops around the stone, horse and foot — 0 stuck (was 3).
   Restart: R key, Reset acts on press and clears every transient.
   Unfed letterboxes show a floating envelope so they read as targets.
+- [rooms][proto] The kite is now found, not given: `K` on the palace terrace
+  (the only way forward, so it cannot be missed). Picking it up shows what it
+  does and how to switch; the Letter/Kite button and C stay hidden/inactive
+  until then. Roomcheck unchanged: all four jars hard.

@@ -58,6 +58,7 @@ type Pt = { x: number; y: number };
 const boxes: Record<string, Pt> = {};
 let startAt: Pt = { x: 2, y: 19 };
 let horseAt: Pt | null = null;
+let kiteAt: Pt | null = null;
 let exitAt: Pt | null = null;
 for (let y = 0; y < H; y++) {
   for (let x = 0; x < W; x++) {
@@ -65,6 +66,7 @@ for (let y = 0; y < H; y++) {
     if (isBox(c)) boxes[c] = { x, y };
     if (c === 'P') startAt = { x, y };
     if (c === 'H') horseAt = { x, y };
+    if (c === 'K') kiteAt = { x, y };
     if (c === 'E') exitAt = { x, y };
   }
 }
@@ -113,6 +115,7 @@ const marks: Mark[] = [];
 let throws = 0;
 let soaked = 0;
 let useKite = false;
+let hasKite = false;
 let won = false;
 let wonAt = 0;
 const chomp: Record<string, number> = {};
@@ -120,7 +123,7 @@ const TOUCH = window.matchMedia('(pointer: coarse)').matches;
 let toast = {
   text: TOUCH
     ? 'Hold on the scene to wind up, point, let go to throw'
-    : '← → move · Z / Space jump · hold X to wind up, ↑ ↓ to aim, release to throw · E horse · C kite',
+    : '← → move · Z / Space jump · hold X to wind up, ↑ ↓ to aim, release to throw · E horse · R restart',
   until: 10,
 };
 
@@ -304,6 +307,7 @@ const resetRoom = () => {
   aim.charging = false;
   aim.pointer = false;
   useKite = false;
+  hasKite = false;
   camX = 0;
   toast = { text: 'Back to the start of the road.', until: 2 };
   if (horseAt) {
@@ -361,7 +365,17 @@ const stepPlayer = (dt: number) => {
   const mx = (down('right') ? 1 : 0) - (down('left') ? 1 : 0);
   if (mx !== 0 && !(charging && aim.pointer)) player.facing = mx;
 
-  if (pressed('swap')) useKite = !useKite;
+  if (kiteAt && !hasKite && Math.abs(player.x - kiteAt.x - 0.5) < 0.9 && Math.abs(player.y - kiteAt.y - 1) < 1.6) {
+    hasKite = true;
+    useKite = true;
+    toast = {
+      text: TOUCH
+        ? 'A paper kite. Mail tied to it rides the wind. Tap Kite to switch back to a plain letter.'
+        : 'A paper kite. Mail tied to it rides the wind. C switches between kite and plain letter.',
+      until: time + 7,
+    };
+  }
+  if (pressed('swap') && hasKite) useKite = !useKite;
 
   // throw: hold to wind up, release to let go (the reference game's charged action)
   if (pressed('throw') && !flying && !won) {
@@ -537,7 +551,10 @@ const stepPlayer = (dt: number) => {
     elRide.textContent = player.mounted ? 'Dismount' : 'Mount';
   }
   if (elClimb) elClimb.hidden = ladderX === null;
-  if (elSwap) elSwap.textContent = useKite ? 'Kite' : 'Letter';
+  if (elSwap) {
+    elSwap.hidden = !hasKite;
+    elSwap.textContent = useKite ? 'Kite' : 'Letter';
+  }
 };
 
 const platformUnder = (): boolean => {
@@ -657,6 +674,14 @@ const draw = () => {
         }
       } else if (isBridge(c) && fed.has(bridgeBox(c))) rect(x, y, 1, 0.3, '#c8371b');
       else if (c === 'L') rect(x + 0.25, y + 0.45, 0.5, 0.35, '#fffdf5');
+      else if (c === 'K' && !hasKite) {
+        const bob = Math.sin(time * 2.4) * 0.12;
+        for (let i = 0; i < 5; i++) {
+          const w = 0.2 + (i < 3 ? i : 4 - i) * 0.3;
+          rect(x + 0.5 - w / 2, y - 0.5 + bob + i * 0.2, w, 0.2, i % 2 ? '#e8b23a' : '#c8371b');
+        }
+        for (let i = 0; i < 3; i++) rect(x + 0.44 + Math.sin(time * 4 + i) * 0.1, y + 0.55 + bob + i * 0.16, 0.12, 0.1, '#2f2318');
+      }
       else if (c === 'E') {
         rect(x - 0.3, y - 2, 1.6, 3, '#ffd45e');
         rect(x - 0.1, y - 1.7, 1.2, 2.7, '#fff3c4');
@@ -822,7 +847,7 @@ const drawPigeon = () => {
 
 /* ---------- loop ---------- */
 
-Object.assign(window, { __ld: { player, horse, reset: () => resetRoom() } });
+Object.assign(window, { __ld: { player, horse, kite: () => hasKite, reset: () => resetRoom() } });
 let last = performance.now();
 let acc = 0;
 const frame = (now: number) => {
