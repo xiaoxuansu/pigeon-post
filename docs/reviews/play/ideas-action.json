@@ -1,0 +1,428 @@
+[
+ {
+  "isTheOwnerRight": "Mostly yes, with one correction.\n\nWhere the owner is right:\n- In a feed, the first thirty seconds decide everything, and action reaches a first success faster than a puzzle. STATUS.md already records \"thirty seconds to first success\" as a research finding. RESEARCH.md backs it: TinTen is \"playable inline in the feed with a single tap\", Miirps \"loops silently in the feed like a GIF until first tap\", Left for Loot was proudest of its first-time experience, and Hearthvale wrote \"every retention hook worked better shown than explained\".\n- The current build explains by text (ask, nudge, twist) and asks the player to think before anything moves. That is the slow path.\n- Earlier panels were judging a different game from the one the owner wants. They praised moon-1 as \"best puzzle shape\" while their own numbers showed naive players finishing it in 0.3-2.3% of runs. They also marked tap-to-release down on fit only because of the one-gesture rule, which the owner has now lifted.\n\nWhere the owner is not fully right:\n- Puzzle games do win this hackathon. Echoic (a daily puzzle with \"a known true par\") and Gradient Descent (a daily level, solution path shared in comments) are both in RESEARCH.md. So the genre is not what is wrong.\n- What the owner felt as \"the puzzle is too hard\" is mostly aiming that is too hard, with mistakes that cannot be undone (see the diagnosis). Adding action without fixing that would produce a hard action game.\n- Pure reflex has two costs here. Reddit's brief says it has seen too many simple arcade forms, and the panel scored tap-to-release swinging 4 on originality as \"another Stickman Hook\". A reflex score is also less comment-worthy than \"how did you get it there in 2?\". Reddit asked for games that \"spark community problem-solving\".\n\nVerdict: move the first thirty seconds from thinking to doing, and keep a small \"how does it fly here\" discovery as the thing people comment on. Do not go fully to reflex.\n\nI did not run a web search. Remarks about games not in RESEARCH.md (Stickman Hook, Angry Birds) come from the earlier panels and my own memory.",
+  "whatMadeItTooHard": "The build stacks three kinds of difficulty and makes every mistake expensive. Action games are hard to execute but retry is free; puzzle games are hard to think through but easy to execute. This build is hard on both and retry costs the run.\n\n1. **Aiming windows are narrower than a thumb, even on Day 1.** From round2.json:\n   - On tang-1 nothing goes in below 70% power, and only 5.2% of upward throws go in.\n   - A timid half pull succeeds 2% of the time; aiming straight at the jar, 2%.\n   - Dragging toward the jar, the most common first instinct, silently throws backward and costs a throw.\n   - On moon-1 the birdie window is 10-14 degrees by 6-10 power points. In one 6 px band of finger travel, pulling harder loses the letter.\n   - In golf.ts the funnel is CATCH 0.95, about 1.9 cells on a 22-cell field. PULL.ease 1.3 means the first half of finger travel gives well under half power.\n\n2. **Mistakes are permanent.** The rationed bag (`hand`) plus \"lies where it lands\" means one bad throw can kill the run.\n   - On sea-2, 53% of first bottle throws waste a bottle, that is fatal, and the game says so two throws later.\n   - 36% of second throws there are dead ends.\n   - Aim-toward-jar players empty the bag on 100% (moon-1) and 99.3% (sea-2) of first attempts.\n\n3. **The player has to pay to learn.** Bottle and stone previews look the same for the 6.2 cells shown, which is 14-25% of the path on Days 2, 3 and 5. The only way to learn what a carrier does is to spend a rationed one.\n\n4. **Being against instinct is a rule.** golf.ts requires a `twist` on every hole, and the hint appears only at par + 2. The moon-1 opening line points at the jar under your feet while the only useful first throw is away from it. A player who simply moves toward the jar gets stuck on three of five holes.\n\n5. **Par comes from a grid search, not a thumb.** `solve` tries 8 powers at 5-degree steps, and its \"2\" on moon-1 is a line the shaking-thumb model repeats only 66% of the time.\n\n6. **Smaller things add up.** The Moon chasm is black on black, 9 reads as 3 in the power number, decorative pillars look solid, and there is no sound.\n\nIn short, the thinking is not too deep (about two real choices per round). The cost is narrow windows, rationed tries, and information that is hidden until spent.",
+  "forms": [
+   {
+    "name": "A. Open in flight (easy golf plus one tap)",
+    "pitch": "Keep throw-and-lie golf, remove the punishments, and add one action beat: a tap during the flight makes the carrier do its one thing. First thirty seconds: 0-3 s, a ghost finger pulls back and the letter lobs into a wide jar on the first or second try, with sound. 3-10 s, Day 1's second screen: the jar is on a roof, and the letter visibly rides a little over the brazier. 10-20 s, a pulsing 'TAP' appears on the first flight; the tap unfurls the letter into a kite, which shoots up the hot air and drifts onto the roof. 20-30 s, a short throw into the jar, the stamp lands, and the result reads 'Delivered in 2'. Over a week the player learns when to open: early or late in the heat column, when to drop the stone in a current, when to brake on the Moon. The tap window is wide (at least 0.4 s) and the flight line shows where the last tap happened.",
+    "inputs": "Pull back and let go, then at most one tap during the flight. No bag choice on most days: one carrier per day, and the tap is its trigger. Tapping after the trigger still skips to the landing as now.",
+    "scoring": "Fewest throws, as now, with par set by a noisy-thumb player instead of the perfect search. No rationed bag; lost mail costs a throw and comes back to the hand. The stamp sits on the par line. The share line is 'Chang'an: 2 throws, opened at 0.8 s' plus the replay.",
+    "whereThePhysicsOfThePlaceShows": "The same tap does a different thing in each place, and that is the day's discovery. Chang'an: open the kite, so drag jumps and the hot air and wind take it. Sea: cut the stone loose, so a sinking letter becomes a rising bottle and currents carry it differently before and after. Moon: one puff of gas that stops the capsule dead, because with no air nothing else will stop it.",
+    "exampleDay": "The drowned lagoon. The jar hangs mouth down under a wreck deck. Throw the stone-tied bottle flat along the floor; it sinks and crawls under the deck. Tap, the stone drops away, and the bottle rises straight up into the jar. Tap too early and it rises into the deck edge and hangs there, so the next throw starts from that spot. That is a visible, fair miss.",
+    "engineWork": "In golf.ts: Stroke gains an optional tap step. Carrier gains an 'after' state (drag, buoy, bounce) or a one-off impulse. fly() turns its constants k and g into variables swapped at the tap step. judge() checks the tap is a valid step. ENGINE goes to 5. solve() gains a loop over about 6 tap times (roughly 7 times the flights, affordable once the bag key is gone and depth is 2). Forgiveness changes: CATCH from 0.95 to about 1.4, PULL.ease to 1.0, drop `hand`, and Day 1 accepts anything from 40% power. In the page: a longer preview, a tap marker on the trail, and a drag-toward-jar fix. Re-cut the five holes around the tap: about 0.5 day. Check with the existing naive-player sweeps; target at least 60% first-throw success on Day 1 and at least 50% of naive players finishing every later day within 6 throws.",
+    "days": 1.5,
+    "borrowedFrom": "Angry Birds' mid-flight tap (each bird's one ability), What the Golf? for one verb in a changing world"
+   },
+   {
+    "name": "B. The cord (throw, swing, tap to let go)",
+    "pitch": "Each hole has one or two hooks. First thirty seconds: 0-5 s, the ghost finger throws the letter through a hook; it catches on a cord and swings. 5-12 s, 'TAP' pulses as the cord passes plumb; the tap flings the letter flat and fast across a gap. 12-30 s, it lands short or long, the player throws again from the tee with one tap, adjusts the release, and it drops in the jar. Over a week the player learns the swing rhythm of each place and the release point for a flat or a high exit.",
+    "inputs": "Pull back and let go, then a tap to release the cord. Without a tap it lets go by itself at the first plumb pass (the earlier panel's S1 rule), so a player who never taps still gets somewhere.",
+    "scoring": "Fewest throws, with a 'clean' mark for a delivery straight off the cord. Lost mail comes back to the hand.",
+    "whereThePhysicsOfThePlaceShows": "The same hook swings differently in each place, as the swing panel noted. On the Moon it is about 2.5 times slower and never dies down. In water it stops after one or two swings. A corked bottle swings upward. In Chang'an the wind leans the cord.",
+    "exampleDay": "Mare Tranquillitatis. A hook hangs over the rille. The slow, undamped swing gives a long, readable window. Release at plumb to cross flat to the far shelf, or a beat later to go high and drop into the jar under the overhang.",
+    "engineWork": "Pegs in the Hole type. A constrained-cord branch inside fly() (length constraint, taut and slack states). A release step in Stroke and judge(). solve() gains the release dimension, which the panel said makes par slower or coarser. Cord drawing and a swing sound. New holes built around hooks, and all the forgiveness changes from form A as well. The swing panel estimated 1.75-2.25 days and scored originality 4 ('another Stickman Hook') and feasibility 4-5. It also bends 'the mail is thrown' toward 'the mail is swung'.",
+    "days": 2,
+    "borrowedFrom": "Stickman Hook"
+   },
+   {
+    "name": "C. The round (action first: ten letters, moving doors)",
+    "pitch": "No lie and no par. The pigeon stands in one spot with ten letters, and the jars move on a fixed timetable: a jar on a rocking boat, a shutter that opens and closes, a rover that drives past. First thirty seconds: 0-3 s, throw at a slowly swaying jar; a hit gives a sound and a count of 1. 3-30 s, keep throwing as fast as you like; letters are in the air together, a second jar starts moving, and consecutive hits build a streak. A round lasts about 45 seconds. Over a week the player learns how far to lead a target in each place.",
+    "inputs": "Pull back and let go, repeatedly, without waiting for the last letter to land. No tap is needed; the timing is in when you let go.",
+    "scoring": "Letters delivered out of ten, then time, with a streak bonus. The share line is '8/10 on the Moon, 41 s'. Everyone's hit map for the day is shown.",
+    "whereThePhysicsOfThePlaceShows": "Flight time is the whole game. On the Moon a throw hangs for seconds, so you lead the target by a long way and nothing slows the letter. In water everything stops short and the current carries it sideways, so you throw upstream. In Chang'an gusts arrive on a visible timetable.",
+    "exampleDay": "Chang'an, lantern night. Three windows open and close in turn up the tower, and a gust crosses every four seconds. Throw into the gust so it carries the letter into the top window as the shutter opens.",
+    "engineWork": "In golf.ts: mouths and zones become functions of the clock. fly() takes a start step. A record stores each throw with its release step, and judge() replays against the clock. This form drops solve() and par, which removes the riskiest tool. The page changes most: a continuous loop with several letters in flight, a new HUD, and new result and loss scenes. The five existing holes, the golf scoring, the hint ladder and the dead-end look-ahead are discarded. Tuning target speeds per place by hand takes time. The risk is that it reads as a flick-the-ball arcade game with a theme, and 'figure out how it flies here' shrinks to 'lead more'.",
+    "days": 2,
+    "borrowedFrom": "Flick-basketball and paper-toss games; moving-target galleries"
+   }
+  ],
+  "recommendation": "Build form A, \"Open in flight\".\n\nWhy A:\n- **It answers all three of the owner's sentences.** There is a timing input in every flight, the punishments that made the build hard are removed, and the first success comes in seconds by doing, not reading.\n- **It is the cheapest (about 1.5 days).** That leaves about 2.5 days for what the round 2 hackathon critic scored lowest: daily retention 3.5 and community play 2.5. Nothing posts to Reddit yet, and `devvit login` is still blocked on the owner. A judge will not reward a better mechanic in a game that has no \"today\" and no comment.\n- **It keeps the game's originality.** \"The same tap does a different thing in each place\" is this game's own idea. Form B looks like Stickman Hook in the first second, and form C looks like a themed flick game.\n- **It keeps the comment-worthy result.** \"2 throws, opened at 0.8 s\" plus a replay the referee can re-run is the Echoic and Gradient Descent pattern from RESEARCH.md.\n\nOrder of work:\n1. **Half a day, before any new mechanic: the forgiveness pass.** Wider funnel, linear pull, no rationed bag, lost mail back to hand, longer preview, Day 1 accepts a timid pull, the drag-toward-jar fix, a visible Moon chasm, and sound. The owner should play this the same day. It may remove most of \"too hard\" by itself.\n2. **Three quarters of a day: the tap,** on Chang'an and the sea first. The Moon brake comes last and is the first thing to cut.\n3. **The remaining time: today's hole, the comment post, the feed splash looping a real flight.**\n\nChecks before calling it done: rerun the naive-player sweeps. Day 1 should reach at least 60% success on the first throw and 90% within three. Every later day should have at least half of aim-toward-jar players finishing within six throws.\n\nDo not build B this week. If the owner plays A and still wants more reflex, take one piece of C: a single swaying jar on one day. Do not rebuild the whole game as C.\n\nDecision for the owner: none of this is built, and it reverses the earlier panels' order (squeeze line, tie-ons, peg), which was set for a harder puzzle."
+ },
+ {
+  "isTheOwnerRight": "Mostly yes, with one correction. I did not run a web search or the build; references to outside games are from memory, and everything else is from the files.\n\nWhere the owner is right:\n- In a feed, the first seconds decide. RESEARCH.md: TinTen is \"playable inline in the feed with a single tap\", Miirps \"loops silently in the feed like a GIF until first tap\", Left for Loot (an action RPG) won on its first-time experience, and Hearthvale says \"every retention hook worked better shown than explained\". STATUS.md itself fixes \"thirty seconds to first success\".\n- The current build fails that bar. round2.json: copying the Day 1 ghost finger succeeds 39% per try, a timid half pull 2%, and aiming straight at the jar 2%.\n- A timing input also fixes a second round-2 finding, \"Everyone who solves posts the same score\" (best equals par on 4 of 5 holes). Timing gives a score spread.\n- The earlier panels were wrong for this owner on two counts. They praised moon-1 as the best hole although naive players finish it in 0.3-2.3% of runs. They also marked the tap-release swing 4-4.5 on fit only because of the one-gesture rule, which is now lifted.\n\nWhere the owner is not right:\n- \"The puzzle is too hard\" is mostly not about thinking. The build is already a dexterity test: narrow angle and power windows with no visible target for them. A visible timing window is easier than what ships today. So the cure is wide windows and a readable beat, not removing the idea of each place.\n- Action alone does not win this hackathon. Reddit's brief (RESEARCH.md) says it has \"seen too many space shooters ... simple platformers\" and wants games that \"spark community problem-solving\" and \"turn the comment section into part of the gameplay\". Echoic (\"known true par\") and Gradient Descent (daily level, leaderboard) placed with puzzle dailies.\n- The swing panel's originality 4 for a pure tap-release swing does not depend on the lifted rule: \"one more Stickman Hook clone\".\n\nNet: action for the first ten seconds, the place's physics as the thing you time against, and a shared daily with a comparable score for retention and comments.",
+  "whatMadeItTooHard": "The build tests thumb precision without showing the window, and it punishes every miss twice. Seven causes, from /Users/xiaoxuansu/second-guess/src/game/golf.ts and round2.json:\n\n1. **Day 1 is a trick shot.** The tang-1 twist is \"Do not aim at the jar. Aim past it\". round2: no throw below 0.70 power goes in, only 5.2% of up-facing throws go in, and the demo throw sits on the edge of the window.\n2. **The pull curve hides power.** `PULL = { full: 140, ease: 1.3 }` makes a half pull 41% power. Day 1's 70% needs about 76% of full finger travel, and nothing marks it.\n3. **A lint rule makes instinct fail.** Every hole must have a `twist` \"against instinct\", and golf-check rejects a hole without one. The first natural throw is designed to fail on every day, including the tutorial.\n4. **Misses compound.** The mail lies where it lands and `hand` rations the bag. On moon-1 naive players \"empty the bag on 100% of first attempts\". The scoring bounce is 0.5% of throws, a window of 10-14 degrees by 6-10 power points.\n5. **Information is withheld.** The preview covers 6.2 cells, which is 14-25% of the first throw on Days 2, 3 and 5. What a carrier does is unknown until one is spent, and the hint appears at par + 2.\n6. **Silent traps.** Dragging toward the jar throws backward with no message. Moon flights are slow (`arm: 16`, gravity 9.3), so every retry costs seconds.\n7. **The fairness check measures the wrong thing.** `solve()` proves a line exists on a grid of 5 degrees by 8 powers. It says nothing about how wide that line is for a thumb. `par` passed while real success was 2%.\n\nEngineering conclusion: gate holes on window width and naive finish rate. A solver par alone is not a fairness check.",
+  "forms": [
+   {
+    "name": "Form 1 - Soft par, one tap (puzzle kept, eased, one action beat)",
+    "pitch": "First 30 seconds: 0-3 s the ghost finger shows pull, let go, TAP. 3-6 s the player throws a folded kite anywhere up and right. 6-8 s they tap, the kite snaps open, the brazier's hot air lifts it and wind lays it on the roof. 8-15 s a second throw drops a letter into a wide jar. First delivery inside 15 s, with a visible pop on the first throw. Every carrier has one trigger: the kite opens, the bottle pulls its cork and sinks, the capsule fires a puff that kills its speed. Skill over a week: reading when a place wants the trigger (early in thick water, late in vacuum), then stamps and fewer throws.",
+    "inputs": "Pull back and let go, plus at most one tap during the flight. Before the trigger is used a tap triggers; after it, a tap skips to the landing as today.",
+    "scoring": "Golf throws against par, kept. Par becomes the median of golf-check's noisy-thumb model, not the solver minimum. The bag is unlimited, so lost mail costs a throw and never ends the run. Ties break on stamps, then total flight steps (the referee can verify steps).",
+    "whereThePhysicsOfThePlaceShows": "The trigger swaps the Carrier numbers golf.ts already has (drag, buoy, bounce), so the same tap means something different in each place. In Chang'an, opening the kite takes drag from 1 to 12 and the air owns it. In the sea, uncorking takes the bottle from rising (buoy 1.45) to sinking. On the Moon nothing slows a capsule unless the puff does.",
+    "exampleDay": "Sea, \"The bell\" (sea-1 layout reused). A full pull sends the bottle up under the ledge, as it does now. New line: throw the bottle along under the ledge and tap to uncork, so it sinks into a second jar standing mouth up on the floor. Two jars, two ways in, both wide. Not solver-checked.",
+    "engineWork": "About 1.25 days. (a) Stroke gains an optional integer `t` (the step of the tap). fly() swaps carrier parameters at step `t`. judge() checks it is one non-negative integer. ENGINE goes to 5. (b) Page: on tap at animation step i, re-run fly() from the start with t=i and continue drawing. fly() is deterministic and at most 7200 steps, so no stepper refactor is needed. Hold the 3 s speed-up until the tap is used. (c) Widen: CATCH 0.95 to about 1.5, ease 1.3 to 1.0, Day 1 becomes a plain lob, the twist is a hint and not a lint failure, push-drag is mirrored or refused with a message. (d) Remove `hand` rationing. That also deletes the in-page dead-end search, which the tap dimension would slow down. (e) golf-check adds 8 tap times to the search and a new gate: naive policies finish within 6 throws in at least 60% of 400 runs, and the tap window is at least 0.3 s (72 steps, well above a 4-step frame of latency). What breaks: all five holes need re-proving and stored records become invalid.",
+    "days": 1.25,
+    "borrowedFrom": "Angry Birds' tap-in-flight bird abilities (from memory, not searched)."
+   },
+   {
+    "name": "Form 2 - Throw, swing, let go (action-puzzle hybrid: Form 1 plus a cord with tap release and a let-go-on-the-beat element)",
+    "pitch": "First 30 seconds: 0-2 s a hook with a cord hangs above and ahead of the pigeon, pulsing. 2-4 s the player throws at it; the catch radius is generous (about 1.5 cells) and the preview shows it. 4-8 s the mail swings and a bright arc marks the sweet part of the swing. 8-9 s they tap, the mail flings flat and fast. A miss means a retry in about 5 s; the first delivery lands inside 20 s. From day 2 one thing in the scene moves on a beat (a gust, a current that pulses, a jar on a rover), so the moment of letting go of the throw matters too. Skill over a week: release timing, and reading how the same cord behaves in each place.",
+    "inputs": "Pull back and let go (when you let go now matters on beat days), plus one tap during flight. The tap releases the cord if the mail is on one; otherwise it triggers the carrier as in Form 1.",
+    "scoring": "Golf throws against a thumb-measured par, then total flight steps as \"air time\", then stamps. A share line such as \"2 throws, 3.4 s in the air, 1 stamp\" gives the score spread round 2 said was missing. Unlimited bag.",
+    "whereThePhysicsOfThePlaceShows": "Computed from the constants in golf.ts for a 5-cell cord. Chang'an swings with a period of about 1.9 s and wind leans it. On the Moon (gravity 9.3, drag 0) the period is about 4.6 s and it never decays, so you can wait a swing: the slowest, kindest timing. In the sea a stone swings down under net gravity about 34 and water kills it in a swing or two, so there is one chance. A corked bottle has net gravity about -14, so it swings UPWARD around the hook. The place sets the difficulty of the timing.",
+    "exampleDay": "Moon, \"The mast at Hadley Rille\" (the swing panel's sketch with a tap added). The jar is under an overhang on the far rim; a direct lob dies in dust on the roof. Throw up through the mast hook, let it come round in a slow arc, and tap near the bottom to send it flat under the overhang. Too early and it sails off the Moon (the existing loss scene); too late and it lands short and you throw again from there. Not solver-checked; the Apollo-flag story needs verifying.",
+    "engineWork": "About 2.25 days in total, of which Form 1 is the first 1.25. Cord: about 0.6 day. In fly(), a peg catches mail within reach once per flight; after each step, project the position back onto the cord length and remove the radial velocity; release at step `t` or automatically after two swings or when it stops. Lint that the swept arc is clear of tiles so there is no cord collision code. Beat element: about 0.4 day. A Zone gains period and duty, flow() takes the step, and Stroke gains an integer phase `p` (when in the cycle the throw left). Any phase is legal, so judge() only range-checks it. Avoid the moving jar unless time is left: mouths() is cached per hole and would need a step argument. Solver cost multiplies (576 throws x carriers x about 9 tap times x about 6 phases per node), so cap holes at best 2 and run only offline. Fairness is the Form 1 gate plus a release window of at least 0.3 s. Risks: webview touch latency (the record stores the step actually used, so the referee always agrees; only feel suffers), and it reads like Stickman Hook in a screenshot unless the art makes the place obvious.",
+    "days": 2.25,
+    "borrowedFrom": "Stickman Hook's fling at the bottom of the swing; golf's lie. From memory, not searched."
+   },
+   {
+    "name": "Form 3 - The round (action first: a 45-second shift with moving jars)",
+    "pitch": "First 30 seconds: 0-2 s jars are already crossing the screen (sedan chairs in Chang'an, diving bells on a current, rovers on the Moon). 2-4 s throw at one. 4-6 s hit or miss, and the next jar is already coming. A new player makes 6-8 throws in 30 seconds and scores inside 10. No lie, no bag, no hint. Skill over a week: leading a target under that place's flight time, and holding a streak.",
+    "inputs": "Pull back and let go, repeatedly, on a running clock. Optionally the Form 1 tap to trigger the carrier. Up to three letters in the air.",
+    "scoring": "Letters delivered in 45 s, with a streak multiplier for consecutive deliveries. Golf and par are dropped. One number, comparable across everyone on the day.",
+    "whereThePhysicsOfThePlaceShows": "How far you must lead. In Chang'an flights are quick and a cross-wind bends them. In the sea a letter dies within a few cells, so you send bottles that rise at about 5 cells/s (net lift 13.9 over drag 2.6) into bells passing overhead. On the Moon a throw hangs for seconds, so you aim where the rover will be.",
+    "exampleDay": "Sea, \"The lagoon run\". Mouth-down bells drift left on the current at three depths. A bottle thrown sideways slows, then floats straight up, so you throw under where a bell will be. A stone is needed for the one jar that crawls along the floor. Not built or tuned.",
+    "engineWork": "About 2.75 days. fly() must become a stepper (init and step) because several letters and the targets share one clock: 0.5 day. Target timeline as a function of step, with moving mouths: 0.5. A new page loop locked to the fixed step, with catch-up: 0.75. Round changes to a list of {step, c, vx, vy, t}; judge() re-runs all 10,800 steps: 0.25. Three tuned days: 0.5. Fairness bot with a reaction delay in place of the solver: 0.25. Cut: lies, par, solve(), `hand`, twist and hint texts, and the five proven holes as puzzles. Risks: it is the biggest rewrite with the Reddit layer still unbuilt; frame drops slow the step-locked clock; it drops golf scoring and one-screen holes, which the direction lock treats as settled; a shooting gallery gives comments nothing to solve, and Reddit's brief asks for \"community problem-solving\".",
+    "days": 2.75,
+    "borrowedFrom": "Carnival shooting gallery and moving-hoop basketball arcades (from memory, not searched)."
+   }
+  ],
+  "recommendation": "Build Form 2, in an order that makes Form 1 its checkpoint at the end of day one.\n\nWhy this one:\n- It answers the owner's three sentences directly: an action beat inside the first ten seconds, the puzzle made easy by wide windows and an unlimited bag, and timing as the skill.\n- It keeps what the direction lock fixes: the pigeon stands, one screen, a place with its own physics, deterministic records and a referee. Form 3 drops golf and the five holes and is the largest rewrite.\n- The swing's weak point, looking like a Stickman Hook clone, is covered by the place: the cord is slow and undamped on the Moon, dies in water, and swings upward for a bottle.\n- It fits the code. The tap is one integer in Stroke, and the page can re-run fly() on tap without a stepper refactor.\n\nOrder and cut lines:\n1. **12-03 to 12-04, Form 1 (about 1.25 days).** Tap in Stroke, carrier triggers, widened jars, linear pull, unlimited bag, Day 1 as a plain lob, and the new golf-check gate (naive finish rate at least 60%, tap window at least 0.3 s). The owner plays it. If the tap is not playable by the end of 12-04, ship Form 1 and stop adding mechanics.\n2. **12-05, the cord (about 0.6 day), on the Moon day only at first.** Build it only if `devvit login` and the test subreddit are done. STATUS.md lists both as blocked on the owner, and round 2 scored community 2.5 and retention 3.5, which costs more with the judges than a missing mechanic.\n3. **12-06, the pulsing gust or current (about 0.4 day), if the Reddit post and comment flow already work.** Otherwise cut it. Do not build the moving jar.\n4. **12-07 to 12-08.** Reddit layer, sound, video. No engine changes after 12-06.\n\nCost of this choice: stored records and all five solver proofs are invalidated by ENGINE 5, the squeeze line and tie-ons from the earlier panel are dropped this week, and the mechanics alone take about 2.25 of the four days. That is tight alongside the Reddit layer, which is why steps 2 and 3 are conditional.\n\nDecision for the owner: the unlimited bag and the thumb-measured par remove the \"plan your bag\" layer the earlier panels liked. I recommend removing it, because it is what made misses compound.\n\nNot verified: I ran nothing and searched nothing. Layouts are sketches, day counts are estimates, and the swing periods are arithmetic from the constants in golf.ts."
+ },
+ {
+  "isTheOwnerRight": "Mostly yes, with one correction: what hooks faster is a short time to the first reward, not action as a genre.\n\nBasis: I read golf.ts, STATUS.md, RESEARCH.md and the review files. I ran nothing and did no web search, so every number below is the critics' scripted simulation, not a person's play.\n\nWhere the owner is right:\n- **The feed rewards instant response.** RESEARCH.md fixes \"thirty seconds to first success\". TinTen was playable \"inline in the feed with a single tap\". Miirps \"loops silently in the feed like a GIF until first tap\". Hearthvale's lesson was \"every retention hook worked better shown than explained\".\n- **The current build explains before it rewards.** From day 2 on, the first throws are designed to fail (the `twist` rule), so the first minute is confusion.\n- **Action also fixes the score problem.** round2.json found \"everyone who solves posts the same score\" (best equals par on 4 of 5 holes). A timing beat spreads results naturally.\n- **The earlier panels judged under the wrong brief.** They marked the tap-to-release swing down to 4-4.5 on fit for breaking \"one gesture\", while all three rated it the most fun (7-8). That fit penalty no longer holds.\n\nWhere the owner is not fully right:\n- **Puzzles also won this hackathon.** Echoic (daily tap puzzle with a \"known true par\") and Gradient Descent (daily level, streak) placed. What they share with TinTen and Left for Loot is that the first touch does something satisfying.\n- **Reddit's brief wants what a pure reflex game cannot give.** It asks for games that \"spark community problem-solving\" and \"turn the comment section into part of the gameplay\". A reflex game produces a leaderboard and nothing to discuss.\n- **Reddit says it has \"seen too many\" simple platformers and space shooters.** A bare Stickman Hook clone sits close to that pile.\n- **Action depends on feel more than puzzle does.** The build scores 1/10 on sound, 4/10 on landing impact and 5/10 on delivery payoff. Action on top of that will feel worse than the puzzle does now.\n\nSo: add the action beat and make the first success fast, but keep one small \"figure out this place\" idea per day as the thing people comment on.",
+  "whatMadeItTooHard": "The build stacks a knowledge test on a precision test and charges a permanent stroke for every experiment. Seven causes, most severe first:\n\n1. **Every hole is built to defeat the natural instinct.** `tools/golf-check.mjs` fails a hole without a `twist` (\"one thing against instinct\"). A player who aims toward the jar finishes moon-1 in 0.3% of runs and sea-2 in 4.3% within 6 attempts, and empties the bag on 99-100% of first attempts. The earlier panels counted this as a virtue.\n\n2. **A miss does not say whether the idea or the thumb was wrong.** Even with the right idea, the windows are thin:\n   - moon-1's two-throw bounce is 0.5% of throws (10-14 degrees by 6-10 power points).\n   - On the Moon, a pull of 80-84 px is lost between two bands that land.\n   - sea-2's finish from the near deck is 1.1% of throws.\n\n3. **Learning costs the solution.** The bag is rationed (`hand`), and the only way to learn what a bottle or kite does is to spend one. On sea-2, 53% of first bottle throws waste a bottle and 36% of second throws leave an unwinnable bag. The game reports the dead end two throws late.\n\n4. **The information to plan is hidden.**\n   - The aim preview covers 6.2 cells, which is 14-25% of the first throw on days 2, 3 and 5.\n   - Bottle and stone previews look the same before one rises 37 cells.\n   - Carrier icons are 7x10 px with no name or trait.\n\n5. **Day 1 is narrow too.**\n   - Nothing goes in below 70% power, and only 5.2% of upward throws go in.\n   - `PULL.ease` of 1.3 means half the finger travel gives about 35-40% power.\n   - Copying the ghost finger succeeds 39% per try, and the demo throw sits on the edge of the window.\n   - Dragging toward the jar, the most common instinct, silently throws backward and costs a stroke on a par-1 hole.\n\n6. **Golf scoring is all-or-nothing.** Best equals par on 4 of 5 holes, so the outcomes are \"par\" or \"over\". Two holes have exactly one solution. Par with the stamp is impossible on 3 of 4 holes, so the bonus is a tax.\n\n7. **The loop is slow and silent while failing.** Bottle rises take about 3 s per attempt, the sea-2 par line is 9.8 s, and there is no sound. Each failed experiment costs time and gives no pleasure back.\n\nThere is also no ramp: day 1 has no idea in it, and day 2 onward is a wall.",
+  "forms": [
+   {
+    "name": "A. Second Wind: one throw, one tap, golf kept and made gentle",
+    "borrowedFrom": "Angry Birds (pull back, then tap in flight to trigger the bird's ability); What the Golf? (one verb, the world changes)",
+    "pitch": "First thirty seconds: 0-3 s, the ghost finger shows PULL BACK / LET GO and then a TAP ring. 3-6 s, you pull and release, and the mail flies along a full-length dotted arc. About 7 s, you tap and the carrier changes state (kite snaps open, stone is cut loose, capsule fires its puff) with a sound. By 10-15 s it is in the jar or lying close. A miss costs nothing but a throw: the mail lies where it lands and you throw again with an unlimited bag. Most players deliver within 2-3 throws inside 30 s.\n\nSkill over a week: reading where in the arc to tap for this place, then chasing the ace (one throw, one tap). Each day's place changes what the tap does, so Monday's timing does not carry to Tuesday.",
+    "inputs": "Pull back and let go (unchanged), plus at most one tap during each flight. The tap triggers the day's carrier. No bag choice before the throw: each day has one carrier with two states. Tap-to-skip moves to a second tap, or to any tap after the mail has landed or slowed.",
+    "scoring": "Golf stays: fewest throws. Par is 2 or 3 and the ace is 1, so results spread into ace / par / over, with no lost-mail penalty beyond the throw. The share line reads \"ACE\" or \"2 (par 3)\". Stamps sit on the ace line as its difficulty, or are dropped. The rationed bag and the dead-end look-ahead are removed.",
+    "whereThePhysicsOfThePlaceShows": "At the tap, which is the moment the place takes hold of the mail:\n- Chang'an: the kite opens (drag 1 to 12) and the brazier's hot air and the wind carry it.\n- Deep sea: the stone is cut and the corked bottle reverses and rises (buoy 0.45 to 1.45), while the current pushes it back.\n- Moon: nothing slows the mail, so the only brake is the capsule's retro puff, which kills sideways speed. Overshoot and it leaves the Moon.",
+    "exampleDay": "Sea, \"The bell\" (the existing sea-1 layout).\n- The jar hangs mouth down under a ledge. The mail is a corked bottle tied to a stone.\n- Throw low: it sinks and skids along the sand under the ledge, with the current pushing it back.\n- Tap: the stone drops away and the bottle rises into the jar. That is the ace, with a tap window of about 0.3 s or wider.\n- Tap early: it rises into the underside of the ledge and hangs there. The pigeon throws again from that spot (the engine already has `hang`).\n- Never tap: it rests on the floor under the jar, and the next throw is an easy lob with an immediate cut.\n- Today's two-carrier, two-throw solution becomes one visible throw and one tap, and every failure leaves the player closer.",
+    "engineWork": "Total about 1.75 days.\n- **Tap in the record (0.25 day).** `Stroke` gains an optional integer `t` (the 240 Hz step of the tap). `fly()` takes it and swaps the carrier's `drag`/`buoy`/`bounce` at that step. The Moon retro sets `vx` to 0. `ENGINE` goes to 5. `judge()` checks `t` is an integer in range. Replays stay exact because the tap is stored as a step, not a time.\n- **Solver (0.25 day).** Add a tap dimension at depth 1 only, to prove the ace exists: about 16 tap times by 576 throws, roughly 10k flights, offline in golf-check. The existing no-tap search still proves an easy route. Delete the in-page look-ahead, which also removes the 383-583 ms freeze.\n- **golf-check (0.25 day).** Replace the `twist` requirement with forgiveness checks: an aim-at-the-jar player finishes in 4 throws or fewer in at least 80% of runs; the ace window is at least 8 degrees by 10 power points by 0.25 s; day 1 copy-the-ghost succeeds at least 70%.\n- **Holes (0.5-0.75 day).** Rebuild the five holes to this shape. Layouts mostly stay; jars and ledges move.\n- **Page (0.5 day).** Tap ring and prompt, full-length preview on the first throw of a day, rebind skip, ignore a backward drag on day 1, three trigger sounds.\n- **Risk.** Webview touch latency, so no tap window under 0.25 s.",
+    "days": 1.75
+   },
+   {
+    "name": "B. The Cord: hooks you fling the mail from, tap to let go",
+    "borrowedFrom": "Stickman Hook (tap to release at the right point of the swing); Desert Golfing (one screen, the ball lies where it lands)",
+    "pitch": "First thirty seconds: 0-3 s, you see a hook between you and the jar and a ghost shows a throw through it. 3-6 s, you throw at the hook, the cord takes the mail and it swings. About 7 s, you tap to let go and it flings out flat and fast toward the jar. A bad release still lands somewhere and you throw again. The first delivery comes in 2-4 throws.\n\nSkill over a week: feeling the pendulum of each place and releasing on the right beat. Later days chain two hooks.",
+    "inputs": "Pull back and let go, plus one tap per swing to release. If the player never taps, the cord lets go by itself when the swing dies, so nobody is stuck.",
+    "scoring": "Golf: fewest throws, with ace possible on every hole. Tie-break for the share line: stamps taken on the swing arc. Unlimited bag.",
+    "whereThePhysicsOfThePlaceShows": "In the swing itself, on the same hook:\n- Moon: about 2.5 times slower and it never dies, so the timing window is long and lazy.\n- Sea: one or two heavy swings and it stops, so you must release on the first.\n- A corked bottle swings upward, above the hook.\n- Chang'an wind leans the whole pendulum.",
+    "exampleDay": "Moon, \"The mast at Hadley Rille\".\n- The jar sits under an overhang on the far rim. A direct lob lands on the dust roof and stops dead.\n- A tether mast with a hook stands on the near rim. Throw through the hook and the mail swings in slow motion.\n- Release when the cord is plumb and it leaves flat under the overhang into the jar.\n- Release late and it climbs and leaves the Moon (\"BYE\").",
+    "engineWork": "Total about 2.5 days.\n- **Pendulum in fly() (0.75 day).** Catch at a peg of about 1.2 cells, pay out the cord, snap taut, integrate the constrained swing under the place's own gravity, drag, lift and flow, release at stroke step `t` or when the swing dies. golf-check asserts the swept arc is clear of tiles, so there is no cord-versus-tile collision.\n- **Record and referee (0.25 day).** `Stroke.t`, `judge()`, `ENGINE` 5.\n- **Solver (0.5 day).** A release-time dimension on every hooked flight. Keep it at depth 2 or less and coarse, or accept an author-recorded round that passes `judge()` as the proof of par.\n- **Holes (0.75 day).** Five new hole layouts, since the existing ones have no hooks.\n- **Page (0.25-0.5 day).** Cord drawing, release prompt, swing sound.\n- **Risk.** Pendulum feel usually needs a day of tuning nobody budgets. The earlier panel scored this form 4 on originality because it is the most copied mechanic on browser portals. Slow Moon and damped sea swings add watching time to every retry.",
+    "days": 2.5
+   },
+   {
+    "name": "C. Last Post: a 45-second round at a moving jar",
+    "borrowedFrom": "Basketball-toss and Fruit Ninja style score attack (short timed round, combo multiplier); Angry Birds mid-flight tap",
+    "pitch": "First thirty seconds: 0-2 s, the round starts on the first touch with no text. Every 2-3 s you throw a letter from a fixed perch at a jar that moves, and the first one lands inside about 8 s with a loud gulp and a combo counter. By 30 s you have thrown ten or more letters and are trying to keep a streak alive while the place interferes.\n\nSkill over a week: leading a moving target under each place's physics, keeping a rhythm, and learning when the day's pulse helps.",
+    "inputs": "Pull back and let go, repeatedly, from one fixed perch (no walking to the lie). Optional mid-flight tap to trigger the carrier. Timing matters at release because the jar and the air or current change over time.",
+    "scoring": "Points: one per delivery, multiplied by the current streak, with a bonus for stamps drifting through. A 45-second round gives one number per day and a leaderboard per post. No par, no golf. This changes the name's meaning and drops \"fewest throws\".",
+    "whereThePhysicsOfThePlaceShows": "In how you must lead the target:\n- Chang'an: the brazier puffs on a 3 s cycle and lifts or drops the kite.\n- Sea: the mail crawls through water, so you lead a slow jar by a long way, and the current reverses mid-round.\n- Moon: flights last 4-5 s with no drag, so several letters are in the air at once and you throw at where the rover will be.",
+    "exampleDay": "Moon, \"The rover run\". The jar rides a rover back and forth along the far rim. Each throw hangs for four seconds, so you launch the next before the last lands. A full-power throw leaves the Moon and breaks the streak. Best rounds chain six or seven deliveries.",
+    "engineWork": "Total about 2.75 days.\n- **Time in the rules (0.75 day).** `fly()` gains a start step, `flow()` and `mouths()` become functions of time, and several mails are in flight at once. Each is independent, so this is tractable.\n- **Record and referee (0.5 day).** A round becomes a list of (release step, vx, vy, tap step) on one clock, and `judge()` replays the whole 45 s.\n- **Thrown away.** Lie-where-it-lands, `solve()`, par, hints, `twist`, the bag and dead-end logic. All of that is built and partly tested.\n- **New work (1.5 days).** Round timer, combo, score UI, three time-varying days, and much more sound and impact than exists, because score attack lives on juice.\n- **Risk.** It reads as a generic toss game, which weakens the 7/10 originality that is the build's best Reddit score. It gives the comment section nothing to solve. It is the fourth change of form in two days.",
+    "days": 2.75
+   }
+  ],
+  "recommendation": "Build Form A, Second Wind: one throw plus one mid-flight tap that triggers the day's carrier, with golf kept and made gentle.\n\nWhy A:\n- **It answers all three of the owner's points at the least cost.** The first reaction comes within about 7 s, a miss leaves the mail closer instead of ending the round, and the tap is a real timing skill.\n- **It removes the main cause of difficulty.** The carrier's secret becomes a visible event in flight (the Angry Birds pattern), so the rationed bag and its dead ends go away.\n- **It fixes the identical-scores problem.** Ace, par and over give the comment thread something to compare.\n- **It keeps what already works.** The referee, the records and the five layouts stay, along with the build's highest Reddit score (originality 7).\n- **It leaves time for the real blockers.** At about 1.75 days, it leaves roughly two days for the Reddit work round2.json calls blockers: the game does not run in a post, and nothing reaches the comments.\n\nWhy not the others this week:\n- **B (The Cord)** is the better pure action toy, but it costs about 2.5 days and needs five new holes. If A is finished by the end of 12-05, add one hook hole as a late day, reusing A's tap plumbing.\n- **C (Last Post)** hooks fastest but throws away the most finished work and is a fourth change of form.\n\nChanges that go with A:\n1. Drop the `twist` rule from golf-check and replace it with forgiveness checks: an aim-at-the-jar player finishes in 4 throws or fewer in at least 80% of runs, and day 1 copy-the-ghost succeeds at least 70%.\n2. Drop the earlier panels' priorities (squeeze line, tie-on). Both add puzzle load, which is the opposite of what the owner asked for.\n3. Put sound in the same pass (pull, release, tap trigger, landing, gulp). Without it the action beat will not register.\n\nSuggested order:\n- **12-04:** tap in `Stroke`, `fly()` and `judge()`; rebuild day 1 so the ace shows the kite opening over the brazier.\n- **12-05:** the other four holes, sound, the new golf-check.\n- **12-06 and 12-07:** mount in Devvit, daily post, one-tap result comment.\n- **12-08:** video and submission.\n\nStill blocked on the owner: `devvit login` and a test subreddit. No gameplay form matters to the judges until that is done.\n\nFiles read: /Users/xiaoxuansu/second-guess/src/game/golf.ts, /Users/xiaoxuansu/second-guess/STATUS.md, /Users/xiaoxuansu/second-guess/docs/research/RESEARCH.md, /Users/xiaoxuansu/second-guess/docs/reviews/play/round2.json, /Users/xiaoxuansu/second-guess/docs/reviews/play/ideas-swing.json. I only searched /Users/xiaoxuansu/second-guess/docs/reviews/play/ideas-round2-table.json for the naive-player figures and did not read it in full."
+ },
+ {
+  "scores": [
+   {
+    "id": "F-11",
+    "engagedInTenSeconds": 7.5,
+    "firstTimerSucceedsInAMinute": 8,
+    "funOverAWeek": 6.5,
+    "fitWithPhysicsOfPlace": 8.5,
+    "originalityOnReddit": 6,
+    "feasibilityInFourDays": 7,
+    "note": "Cheapest real action beat on this code. In fly() the drag and gravity terms (k, g) are two constants computed once before the loop, so swapping them at a stored step is a few lines, and the rest/hang/lost tests already read g. The Moon cannot be a parameter swap (place drag is 0), so the retro puff must be a one-off impulse; budget for that. Best fairness gates of the three tap forms (naive finish rate, ace window width, ghost-copy rate) and it reuses sea-1 with the existing hang. Its 1.75 days is honest, but it omits sound. Week-long fun is one tap per place across three places, so it stays under 7. A mid-flight ability tap is familiar from Angry Birds, so originality stays under 7."
+   },
+   {
+    "id": "F-21",
+    "engagedInTenSeconds": 7.5,
+    "firstTimerSucceedsInAMinute": 8,
+    "funOverAWeek": 6.5,
+    "fitWithPhysicsOfPlace": 8.5,
+    "originalityOnReddit": 6,
+    "feasibilityInFourDays": 7,
+    "note": "Same form as F-11. Its additions are worth taking: CATCH 0.95 to about 1.4, PULL.ease to 1.0, Day 1 accepts from 40% power, tap window at least 0.4 s, tap marker on the trail. Its solver plan (6 tap times at every node to depth 2) costs more than F-11's depth-1 ace proof and buys little. The 1.5 days is slightly optimistic for five re-cut holes."
+   },
+   {
+    "id": "F-31",
+    "engagedInTenSeconds": 7.5,
+    "firstTimerSucceedsInAMinute": 7.5,
+    "funOverAWeek": 6.5,
+    "fitWithPhysicsOfPlace": 8,
+    "originalityOnReddit": 6,
+    "feasibilityInFourDays": 7.5,
+    "note": "Same form again, with the best engineering detail: on a tap at animation step i, re-run fly() from the start with t=i, so no stepper refactor is needed. Par as the median of the noisy-thumb model is the right definition. Weaker example: uncork-to-sink reverses the more readable stone-cut-and-rise, and the second jar is unverified. 1.25 days is too low once five holes are re-proved; I count 1.5 to 1.75."
+   },
+   {
+    "id": "F-12",
+    "engagedInTenSeconds": 7.5,
+    "firstTimerSucceedsInAMinute": 6.5,
+    "funOverAWeek": 7,
+    "fitWithPhysicsOfPlace": 7,
+    "originalityOnReddit": 4,
+    "feasibilityInFourDays": 4.5,
+    "note": "fly() resolves collisions one axis at a time against tiles; a taut-cord constraint is a second mode inside that loop, plus catch, slack, snap and auto-release rules. All five holes are thrown away because none has a hook. Pendulum feel needs tuning time nobody has budgeted. The player must hit the hook before any fun starts, which is a second precision gate on top of the one the owner already found too hard. Slow Moon and dead sea swings lengthen every retry. 2.5 days leaves about 1.5 for a Reddit layer that does not exist yet."
+   },
+   {
+    "id": "F-22",
+    "engagedInTenSeconds": 7.5,
+    "firstTimerSucceedsInAMinute": 7,
+    "funOverAWeek": 7,
+    "fitWithPhysicsOfPlace": 7,
+    "originalityOnReddit": 4,
+    "feasibilityInFourDays": 5,
+    "note": "Same as F-12. Auto-release at first plumb is a better never-stuck rule than waiting for the swing to die. Its 2 days includes all of form A's forgiveness work, so the true figure is nearer 2.5. Lifting the one-gesture rule removes the old fit penalty but not the 'another Stickman Hook' problem."
+   },
+   {
+    "id": "F-32",
+    "engagedInTenSeconds": 7.5,
+    "firstTimerSucceedsInAMinute": 6,
+    "funOverAWeek": 7.5,
+    "fitWithPhysicsOfPlace": 7.5,
+    "originalityOnReddit": 4.5,
+    "feasibilityInFourDays": 3,
+    "note": "Cord plus tap trigger plus a beat phase on the throw: three new record fields (t, p, catch state) and three new things to tune. It claims 2.25 days; I count 3 or more. The solver product (throws x carriers x tap times x phases) forces coarse offline proofs. It is the richest design and the worst fit for the calendar. The useful part: it is literally Form 1 first, so the cord can be a stretch goal after the tap form ships."
+   },
+   {
+    "id": "F-13",
+    "engagedInTenSeconds": 8.5,
+    "firstTimerSucceedsInAMinute": 8,
+    "funOverAWeek": 5.5,
+    "fitWithPhysicsOfPlace": 5.5,
+    "originalityOnReddit": 3.5,
+    "feasibilityInFourDays": 3,
+    "note": "Fastest hook, wrong project. fly() runs one flight to completion; several mails on a shared clock with moving mouths needs a stepper, a time-aware flow(), an uncached mouths(), and a step-locked page loop in a 1,557-line page. The referee must replay a full 45 s round. It discards solve(), par, the lie, the hints and five holes. The place's physics shrinks to 'lead more', and score attack depends on sound and impact, the build's weakest area (1/10 on sound)."
+   },
+   {
+    "id": "F-23",
+    "engagedInTenSeconds": 8.5,
+    "firstTimerSucceedsInAMinute": 8.5,
+    "funOverAWeek": 5.5,
+    "fitWithPhysicsOfPlace": 5.5,
+    "originalityOnReddit": 3.5,
+    "feasibilityInFourDays": 3.5,
+    "note": "Same as F-13. Ten letters with no tap is the simplest record of the three, and dropping the solver does remove a risky tool. But 2 days is not credible for a continuous loop, new HUD, new result scenes and three hand-tuned timetables. It gives the comment section nothing to solve."
+   },
+   {
+    "id": "F-33",
+    "engagedInTenSeconds": 8.5,
+    "firstTimerSucceedsInAMinute": 8,
+    "funOverAWeek": 5.5,
+    "fitWithPhysicsOfPlace": 6,
+    "originalityOnReddit": 3.5,
+    "feasibilityInFourDays": 2.5,
+    "note": "Same as F-13, and the most honest about cost (2.75 days, stepper refactor, frame-drop risk on a step-locked clock). The bottles-rising-into-passing-bells idea is the best physics use among the round forms. Still the largest rewrite with the Reddit layer unbuilt."
+   }
+  ],
+  "duplicates": [
+   "F-11 = F-21 = F-31: throw-and-lie golf made forgiving, plus one mid-flight tap that triggers the day's carrier",
+   "F-12 = F-22: hook and cord with tap to release; F-32 is the same plus the carrier tap and a beat phase on the throw (a superset)",
+   "F-13 = F-23 = F-33: timed round at moving jars from a fixed perch, no lie, no par"
+  ],
+  "pick": "F-11",
+  "why": "No form passes the bar. The tap form (F-11/F-21/F-31) comes closest: I score it 6.5 on fun over a week and 6 on originality, and 7 or more on the rest. The cord forms fail on originality and feasibility; the round forms fail on fit, originality, feasibility and week-long fun. I read the files and ran nothing, so the scores rest on the code and the critics' scripted numbers.\n\n**Is the owner right?** Partly. Action does get a first reward sooner. But most of what made the build too hard is narrow aim windows, a rationed bag and a lint rule that makes the instinctive throw fail. Removing those is most of the fix; the tap adds the action beat on top.\n\n**Why the tap form, as an engineer**\n- **It fits the engine as written.** `fly()` computes the drag and gravity terms once before its loop. Making them variables swapped at a stored integer step is a small change, and the rest, hang and lost tests already read the gravity term.\n- **The referee stays exact.** The tap is stored as a 240 Hz step, and any step in range is legal, so `judge()` only range-checks it. Touch latency affects feel, never agreement.\n- **The page needs no stepper.** Use F-31's trick: on a tap at step i, re-run `fly()` from the start with t=i and keep drawing.\n- **It deletes more than it adds.** Dropping `hand` rationing removes the in-page dead-end search and its 383-583 ms freeze, the bag key in the solver, and the two-carrier chooser.\n- **Layouts mostly survive.** Jars and ledges move; the five holes are re-proved, not redrawn.\n\n**Why not the others**\n- **Cord:** a second motion mode inside `fly()`, five new holes, untuned pendulum feel, and a hook the player must hit before anything fun happens. It can follow as a stretch because it reuses `Stroke.t`.\n- **Round:** needs a stepper, time-varying jars and currents, a new page loop and a new record format, and throws away the solver, par and all five holes.\n\n**The constraint that decides it:** `src/server/index.ts` is 23 lines, so the Reddit layer is essentially unbuilt and still blocked on `devvit login`. I would not give the game form more than about 2 of the 4 days.\n\n**How I would build F-11 (about 2 days with sound)**\n- **Moon:** the place has zero drag, so a parameter swap does nothing there. The retro puff must be a one-off impulse, a second kind of trigger.\n- **Fairness without a full solver:** prove the ace at depth 1 with about 16 tap times, and keep the existing no-tap search for the easy route. Gate holes on F-11's three checks: naive finish rate, ace window width, ghost-copy rate.\n- **Par:** take it from the noisy-thumb median (F-31), not the solver minimum.\n- **Stuck lies:** with one carrier and an unlimited bag, a bad lie can still be unwinnable. Either have golf-check assert every reachable rest spot can finish, or, cheaper, add \"return to the tee for one throw\".\n- **Forgiveness numbers from F-21:** CATCH about 1.4, ease 1.0, Day 1 in from 40% power, tap window at least 0.3-0.4 s.\n- **Sound:** three trigger sounds and a delivery sound are not optional; the action beat is silent otherwise.\n- **First cut if time runs short:** stamps.",
+  "whatToKeepFromTheCurrentBuild": "**Keep**\n- `fly()` and its 240 Hz fixed step, tiles, surfaces, zones and `flow()`.\n- The funnel mouths, widened.\n- The `hang` rest state; the sea ace depends on it.\n- `judge()` and the Round record, with `ENGINE` bumped to 5 and an optional `Stroke.t`.\n- `solve()`/`search()`, offline only in golf-check, as the proof that an easy route exists.\n- The noisy-thumb and naive-player sweeps in golf-check, promoted from report to gate.\n- The five hole layouts, with jars and ledges moved.\n- The stories and place blurbs.\n- The code-drawn art kit, the four loss scenes and the ghost-finger tutorial.\n- Tap-to-skip, rebound to after the trigger is used, and the 3 s speed-up.\n- Lie-where-it-lands, golf scoring and the best/par split.\n- The `twist` text, as a hint only.\n- The daily/community work now in progress behind the local store.\n\n**Remove**\n- `hand` rationing and the in-page dead-end look-ahead.\n- The lint rule that fails a hole without a `twist` against instinct.\n- The pre-throw carrier choice: one carrier per day, with two states.\n- `PULL.ease` 1.3.\n- The silent backward throw when dragging toward the jar.\n- Stored records from ENGINE 4, which become invalid."
+ },
+ {
+  "scores": [
+   {
+    "id": "F-11",
+    "engagedInTenSeconds": 7,
+    "firstTimerSucceedsInAMinute": 8,
+    "funOverAWeek": 7,
+    "fitWithPhysicsOfPlace": 9,
+    "originalityOnReddit": 7,
+    "feasibilityInFourDays": 7,
+    "note": "Passes, narrowly. Best specified of the three tap forms: the tap is stored as a 240 Hz step so replays stay exact, the rationed bag and in-page look-ahead are deleted, and the lint gate is replaced by measurable forgiveness checks (80% finish in 4 throws, ace window 8 degrees by 10 power by 0.25 s, 70% copy-the-ghost on day 1). Ace / par / over gives the score spread round 2 said was missing, and 'when did you tap' is something to argue about in comments. Weak points: the first pop comes at about 7 s, not 3 s, and with sound at 1/10 today the tap will feel flat unless the trigger sounds and landing impact are built. The 7 on week-long fun depends on that. Originality is a 7 only because the same tap does a different thing in each place; described as 'Angry Birds tap' alone it would be a 5."
+   },
+   {
+    "id": "F-21",
+    "engagedInTenSeconds": 7.5,
+    "firstTimerSucceedsInAMinute": 8,
+    "funOverAWeek": 6.5,
+    "fitWithPhysicsOfPlace": 9,
+    "originalityOnReddit": 7,
+    "feasibilityInFourDays": 7,
+    "note": "Same form as F-11. Fails the bar on week-long fun by half a point. Best opening of the three: a plain lob into a wide jar before the tap is introduced, so the first reward lands before any teaching. Also has the tap marker on the trail and a share line with the tap time. Weaker than F-11 on what brings people back: no ace as the headline result, and a noisy-thumb par alone means most players post the same number again. Its solver plan (6 tap times at depth 2 across the whole search) is more expensive than F-11's ace-only proof. A 0.4 s window with CATCH 1.4 risks making days 2-5 trivial."
+   },
+   {
+    "id": "F-31",
+    "engagedInTenSeconds": 7,
+    "firstTimerSucceedsInAMinute": 8,
+    "funOverAWeek": 6.5,
+    "fitWithPhysicsOfPlace": 8.5,
+    "originalityOnReddit": 7,
+    "feasibilityInFourDays": 7,
+    "note": "Same form as F-11. Fails the bar on week-long fun by half a point. Two good engineering ideas: on tap, re-run fly() from the start with t=i (no stepper refactor), and flight steps as a referee-verifiable tie-break. The 1.25-day estimate is light, since all five holes need re-proving; I score it as the same 1.5-1.75 days of work. Its sea example is the weaker one: uncorking to sink into a second, mouth-up jar removes the 'falls upward' moment that is the sea's best image, and it is marked not solver-checked. 'Throw a kite anywhere up and right' on day 1 is forgiving but teaches nothing."
+   },
+   {
+    "id": "F-12",
+    "engagedInTenSeconds": 7.5,
+    "firstTimerSucceedsInAMinute": 6.5,
+    "funOverAWeek": 7,
+    "fitWithPhysicsOfPlace": 7.5,
+    "originalityOnReddit": 4.5,
+    "feasibilityInFourDays": 4.5,
+    "note": "Fails on originality and feasibility. The fling is the best single moment in any form here, and the per-place pendulum is a real physics difference. But the player must first hit a 1.2-cell peg and then time a release, which are two skill gates before the first reward. In a feed screenshot it reads as Stickman Hook, which sits in the pile Reddit says it has seen too much of. 2.5 days plus the unbudgeted pendulum tuning plus five new layouts leaves almost nothing for the Reddit layer and sound. Slow Moon and damped sea swings add dead watching time to every retry, which is the opposite of what the owner asked for."
+   },
+   {
+    "id": "F-22",
+    "engagedInTenSeconds": 7.5,
+    "firstTimerSucceedsInAMinute": 7,
+    "funOverAWeek": 6.5,
+    "fitWithPhysicsOfPlace": 7.5,
+    "originalityOnReddit": 4,
+    "feasibilityInFourDays": 4.5,
+    "note": "Same form as F-12. Fails on week-long fun, originality and feasibility. Auto-release at the first plumb pass is the kinder rule for a first-timer, but it means the game plays itself for anyone who does not tap, so the tap adds less. The proposal concedes it bends 'the mail is thrown' toward 'the mail is swung'. The 2-day estimate does not include feel tuning."
+   },
+   {
+    "id": "F-32",
+    "engagedInTenSeconds": 7.5,
+    "firstTimerSucceedsInAMinute": 6.5,
+    "funOverAWeek": 7.5,
+    "fitWithPhysicsOfPlace": 8,
+    "originalityOnReddit": 5,
+    "feasibilityInFourDays": 3.5,
+    "note": "Superset of F-31 plus F-12 plus a beat element. Fails on first-minute success, originality and feasibility. It is the richest design and has the best physics notes (the corked bottle swinging upward around the hook, Moon period about 4.6 s and undamped). But it is three systems: carrier trigger, cord, and time-varying zones with a phase in the record. The solver cost multiplies by about 54 per node. At 2.25 stated days and with pendulum tuning on top, something ships half-finished. Its first 1.25 days are F-31, so it is only reachable as a stretch after the tap form is done, and I would not start it this week."
+   },
+   {
+    "id": "F-13",
+    "engagedInTenSeconds": 9,
+    "firstTimerSucceedsInAMinute": 8.5,
+    "funOverAWeek": 5.5,
+    "fitWithPhysicsOfPlace": 6,
+    "originalityOnReddit": 3.5,
+    "feasibilityInFourDays": 3,
+    "note": "Fails on four counts. It is the fastest hook of all nine and would hold a thumb in a feed. But it is a toss gallery with a skin: 'different physics per place' shrinks to 'lead the target more', the true story and the lie-where-it-lands idea have nowhere to sit, and a 45-second score gives comments nothing to solve. It discards solve(), par, the hint ladder and five proven holes, and it needs the most sound and impact work from a build that has almost none. Fourth change of form in two days."
+   },
+   {
+    "id": "F-23",
+    "engagedInTenSeconds": 8.5,
+    "firstTimerSucceedsInAMinute": 8.5,
+    "funOverAWeek": 5.5,
+    "fitWithPhysicsOfPlace": 6,
+    "originalityOnReddit": 4,
+    "feasibilityInFourDays": 3.5,
+    "note": "Same form as F-13. Fails on four counts. Ten letters and a hit map for the day is a slightly better frame than a bare timer, and '8/10 on the Moon' is a readable share line. Dropping the solver removes one risk, but the page loop, HUD, result scenes and hand-tuned target speeds are all new. The 2-day estimate is too low for a form that depends entirely on feel."
+   },
+   {
+    "id": "F-33",
+    "engagedInTenSeconds": 9,
+    "firstTimerSucceedsInAMinute": 8.5,
+    "funOverAWeek": 5.5,
+    "fitWithPhysicsOfPlace": 6.5,
+    "originalityOnReddit": 3.5,
+    "feasibilityInFourDays": 2.5,
+    "note": "Same form as F-13. Fails on four counts. The most honest estimate of the three (2.75 days, stepper refactor, step-locked loop with catch-up), and that estimate is what rules it out. Rising bottles into bells passing overhead is the one image here that is specific to the place. The proposal itself says it gives comments nothing to solve, and Reddit's brief asks for community problem-solving."
+   }
+  ],
+  "duplicates": [
+   "F-11 = F-21 = F-31: the same form, throw-and-lie golf made forgiving plus one tap in flight that triggers the day's carrier. They differ only in par rule, catch width, tap window and whether the ace is the headline.",
+   "F-12 = F-22: the same form, hook and cord with tap to release. F-32 is that form plus the F-31 tap plus a beat element, so it is a superset, not a separate idea.",
+   "F-13 = F-23 = F-33: the same form, a timed or ten-letter round from a fixed perch at moving jars, with golf and par dropped."
+  ],
+  "pick": "F-11",
+  "why": "F-11 is the only form that clears the bar on all six counts, and it clears it by a small margin (7 on engagement, week-long fun, originality and feasibility). I read the direction lock in STATUS.md, the exports of golf.ts and the brief and winner notes in RESEARCH.md; I did not open round2.json or the two idea-panel files, so the build statistics I rely on are the ones quoted in the task, and I ran nothing.\n\nIs the owner right? Partly. What gets a player going in a feed is a short time to the first reward, and action is one way to get that. The owner is right that the current build fails it: copying the day 1 ghost succeeds 39% per try, and naive players finish moon-1 in 0.3-2.3% of runs. The earlier panels were wrong to praise those holes. But the forms that are pure action (the three round forms) are the weakest entries here for this hackathon. RESEARCH.md records that Reddit asked for games that \"spark community problem-solving\" and \"turn the comment section into part of the gameplay\", and says it has seen too many simple arcade forms. Echoic and Gradient Descent placed with daily puzzles. A 45-second toss score would be judged as a themed flick game.\n\nWhy F-11 over the others:\n- **It fixes the real cause.** The build was hard because of narrow thumb windows, a rationed bag and a lint rule that makes instinct fail, not because of deep thinking. F-11 removes the bag, the dead-end look-ahead and the `twist` requirement, and replaces them with gates that measure a naive player.\n- **The action beat carries the theme.** The tap is the moment the place takes hold of the mail: the kite opens, the stone drops and the bottle rises, the retro puff is the only brake on the Moon. That keeps the game's most distinctive property and puts it in the first ten seconds.\n- **Every miss leaves the player closer.** The sea example shows this: tap early and it hangs under the ledge, never tap and it rests under the jar. That is what the owner's \"too hard\" needs.\n- **It leaves time.** About 1.75 days leaves two for sound, impact and the Reddit layer. The cord forms and round forms leave none.\n- **Results spread.** Ace / par / over, plus where you tapped, gives a daily result worth posting.\n\nWhy F-11 over its two duplicates: it makes the ace the headline, limits the solver's tap search to proving the ace, and has the tightest gate numbers. Take three things from the others. From F-31: on tap, re-run fly() from the start with the tap step, and use flight steps as the tie-break. From F-21: open day 1 with a plain lob into a wide jar before the tap appears, and mark the last tap on the trail.\n\nConditions, or my 7s drop to 6:\n1. Trigger sounds and a landing impact ship with it. Sound is at 1/10 today and a silent tap will not read as action.\n2. The first screen of day 1 needs no tap, and a first-timer delivers on it in at least 70% of first throws.\n3. The owner plays it within a day of the change. Every number here comes from scripted players; one person has played the build.\n4. No cord and no moving jars this week.\n\nThe cord is the right second mechanic after the deadline. Its fling is better than anything in F-11, but it scores 4-5 on originality regardless of the lifted one-gesture rule, and it costs a day of tuning nobody has.",
+  "whatToKeepFromTheCurrentBuild": "Keep:\n- The standing pigeon and the pull-back-and-let-go throw.\n- Lie where it lands, with the throw from the lie (including `hang`).\n- Place constants and carriers in golf.ts (drag, buoy, bounce, zones and `flow()`); the tap only swaps these numbers.\n- `fly()` as a deterministic fixed-step function, `judge()` as the referee, and the `ENGINE` version in every record (bump to 5).\n- `solve()` and golf-check as offline tools only, now proving that an easy route and an ace exist.\n- The naive-player sweeps from round 2, promoted from a review finding to the gate that passes or fails a hole.\n- The five layouts (jars and ledges move), the true story per day, the flat code-drawn art, the ghost-finger demo, and the existing loss scene for leaving the Moon.\n- Golf counting, softened: ace as the headline, par 2 or 3.\n\nRemove:\n- The rationed bag (`hand` on Hole) and the in-page dead-end look-ahead, which also removes the 383-583 ms freeze.\n- The `twist` lint requirement. Keep the texts as optional hints.\n- `PULL.ease` 1.3 (set to 1.0) and `CATCH` 0.95 (widen to about 1.4).\n- The backward throw when the player drags toward the jar.\n- The pre-throw carrier choice on most days.\n- Stamps as a par tax; move them to the ace line or drop them.\n\nStored records become invalid at ENGINE 5; accept that now, before anything is posted."
+ },
+ {
+  "scores": [
+   {
+    "id": "F-11",
+    "engagedInTenSeconds": 7,
+    "firstTimerSucceedsInAMinute": 8,
+    "funOverAWeek": 7,
+    "fitWithPhysicsOfPlace": 9,
+    "originalityOnReddit": 7,
+    "feasibilityInFourDays": 6.5,
+    "note": "Best-specified of the one-tap family. One carrier with two states removes the bag choice, which was a hidden cost of every experiment. Ace / par / over gives the score spread round 2 said was missing. Every miss leaves the player closer, the right failure shape for a feed game. Its fairness gates are the right ones (naive finish rate, ace window in degrees, power and seconds) and replace the twist lint. The 1.75-day estimate is honest. Weak points: the tap arrives at about 7 s, so the first ten seconds hold one action beat, not a stream of them, and the 7 on engagement only holds if the trigger has a sound and a visible snap. An ace that needs both a throw window and a tap window can end up as narrow as today's holes unless the gate is enforced. Originality rests on the place physics; the tap itself is Angry Birds from 2009."
+   },
+   {
+    "id": "F-21",
+    "engagedInTenSeconds": 7,
+    "firstTimerSucceedsInAMinute": 8,
+    "funOverAWeek": 7,
+    "fitWithPhysicsOfPlace": 9,
+    "originalityOnReddit": 7,
+    "feasibilityInFourDays": 6.5,
+    "note": "Same game as F-11. Its own contributions are worth taking: concrete forgiveness numbers (CATCH 0.95 to about 1.4, ease 1.0, Day 1 accepts from 40% power), a tap marker left on the trail so the last attempt teaches the next, and a Day 1 that starts with a plain lob before introducing the tap. Weaker than F-11 on scoring: fewest throws with a thumb par still bunches everyone on par, with no ace line. A second screen on Day 1 bends 'one screen per hole'. The solver loop at depth 2 with 6 tap times is coarser than F-11's ace-only proof, and 1.5 days is slightly optimistic."
+   },
+   {
+    "id": "F-31",
+    "engagedInTenSeconds": 7,
+    "firstTimerSucceedsInAMinute": 8,
+    "funOverAWeek": 6.5,
+    "fitWithPhysicsOfPlace": 8.5,
+    "originalityOnReddit": 7,
+    "feasibilityInFourDays": 7,
+    "note": "Same game again, at the smallest scope. Two ideas to take: re-run fly() from the start with t = i when the tap happens, so no stepper refactor is needed, and break ties on total flight steps, which the referee can verify and which gives a spread without an ace. Marked down on the week because median-thumb par with no ace gives little to chase, and because its sea example (uncork to sink, plus a second jar) is unverified and reverses the more readable 'cut the stone and it rises'. 'Throw a kite anywhere up and right' on Day 1 risks the tap feeling automatic and not chosen. 1.25 days undercounts re-cutting five holes."
+   },
+   {
+    "id": "F-12",
+    "engagedInTenSeconds": 7.5,
+    "firstTimerSucceedsInAMinute": 6.5,
+    "funOverAWeek": 7,
+    "fitWithPhysicsOfPlace": 8,
+    "originalityOnReddit": 4.5,
+    "feasibilityInFourDays": 4.5,
+    "note": "The fling at plumb is the most physical moment in any of these forms, and the place physics shows clearly in the swing. With the one-gesture rule lifted, fit is 8 and not 4. Three problems do not depend on that rule. The player must first hit a hook with a ballistic throw, an aim test before the fun starts. A slow Moon swing and a damped sea swing add watching time to every retry, the opposite of what the owner asked for. In a screenshot it reads as Stickman Hook. 2.5 days plus the unbudgeted day of pendulum tuning, with five new layouts, does not fit beside the Reddit layer."
+   },
+   {
+    "id": "F-22",
+    "engagedInTenSeconds": 7.5,
+    "firstTimerSucceedsInAMinute": 7,
+    "funOverAWeek": 7,
+    "fitWithPhysicsOfPlace": 8,
+    "originalityOnReddit": 4.5,
+    "feasibilityInFourDays": 4.5,
+    "note": "Same as F-12. Its auto-release at first plumb is the better safety rule, since a non-tapper still gets a flat exit and not a dead drop, so first-timer success is half a point higher. The 2-day estimate is too low: it also needs every forgiveness change from the one-tap form plus new holes, so 2.5 to 3 days is realistic."
+   },
+   {
+    "id": "F-32",
+    "engagedInTenSeconds": 7.5,
+    "firstTimerSucceedsInAMinute": 6.5,
+    "funOverAWeek": 7.5,
+    "fitWithPhysicsOfPlace": 8.5,
+    "originalityOnReddit": 5,
+    "feasibilityInFourDays": 3.5,
+    "note": "Superset: the one-tap form, plus the cord, plus a beat that makes the moment of the throw matter. It is the richest design, and the computed swing periods (1.9 s Chang'an, 4.6 s Moon, upward for a bottle) are useful. It is also three timing systems at once for an owner who just said the game is too hard, and the solver cost multiplies by tap times and phases. 2.25 days is not credible with the feel tuning. Its first 1.25 days are F-31; build that and stop."
+   },
+   {
+    "id": "F-13",
+    "engagedInTenSeconds": 8.5,
+    "firstTimerSucceedsInAMinute": 8.5,
+    "funOverAWeek": 5.5,
+    "fitWithPhysicsOfPlace": 6,
+    "originalityOnReddit": 4,
+    "feasibilityInFourDays": 3,
+    "note": "Fastest to a first reward and the most literal answer to 'action'. It pays for that everywhere else. 'How does it fly here' shrinks to 'lead more'. It is a paper-toss game with a theme, close to the arcade pile Reddit says it has seen too much of. It gives comments nothing to solve. Score attack lives on sound and impact, which the build scores 1/10 and 4/10 on today. It throws away lies, par, the solver and five tested holes, and it would be the fourth change of form in two days. Several mails in flight on the Moon is a good image, not a week of play."
+   },
+   {
+    "id": "F-23",
+    "engagedInTenSeconds": 8.5,
+    "firstTimerSucceedsInAMinute": 8.5,
+    "funOverAWeek": 5.5,
+    "fitWithPhysicsOfPlace": 6,
+    "originalityOnReddit": 4,
+    "feasibilityInFourDays": 3.5,
+    "note": "Same as F-13. Ten letters and not a timer is the better frame: no clock pressure, and a share line of 8/10 reads cleanly. The shared hit map is a good community idea that carries over to any form. Dropping solve() does remove a risk, but the page rewrite and hand-tuning three time-varying days is more than 2 days."
+   },
+   {
+    "id": "F-33",
+    "engagedInTenSeconds": 8.5,
+    "firstTimerSucceedsInAMinute": 8,
+    "funOverAWeek": 5.5,
+    "fitWithPhysicsOfPlace": 6.5,
+    "originalityOnReddit": 4,
+    "feasibilityInFourDays": 3,
+    "note": "Same as F-13, with the most honest cost accounting: a stepper refactor, a step-locked page loop, and a fairness bot. The sea example, where a bottle slows and then rises into bells passing overhead, shows place physics best of the three round forms. It is the biggest rewrite with the Reddit layer unbuilt, and frame drops would slow a step-locked clock on weak phones."
+   }
+  ],
+  "duplicates": [
+   "F-11 = F-21 = F-31: easy golf plus one tap in flight that triggers the carrier",
+   "F-12 = F-22: the cord with tap to release; F-32 is the same plus the one-tap form and a beat element",
+   "F-13 = F-23 = F-33: a timed or counted round at moving jars, golf dropped"
+  ],
+  "pick": "F-11",
+  "why": "Build F-11, the one-tap golf form. It is the only family that clears the bar on every count, and only narrowly. I ran nothing and nobody has played these forms, so my scores are a designer's reading of the files.\n\n**Is the owner right?** Half right. What gets a player going quickly is a short time to the first reward and a cheap retry. The current build fails on both, and that is what \"the puzzle is too hard\" was really reporting:\n- copying the Day 1 ghost finger succeeds 39% of the time;\n- aim-at-the-jar players finish moon-1 in 0.3% of runs;\n- the rationed bag turns each experiment into a permanent loss.\n\nThe thinking itself is shallow, about two choices a round. So the cure is wide windows, free retries and one visible action beat. A switch to pure reflex is not needed.\n\n**Why F-11 over the other families**\n- **The tap is where the place's physics shows.** The kite opens into the hot air, the stone drops and the bottle rises, the puff is the only brake on the Moon. Fit goes up, where the round forms push it down to \"lead more\".\n- **It answers the owner's request inside the first throw.** Pull, release, tap at about 7 s with a snap and a sound, delivered or lying close by 15 s.\n- **It fixes the flat scores.** Ace / par / over spreads results, where today best equals par on 4 of 5 holes.\n- **It keeps what Reddit's brief asks for.** \"How did you ace the bell?\" is a comment thread; a reflex score is not.\n- **It is the cheapest.** The engine, record, referee and layouts survive, which leaves about two days for the Reddit layer. That layer scores 2 to 2.5 today and matters more to the hackathon than any mechanic.\n\n**Why not the cord.** It is the more exciting toy, but it needs a hook-aiming test before the fun, it adds watching time on the Moon and in the sea, it reads as Stickman Hook in a screenshot, and it costs 2.5 days plus tuning. Shelve it for after the jam.\n\n**Why not the round.** It is fastest to engage, but it fails the week, fit, originality and feasibility, and it would be the fourth change of form in two days.\n\n**Take from the duplicates**\n- From F-31: re-run `fly()` from the start with the tap step, so there is no stepper refactor, and break ties on total flight steps.\n- From F-21: CATCH to about 1.4, `PULL.ease` to 1.0, Day 1 accepting from 40% power, and a tap marker on the last trail.\n\n**Conditions I would hold it to**\n1. Day 1 must contain the tap (the kite over the brazier). Round 2 said Day 1 shows no different physics.\n2. The no-tap route must always finish, and the ace must be the only thing that needs timing.\n3. The window gates decide whether a hole ships: at least 80% of naive players finish in 4 throws or fewer, and the tap window is at least 0.3 s.\n4. Sound for the trigger, the landing and the delivery ships in the same change. Without it my 7 on ten-second engagement drops to about 5.\n5. Stop at five holes and move to Reddit. No cord, no beat element and no moving jar this week.",
+  "whatToKeepFromTheCurrentBuild": "**Keep**\n- **Rules engine in `/Users/xiaoxuansu/second-guess/src/game/golf.ts`:** the fixed-step `fly()`, the place and carrier constants (gravity, drag, buoy, bounce, zones), funnel jars and mouth-down jars, the `hang` lie, and lie-where-it-lands.\n- **Record and referee:** `Round`, `Stroke` (gaining the tap step `t`) and `judge()`, with `ENGINE` going to 5. This is the Echoic and Miirps-style strength and what the comment replay will use.\n- **Solver:** `solve()` stays as an offline tool in golf-check, to prove that an easy route and an ace exist.\n- **Fairness checks:** the naive-player sweeps become the real gate.\n- **The five layouts:** tang-1, tang-2, sea-1, moon-1 and sea-2, with jars and ledges moved. The sea-1 bell becomes the showcase.\n- **Page behaviour:** the ghost-finger tutorial (extended with a TAP ring), loss scenes with their lines, speed-up after 3 s, tap to replay after delivery, the delivery card and local best.\n- **Content:** the code-drawn art kit, the jar with expressions, the true story per day, visible zones, and stamps (moved onto the ace line).\n- **Tap-to-skip:** kept, but rebound to a second tap or to any tap after landing.\n\n**Remove**\n- The `twist` lint rule that makes instinct fail. Keep the text as an optional hint only.\n- The rationed bag (`hand`) and the empty-bag ending.\n- The in-page dead-end look-ahead, which also removes the 383-583 ms freeze.\n- The carrier choice before a throw.\n- The eased pull curve (`PULL.ease` 1.3).\n- The silent backward throw when dragging toward the jar.\n- Solver-minimum par as the measure of fairness."
+ }
+]
