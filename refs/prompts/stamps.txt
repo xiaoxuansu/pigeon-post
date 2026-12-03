@@ -1,0 +1,12 @@
+Use the first input image as the STYLE reference (pixel density, palette richness, outline rule, level of ornament) and the second input image for the look of paper, seals and postmarks in this game's interface.
+
+A pixel-art sheet of SIX POSTAGE STAMPS for a game about a carrier pigeon who delivers letters across civilisations, on a flat dark charcoal background, in two tidy rows of three, evenly spaced, all the same size. Each stamp is a portrait rectangle with a perforated (toothed) cream paper edge, a thin coloured frame, a small picture inside drawn strictly flat in side view, and a small empty value box in one corner. NO letters, NO numbers, NO text anywhere. Crisp hard pixels, no anti-aliasing, banded shading, one darkest outline colour.
+Row 1:
+1. "Lantern night in Chang'an": a red Tang city tower with upturned eaves hung with glowing lanterns under a gold sunset, a tiny grey pigeon flying past with a letter; vermilion and warm gold frame.
+2. "Echo of the deep": a sunken bell tower with a bronze bell glowing softly under blue-green water, bubbles and a small fish, the pigeon in a diving hood; teal frame.
+3. "Blue home": a white lunar post tower with round orange hatches on a grey plain, the small blue Earth in a black sky, the pigeon in a bubble helmet; silver and orange frame.
+Row 2:
+4. "Star ring archive": a great rotating ring station against stars with tiny lit windows, a letter drifting toward it; indigo and violet frame.
+5. "Interstellar friendship": a glowing alien night-market stall with strange lanterns and a friendly three-eyed stall keeper receiving a letter from the pigeon; neon green and magenta frame.
+6. "Posted to forever": a swirling wormhole ring with a small post office hatch beside it and star trails, an envelope crossing the ring; deep navy and gold frame.
+Beside each stamp, slightly overlapping its corner, a round red ink POSTMARK (cancellation mark) made of concentric rings and wavy lines, with no text.

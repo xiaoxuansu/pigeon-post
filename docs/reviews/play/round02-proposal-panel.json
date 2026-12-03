@@ -1,0 +1,791 @@
+[
+ {
+  "scores": [
+   {
+    "part": "Hook: what a judge sees in the first 60 seconds",
+    "score": 7,
+    "why": "The proposal keeps the measured strengths: no menu, throw 0.74 s after load, first delivery in about 3 s, first letter that nearly cannot fail, 30 s rounds, 1.6 s retry. The live gold prediction fixes the round-one blocker (score 4 for 'why this hole'). It only holds at 7 if the feed card is the running game and the Chang'an tower art is in. Neither exists yet inside Reddit."
+   },
+   {
+    "part": "Delightful UX (criterion 1)",
+    "score": 6.5,
+    "why": "Section 07 lists the right fixes with acceptance tests: solvable tenth letter, one referee, early end of a doomed letter, a real full-rack celebration. Funny failures ('misdelivered to Mars', the fish takes the letter) are cheap and screenshot-worthy. It loses points because sections 01 and 02 pile on six kinds of fun, three A/B/C mechanics, a four-rung assist ladder and a per-map mini-boss; that is more than four days and blurs the single tap."
+   },
+   {
+    "part": "Polish (criterion 2)",
+    "score": 6,
+    "why": "Locked references, style critics and a single deterministic simulation are a sound route to polish. The risks are in the proposal itself: per-map music (pipa, bell, synth), residents leaning out, dances and dress collection are all new animation and audio work, on top of three towers that are not yet painted. The stamps are named only in Chinese, while the judges read English and the project's own 5x7 font has no Chinese."
+   },
+   {
+    "part": "Reddit-like and community-minded (criterion 3)",
+    "score": 4,
+    "why": "This is the weakest part, and round one scored it 2. The proposal adds a result postcard 'usable in comments', a board and a live cover, and nothing else. Nobody contributes anything, the comment section is not part of play, and there are no upvotes, flair or 'talks back into the subreddit'. Every winner in RESEARCH.md had at least one of these. Reddit integration is scheduled for Day 3 as 'verify', which is too late: the app is still named second-guess and no test subreddit exists."
+   },
+   {
+    "part": "Fresh recurring content (criterion 4)",
+    "score": 6,
+    "why": "Ten letters by date seed, same for everyone, with a generator that rejects unsolvable sets, is correct and matches Echoic's 'every level solvable' claim. But the proposal never says which map the daily is. With three maps and four assist rungs it implies up to twelve boards for a player base near zero. Streaks and cross-day retention cannot be shown to a judge in one sitting."
+   },
+   {
+    "part": "Originality versus Knife Hit, aa and Hookline",
+    "score": 6.5,
+    "why": "'The letter is already doomed and one tap applies the place's own physics' is a different verb from pin-the-wheel and from a rope swing. It stays original only if the three maps really are three judgements. Round one measured them as one (score 5), and the proposal's answer (wind timing, current bands, magnetic capture speed) is still on paper."
+   },
+   {
+    "part": "One-line pitch 'Playable Postcards'",
+    "score": 5,
+    "why": "It is a pretty tagline but a weak pitch. It does not say what the player does, and it promises that the postcard is the play, when the play is a rescue. A judge skimming 700 entries needs the verb. It works as the name of the result artifact, not as the headline."
+   },
+   {
+    "part": "Result as a postcard in comments",
+    "score": 5.5,
+    "why": "It is the right artifact (place stamp, date, ten pips, combo). As written it is a score brag, and score comments get no replies. It becomes worth a comment only if it carries something another person can react to or beat: the ten-pip row as text, a funny line for the worst miss, a 'beat my line' replay. Whether an image can go into a comment at all is unverified."
+   },
+   {
+    "part": "User contribution",
+    "score": 2,
+    "why": "Absent. There is no editor, no player-written letters, no player-set challenge. Past winners were built around this, and Echoic's write-up had a 'User Contribution' heading for a prize of that name."
+   },
+   {
+    "part": "World and culture (three built maps)",
+    "score": 7,
+    "why": "'The building is the mechanism' is the best idea in the document and the locked scenes are distinctive; a pigeon in a diving hood under a drowned bell tower is a thumbnail people will stop on. Minus one point for the Atlantis and Venice contradiction and for dropping WORLD.md's 'real ages, nothing is a trick' rule without saying so."
+   },
+   {
+    "part": "Scope control and four-day plan",
+    "score": 5.5,
+    "why": "The P0/P1/P2 split and 'do not count unbuilt maps as delivered' are disciplined. But the order is wrong for a hackathon (Reddit on Day 3, playtests on Day 4), there is no slot for the demo video and write-up, and sections 04-06 spend three of nine pages on maps 04-06 that nobody will build or see."
+   }
+  ],
+  "overall": 5.8,
+  "strongest": [
+   "The form itself, kept unchanged: auto throw, a visibly doomed letter, one tap anywhere, ten letters, a tower of five holes that shut. Four critics and the owner agree it earns a second round. Do not add aiming, a second input or a parallel mode.",
+   "Section 07: every round-one blocker has a fix and an acceptance test (all 31 open-hole sets solvable, per-letter comparison between referee and page, a doomed letter ends at once). This is the part that makes a judge trust the game.",
+   "'Culture is mechanism': banners announce gusts, the bell tolls a visible ripple, hatches follow indicator lights. One telegraphed, deterministic force per map serves both story and play.",
+   "Fixed windows from the locked references; variation comes from doors and forces. This keeps the art builders and play builders from colliding.",
+   "Funny failures and a one-line story on success instead of an opening text wall. Cheap, visible in 60 seconds, and worth a screenshot.",
+   "The owner's own rules: score real builds, not paper; unbuilt Star Ring, alien market and wormhole do not count.",
+   "Daily ten by date seed with a generator that rejects unsolvable sets, replayed by one engine on server and client: the same structure as Echoic and Miirps."
+  ],
+  "problems": [
+   {
+    "where": "Section 08, Day 3: 'verify Reddit integration'",
+    "problem": "The game has never run inside a Reddit post. devvit.json still names the app second-guess, the menu says 'Create today's Second Guess post', the account has no uploaded app, and there is no test subreddit. Leaving this to Day 3 of 4 risks the whole entry: webview size, load time, audio unlock, inline feed behaviour and Redis are only knowable on the platform.",
+    "fix": "Tomorrow morning, before any new mechanic: the owner picks the name (Pigeon Post matches the PDF) and creates the public test subreddit; with the owner's explicit approval, upload a thin slice of the current prototype (one map, real post, score saved). The existing server already has a daily-post scheduler and menu endpoint to reuse. Every later day ends with a play-through inside the real post.",
+    "severity": "blocker"
+   },
+   {
+    "where": "Section 06 'Spread and dress'; whole proposal",
+    "problem": "There is no user contribution and no comment-section play. The only community feature is a score postcard. Round one scored this criterion 2, and the proposal moves it to about 4. This is the criterion on which the past winners were chosen.",
+    "fix": "Add one small contribution loop that fits the fiction, and nothing bigger: players write the letter. A short text field on the result card ('Write tomorrow's tenth letter: to whom, one line'), stored with the score, moderated by a length cap and word filter. The top-scoring or top-upvoted one becomes the next day's last-letter caption and the daily post title ('Today's last letter is from u/name to their grandmother'). It costs one form, one Redis key and one line in the scheduler, and it gives the write-up a 'User Contribution' heading.",
+    "severity": "blocker"
+   },
+   {
+    "where": "Section 03, map 02 'Atlantis' versus refs/locked/LOCKED.md and the art builder in flight",
+    "problem": "The proposal describes a fictional sunken civilisation with classical columns and sea-god statues. The locked scene and the builder now painting it are a drowned Venetian bell tower with a gondola and the lion of St Mark. Section 08 then lists Venice as a future map. Builders and critics will be judged against two different briefs.",
+    "fix": "Decide tonight in one line. Cheapest: keep the locked Venetian art and the proposal's story, and call it 'The Drowned Lagoon' (or Venice, Atlantis of the Adriatic). Remove Venice from the later-maps library. Do not repaint.",
+    "severity": "major"
+   },
+   {
+    "where": "Section 02 assist ladder and 'boards compare within the same map, daily seed and assist rule'",
+    "problem": "Four named assist rungs times three maps makes up to twelve leaderboards for a subreddit with a handful of players. Each board will show one or two names, which looks dead to a judge. Rungs three and four will never be seen in a 60-second look.",
+    "fix": "One daily board. At most two modes: the normal game with the gold line, and one 'no line' toggle that multiplies the score on the same board (TinTen's safe and hard). Cut the four rank names.",
+    "severity": "major"
+   },
+   {
+    "where": "Sections 01-02: six kinds of fun, mechanics A/B/C, letter-by-letter table with periodic doors, stacked forces and a mini-boss on letter 10",
+    "problem": "This is a second design round's worth of content for each of three maps, while the two round-one blockers (unsolvable tenth letter, referee one step late in about 70% of taps) are still being fixed. Every added door phase and force multiplies the solvability check. A mini-boss on the letter that was just proven unsolvable is the riskiest place to add rules.",
+    "fix": "For the deadline: A only. One environmental force per map, entering at letter 3. Doors stay as built (shut when filled). Letter 10 gets a bigger celebration, not new rules. Drop B (bonus pickups) and C (moving or dozing doors) unless a map's signature needs one door rhythm; then one map only.",
+    "severity": "major"
+   },
+   {
+    "where": "Cover line and title: '可玩的明信片 / Playable Postcards'",
+    "problem": "As the headline it hides the hook. It says neither 'one tap' nor 'rescue' nor 'daily', and the postcard is the result, not the play.",
+    "fix": "Lead with the verb, close with the tagline: 'Every letter is about to miss. One tap saves it. A new place and ten new letters every day.' Keep 'Playable Postcards' as the name of the shareable result and as a sub-line in the write-up.",
+    "severity": "major"
+   },
+   {
+    "where": "Section 06: 'result as a postcard ... usable in Reddit comments'",
+    "problem": "The mechanism is unstated. If it is an image, it may not be postable from the app; if it is a number, nobody replies to it.",
+    "fix": "Make it text-first so it works whatever the platform allows: place and date, a ten-symbol row (in, graze, miss), best combo, and one generated line for the funniest moment ('Letter 7 was misdelivered to Mars'). One tap posts it as a comment under the daily post, with the player's consent on each post. Add the in-game postcard picture as a second step only if images in comments are confirmed.",
+    "severity": "major"
+   },
+   {
+    "where": "Section 08 plan",
+    "problem": "There is no time for the things a judge actually scores from: the demo video, the write-up, the app listing and a seeded demo post. Independent playtests sit on the last day, when nothing found can be fixed. No person other than the owner has played.",
+    "fix": "Hand the phone to one outsider on Day 2, as soon as fairness fixes land. Freeze play at the end of Day 3 (12-06). Day 4 (12-07) is fixes, video and write-up, structured under the criteria names as Echoic did. Keep 12-08 as reserve only.",
+    "severity": "major"
+   },
+   {
+    "where": "Section 08: daily seed, unspecified",
+    "problem": "The proposal does not say whether a day is one map or three. This decides the post structure, the board and what 'fresh' means.",
+    "fix": "One daily post equals one place of the day plus ten seeded letters, rotating through the three maps; the other two maps stay open as practice with no board. The post title names the place. This also makes the rotation itself visible recurring content.",
+    "severity": "major"
+   },
+   {
+    "where": "Sections 03 and 06: stamp names and stories",
+    "problem": "All six stamps are named in Chinese only (长安灯夜, 深海回音, 蓝色故乡). The judges read English and the game's 5x7 font is Latin.",
+    "fix": "English names on the stamp and in the UI ('Lantern Night', 'Deep Echo', 'Blue Home'), with the Chinese as a small seal mark drawn as art for Chang'an only. One English story line per stamp, at most twelve words.",
+    "severity": "minor"
+   },
+   {
+    "where": "Section 03: per-map music (pipa, flute, drum; bell; retro synth), residents' reactions, dances, dress collection",
+    "problem": "This is expensive audio and animation that a judge on a muted phone in the feed will mostly not hear or see.",
+    "fix": "Keep synthesised sound: one four-note motif per map on delivery and one ambient loop. One resident reaction on failure per map. No dances and no dress collection before the deadline; the pigeon already wears the place's dress.",
+    "severity": "minor"
+   },
+   {
+    "where": "Section 03, Chang'an: 'the tap borrows the wind or opens a small umbrella'",
+    "problem": "Two verbs for one tap. Round one already found that the tap-time-to-hole map on Chang'an is not monotonic and confuses players.",
+    "fix": "One carrier per map, stated in three words on first play: chute, bubble, jet. The wind is the environment that the chute rides, not a second action.",
+    "severity": "minor"
+   },
+   {
+    "where": "Core direction versus docs/design/WORLD.md",
+    "problem": "WORLD.md promised real ages and that 'nothing in this world is a trick'. The proposal adds magnets on the Moon, aliens and wormholes without retiring that rule. The write-up cannot claim both.",
+    "fix": "For the entry, state one rule: 'three places, three kinds of physics, each announced before it acts'. Do not claim real physics in the write-up. Leave the long-road timeline as background.",
+    "severity": "minor"
+   }
+  ],
+  "buildFirst": [
+   "1. Tonight, owner only: choose the app name, create the public test subreddit, settle Atlantis versus Venice in one line.",
+   "2. Finish the trust fixes on Chang'an alone: every reachable set of shut holes solvable, referee equal to the page per letter, a doomed letter ends at once, live gold line. Smallest fun version: one map, ten fixed letters, a perfect round always possible.",
+   "3. Thin Reddit slice with the owner's approval before upload: that one map inside a real post, the feed card showing the running game, score saved per user, one board. Play it on a real phone in the Reddit app.",
+   "4. Daily ten by date seed, place of the day in the post title, and the scheduler creating the post. Smallest version: seed picks from pre-checked throws.",
+   "5. Text result card with one-tap 'post as comment', asked each time. Smallest version: place, date, ten symbols, best combo, one funny line.",
+   "6. One signature force each for the lagoon and the Moon, then a blind check that the three maps are three judgements. If one fails the check, ship it as a reskin and say less about it rather than delay.",
+   "7. Tower art into the build as each style critic passes it; Chang'an first, because it is the first screen.",
+   "8. 'Write tomorrow's last letter' field and its use in the next daily post title.",
+   "9. Full-rack and tenth-letter celebrations, failure gags, three English stamps on the end card.",
+   "10. Outsider playtest, fixes, then freeze; demo video and write-up under the criteria headings."
+  ],
+  "cutOrDefer": [
+   "Maps 04-06 (Star Ring, alien night market, wormhole post office), including the Star Ring and Orbit placeholder: a judge will never see them, and a placeholder map lowers the polish score if it is reachable. Keep at most one line of 'coming next' in the write-up.",
+   "The four-rung assist ladder and per-assist boards. Keep one optional 'no line' toggle at most.",
+   "Mechanic B (bonus pickups along the path) and mechanic C (doors that doze or dodge) and the A/B/C comparison tests.",
+   "The letter-10 mini-boss with its own rules, periodic doors on letters 5-6, stacked forces on 7-8. Keep the celebration only.",
+   "Stamp album as a separate screen, dress-up collection, celebration dances, day-streak counter: not visible in one sitting.",
+   "Composed per-map music with period instruments. Keep synthesised motifs.",
+   "The 'contemporary taste' and 'internet humour' culture layers as maps, and the later-maps library (Egypt, Edo, Inca, steam London). They are a page in the PDF and zero seconds on screen.",
+   "Chain-reaction play (bouncing off eaves into a hole) as a designed feature. If the simulation produces it fairly, keep the sound and the word; do not build levels around it.",
+   "Practice mode with varying letters. The two non-daily maps already serve as practice."
+  ],
+  "mustVerifyInPlay": [
+   "Does the full gold prediction turn the game into 'wait for the line to touch the hole, then tap'? Test: five rounds with the line and five without, same seed, one outsider; compare scores and ask which they would replay. If scores with the line are near perfect on round two, shorten the line instead of removing it.",
+   "Are the three maps three judgements? Test: draw all three with the same grey background and tower, and have a person name the place from play alone; also check whether one fixed list of tap times scores well on more than one map.",
+   "Does a new player understand it in 10 seconds with no text? Test: hand over a phone with the real Reddit post open, say nothing, and time the first tap and the first delivery; ask them to explain one miss.",
+   "Third and fifth round: count voluntary retries from two or three outsiders and write down the reason each one gave for stopping.",
+   "Does the game load and start fast inside the Reddit app on a real phone, and does the feed card run without hurting scroll? Test on the test subreddit on mobile data, measuring time from tap to first throw.",
+   "Is a perfect ten reachable on every daily seed for the next fourteen dates, in every reachable door state? Run the generator check for those dates and have the script play each perfect line through the page, not only the rules.",
+   "Does the page's score equal the server referee's score for every letter? Run 3,000 random rounds per map through both and require zero differences in result, hole and points.",
+   "Does anyone actually press 'post as comment', and does the comment read well in a thread? Test with two accounts in the test subreddit and look at it on a phone.",
+   "Is the full-rack celebration felt as a reward without costing tempo? Time the gap from the fifth delivery to the next throw; it should stay under about one second.",
+   "Sound: no critic has heard it. Play with the phone speaker and with the mute switch on; the game must read fully when silent."
+  ],
+  "factsToCheck": [
+   "The official rules page for this hackathon: the exact judging criteria and named prizes (the four criteria used here are third-party summaries), and whether a 'user contribution' or 'retention' prize exists this year.",
+   "Submission requirements: demo video and its length limit, public demo post or subreddit, app listing link, write-up fields, and whether the app must be publicly installable or reviewed by Reddit before 12-08 18:00 PT (and how long any review takes).",
+   "Whether a project started in an earlier repository (this one began as Second Guess) is eligible, and whether AI tool use must be disclosed.",
+   "Devvit: can an app post a comment as the player (not as the app account), what permission and approval that needs, and whether a comment can contain an image or only text.",
+   "Devvit inline (feed) entry point: size limits, whether animation and canvas run before a tap, and whether audio is blocked until expanded.",
+   "App name rules (length, characters, uniqueness) and whether 'pigeon-post' is free; whether a name can be changed after first upload.",
+   "Hookline: what its daily twist and community features actually are, to avoid describing our difference wrongly in the write-up.",
+   "Chang'an details the proposal itself marks 'to be researched': Lantern Festival customs, Tang banners and drum tower, and whether carrier pigeons are attested for the Tang (the Zhang Jiuling story is from a later anecdote collection), before the write-up claims history.",
+   "Whether an existing well-known game or brand is called 'Pigeon Post' or 'Playable Postcards' in a way that would confuse a search on Reddit or Devpost."
+  ],
+  "summary": "As a plan, the proposal scores 5.8 against a bar of 7. It keeps the right game and fixes the right bugs, but spends a third of its pages on maps nobody will see and leaves the community criterion almost empty.\n\n**What a judge sees in 60 seconds:** the feed card, the first throw, one round on Chang'an, the end card, and perhaps the comments. On that path the proposal is strong on the hook (7) and adequate on UX and polish (6 to 6.5). The round-one blockers have concrete fixes and the locked scenes are distinctive.\n\n**Where it loses:**\n- **Reddit-like and community (4):** the only community feature is a score postcard. There is no user contribution at all (2). The smallest fix that fits the fiction is letting players write tomorrow's last letter, which then becomes the daily post's title.\n- **Reddit integration is scheduled for Day 3.** The app is still configured as second-guess, nothing has been uploaded, and there is no test subreddit. This should move to tomorrow, with the owner's approval before upload.\n- **Scope:** six kinds of fun, three optional mechanics, a four-rung assist ladder with separate boards, a letter-10 mini-boss and per-map music are more than four days allow. Maps 04-06, the album, dances, dress and streaks are invisible to a judge and should be cut.\n- **A contradiction to settle tonight:** the proposal says Atlantis, while the locked art being painted is a drowned Venetian bell tower.\n\n**Pitch:** \"Playable Postcards\" is a good name for the result but a weak headline. Lead with \"Every letter is about to miss. One tap saves it. A new place every day.\"\n\n**Postcard:** worth a comment only as text with a ten-symbol row and one funny line, posted with one tap. Whether images can go in comments is unverified.\n\nNothing here was verified in play, since this is a paper review. The prediction line, the difference between the three maps, and load inside Reddit can only be settled on the real build. The submission rules and what Devvit allows for comments also need checking against the official pages."
+ },
+ {
+  "scores": [
+   {
+    "part": "Section 08 four-day plan as written",
+    "score": 4.5,
+    "why": "The order is wrong for the real code. Reddit is 'verify on day 3', but the game has never run on Reddit: devvit.json is still 'second-guess', src/client is the old React game, the rescue page is a single inline-script HTML built by tools/build-rescue.mjs (inline scripts are not allowed in Devvit), and src/proto and src/game are outside the tsconfig that 'npm run deploy' type-checks and lints. First contact on day 3 leaves one day for every surprise. Day 1 is also already half spent. The gates themselves (perfect reachable, picture and simulation agree, critics judge real play) are right."
+   },
+   {
+    "part": "P0 / P1 / P2 scope and the 'first three maps only' rule",
+    "score": 7,
+    "why": "The cut line is in the right place and maps 5-6 are honestly labelled concept only. Loses points because P0 still says 'each of three maps with its own cultural physical mechanism' while section 03-04 lists three to five mechanisms per map, and Star Ring is still on day 3."
+   },
+   {
+    "part": "Section 07 fairness and referee acceptance",
+    "score": 8,
+    "why": "Correct and mostly already in the working tree: rescue-check now covers every map x letter x all 31 open sets (0.25 s of delivering taps after 0.30 s, 0.15 s unbroken) and compares page-style play with judge() field by field over 1,600 random rounds; flight() counts whole steps. Not yet covered: any daily seed, the server copy of the referee, and door or creature state per letter in the record."
+   },
+   {
+    "part": "Per-map mechanisms (sections 03-04) against the rules file",
+    "score": 5,
+    "why": "Already in src/game/rescue.ts as pure functions of (letter, step): gusts, brazier thermal, tide reversal, moray, turn-taking magnets, the Orbit ring. Proposed on top and NOT in code: periodic shutters, eave bounce, the bell's pressure wave, layered current bands, hatches that close on lights, explicit overshoot. Each is 0.5-0.75 day with retune and check, and each multiplies what must be tuned on the map a newcomer sees first. The art contract (src/proto/scenes/types.ts) has no way to draw any force from simulation state."
+   },
+   {
+    "part": "Assist ladder (four named ranks, boards split by assist)",
+    "score": 4,
+    "why": "Four tiers times three maps times a daily board is twelve boards for a player base that will be tens of people in judging week. It also needs a per-tier fairness definition (FAIR assumes the player can see the outcome). Cost 0.75-1 day for something judges will not reach."
+   },
+   {
+    "part": "Daily seed with solvability generator",
+    "score": 6.5,
+    "why": "Right idea and needed for the hackathon's 'daily' requirement. As written ('the generator rejects unsolvable sets') it implies generation at run time. throwFor costs up to (1 + spares) x flight-steps squared per (letter, open set); a full day's table is 310 cases per map. That belongs in a build tool, not in the phone or the request handler. The memo cache in throwFor is keyed world/n/mask with no seed, which will return yesterday's throw the moment seeds exist."
+   },
+   {
+    "part": "Collection and sharing: postcard, stamps, album, live cover",
+    "score": 5,
+    "why": "Text result for a comment and one stamp on the end card are cheap (about 0.5 day). A picture postcard in a Reddit comment, an album screen and dress collection are each another half day or more and depend on Reddit behaviour nobody has tested. Live cover is nearly free in principle (the attract loop already exists) but the inline feed entry's size and touch behaviour are unknown."
+   },
+   {
+    "part": "Star Ring",
+    "score": 4,
+    "why": "A rules placeholder exists (stepOrbit, ringAt, floating thrower) and passes the fairness loop, but there is no locked reference, no scene, no courier, and rescue-check exempts orbit from the ladder rule. Painting and tuning it properly is 1.5-2 days. Shipping it unpainted beside three painted towers lowers the polish score."
+   },
+   {
+    "part": "Reddit integration readiness",
+    "score": 3,
+    "why": "Logged in, nothing else. No test subreddit, app name undecided (Pigeon Post or Par Avion), no upload ever made, SERVER.md is a plan written for the golf game (Round = strokes, hole ids), the rescue page has no Store, the daily-post code still titles posts 'Second Guess'. Audio unlock, vibration, clipboard and layout are unproven on any phone."
+   }
+  ],
+  "overall": 5.5,
+  "strongest": [
+   "The form is kept untouched: auto throw, one tap, ten letters, five holes that shut. No new verbs, no second mode.",
+   "Fairness acceptance in section 07 is the correct bar, and the working tree already meets most of it: all 31 open sets per letter, integer steps, field-by-field referee comparison.",
+   "Every force in the rules is a pure function of (letter number, step since throw). That is what makes the 31-set check complete with no separate 'phase' dimension. Keep this property for every new mechanism; it is the single most valuable engineering decision in the build.",
+   "'Windows stay in fixed positions on the first three towers; variation comes from forces' protects the art that three builders are painting now.",
+   "The explicit instruction that later reviews must not count unbuilt Star Ring, alien and wormhole maps as delivered, and that the final word comes from real play.",
+   "'End a doomed letter as soon as it is certain' and 'tap to skip': cheap, and they remove the 5-7.5 s waits the critics measured.",
+   "One day = one seed for everyone, compared on one board: this is the hackathon's daily requirement and maps directly onto one Reddit post per day."
+  ],
+  "problems": [
+   {
+    "where": "Section 08, day 3: 'verify Reddit integration'",
+    "problem": "The largest unknown is scheduled last. Nothing has ever been uploaded. The page is an inline-script HTML outside the Vite build; src/proto and src/game are outside the tsconfig and lint that 'npm run deploy' runs; devvit.json, menu label, post title and scheduler all belong to Second Guess; the owner has not made a test subreddit.",
+    "fix": "Put a walking skeleton on Reddit on Dec 4 morning, before any more mechanisms: rename the app, make game.html load the current rescue page as a module file, upload to the test subreddit, open it in the Reddit app on the owner's real phone. No store, no art needed. Every later day then ends with a build that runs on Reddit. This needs two owner actions tonight: create the subreddit and fix the app name.",
+    "severity": "blocker"
+   },
+   {
+    "where": "src/proto/rescue.ts (the page) versus the work in flight",
+    "problem": "The page is the collision point. It still imports launchOf, which the working rules file no longer exports; it paints from its own SKIN table and not from src/proto/scenes; it listens for taps on the canvas only; it has no Store. Builder A (preview, forces), builder B (store, daily, board), three art builders (scenes) and the Devvit move all have to land in this one 529-line file.",
+    "fix": "Name one owner of the page for the rest of the week and one merge order: A's rules and preview first, then scenes, then B's store, then the Devvit entry. Split the file now into loop/input, paint, and shell (store, cards) so the three can be edited separately. Add src/game and the page to a tsconfig so the deploy check covers them.",
+    "severity": "blocker"
+   },
+   {
+    "where": "Section 07 'the generator rejects unsolvable sets' + src/game/rescue.ts throwFor",
+    "problem": "Three concrete faults when seeds arrive. (1) The cache key is world/n/mask with no seed, so a second day returns the first day's throw. (2) throwFor silently returns the best unfair throw when nothing passes; only the offline check notices. (3) Cost: one throwFor is up to seven offers, each several hundred flights of several hundred steps; a whole day is 310 cases per map. On a phone this is a hitch at each throw; on the server it runs ten times per submitted round.",
+    "fix": "Generate offline. A tool draws each day's ten throws per map from the seed, runs the full 31-set check with the spare-throw fallback, redraws on any failure, and writes a table (day, map, letter, open set -> throw) for the next 30 days. Ship the table to client and server; throwFor becomes a lookup. Put day and ENGINE version in Round. rescue-check loads the shipped table and fails on any unfair row.",
+    "severity": "blocker"
+   },
+   {
+    "where": "Sections 03-04 mechanisms versus src/proto/scenes/types.ts",
+    "problem": "The Scene contract has back, hole, front, courier, all taking wall-clock t. Gusts, tide, moray and magnets are functions of (letter, step). There is no method through which a banner, a moray or a lit ring can be drawn from the simulation, so 'warnings always stay clear' and 'picture and simulation agree' cannot be met by the art being painted right now.",
+    "fix": "Add one method to the contract today, before the three art builders finish: forces(c, state) where state carries letter number, step, gust strength, tide share, moray {at, soon}, magnet index, and the tapped flag. The page fills it from gustAt/tideAt/morayAt/magnetAt. Art builders draw banners, weed, the moray and ring lights only inside it.",
+    "severity": "major"
+   },
+   {
+    "where": "Section 03-04: shutters on a rhythm, eave bounce, bell pressure wave, current bands, hatch lights, overshoot",
+    "problem": "Six new mechanisms on top of six that already exist. Each costs 0.5-0.75 day (rules, retune of ten throws and spares, check, warning art, preview) and none is needed for 'each map has its own mechanism', which the code already has: Chang'an gust + brazier, Lagoon tide + moray, Moon kick + turn-taking magnets.",
+    "fix": "Freeze the mechanism list at what is in rescue.ts tonight. Shutters: cut (the blind over Chang'an's top window stays). Eave bounce: cut. Bell wave: the bell becomes the full-rack celebration only, no force. Hatch lights: the lit ring IS the magnet indicator; hatches do not close. Overshoot: only if it already falls out of the magnet numbers. Current bands: build only if the blind test still says Lagoon and Moon are one judgement after tide and moray are in play; it would replace the uniform tide, not join it.",
+    "severity": "major"
+   },
+   {
+    "where": "gustAt / morayAt phase offsets (n*83, n*47) in src/game/rescue.ts",
+    "problem": "Phase restarts with each letter, which is right for fairness but visible: letter 5 on Chang'an starts at phase 68/264, inside a gust; letter 6 in the Lagoon starts with the moray already out of a window. Banners and the moray will jump at every throw, and the forces will look random, which the proposal forbids.",
+    "fix": "Keep phase per letter (do not move to a round clock: outcome would then depend on how long earlier letters took, and the check would no longer be complete). Choose offsets so every letter starts in the calm part of each cycle, and have the check assert gustAt(n,0)=0, morayAt(n,0).at=-1 and tide=1 at step 0. During the gap between letters draw the calm state.",
+    "severity": "major"
+   },
+   {
+    "where": "Section 02 assist ladder; section 07 'boards compare within the same map, seed and assist rule'",
+    "problem": "Four tiers fragment a small board and each tier needs its own fairness definition: 0.25 s of delivering time is fair when the gold line shows the outcome, not when only 'environmental cues' remain and the flight after the tap lasts 1.0-1.6 s.",
+    "fix": "Ship one rule: full gold preview and lit target for the first letters of a round (or the first rounds of a player), fading by letter, identical for everyone, so there is one board per day. Keep the four rank names as titles earned by score, not as modes. Revisit tiers after the contest.",
+    "severity": "major"
+   },
+   {
+    "where": "Section 08 day 3: Star Ring placeholder; ORDER in rescue.ts includes 'orbit'",
+    "problem": "Orbit is in the map ladder in code but has no scene, no reference, no courier dress, and is excused from the ladder check. If it is reachable in the submitted build it is the unpolished thing a judge finds.",
+    "fix": "Remove orbit from ORDER for the release build; keep it behind a query flag for the owner. No art, no tuning time this week. Mention it in the write-up as the next map.",
+    "severity": "major"
+   },
+   {
+    "where": "Section 06: result postcard 'usable in Reddit comments', album, dress collection",
+    "problem": "A picture postcard in a comment needs image upload and user-attributed commenting, neither tested and one of them subject to Reddit's approval. Album and dress are screens with no play in them.",
+    "fix": "Result = a text block (ten squares, score, stamp name, day) the server builds from the judged round and posts as a comment, with clipboard copy as fallback. The end card itself is designed to be screenshotted. One stamp per map shown on the end card with its one story line; no album screen, no dress collection before submission.",
+    "severity": "major"
+   },
+   {
+    "where": "docs/design/SERVER.md versus the rescue game",
+    "problem": "The server plan is for golf (strokes, hole ids, spots, lines). The rescue Round is {world, taps[10]}; there is no day, no engine version, and the server would have to re-run throwFor to judge.",
+    "fix": "Rewrite as five routes only: GET today (day and map from the post id), GET me (best per day, stamps), POST round (judge with the shipped table; store score, not just taps, so a later rules change cannot invalidate old rounds), GET board (zset per post), POST comment. Board keyed by post id so an old post stays its own day.",
+    "severity": "major"
+   },
+   {
+    "where": "Section 08 day 4: 'independent playtests', 'prepare the showcase'",
+    "problem": "No time is reserved for the submission itself (README, description, demo post in a public subreddit, optional video), for the app publishing step, or for seeing the daily scheduler fire by itself. Submitting at 18:00 on the deadline is not a plan.",
+    "fix": "Rule freeze Dec 6 evening. Release candidate uploaded Dec 6; scheduler observed creating posts unattended on two consecutive UTC midnights (Dec 7 and Dec 8). Dec 7 is write-up, video capture from the real Reddit post, and bug fixes only. Submit by noon PT Dec 8.",
+    "severity": "major"
+   },
+   {
+    "where": "Section 01 'ten letters in about half a minute' + MAX_STEPS = 780",
+    "problem": "A flight may still last 6.5 s by the rules; critics measured 5.6-7.5 s doomed flights. The proposal's fix ('end as soon as it is certain') is on paper only.",
+    "fix": "The page already can look ahead; when no continuation of the current flight reaches an open hole, play the rest at 3x and release the next throw. Lower MAX_STEPS to about 480 (4 s) and let the check confirm no fair window is lost.",
+    "severity": "minor"
+   },
+   {
+    "where": "Names: Atlantis versus the locked Venetian lagoon; Pigeon Post versus Par Avion",
+    "problem": "The proposal renames map 02 to a fictional Atlantis while the locked reference and the painted tower are Venice 1500 with the lion of St Mark, and WORLD.md says every map is a real age and country. The app name on Reddit cannot easily be changed after the first upload.",
+    "fix": "Engineering needs two strings decided tonight: the Devvit app name and map 02's display name. Do not repaint anything for either choice.",
+    "severity": "minor"
+   }
+  ],
+  "buildFirst": [
+   "Tonight (owner, 10 minutes): create the public test subreddit; decide the app name and map 02's display name.",
+   "Dec 4 morning: walking skeleton on Reddit. devvit.json renamed, game entry loads the current rescue page as a module file, menu item creates a post, upload to the test subreddit, opened on the owner's phone in the Reddit app. Record: does it fit, does the tap answer at once, does sound start, what does the feed card look like.",
+   "Builder A's round finished and frozen as ENGINE version 1: 31-set fairness, live gold preview with lit target hole, doomed letters fast-forwarded, phase offsets that start every letter calm. Run the check; four critics on that build.",
+   "Scene contract gets forces(c, state); the three towers plugged into the page; banners, moray and ring lights drawn from simulation state.",
+   "Offline day table: tool that draws, checks and writes 30 days of throws per map; throwFor becomes a lookup with the day in the key; Round gains day and engine version.",
+   "Store on the page with a local version first, then the Reddit version: today from the post, save round (server judges with the same table), personal best, one board per post.",
+   "End of round: one referee score everywhere, best and 'one short' line, stamp of the map with its story line, staged full-rack celebration and tenth-letter finish.",
+   "Daily post by scheduler (map rotates by day; title carries day number and map), text result posted as a comment with clipboard fallback.",
+   "Inline feed entry showing the attract loop as the live cover, only after its size and touch behaviour have been seen on a phone.",
+   "Real-phone playtest by the owner and at least three people who have not seen the game, on the Reddit post; fix what they hit; freeze rules Dec 6 evening.",
+   "Submission pack on Dec 7: README, description organised under the judging criteria, demo post, short video recorded from the real post."
+  ],
+  "cutOrDefer": [
+   "Cut for submission: periodic shutters and closing hatches, eave bounce, the bell's pressure wave as a force, explicit overshoot rule, signature mechanics B (path bonuses) and C (mailboxes with personality), chain reactions.",
+   "Cut for submission: the four-tier assist ladder and per-assist boards. One fading preview rule, one board.",
+   "Hide: Star Ring. Out of ORDER in the release build; no art or tuning this week.",
+   "Defer: current bands, unless the blind test on the real build still cannot tell Lagoon from Moon.",
+   "Defer: picture postcard, album screen, dress collection, dances, day-streak rewards beyond a number, practice mode with varying seeds.",
+   "Defer: per-place ambient sound beds and music motifs beyond what the synth already does, until sound has been heard on a real iPhone inside Reddit.",
+   "Concept only, no code: alien night market, wormhole post office, the later-map library.",
+   "Estimated cost of what remains if nothing is cut: about 14-16 builder-days (new mechanisms 3.5, assist ladder 1, Star Ring 2, seeds 0.75, collection and postcard 1.5, celebrations and failure animations 1, Reddit 2, art integration 1.5, playtest fixes 1.5, submission 0.5). After the cuts above: about 8, which fits 4.5 calendar days only because rules, art and Reddit run in parallel and only if Reddit starts tomorrow."
+  ],
+  "mustVerifyInPlay": [
+   "Does the live gold preview turn play into 'wait for the lit hole, then tap'? Test: same build, preview on for letters 1-3 only versus all ten; five rounds each by the owner; compare whether rounds 4-5 are still interesting and what scores spread.",
+   "Can a player tell Lagoon from Moon by operation alone? Test: one neutral grey skin for both, three outsiders play both and describe the difference in a sentence. If they cannot, build current bands; otherwise do not.",
+   "Are gust, tide and moray readable in time? The flight after a tap lasts 1.0-1.6 s, so the state that matters is the one at arrival, not at the tap. Test: with the preview off after letter 3, count misses the player calls unfair.",
+   "Is the first letter nearly unfailable on each map on a real thumb (not the simulated 0.20 s reactor)? Test: ten first-time taps per map, record hits.",
+   "Frame rate and touch latency inside the Reddit app's webview on a mid-range Android and an iPhone, with the painted scenes on (the scene specimen page reports ms per frame; read the same number inside Reddit).",
+   "Sound: AudioContext unlock on first tap inside the Reddit iOS app; vibration is expected to do nothing on iOS, confirm nothing breaks.",
+   "The feed card: does the inline entry show the attract loop, at what size, and does a tap there start play or scroll the feed?",
+   "Server referee equals the page on real recorded rounds: export 20 rounds played on the phone, run rescue-check --replay, expect zero differences in every field.",
+   "Any hitch at the moment of the throw on a phone (look-ahead, preview, table lookup): record a slow-motion screen capture of ten throws.",
+   "Round length on the phone with real misses: target 30-60 s for ten letters; no single letter longer than 4 s.",
+   "The daily post is created by the scheduler with no one touching it, on two consecutive UTC midnights, and yesterday's post still opens yesterday's letters and board.",
+   "Would a player start a third round and come back the next day? Only two real days of the owner and outsiders playing on Reddit can say; start Dec 5 so there are two days of evidence before submission."
+  ],
+  "factsToCheck": [
+   "Devvit app name rules: length limit, allowed characters, uniqueness, and whether it can be renamed after the first upload.",
+   "What 'devvit playtest' and the hackathon require of the subreddit (HACKATHON.md says a public subreddit with fewer than 200 members; confirm on the current rules page).",
+   "Whether the submission needs the app merely uploaded and installed, or published and approved by Reddit, and how long that review takes.",
+   "Inline (feed) entry: allowed height and whether pointer events reach the page before the post is expanded; Devvit 0.15.4 behaviour of requestExpandedMode.",
+   "Posting a comment as the user (runAs USER) needs a permission and possibly approval; fallback is a comment by the app naming the user.",
+   "Whether a client can attach a canvas image to a comment at all in Devvit Web; assume no until shown.",
+   "Scheduler: cron '5 0 * * *' is UTC; confirm it runs in a playtest install or only in an uploaded one.",
+   "Server runtime: AGENTS.md says Node 22, package.json engines says >= 24; confirm the build target and the request time limit for the judge call.",
+   "Inline script tags are disallowed in Devvit HTML (AGENTS.md); the rescue page is currently built as one inline script.",
+   "Redis limits per install (key size, commands per second) for one sorted set per post and one hash per user.",
+   "The exact hackathon submission list and the deadline time zone on Devpost (2026-12-08 18:00 PT).",
+   "Whether the Reddit webview is locked to portrait on both apps and what the safe-area insets are (past winner Miirps reported portrait lock).",
+   "Estimates of throwFor cost are from reading the code, not from timing it; measure once on a phone before deciding lookup versus live computation."
+  ],
+  "summary": "Engineer's verdict: 5.5 of 10. The proposal's fairness bar and scope line are right, but section 08 schedules the biggest risk last and lists about twice the work that fits.\n\n**What I checked.** I read the proposal, STATUS.md, the working rules and page, the check tool, the server code, SERVER.md and the round-1 critic measurements. I ran nothing; cost figures are estimates from reading the code.\n\n**State of the code versus the proposal**\n- **Already in the rules** (`src/game/rescue.ts`, working tree): gusts, brazier thermal, tide reversal, moray, turn-taking magnets, an Orbit placeholder. All are pure functions of letter and step, so the existing 31-open-set fairness check covers them.\n- **Proposed but not built:** shutters, eave bounce, bell wave, current bands, closing hatches, the assist ladder, seeds, postcard, album.\n- **Page is behind the rules:** `src/proto/rescue.ts` still imports `launchOf`, which the rules no longer export. It uses no painted scenes and has no store.\n- **Reddit is at zero:** `devvit.json`, the menu, the post title and the client are all still Second Guess. Nothing has ever been uploaded.\n\n**Cost per item (builder-days)**\n\n| Item | Days | Fairness check must cover |\n|---|---|---|\n| Gust, thermal, tide, moray, magnet visuals | 0.25 each | Every letter starts in the calm phase; drawn from simulation state |\n| Shutters or closing hatches | 0.75 each | Door state at the crossing step; warning lead time |\n| Bell pressure wave | 0.75 | Impulse at fixed steps, inside the flight |\n| Current bands | 0.75 | Full retune of ten throws plus spares, all 31 sets |\n| Overshoot | 0.25 | Capture speed inside the flight |\n| Star Ring, finished | 1.5–2 | Ladder rule (currently exempt) |\n| Assist ladder | 0.75–1 | A separate fairness definition per tier |\n| Daily seeds, offline table | 0.75 | Every day × map × letter × open set |\n| Referee per letter, plus server | 0.5 | Recorded phone rounds replayed, every field |\n| Text result, stamp on card | 0.5 | — |\n| Album, picture postcard | 1+ | — |\n| Live cover | 0.5 | — |\n| Reddit integration | 2 | Server judge equals page |\n\n**Three blockers**\n- **Reddit on day 3 is too late.** Put a bare skeleton on Reddit on Dec 4 morning and keep every later build running there.\n- **The page has no single owner.** Two play builders, three art builders and the Devvit move all land in one 529-line file.\n- **Seeds will break `throwFor`.** Its cache key has no day, it silently falls back to an unfair throw, and it is too heavy to run per throw or per request. Generate and check a 30-day table offline.\n\n**Plan as I would run it**\n- **Tonight:** the owner creates the test subreddit and fixes the app name. The scene contract gains a forces layer.\n- **Dec 4:** Reddit skeleton on a real phone; builder A's rules frozen; critics on that build.\n- **Dec 5:** towers plugged in, day table, store, server judge, board, daily post.\n- **Dec 6:** outsiders play on Reddit; celebrations and stamp; rules freeze; release candidate uploaded.\n- **Dec 7:** fixes, write-up and video; watch the scheduler fire.\n- **Dec 8:** submit by noon PT.\n\n**Cut:** shutters, eave bounce, bell force, assist tiers, picture postcard, album, dress. Hide Star Ring from the release build. Build current bands only if a blind test still cannot tell Lagoon from Moon."
+ },
+ {
+  "scores": [
+   {
+    "part": "03 Chang'an (borrow the wind / reunion)",
+    "score": 6.5,
+    "why": "The best of the six. Banners that announce gusts, a brazier thermal, eaves that bounce and a tower that lights up are all things a Tang festival night can supply, and each is both seen and used. It loses points on four counts: the tap object is a parachute (rules file says CHUTE! / OPEN THE PARACHUTE), 'fireworks far off' and 'drum tower' are probably anachronisms, 'reunion' is a modern reading of the festival, and the stamp story (a soldier's letter to his mother) is invisible in play as written."
+   },
+   {
+    "part": "03 Atlantis (drift / waiting)",
+    "score": 4,
+    "why": "The mechanism ideas are good: a tide that turns, a bell whose toll is a visible ripple, a bubble that changes current band. The frame is wrong. The locked picture and the rules file are Venice (Doge's Palace facades, lion of St Mark, gondola, a brick campanile, 'THE LAGOON / VENICE 1500'), and the proposal lists Venice separately as a future map. Atlantis is also the most worn underwater setting there is, and it is pretend history, the one thing the owner's own rule 5 forbids."
+   },
+   {
+    "part": "04 Moon (magnet / homesick)",
+    "score": 6,
+    "why": "Homesickness plus a small Earth in a black sky is the one emotional beat that needs no words; the locked picture already carries it. 'No air, low gravity, overshoot the ring' is honest physics. The culture half is thin (the magnet ring is technology, not a custom), and 'the first physical mail from Earth' contradicts real history: mail has already been to the Moon."
+   },
+   {
+    "part": "04 Star Ring (docking / connection)",
+    "score": 5,
+    "why": "Correctly held as a placeholder. 'A station that keeps humanity's memories' is generic and has no object a player can see in 30 seconds. It contradicts itself physically: a rotating ring exists to make gravity, so 'weightless' is only true at the hub. It duplicates WORLD.md's Orbit Line 2150 and the Orbit entry already in the rules file under another name."
+   },
+   {
+    "part": "05 Alien night market and Wormhole post office",
+    "score": 4,
+    "why": "Rightly marked as reserve, and the wormhole's closing idea (the last letter is addressed to the pigeon) is the best story beat in the document. As content, the night market carries a real risk: dressing aliens in the look of a real, living Asian street culture. Neither map has any tie to the true-story rule yet. They cost nothing if they stay on paper; they score low because the proposal's framing sentence ('one framework') is not yet a framework."
+   },
+   {
+    "part": "06 Culture, collection and sharing",
+    "score": 5.5,
+    "why": "'No wall of text; story by success line, stamp, album and residents' actions' is the right instinct and matches what past winners say ('shown, not explained'). But it promises one story per map while a round is ten letters, names stamps in Chinese that the game's own 5 x 7 Latin lettering cannot draw, and does not say what a stamp carries besides a name. The pop-culture layers are a list of flavours, not decisions."
+   },
+   {
+    "part": "Through-line: do six maps form one world",
+    "score": 5,
+    "why": "The pigeon, the five-window tower and the stamp hold the screen together. The story does not hold: six emotional words of which two are the same (团圆 and 重逢), no thread running from map to map, and the earlier thread (WORLD.md: one letter carried through every age 'to whoever comes last', the red strap) is silently dropped. Three real, dated places followed by three undated fantasies reads as two games."
+   },
+   {
+    "part": "'Culture is mechanism', map by map",
+    "score": 5.5,
+    "why": "Achieved for Chang'an (banners, brazier, eaves), half achieved for the lagoon (tide and bell yes; current bands and moray are physics and decoration), mostly not for the Moon (the mechanism is physics and invented hardware). For maps 4 to 6 the mechanisms are generic science-fiction devices. The claim is true for one and a half maps of the three that will ship."
+   },
+   {
+    "part": "Story beats that land in a 30-second round",
+    "score": 5,
+    "why": "Lands without words: windows lighting one by one, the tower fully lit on letter ten, a resident's one-second reaction, a fish taking a lost letter, the pigeon's dress, Earth in the sky. Does not land as written: the soldier's letter, the invitation from land, the child's card, 'waiting for centuries', 'residents miss handwriting'. All of those need words, and the critics measured that anything under 14 px on the phone is not read."
+   },
+   {
+    "part": "Fit with the owner's rules 'a true story per day' and 'the era and country are true'",
+    "score": 4,
+    "why": "The proposal never mentions either rule. Chang'an 750 and the Moon can meet them easily; Atlantis breaks them; maps 4 to 6 have no stated relation to them. STATUS.md records the owner saying on the same evening '不要忘了我的文化元素 世界观 ... a true story unlocks'. The proposal needs one paragraph that reconciles the two."
+   }
+  ],
+  "overall": 5.3,
+  "strongest": [
+   "'The building is the mechanism' is the right rule and it is already true of the art: the five windows of a Tang tower, a bell tower and a lunar tower are the pigeonholes. Keep it and make every story beat happen ON the tower (windows light, bell rings, hatch lamps go green).",
+   "Chang'an's force design: banners and a lantern row announce the gust before it arrives, hot air stands over the brazier, eaves bounce. Every one is a period object that the player reads to decide when to tap.",
+   "The lagoon's bell: a toll drawn as a ripple is story and warning in one object. Make the bell the clock that announces the turn of the tide and it becomes the best single 'culture is mechanism' item in the document.",
+   "The Moon's emotion needs no text: a small Earth, a lit hatch, a figure looking up. The locked picture already contains it.",
+   "'No wall of text at the start; story through a short success line, an animated stamp, the album and residents' actions.' Correct, and consistent with Hearthvale's lesson in RESEARCH.md.",
+   "The closing idea of map 6: the last letter is addressed to the pigeon. It is the only beat that pays off a through-line; it should not wait for a map that will not be built this week.",
+   "Scope discipline in the proposal's own words: three maps first, Star Ring a placeholder, alien market and wormhole 'design reserve', and 'later reviews do not count unbuilt maps as delivered'.",
+   "The boundaries already written for pop culture: no famous IP, no influencer likeness, no copyrighted songs or dances, original sound and motion; and for the wormhole: 'science fiction, no claim of real physics'.",
+   "Failure is gentle and in-world (a resident tosses the letter back, a fish takes it, 'misdelivered to Mars'). That keeps WORLD.md's rule 'nothing is fought, nothing is destroyed' and its dry humour."
+  ],
+  "problems": [
+   {
+    "where": "03 map 02 'Atlantis' versus refs/locked/scene_lagoon.png and src/game/rescue.ts ('THE LAGOON', 'VENICE 1500')",
+    "problem": "The proposal describes an invented Atlantis (classical columns, sea-god statues, a civilisation waiting for centuries) while the locked art and the rules are drowned Venice, and an art builder is painting the Venetian tower now. The proposal also lists Venice separately as a future map. Shipping St Mark's lion and the Doge's Palace under the label 'Atlantis' misnames a real city's civic and religious emblem as a myth; shipping 'Atlantis' at all puts pretend history beside real history.",
+    "fix": "Drop the name Atlantis. Map 02 is 'The Drowned Lagoon' (Venice), told openly as a legend about a real place: a bell tower the lagoon has taken, whose bell still answers. Keep every mechanism from the proposal (tide turns, bell ripple, bubble, moray). Rename the stamp from 深海回音 to 潟湖回音 or 水下钟声: the lagoon is shallow, not deep sea. Remove 'sea-god statues'; keep the broken column, gondola and lion already locked. Strike Venice from the later-maps library. Do not present the city as destroyed: present it as waiting.",
+    "severity": "blocker"
+   },
+   {
+    "where": "Whole proposal versus WORLD.md rule 5 and the owner's 'a true story per day / a true story unlocks' (STATUS.md, same evening)",
+    "problem": "The proposal adds four fictional maps and never says how fiction sits with 'the era and the country are true'. Left open, builders will write invented 'history' for Atlantis and invented 'facts' for the future maps, and the one thing that distinguishes this game from a generic themed arcade is lost.",
+    "fix": "One written rule, two shelves. Shelf one, REAL AGES (Chang'an 750, the Lagoon 1500, and later ages): everything drawn is researched; the stamp back carries one true, dated sentence. Shelf two, NOT YET (Moon 2069, Star Ring 2150, and any later future map): the place is real or physically possible, the year is in the future and shown, and the stamp back carries one true sentence about something that really happened there or really was sent (Apollo for the Moon; the Voyager record or the 1974 Arecibo message for the Star Ring and the alien map; 'nobody has ever seen a wormhole; the idea dates from 1935' for the last). Fiction is always labelled as a tale, never dressed as history. No map without a true sentence ships. The daily true story is then the day's stamp caption: the daily seed picks one of several true sentences for the map, so 'a true story per day' costs one line of text per day, not a new map.",
+    "severity": "blocker"
+   },
+   {
+    "where": "06 'Stamps, one story per map' and 'a short line on success'",
+    "problem": "A round is ten letters in about 30 seconds; the proposal gives one story per map and does not say where or when the words appear. The critics measured that 7 px lettering is not read and that words drawn over the letter hide the action. The stamp names are Chinese, and the game's own lettering (font7, 5 x 7) is Latin capitals. As written, none of the six stories reaches the player.",
+    "fix": "Fix a text contract now. (1) During play: no story text; the story is the tower lighting window by window. (2) Letter ten only: the success line appears with the celebration, two lines of at most 30 characters each at the 14 px size, on the result card, never over the flight. (3) The stamp: the four Chinese characters are drawn once as a red seal picture (twelve hand-set glyphs for three maps), with an English name beside it and the one-sentence true caption on the stamp's back in the album and in the comment text. (4) The ten letters: letters 1 to 9 are ordinary mail with no text; the tenth is 'the story letter'. That makes the proposal's 'mini-boss tenth letter' and 'one story per map' the same thing.",
+    "severity": "major"
+   },
+   {
+    "where": "03 Chang'an, 'The tap borrows the wind or opens a small umbrella'; rules file tapWord 'CHUTE!', 'TAP: OPEN THE PARACHUTE'",
+    "problem": "A parachute in Tang China is an anachronism and it is the single most-used word on the Chang'an screen. It is also the weakest link in 'culture is mechanism' on the strongest map: every force is period-true and the player's own tool is not.",
+    "fix": "The tap opens an oiled-paper umbrella (伞) or, better, a paper kite (纸鸢), which WORLD.md already researched (a besieged Tang commander is recorded sending for help by kite around 781). Tap word 'KITE!' or 'UMBRELLA!'; same physics numbers, no rule change. Ask play builder A to change two strings and the art builder one small sprite after builder A's round lands.",
+    "severity": "major"
+   },
+   {
+    "where": "03 Chang'an story and climax: 'Lantern Festival', 'reunion', 'fireworks far off', 'drum tower'",
+    "problem": "Several details are likely wrong for 750. Gunpowder fireworks as festival display are a Song-period and later thing; the Tang phrase 火树银花 describes lantern trees. A free-standing drum tower is a Ming city feature; Tang Chang'an had street drums (街鼓) that signalled the curfew. 'Reunion' (团圆) belongs to the modern festival and to Mid-Autumn; the Tang First-Full-Moon night (上元, 正月十五) was famous because the night curfew was lifted and the whole city walked out to see the lamps. Sweet rice balls as the festival food are also later. The locked scene is a sunset with a sun, while the festival is a full-moon night.",
+    "fix": "Climax: the tower becomes a lantern tower (灯楼) and a lantern wheel or lantern trees light in the distance; no fireworks. Replace 'drum tower' with street drums; the shutter rhythm in the proposal can be keyed to a drum beat, which is culture as mechanism for free. Reframe the emotion as 'the one night no gate shuts', which fits a game about doors that shut. Keep 团圆 only as the feeling of the tenth letter. If the art builder has room, the tenth letter turns the sky to night and the sun disc into the full moon (a palette change, not a new picture); otherwise call the scene 'the eve of the lamps' and keep the sunset. No food imagery.",
+    "severity": "major"
+   },
+   {
+    "where": "refs/locked/scene_changan.png as the art target for 'Tang'",
+    "problem": "The tower in the locked picture has a gilded ringed spire (a Buddhist pagoda finial), green glazed tiles and round red tasselled lanterns. Together that reads as 'generic East Asian pagoda', closer to later or Japanese examples than to the High Tang described in WORLD.md (grey-black tiles, owl-tail ridge ornaments 鸱尾, very large bracket sets, straight-barred windows). A sacred building type used as a letterbox, plus generic 'Asia' shorthand, is exactly what a careful viewer flags.",
+    "fix": "Do not reopen the lock; give the Tang style critic three checks: the roof ends in a ridge with owl-tail ornaments, not a spire of rings; tiles are grey-black; the building is named a relay-station tower (驿楼) or lantern tower (灯楼), never a pagoda. Lanterns may stay red but as silk or gauze lamps of varied shape. Banners are long narrow pennants (幡), which also serve as the wind tell.",
+    "severity": "major"
+   },
+   {
+    "where": "06 stamp '长安灯夜': 'a frontier soldier's letter to his mother'",
+    "problem": "Sentimental but workable; the risks are in the details. The Tang state relay post carried official documents, not private mail; private letters went by hand of travellers; many soldiers could not write. A named enemy or 'barbarian' wording would import a stereotype. 750 sits just before the defeat at Talas (751) and the An Lushan rebellion (755), so the letter is quietly sad whether or not the game says so.",
+    "fix": "Keep the story and make the gap the point: the post would not carry a soldier's letter, so a pigeon does. Name no enemy and no people; say only 'the far west' or 安西. Anchor it in a true sentence: the poet Cen Shen, riding west around 749, met a courier bound for the capital, had no paper or brush, and asked him to tell his family he was safe. A second true anchor for the pigeon itself: a Five Dynasties anecdote collection says the Tang minister Zhang Jiuling kept pigeons to carry letters and called them 'flying servants' (飞奴). Present it as 'it is said'.",
+    "severity": "major"
+   },
+   {
+    "where": "04 Moon: 'the first physical mail from Earth'; 'Moon residents get electronic messages but miss handwritten letters'",
+    "problem": "The first clause is false against real history and so breaks the true-story rule on the one future map where truth is easy: Apollo crews carried postal covers and a stamp was cancelled on the lunar surface in 1971. The second clause is a premise that needs a paragraph; it cannot be shown.",
+    "fix": "Say 'the first letter in a hundred years' (the rules file already dates the map 2069). Replace the premise with a picture: the resident holds the card up against the window with Earth behind it. True sentences for the stamp back: a feather and a hammer were dropped together on the Moon in 1971 and landed together; from the near side the Earth never sets; an astronaut left a family photograph on the surface in 1972. No agency logos, mission patches or national flags on the suit, tower or the little flag in the locked picture.",
+    "severity": "major"
+   },
+   {
+    "where": "Opening line and section 06: the through-line",
+    "problem": "Six maps, six emotions, no thread, and two of the six emotions are the same word. WORLD.md's thread (one oldest letter carried through every age, the red strap, 'to whoever comes last') is gone and nothing replaces it. The proposal's best ending (the last letter is for the pigeon) is parked on map 6.",
+    "fix": "One thread, cheap: in every round the tenth letter is the long letter, a sealed envelope with the red strap, slightly different in colour from the other nine. Each map's tenth-letter line is one step of the same story (sent, answered, read far from home). When a player holds all three stamps, the album shows one extra line: the letter was for the pigeon. That moves the map-6 ending into the three-map build with one sprite colour and four lines of text. Change map 6's word from 重逢 to 归 / 'home' if it is ever built.",
+    "severity": "major"
+   },
+   {
+    "where": "05 Alien night market: 'borrows neon night markets, future streetwear, pop dance and rhythm'",
+    "problem": "A night market is a living culture of Taiwan, China and Southeast Asia. Putting its look on aliens who 'cannot read', speak in gestures and make 'odd voices' turns real people's street culture into strangeness; it is the oldest fault of science-fiction design. 'Pop dance' and 'streetwear' borrow from real scenes with real authors as well.",
+    "fix": "Keep it on paper for now. If it is ever built: the market's form (stalls, lamps, crowd) may be universal, but no real script or look-alike script, no real dishes, no real garments on the aliens; the Earth pigeon is the foreigner who cannot read, and the joke is on the pigeon. Tie it to a true sentence (the 1974 Arecibo radio message, the plaques on the Pioneer probes): humans have already posted letters to strangers. Rename it away from 'night market' (for example 'the Exchange').",
+    "severity": "minor"
+   },
+   {
+    "where": "04 Star Ring: 'rotating ring', 'weightless', 'keeps humanity's memories'",
+    "problem": "A ring rotates to make gravity; weightless is true only at the hub. The map duplicates WORLD.md's Orbit Line 2150 and the 'orbit' entry already in the rules under another name. 'Humanity's memories' has no visible object.",
+    "fix": "One map, one name: Star Ring is the Orbit Line, 2150, no country. The courier floats at the hub; the hatches ride the ring (as the rules file already does). The archive is one visible thing: a gold disc, after the records sent on the Voyager probes in 1977. Rotating-wheel stations were drawn as early as the 1920s; that is the true sentence.",
+    "severity": "minor"
+   },
+   {
+    "where": "06 ranks '送达 / 精准邮差 / 有本事再送一次' and internet-humour captions",
+    "problem": "The top rank name is a taunt; WORLD.md's tone rule says the Post is never sarcastic at the player. The build's miss words HONK / GULP / BYE refer to things not drawn (critics noted the goose is absent). 'The pigeon's silly dance' is where borrowed, recognisable dances creep in.",
+    "fix": "The taunt belongs to the pigeon, not the Post: fine as a pigeon speech bubble, not as a rank title. Rank titles in the Post's dry voice: DELIVERED / FIRST CLASS / BY HAND OF THE POSTMASTER. Miss words only for what is on screen. The dance is two or three poses built from pigeon behaviour (head bob, puffed chest, a turn), not from any human dance.",
+    "severity": "minor"
+   },
+   {
+    "where": "refs/locked/scene_lagoon.png details: reef coral, amphorae, moray",
+    "problem": "Tropical-looking reef coral and Greek-style amphorae in the Venetian lagoon are the leftovers of the Atlantis reading; they blur the place.",
+    "fix": "Tell the lagoon style critic: seaweed, mussels and sponge growth rather than bright reef coral; amphorae may stay as cargo jars (Venice traded in them) but fewer. The moray can stay as a named joke; it is a Mediterranean fish, but not a lagoon one, so do not claim it as fact.",
+    "severity": "minor"
+   }
+  ],
+  "buildFirst": [
+   "Zero code, today: the owner settles three names. Map 02 is the Drowned Lagoon (Venice), not Atlantis; Star Ring and Orbit Line are one map; the Chang'an tap is a kite or umbrella, not a parachute. Tell the three art builders and play builder A so nothing is painted or named twice.",
+   "One text table for the first three maps, held in one data file: place name, year, tap word, the tenth-letter line (two lines of at most 30 characters), the stamp's English name, the true caption. Fill it with the lines proposed in the summary. Smallest version: the result card shows the line and the caption at the 14 px size; nothing else changes.",
+   "Story on the tower with no words: each delivered letter lights its window (warm lamp behind the door as it shuts); the tenth letter lights the whole tower, plus one place-specific event: lantern wheel far off in Chang'an, the bell swings and rings in the lagoon, all hatch lamps turn green and the figure looks up on the Moon. This is also the fix the play critics asked for (open versus shut by brightness; full-rack celebration is more than a white flash).",
+   "The forces' warnings as period objects, one per map: Chang'an pennants stream before the gust; the lagoon bell tolls a ripple one beat before the tide turns; the Moon ring's indicator lamp counts down before the magnet switches. These are the proposal's own warnings; build them when builder A's forces are in.",
+   "The tenth letter as the long letter: a different envelope colour with the red strap, the same in all three maps. One sprite variant.",
+   "The stamp: a red four-character seal drawn as pixels per map, the English name, and the true caption on the back; shown on the result card and written as plain text into the comment that play builder B is preparing.",
+   "Tang accuracy pass through the style critic's checklist (ridge ornaments instead of a ringed spire, grey-black tiles, pennants, no fireworks, street drum instead of drum tower).",
+   "Only then, if a day remains: the three-stamp album line (the letter was for the pigeon) and one resident reaction per map on a miss."
+  ],
+  "cutOrDefer": [
+   "Cut: the name and concept 'Atlantis' (classical columns, sea-god statues, a civilisation waiting for centuries).",
+   "Cut: fireworks in Chang'an, the free-standing drum tower, festival food, the word 'parachute'.",
+   "Cut: the Moon line 'the first physical mail from Earth'.",
+   "Defer past the deadline: alien night market and wormhole post office in every form, including concept art and stamp names in the album (an album that shows three empty slots for unbuilt maps advertises what is missing).",
+   "Defer: Star Ring story ('humanity's memories', holographic archive); keep only the placeholder play builder A already has, with no story claims.",
+   "Defer: per-letter addresses or manifests for all ten letters; only the tenth letter speaks.",
+   "Defer: music 'local motifs mixed with a modern beat', contemporary-taste maps (music festival, skate city, pixel arcade), dress collection beyond the three locked outfits, celebration dances beyond one short pigeon move.",
+   "Defer: the later-maps library; when it returns, take it from WORLD.md's researched backlog (Persia's royal road, the Inca runners, Edo couriers) rather than from the new list, and drop Venice from it since Venice is map 02."
+  ],
+  "mustVerifyInPlay": [
+   "Does anyone read the tenth-letter line? Test: five people play one round each on a phone; afterwards ask 'who was the last letter for?'. Pass if three of five can say. If not, the line is too long, too small or shown too briefly.",
+   "Can a player say where they are and what the place does to the mail without the place name? Test: hide the name and year strip, show ten seconds of each map, ask 'where is this, and what is pushing the letter?'. This checks culture as mechanism, where the proposal's blind test checks mechanics only.",
+   "Do the period warnings work as warnings? Test: record whether first-time players tap after the pennants stream, the bell ripple and the ring lamp, or ignore them. If ignored, the object is decoration and needs a stronger signal, not a text label.",
+   "Does window-by-window lighting read as progress and as story, or as noise beside the postmark and door? Check on the real build at 360 wide, especially on the Moon, where critics found open and shut hard to tell apart.",
+   "Does the lit-tower finale on letter ten delay the retry? The proposal's own rule is that celebration never blocks the next action; measure the time from the tenth delivery to the first possible tap.",
+   "Does the stamp get posted? Test in the test subreddit: of the people who finish a round, how many press the share-to-comment button when the comment carries the seal name and the true sentence, against a version with score only.",
+   "Does the Chang'an screen read as Tang to a Chinese reader and as 'China, long ago, festival night' to a reader who knows nothing? Show the painted tower to two of each; ask what building it is. If the answer is 'a temple' or 'Japan', the roof fix is not done.",
+   "Does the drowned bell tower read as sad-and-waiting or as disaster? Ask one person who knows Venice. The tone target is a legend, not a flood.",
+   "Is the pigeon's taunt funny or irritating on a bad round? Only show it after a good round first, then test after a poor one."
+  ],
+  "factsToCheck": [
+   "Tang night curfew and the First Full Moon: the claim to ship is 'for three nights around the fifteenth of the first month the curfew in Chang'an was lifted and the city went out to see the lamps'. Check the three-night span (the 14th to 16th) and which reign fixed it; Su Weidao's poem 正月十五夜 (火树银花合 ... 金吾不禁夜) is the usual witness.",
+   "Festival name: in the Tang it is 上元 or 正月十五夜; 元宵 as the common name is later. English 'Lantern Festival' is acceptable as a gloss.",
+   "Fireworks: gunpowder display fireworks are not attested for Tang festival nights; 火树银花 means lantern trees. Correct version: lantern wheel (灯轮) and lantern trees. Check the record of a very tall lantern wheel set up outside a Chang'an gate in 713 (given in 朝野佥载) before quoting any height or lamp count.",
+   "Lantern tower (灯楼): a Tang anecdote credits a craftsman under Emperor Xuanzong with a great lantern tower; check whether it stood in Chang'an or Luoyang before using the term as a Chang'an fact. As a building name without a claim it is safe.",
+   "Drum tower: Xi'an's Drum Tower is Ming (late 14th century). Tang Chang'an used street drums (街鼓) to open and close the wards; check the date they were introduced (commonly given as the 630s).",
+   "Sky lanterns (孔明灯): do not show a mass release as a Tang custom; the attribution to Zhuge Liang is legend and firm records are later.",
+   "Sweet rice balls (汤圆 / 元宵) as the festival food: Song period onward; leave food out.",
+   "Round red tasselled paper lanterns: a later look; Tang lamps were silk or gauze and varied in form. Low risk, but do not caption them as Tang.",
+   "Wind tell: Tang sources mention a feather wind gauge called 五两 on boats and in camps, and pennants; check before captioning. Pennants as a wind tell are safe.",
+   "Umbrella and kite: collapsible umbrellas and paper kites both predate 750. The kite-for-help story: a commander besieged at Linming flew a paper kite over enemy lines; WORLD.md says 781, some accounts give 782; check against the New Tang History and name him only if confirmed (usually given as Zhang Pi 张伾).",
+   "Carrier pigeons in the Tang: the 'flying servants' (飞奴) of Zhang Jiuling come from 开元天宝遗事, a Five Dynasties collection of anecdotes; ship as 'it is said', not as record.",
+   "The soldier's letter: the Tang relay post was for official business; private letters went by travellers. Cen Shen's 逢入京使 ('no paper or brush on horseback; tell them I am safe') is usually dated about 749; check the date. Do not state a travel time from the far west without a source.",
+   "WORLD.md carry-overs: 'more than sixteen hundred relay stations' (the Tang Liudian figure is usually quoted as 1,639; check); the lychee couplet is Du Mu's, written about a century after the event; the Herodotus line about Persian couriers is a paraphrase made famous by a New York post office inscription.",
+   "Courier's dress: round-collar robe and black futou are right for a Tang official or clerk; keep the pigeon's hat a futou with two tails, not a later winged official hat.",
+   "Atlantis: it comes from Plato's Timaeus and Critias (4th century BCE) as a moral fable; there is no historical civilisation. If the word appears anywhere, it must be as 'a tale'.",
+   "Venice, the bell tower: St Mark's Campanile collapsed on 14 July 1902 and was rebuilt by 1912 'as it was, where it was'. It has five bells, each with a name and a civic job; the largest, the Marangona, marked the working day of the shipyard carpenters and is the one that survived the fall. Check the five names before using them for the five windows. The real tower's shaft has few small openings; five arched windows are an invention and should not be captioned as a portrait of the Campanile.",
+   "Venice, drowned places: islands and settlements in the northern lagoon (Ammiana, Costanziaco) and San Marco in Boccalama were abandoned and went under in the Middle Ages; check each name and century. This is the honest basis for 'a bell tower under the lagoon'. Venice itself was not under water in 1500, so the year on the map needs the word 'legend' or should be dropped for this map.",
+   "Venice, tide: the lagoon tide turns roughly every six hours (two highs and two lows a day); the lagoon is on average about a metre deep outside the channels, so 'deep sea' is wrong.",
+   "Venice, post: a couriers' guild of the Republic was founded in the late 15th century (often given as 1489); the stone 'lion's mouth' letterboxes took secret denunciations, so do not present them as friendly mailboxes.",
+   "Venice, diving: Leonardo was in Venice in 1500 and drew breathing apparatus for divers; fine as 'drew', not 'built'. WORLD.md's 'the Arsenal could launch a galley a day' rests on a showpiece assembly for a royal visit in 1574; say 'could fit out a galley in a day', and not for 1500 without a source.",
+   "Lion of St Mark: a religious emblem (the Evangelist) and the emblem of the city and region today. Show it whole and dignified, never as a joke target.",
+   "Moon mail: postal covers flew on Apollo 11; on Apollo 15 (August 1971) the commander cancelled a stamp on the lunar surface. So 'first physical mail from Earth' is false. Avoid the Apollo 15 covers affair entirely.",
+   "Moon, feather and hammer: Apollo 15, 1971, a falcon feather and a geological hammer dropped together. True, and suited to a bird.",
+   "Moon, family photograph: left on the surface by an Apollo 16 astronaut in 1972. True; use without his name unless checked.",
+   "Moon, 'the Earth never sets': true for a near-side site such as the Sea of Tranquillity (the Earth wobbles slightly in place). The famous 'Earthrise' photograph was taken from orbit in 1968, not from the surface; do not show an Earthrise over the horizon from the base.",
+   "Moon numbers: surface gravity about one sixth of Earth's (1.62 m/s²); no air, so no drag and no sound; radio delay to Earth about 1.3 seconds each way. A letter thrown by hand cannot leave the Moon (escape speed about 2.4 km/s), so 'misdelivered to Mars' must read as a joke stamp, not a physics claim.",
+   "Moon tower: the magnet ring only pulls iron-like metal; the capsule must be drawn as metal. No agency insignia, no real national flag.",
+   "Star Ring: spinning-wheel stations were proposed in the 1920s (Noordung, 1929) and popularised in the 1950s; spin gives weight at the rim and none at the hub. Voyager's two gold records left in 1977.",
+   "Alien map: the Arecibo message was sent in 1974; the Pioneer plaques flew in 1972 and 1973.",
+   "Wormhole: the Einstein-Rosen paper is 1935; no wormhole has been observed; the first image of a black hole's shadow was published in 2019. The proposal's own disclaimer (game gravity, no claim of real physics) should appear on the stamp back.",
+   "Pop culture: check that no celebration move, sound or face is traceable to a named dance, song or meme; STATUS.md mentions a study of a Douyin pigeon game, so the pigeon's design and moves should be compared against it once and recorded as different."
+  ],
+  "summary": "Lens: culture and story editor, sections 03 to 06. Overall 5.3 of 10 as a plan (7 = holds its own among past winners). Reviewed on paper and against the locked pictures and the rules file; I did not play the build.\n\n**Verdict.** The rule 'the building is the mechanism' is right and already true of the art. Chang'an nearly achieves it. The proposal has one blocker contradiction, one missing rule, and no plan for how any of its six stories reaches a player in 30 seconds.\n\n**1. Atlantis is the wrong name for a map that is already Venice.** The locked picture shows the lion of St Mark, palace facades, a gondola and a brick bell tower; the rules file says 'THE LAGOON, VENICE 1500'; an art builder is painting it now. Keep Venice and tell it as a legend of a bell tower the lagoon took. The lagoon really has swallowed islands and their churches, so the legend has a true base. The proposal's mechanisms (turning tide, bell ripple, bubble) carry over unchanged.\n\n**2. The proposal never mentions the owner's own rules** ('the era and country are true', 'a true story per day'). Fix with two shelves:\n- **Real ages** (Chang'an, the Lagoon): everything researched, a true dated sentence on the stamp back.\n- **Not yet** (Moon 2069, Star Ring 2150, anything later): a future year shown, plus one true sentence about what really happened or was really sent there.\n\nFiction is always labelled a tale. The daily true story becomes the day's stamp caption, chosen by the daily seed, so it costs one line of text per day.\n\n**3. Story delivery.** Nothing during flight; windows light one by one; only the tenth letter speaks, in two lines of at most 30 characters at the 14 px size the critics measured as readable. The four-character stamp names must be drawn as a seal picture, because the game's lettering is Latin only.\n\n**Culture as mechanism, per map.**\n- **Chang'an:** achieved, except the player's own tool. 'Parachute' must become a kite or umbrella. Fireworks, the drum tower and 'reunion' need correcting to lantern trees, street drums and 'the night no gate shuts'.\n- **Lagoon:** achieved if the bell is the tide's warning; otherwise decoration.\n- **Moon:** honest physics, thin culture. 'First physical mail from Earth' is false; say 'first letter in a hundred years'.\n\n**Through-line.** Six emotions, two of them the same, and no thread. Make the tenth letter in every map the same long letter with the red strap, and move the map-6 ending (the letter was for the pigeon) to the three-stamp album.\n\n**Proposed lines** (original; line = story, caption = the true sentence):\n\n| Map | Tenth-letter line | Stamp caption |\n|---|---|---|\n| Chang'an (长安灯夜) | FROM THE FAR WEST: / 'MOTHER, I AM WELL.' | On the first full moon of the year Chang'an lifted its curfew, and for three nights no gate shut and the whole city walked out to see the lamps. |\n| The Drowned Lagoon (潟湖回音) | THE BELL ANSWERS: / 'WE THOUGHT YOU FORGOT US.' | The lagoon keeps what it takes: whole islands and their churches went under, and the tide still turns over them twice a day. |\n| The Moon (蓝色故乡) | 'HAPPY BIRTHDAY. I DREW / OUR HOUSE SO YOU CAN FIND IT.' | On the Moon a feather falls as fast as a hammer, and the Earth never sets. |\n\nEach caption depends on items in the facts list; none should ship before those are confirmed.\n\n**Respect risks, in order.**\n1. St Mark's lion under the label of a myth.\n2. A generic pagoda standing in for the High Tang: the locked tower has a ringed spire and green tiles.\n3. An alien 'night market' that puts a living Asian street culture on aliens. Keep it on paper.\n\nMaps 4 to 6 should stay out of the build and out of the album until after the deadline."
+ },
+ {
+  "scores": [
+   {
+    "part": "01 Core loop (auto throw, read, one tap, stamp; first letter nearly cannot fail)",
+    "score": 7.5,
+    "why": "This is the form the owner played and liked, and the proposal protects it: no menu, one input, ten letters, shared tower, instant retry. The 'first letter almost always succeeds' rule is the right acceptance test but has no number attached. On my rules run of the current working file (a snapshot taken while builder A was mid-edit, so indicative only), a random tap in the first 1.5 s lands letter 1 only 56% of the time on Chang'an, 59% in the lagoon and 79% on the Moon. Chang'an letter 1 has a dead zone from about 0.75 s to 1.65 s where the letter overflies the tower."
+   },
+   {
+    "part": "01 Six kinds of fun",
+    "score": 6.5,
+    "why": "Four of the six already exist in the prototype (streak, special power, accumulating board, lucky bounce) and graze is cheap. Two problems. (1) Fun 01 'unexpected success' contradicts the full gold prediction: if the line shows the bounce going in, nothing is unexpected, and round 1 measured the lagoon bounce as the optimal line (48% of scoring tap time, LUCKY 8-9 times a round). (2) Fun 04 'chain reaction' has no smallest version defined and multiplies the states the fairness check must cover; the full-rack reopen already is the chain. The list also omits tempo: nothing says the throw gap shrinks as the combo grows, which is what makes a streak feel like a streak."
+   },
+   {
+    "part": "01 Optional mechanics A / B / C",
+    "score": 6,
+    "why": "A is right and settled. The 'single-variable difference on one map' test rule is right. But B and C are mis-filed. C (doors that doze, dodge, open) is the same thing as the 'periodic doors' in rows 5-8 of the difficulty table and as the moray already in the rules, so it is not optional and not separate. B is the only thing in the proposal that gives two reachable open holes a different value, which is what 'difficulty from new decisions' needs; without it the only decision is fill order, which round 1 measured as worth 0.1-0.5 letters a round. Path pickups were measured at a 0.06-0.12 s tap band each, which is too tight to be fun."
+   },
+   {
+    "part": "02 Difficulty table (letters 1-10, 'difficulty from new decisions')",
+    "score": 5.5,
+    "why": "The principle is correct; the table does not yet deliver it. (1) Row 5-6 assumes five deliveries in five letters; most players reach a full rack at letter 7-9 or never, so the 'rhythm change' and the letter-10 climax only exist for near-perfect play. (2) 'Mini-boss' for letter 10 is undefined in a one-tap game. (3) Rows 7-8 stack a force clock on a door clock: in the snapshot rules this already fragments windows into slivers (lagoon letters 9-10 show holes reachable for one 0.05 s sample, hole 5 not at all with the rack open), which reads as random, not tense. (4) Measured on the snapshot, total delivering tap time still simply shrinks (Chang'an 1.34 s to 0.86-1.26 s, lagoon 1.59 to 0.72 s, Moon 1.24 to 0.73 s) and Chang'an letters 8-9 (1.94-2.00 s) are easier than letter 1, so difficulty is still mostly window size and not monotone."
+   },
+   {
+    "part": "02 Named assist ladder",
+    "score": 5,
+    "why": "Good instinct to verify before weakening, and 'force and door warnings always stay clear' is right. But four ranks, each with its own board per map per day, splits a hackathon-sized audience into about twelve near-empty boards a day, and is two more UI states than four days allow. On the central question: my rules-level bot that waits until the lit hole is an open one and then taps after a human reaction (0.20-0.40 s) delivers only 2.0-3.5 of 10 on Chang'an, 4.6-6.9 in the lagoon and 4.3-6.0 on the Moon, against 8.5-9.9 for a bot that knows the timing (sd 0.06-0.10 s). Each hole's window (0.15-0.30 s) is about one reaction time, so the light has moved on by the time a reacting thumb lands. So the full prediction does not make the game trivial; the real risks are the opposite two: a beginner taps on gold and misses (trust), and a practised player turns every map into the same 'stop the sweeping light' meter and stops looking at the letter and the environment."
+   },
+   {
+    "part": "Map judgement: Chang'an (when to ride the wind)",
+    "score": 6.5,
+    "why": "The most distinct map already: the snapshot's tap-to-hole map is two passes (5 4 3 2 1 on the way up, a dead zone, then 1 2 3 4 5 on the way down), and the gust clock exists in the rules. But the proposal lists five mechanisms for one map (banner gusts, brazier thermal, eave bounce, timed shutters, umbrella) against its own 'one core verb per map'. As written the gust only scales drift speed by 45-70%, which shifts the sweep rather than creating a go/wait choice."
+   },
+   {
+    "part": "Map judgement: Atlantis (which current band)",
+    "score": 6,
+    "why": "Spatial current bands are a real second judgement ('tap WHERE', read from the letter's position against fixed stripes) and would break the measured sameness with the Moon (both are still a 1-2-3-4-5 ascending sweep in the snapshot). But the proposal keeps the time-reversing tide, the bell ripple and the moray beside the bands. A tide that reverses on a clock is the same judgement as Chang'an's gust, and the lagoon is already the slowest map (43-53 s rounds) with the bounce as its best line. Bands are not in the rules yet."
+   },
+   {
+    "part": "Map judgement: Moon (capture speed, magnetic deflection, inertia)",
+    "score": 5.5,
+    "why": "The physics is right in spirit and partly present: the jet adds to current velocity (no drag to forget it), and one lit ring pulls within 64 units. But 'too fast overshoots the capture zone' is not a decision the player can make with a fixed impulse and one tap; speed at the ring is a by-product of tap time, so a speed gate becomes a second, invisible reason to fail. Overshoots in low gravity are also the longest doomed flights (5.6 s measured). The 'magnetic slingshot' as the letter-9 expert line is the best idea here but is the most expensive to make fair."
+   },
+   {
+    "part": "07 Fairness table",
+    "score": 7.5,
+    "why": "Every round-1 blocker is listed with a correct fix, and 'fix trust first, then judge fun' is the right order. Missing: a per-hole minimum window (no slivers), touch latency in the prediction, a cap on flight time, the lagoon bounce-as-plan, and the PERFECT rate (measured 32-36% of scoring taps, so it is the default)."
+   },
+   {
+    "part": "07 Playtest targets",
+    "score": 6,
+    "why": "The right questions (first 10 s, voluntary third and fifth round, minute 11, blind map recognition), and the rule that round two is judged on a build is correct. None has a pass number, a sample size or a cheap procedure, so they cannot fail."
+   }
+  ],
+  "overall": 6.2,
+  "strongest": [
+   "The form is kept exactly: the pigeon throws, the letter is doomed, one tap rescues, ten letters, five holes that shut and reopen. No second input, no aiming, no parallel mode.",
+   "'Difficulty comes from new decisions, not only smaller windows' and 'less information is not a substitute for real physical differences'. Both are correct and should be the test every tuning change is held to.",
+   "'First verify whether the full prediction turns the game into wait-for-the-light before deciding when to weaken it.' The owner asked the right question before building the ladder.",
+   "The stated key difference between maps as a judgement, not a parameter: Chang'an 'when', deep sea 'which band'. Add 'how fast' for the Moon and that is the complete set a one-tap game can offer.",
+   "Section 07's fairness table: every round-1 blocker has a named acceptance test (all reachable shut sets, per-letter referee comparison, end as soon as the result is certain).",
+   "Scope discipline: three maps first, Star Ring a placeholder, alien market and wormhole reserve only; A/B/C tested as single-variable differences on one map.",
+   "The blind test 'with the background hidden, can the map be recognised by its operation' is the right measure of map difference.",
+   "Windows stay in fixed positions for the first three towers; variation comes from doors and forces. This keeps the fairness check and the art contract tractable."
+  ],
+  "problems": [
+   {
+    "where": "02 assist ladder / 07 'live gold prediction'",
+    "problem": "The prediction is specified as 'where a tap NOW lands', but a touch arrives 50-100 ms (6-12 steps) after the frame the player saw, and the minimum fair window is 18 steps. At window edges the hole will be gold when the player taps and the letter will miss. That is a new trust-breaking bug built into the fix for the old one. My follower bot shows the same thing from the other side: reacting to the light lands 2.0-3.5 of 10 on Chang'an.",
+    "fix": "Light a hole only when every tap step from now+6 to now+18 delivers to that same hole (a 'safe' light); at edges show no light, or a dim one. Draw the line for a tap at now+6 steps. Add to rescue-check: for every lit frame, a tap 0-12 steps later must deliver to the lit hole.",
+    "severity": "blocker"
+   },
+   {
+    "where": "02 difficulty table rows 7-8 and 07 fairness",
+    "problem": "Stacking a force clock on a door clock fragments the tap window into slivers. The snapshot rules already show it on the lagoon's late letters (holes reachable for a single 0.05 s sample). The current fairness rule only asks for 0.25 s in total and one 0.15 s run, so a throw passes while most of its gold flickers are untappable. A 0.15 s window is roughly a coin flip for a thumb with sd 0.10 s, and that is what letter 10 with one hole left would be.",
+    "fix": "Add a 'no slivers' rule to the generator: per letter and open set, every hole is either reachable for at least 0.15 s unbroken or not at all, and at least one hole has 0.25 s (0.30 s on Chang'an, the first map). At most one time-varying thing per letter: a force clock or a door clock, never both before submission.",
+    "severity": "blocker"
+   },
+   {
+    "where": "02 difficulty table rows 5-6 and 10",
+    "problem": "The table is written for a player who delivers five of the first five. For everyone else the reopen arrives at letter 7-9 or never, so the mid-round rhythm change and the letter-10 climax do not exist. 'Mini-boss' is undefined.",
+    "fix": "Tie the schedule to the letter number only: letters 1-2 calm air, 3-4 the force at half strength, 5-7 the force at full strength, 8-9 the map's door behaviour or its expert line, 10 the 'registered letter'. Keep the reopen as a state-dependent bonus. Define letter 10 with no new mechanic: a gold letter, a 0.5 s drum roll before the throw, a longer hang time, a doubled score, its own sound, and a guaranteed 0.25 s window on whatever is open.",
+    "severity": "major"
+   },
+   {
+    "where": "02 assist ladder",
+    "problem": "Four named ranks with boards separated by map, day and assist rule produce about twelve boards a day for a new game's audience, plus a mode picker the first-time player must not see. It also treats assist as a difficulty mode when the proposal itself says less information is not difficulty.",
+    "fix": "One board per day. Make assist a schedule, not a choice: full line and safe light on letters 1-3 of every round and through a player's first three rounds; after that the line shortens to the first 40% of the path and the light stays only as the safe light. Keep the four names as titles earned by results. Cut 'Legend' as a mode.",
+    "severity": "major"
+   },
+   {
+    "where": "01 fun 01 'unexpected success' versus the full prediction",
+    "problem": "A full prediction that follows bounces removes the surprise, and in the lagoon the deliberate bounce is the best and slowest line, so LUCKY is neither lucky nor rare.",
+    "fix": "End the prediction line at first contact with the tower: it shows 'hits the door of hole 3', never what happens after. Light a hole only for direct entries. Pay LUCKY no extra points and count it only off a shut door. Bounces stay deterministic for the referee and surprising for the player.",
+    "severity": "major"
+   },
+   {
+    "where": "03 Atlantis physics list",
+    "problem": "Tide that reverses in time, bell ripple, current bands, bubble and moray are five mechanisms. The time tide is the same judgement as Chang'an's gust (wait for the clock), which undoes the 'different judgement' goal.",
+    "fix": "For submission: two fixed horizontal bands drawn as streaming particles, the upper flowing toward the tower and the lower slack or flowing away, and no time-varying tide. The bubble rises through them. Keep the moray as the map's one door behaviour from letter 8. Bell ripple is celebration only.",
+    "severity": "major"
+   },
+   {
+    "where": "04 Moon physics",
+    "problem": "'Can overshoot the capture zone if too fast' gives a fail reason the player cannot steer with a fixed impulse, and low-gravity overshoots are the longest dead waits.",
+    "fix": "Build deflection first, with no speed gate: draw the lit ring's field as a circle; inside it the capsule visibly curves in, so the lit hatch is the wide window (about 0.4 s) and dark hatches stay narrow (about 0.15 s). The decision is 'thread a dark ring now or wait for the lit one to come round'. Test the speed gate and slingshot later as a letter-9 bonus line only.",
+    "severity": "major"
+   },
+   {
+    "where": "03 Chang'an physics list",
+    "problem": "Banner gusts, brazier, eave bounce, timed shutters and umbrella on the first, easiest map. As coded the gust only stretches the drift, so it moves the sweep instead of creating a choice.",
+    "fix": "Gust only, plus the brazier that already exists. One gust per letter from letter 3, announced about 0.5 s ahead by banners rippling left to right, strong enough that the top window is reachable directly only in the gust. No shutters and no eave bounce on this map before submission.",
+    "severity": "major"
+   },
+   {
+    "where": "01 mechanics B and C",
+    "problem": "C duplicates the door rows of the difficulty table; B is filed as optional although it is the only source of a real choice between two open holes. Path pickups are too narrow to collect.",
+    "fix": "Merge C into the per-map door behaviour (one per map, announced one beat ahead; only the lagoon's moray in P0). Smallest B: one 'express' window per rack fill worth double, marked with a wax seal (not a light, which belongs to the prediction), moving after each reopen. Test on Chang'an only, as a URL flag.",
+    "severity": "major"
+   },
+   {
+    "where": "01 'first letter should almost always succeed'",
+    "problem": "No number, and the mid-edit snapshot does not meet it: random-tap success on letter 1 was 56% / 59% / 79%.",
+    "fix": "Acceptance in rescue-check: on letter 1 of every map and every daily seed, a tap anywhere from 0.3 s to 0.3 s before the untapped ending delivers at least 90% of the time, with no dead zone longer than 0.15 s.",
+    "severity": "major"
+   },
+   {
+    "where": "02 'streak' and 01 decision 1 (rhythm)",
+    "problem": "Nothing in the table changes tempo. Round 1 measured one tap every 3 s with a fixed gap, and up to 2.5 s of watching per letter.",
+    "fix": "Shrink the throw gap with the combo (for example 0.45 s down to 0.15 s at combo 5 and above), reset on a miss. Cap any flight at 4 s. Target round length 30-40 s on every map; the lagoon needs a faster bubble.",
+    "severity": "minor"
+   },
+   {
+    "where": "07 playtest targets",
+    "problem": "No pass numbers or procedure.",
+    "fix": "Five people who have not seen it, phone in hand, no words from the owner, three rounds minimum each. Pass: 4 of 5 tap within 5 s; 4 of 5 score at least 4 of 10 in round one and at least 6 by round three; 3 of 5 start a fourth round unasked; 4 of 5 name the right map from a grey-box clip with the background hidden.",
+    "severity": "minor"
+   },
+   {
+    "where": "03 graze (fun 03)",
+    "problem": "'May pause briefly' on a graze adds to slow motion that already fires on every letter.",
+    "fix": "Graze is a word, a short sound and a 2 px shake, at most 4 frames of hit-stop, decided from the simulation (entry within 3 px of the mouth edge). Reserve slow motion for the last open hole and letter 10.",
+    "severity": "minor"
+   }
+  ],
+  "buildFirst": [
+   "1. Finish builder A's fairness work with two added rules in rescue-check: 'no slivers' (each hole reachable for at least 0.15 s unbroken or not at all; one hole at least 0.25 s) and letter 1 at least 90% for a random tap.",
+   "2. Prediction, smallest honest version: line for a tap 6 steps ahead, ending at first contact; 'safe light' on a hole only when taps over the next 0.1-0.15 s all deliver there. Behind a URL flag with three settings: off, light only, line plus light.",
+   "3. Run the cheap prediction test (see must-verify) before writing any rank or ladder code.",
+   "4. Chang'an: one announced gust per letter from letter 3 (banner ripple 0.5 s ahead); brazier stays; nothing else. Smallest fun version: the top window is only reachable directly in the gust.",
+   "5. Atlantis: two fixed current bands drawn as particle stripes, no time tide; bubble speed raised until a round is under 40 s. Smallest fun version: tap while the bottle is in the inbound band to reach the upper windows, in the slack band for the lower ones.",
+   "6. Moon: lit-ring field drawn as a circle, visible curved capture, lit hatch wide and dark hatches narrow, slow turn (about 1.3 s per hatch). No speed gate.",
+   "7. Letter-number schedule (calm, half force, full force, door or expert line, registered letter 10) and combo-driven throw gap.",
+   "8. Rules-level blind check of map difference: print each map's tap-to-hole string per letter; the three must differ in shape, not only in offset. Then the human blind test.",
+   "9. Only if the above is done and played: the one 'express' window worth double on Chang'an as a single-variable test of mechanic B.",
+   "10. Assist as a schedule on one board (full on letters 1-3 and the first three rounds, shortened after)."
+  ],
+  "cutOrDefer": [
+   "Cut before submission: eave bounce and timed shutters on Chang'an; time-reversing tide and bell ripple as mechanics in Atlantis; the Moon speed gate.",
+   "Defer: magnetic slingshot (try only as a letter-9 bonus line after the three maps pass the blind test).",
+   "Cut: fun 04 chain reactions beyond the staged full-rack reopen.",
+   "Cut: path pickups as the form of mechanic B; use one double-value window instead, and only as a test on one map.",
+   "Cut: four separate assist boards and the 'Legend' mode; keep the four names as earned titles.",
+   "Defer: any door behaviour on Chang'an and the Moon; the lagoon's moray is the only door clock in P0.",
+   "Defer: Star Ring beyond the existing placeholder. In the snapshot its tap-to-hole map cycles through all five hatches with windows of 0.2-0.75 s and it is the longest flight (about 5 s untapped); it needs its own tuning round and must not take time from the three maps.",
+   "Do not build: alien market, wormhole, dress collection, day streak, before the three maps pass real play."
+  ],
+  "mustVerifyInPlay": [
+   "Does the full prediction become 'wait for the light, then tap'? Cheap test A (done here at rules level on a mid-edit snapshot, 150 rounds per row; repeat on the committed build): a bot that taps one reaction time after the light first shows an open hole scored 2.0-3.5 (Chang'an), 4.6-6.9 (lagoon), 4.3-6.0 (Moon) of 10; a bot that knows the timing scored 8.5-9.9. If the follower bot ever exceeds about 8, windows are too long and the light is the game.",
+   "Cheap test B, in the build: log for each tap the delay since the light last changed to the hole that was hit. A cluster at 0.2-0.35 s means players react to the light; taps at or before the change mean they anticipate the sweep. Ten rounds from two people is enough to see it.",
+   "Cheap test C, 'hide the letter': a URL flag that hides the letter and its path after the throw, leaving only the lit hole. If the owner's score does not drop, the players are watching a meter and the maps have become one game. Run the mirror too (line off, light off) to see how much the prediction is worth by round three.",
+   "Does a beginner who taps on gold ever miss? Count 'gold at touch, miss at result' events per round on a real phone inside the Reddit app. Target zero with the safe-light rule.",
+   "Blind map recognition with the prediction ON, since that is what a new player sees: grey boxes, no background, no tap word, 10 s clips; 4 of 5 people name the map. Also ask each player to say in one sentence what they wait for on each map; three different sentences is a pass.",
+   "Is the gust a choice or a shift? On Chang'an, compare the share of taps made inside the gust on letters 3-10 between round 1 and round 5 of the same player. If it does not move, nobody is 'riding the wind'.",
+   "Do the current bands read without words? Watch whether first-time players' taps cluster inside the inbound band by their third lagoon round.",
+   "Is letter 10 a climax for an average player? Record delivery rate on letter 10 against letters 7-9 for people at 6-8 of 10. If letter 10 is under 50% it is a coin flip, not a boss.",
+   "Does the combo-driven tempo feel like a streak or like pressure? Third and fifth round started unasked, out of five people, with and without the shrinking gap.",
+   "Round length per map on a phone: all three within 30-40 s for a clean round, and no single letter keeps the player watching for more than 4 s.",
+   "Mechanic B (one double-value window): does it change which hole people take? Compare hole order with and without it on the same seed."
+  ],
+  "factsToCheck": [
+   "The Tang carrier is inconsistent across documents: WORLD.md locks a paper kite (纸鸢, with the 781 siege story) as the carrier of the age, the rules say 'OPEN THE PARACHUTE / CHUTE!', and the proposal says 'borrows the wind or opens a small umbrella'. A parachute is an anachronism for 750; pick kite or oil-paper umbrella and use it in rules text, art and sound.",
+   "Map 02 is 'Atlantis, a fictional sunken civilisation' with classical columns and sea-god statues in the proposal, but the locked reference and the rules are a drowned Venetian bell tower ('THE LAGOON, VENICE 1500'), WORLD.md requires a real age and country, and the proposal's own later-maps library lists Venice as a separate future map. Decide one before the art builder and the stamp text diverge.",
+   "Moon gravity: the rules use 110 against 700 on Earth, a ratio of 0.157; the real ratio is about 0.165 (1.62 / 9.81 m/s2). Close enough, but do not claim exactness in the write-up.",
+   "'A metal capsule attracted by an electromagnetic ring': only ferromagnetic metals are attracted (steel yes, aluminium no). Say 'steel capsule' or 'magnetised capsule' if any text explains it.",
+   "The human figures behind my light-following test are from memory, not checked: simple visual reaction time of roughly 200-250 ms and touch-to-frame latency of roughly 50-100 ms in a mobile webview. Measure the latency once on a real phone inside the Reddit app and set the prediction lead from that.",
+   "All numbers I measured come from a copy of src/game/rescue.ts taken while builder A was editing it, 150 simulated rounds per row, crude bots. Re-run on the committed build before acting on any single figure.",
+   "A moray in the Venetian lagoon is a stretch (Mediterranean morays live on rocky coasts); harmless as fantasy, but a conger or an octopus would be defensible if the world document's 'true to the place' rule is enforced."
+  ],
+  "summary": "Verdict: 6.2 of 10 as a plan. The direction is right and the form is protected, but sections 01-02 over-specify mechanisms per map and under-specify the two things that will decide the feel: an honest prediction and a difficulty schedule that works for a player who misses.\n\nMeasurements below come from a rules-level run on a copy of the working `src/game/rescue.ts`, taken while builder A was mid-edit (150 rounds per row, crude bots). Treat them as indicative and repeat on the committed build. Nothing in the repo was touched.\n\n**Does a full gold prediction make it \"wait for the light, then tap\"?** Not in the current rules.\n- A bot that waits until the lit hole is open and taps one reaction time later (0.20-0.40 s) delivers 2.0-3.5 of 10 on Chang'an, 4.6-6.9 in the lagoon and 4.3-6.0 on the Moon.\n- A bot that knows the timing delivers 8.5-9.9.\n- Each hole's window (0.15-0.30 s) is about one reaction time, so the light has moved on before a reacting thumb lands.\n\nThe real risks are the opposite two:\n- **Trust:** a beginner taps on gold and misses, because touch latency is 6-12 steps against an 18-step minimum window. Fix with a \"safe light\" that shows only when taps over the next 0.1-0.15 s all reach that hole, and a line drawn for a tap 6 steps ahead that stops at first contact.\n- **Sameness:** practised players turn every map into the same sweeping-light meter. Test with a flag that hides the letter and leaves only the light; if scores hold, the maps have become one game.\n\n**Do the three maps give different judgements?** Not yet. In the snapshot Chang'an is distinct (two passes: 5-4-3-2-1 rising, a dead zone, 1-2-3-4-5 falling), but the lagoon and the Moon are still the same ascending 1-2-3-4-5 sweep with gaps. One tap is one number, so there are only three kinds of read to hand out. Build one per map first:\n- **Chang'an, WHEN:** one banner-announced gust per letter from letter 3, strong enough that the top window is reachable directly only in the gust. Brazier stays; no shutters, no eave bounce.\n- **Atlantis, WHERE:** two fixed current bands drawn as particle stripes; tap while the bottle is in the inbound band. Drop the time-reversing tide, which is Chang'an's judgement again.\n- **Moon, HOW:** the lit ring's field drawn as a circle with a visible curved capture; the lit hatch is wide, dark hatches narrow, so the choice is thread a dark ring now or wait. No speed gate; the slingshot is a later letter-9 bonus.\n\n**Difficulty table.** It assumes five deliveries in five letters, so the reopen and the climax vanish for average players. Stacking a force clock on a door clock already produces 0.05 s slivers in the lagoon's late letters. Schedule by letter number, allow one time-varying thing per letter, add a \"no slivers\" rule, and define letter 10 as a registered letter with no new mechanic.\n\n**Assist ladder.** Make it a schedule on one board (full on letters 1-3 and a player's first three rounds), not four modes with four boards.\n\n**Mechanics A/B/C.** C is the door rows of the table, not a separate option. B is the only real source of choice; its smallest form is one double-value window per rack fill, tested on Chang'an only.\n\n**Section 07.** The fairness table is the strongest part. It lacks numbers; letter 1 should deliver for a random tap at least 90% of the time, and the snapshot gave 56% / 59% / 79%.\n\n**Two document conflicts to settle:** the Tang carrier (kite in `WORLD.md`, parachute in the rules, umbrella in the proposal) and map 02 (fictional Atlantis in the proposal, drowned Venice in the locked reference and the rules).\n\nMy scratch script and the snapshot copy are in `/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/gd-judge`."
+ }
+]
