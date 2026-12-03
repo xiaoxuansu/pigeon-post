@@ -202,3 +202,4 @@ One entry per change: who (which agent/role), what, why.
   at 844×390 and 667×375 with emulated touch (hold right + jump together).
   OPEN RISK for HACKATHON.md: whether the Reddit app lets a Devvit web view
   rotate to landscape has not been checked.
+- [rooms] Ladder added on the right side of the palace terrace (x=139): the user jumped down and could not get back. Checked in the real build: climb back works; jar d still kite-only.
