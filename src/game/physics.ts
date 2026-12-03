@@ -11,6 +11,39 @@ export const MOVE = {
   run: 7, // cells / s
   jumpSpeed: 13.5, // cells / s upward  -> apex about 3 cells
   maxFall: 26,
+  // feel: the courier has weight — he takes time to get going and to stop
+  accelGround: 46, // cells / s^2
+  accelAir: 22,
+  friction: 52,
+  coyote: 0.09, // s of grace after leaving a ledge
+  jumpBuffer: 0.1, // s a jump press is remembered before landing
+  jumpCut: 0.45, // letting go early keeps this share of the upward speed
+  climb: 4.5,
+};
+
+/**
+ * The relay horse of the Tang post roads. Much faster than the courier, and
+ * much heavier: slow to get going, slow to stop, a long flat jump.
+ */
+export const RIDE = {
+  run: 15,
+  jumpSpeed: 14.5,
+  maxFall: 26,
+  accelGround: 13,
+  accelAir: 5,
+  friction: 17,
+  coyote: 0.06,
+  jumpBuffer: 0.1,
+  jumpCut: 0.6,
+  climb: 0,
+  /** hand height above the ground when throwing from the saddle, cells */
+  hand: 2.1,
+};
+
+/** Throwing: wind-up time and how much of the launcher's speed a snap throw gets. */
+export const THROW = {
+  windUp: 0.55, // s to full power
+  minPower: 0.4,
 };
 
 /** Per-place physics. Earth gravity is the baseline; other bodies scale it. */
@@ -46,6 +79,21 @@ export type ThrowResult = {
  * Flies one piece of mail. `y` grows downward. The mail feels gravity and
  * drag relative to the moving medium; it stops at the first solid cell.
  */
+export type Mail = { x: number; y: number; vx: number; vy: number };
+
+/** Advances one piece of mail by dt. The only place mail physics lives. */
+export const stepMail = (m: Mail, place: Place, carrier: Carrier, dt: number): void => {
+  const f = place.flow(m.x, m.y);
+  m.vx += carrier.drag * (f.x - m.vx) * dt;
+  m.vy += (place.gravity + carrier.drag * (f.y - m.vy)) * dt;
+  m.x += m.vx * dt;
+  m.y += m.vy * dt;
+};
+
+/** True when mail entering letterbox row `cy` came down through its mouth. */
+export const dropsIn = (prevY: number, m: Mail, cy: number): boolean =>
+  m.vy > 0 && prevY < cy + 0.35;
+
 export const simulateThrow = (
   from: Vec,
   velocity: Vec,
@@ -56,27 +104,26 @@ export const simulateThrow = (
   bounds: { cols: number; rows: number }
 ): ThrowResult => {
   const dt = 1 / 120;
-  let x = from.x;
-  let y = from.y;
-  let vx = velocity.x;
-  let vy = velocity.y;
-  const path: Vec[] = [{ x, y }];
+  const m: Mail = { x: from.x, y: from.y, vx: velocity.x, vy: velocity.y };
+  const path: Vec[] = [{ x: m.x, y: m.y }];
   for (let i = 0; i < 120 * 6; i++) {
-    const f = place.flow(x, y);
-    vx += carrier.drag * (f.x - vx) * dt;
-    vy += (place.gravity + carrier.drag * (f.y - vy)) * dt;
-    x += vx * dt;
-    y += vy * dt;
+    const prevY = m.y;
+    stepMail(m, place, carrier, dt);
+    const { x, y } = m;
     if (i % 4 === 0) path.push({ x, y });
     const cx = Math.floor(x);
     const cy = Math.floor(y);
-    if (isTarget(cx, cy)) return { path, hit: 'target', end: { x, y } };
+    if (isTarget(cx, cy)) {
+      // A letterbox is a jar: its mouth faces up. Mail only goes in if it
+      // drops in from above; anything else glances off the side.
+      return { path, hit: dropsIn(prevY, m, cy) ? 'target' : 'solid', end: { x, y } };
+    }
     if (cx < 0 || cx >= bounds.cols || cy >= bounds.rows || cy < -30) {
       return { path, hit: 'out', end: { x, y } };
     }
     if (cy >= 0 && isSolid(cx, cy)) return { path, hit: 'solid', end: { x, y } };
   }
-  return { path, hit: 'timeout', end: { x, y } };
+  return { path, hit: 'timeout', end: { x: m.x, y: m.y } };
 };
 
 /** One jump arc of the courier, sampled; used to find where a jump can land. */

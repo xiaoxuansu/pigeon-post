@@ -42,6 +42,8 @@ None yet. `refs/locked/` is empty.
 
 ## Tools
 
+- `tools/build-proto.mjs <out.html>` — bundles the grey-box playtest (`src/proto/main.ts`) into one page; published at https://claude.ai/artifact (see round log).
+
 - `tools/roomcheck.mjs <room> [--svg]` — plays a room blockout with `src/game/physics.ts`; proves letterboxes can be fed and the exit reached; draws `docs/design/rooms/*.svg`.
 
 - `tools/worldcheck.mjs [--svg]` — validates `docs/design/world.json` (overlaps, doors on shared walls, reachability in tool order) and draws `docs/design/map.svg`.
@@ -66,3 +68,4 @@ None yet. `refs/locked/` is empty.
 - 2026-12-02 (night, later) — Pigeon locked as courier. Strata map validated and published as a preview page. Lavish canon adopted; four High Tang palace candidates generated image-to-image from the pigeon sheet. Awaiting the user's pick of the main reference.
 - 2026-12-02 (night, last) — Golden-age remap (Venice 1500 replaces England 1720). User rejected the palace pictures for perspective; flat-2D-only became a hard rule and four flat candidates were generated. Map preview republished. Awaiting the main-reference pick; then: verify history, rewrite REFERENCE_PLAN.md for 8 ages, generate the region set.
 - 2026-12-02 (night, final) — Room pipeline proven end to end on one room (beats → blockout → roomcheck → paint-over). Pose sheet generated. Next: user picks/locks the style picture and courier sheets; verify history; then run the pipeline for all 46 rooms.
+- 2026-12-02 (very late) — User: validate difficulty (all beats hard), real feel, Tang on horseback, a story a day, keep to the hackathon rules. Done: feel parameters + relay horse in physics.ts; roomcheck grades difficulty and models the horse; room extended to 4 screens; `docs/design/HACKATHON.md`; grey-box playtest built and published. OPEN: kite beat (jar d) — a sweep is looking for a geometry that only the kite can solve and that grades hard; until then d is hard but can be bypassed with a lobbed letter. NEXT: user plays the build and reports on feel; then engine + Tang week of rooms.

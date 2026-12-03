@@ -39,6 +39,32 @@ Room blockouts use the same character format as the reference: `#` solid,
 `.` empty, `=` platform, `-` thin platform, `^` hazard, `l` ladder, letters
 for things; one character is 2 × 2 tiles.
 
+## Mounts: how an age travels
+
+Some ages put the courier on something. A mount is not a tool you keep; it
+belongs to its age and changes how the whole room is played.
+
+- **Tang China — the relay horse (驿马).** Mount at a station. The horse is
+  more than twice as fast as the courier and far heavier: it takes about nine
+  cells to reach a gallop and about seven to stop, and its jump is long and
+  flat. It will not climb, and it must be left at a palace gate (the doorway
+  is only as tall as a courier). **A throw from the saddle keeps the horse's
+  speed**, so the letter lands far ahead of where it was released — you let
+  go a dozen cells early, while still galloping. This is "一骑红尘".
+
+## Difficulty is measured, and the bar is "hard"
+
+Decided by the user: every beat must be hard. `roomcheck` grades each
+letterbox by the share of all angle × power throws that go in from the
+kindest standing cell: under 3% is **hard**, under 9% medium, otherwise easy.
+A room is not accepted until every letterbox grades hard **and** its
+intended technique cannot be bypassed (the checker reports the easiest way
+that works — if that is not the intended one, the room is wrong).
+
+The playtest build adds what the checker does not model, all of it real:
+wind-up power, wind that gusts, a steam vent that rests, no trajectory
+preview, and jars that only accept mail dropping in from above.
+
 ## How a room is made (the reference game's method, bound to the controls)
 
 Pictures do not come first; play does. Every room goes through the same

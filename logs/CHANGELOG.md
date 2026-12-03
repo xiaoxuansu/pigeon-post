@@ -132,3 +132,22 @@ One entry per change: who (which agent/role), what, why.
   sling, lychee box).
 - [design] GAMEPLAY.md: "How a room is made" — beats → blockout → roomcheck →
   paint-over (user: tie the pictures to the controls, as the reference does).
+- [design] User decisions this round: difficulty must be validated and
+  **every beat must grade hard**; feel must be real; Tang is delivered **on
+  horseback**; a story unlocks every day; the hackathon's requirements hold.
+  Written into GAMEPLAY.md (mounts, difficulty bar), WORLD.md (daily story)
+  and the new `docs/design/HACKATHON.md`.
+- [engine] physics.ts: feel parameters (acceleration, friction, coyote time,
+  jump buffer and cut), `THROW` wind-up, `RIDE` (the relay horse), a shared
+  `stepMail`, and `dropsIn` — a jar only accepts mail from above.
+- [tools] roomcheck: horse layer (mounted reachability, throws from the
+  saddle), power as a second dimension, and a difficulty grade per letterbox.
+  It caught two bypasses: the horse jumping the hot spring (fixed with a
+  courier-height gateway) and a lobbed letter replacing the kite (being
+  tuned by a parameter sweep).
+- [rooms] tang_huaqing_1 is now 4 screens: post road with a ford too wide on
+  foot, a milestone, the gatekeeper's jar fed from the saddle; then the
+  palace beats.
+- [proto] `src/proto/main.ts` + `tools/build-proto.mjs`: a grey-box playtest
+  of the room in one HTML page, same physics as the checker, keyboard, mouse
+  and touch. Smoke-tested by simulated keys: no errors.
