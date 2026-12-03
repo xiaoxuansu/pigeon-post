@@ -74,9 +74,33 @@ th { font: 600 11px var(--mono); letter-spacing: 0.06em; text-transform: upperca
 td:first-child { font-family: var(--mono); color: var(--hot) }
 .g-hard { color: var(--red); font-weight: 600 } .g-medium { color: var(--hot) } .g-easy { color: var(--ok) }
 kbd { font: 12px var(--mono); border: 1px solid var(--rule); border-radius: 4px; padding: 1px 5px; color: var(--ink) }
+
+.stage { position: relative; display: flex; flex-direction: column; gap: 14px }
+.notes { display: flex; flex-direction: column; gap: 14px }
+.rotate { display: none; border: 1px solid var(--hot); color: var(--hot); border-radius: 8px; padding: 8px 12px; font: 600 13px var(--mono) }
+@media (orientation: portrait) and (pointer: coarse) { .rotate { display: block } }
+/* Phone held sideways: the scene fills the screen and the controls sit on
+   top of it, in the corners where the thumbs already are. */
+@media (orientation: landscape) and (max-height: 540px) {
+  body { padding: 0; margin: 0 }
+  .wrap { max-width: none; gap: 0 }
+  .head { position: absolute; z-index: 3; top: 4px; right: max(8px, env(safe-area-inset-right, 0px)); }
+  .head h1 { display: none }
+  .reset { background: rgba(20,22,26,0.6); padding: 4px 8px; font-size: 10px }
+  .stage { gap: 0; align-items: center; background: #000 }
+  .stage canvas { width: min(100vw, calc(100dvh * 640 / 352)); border: 0; border-radius: 0 }
+  .pad { position: absolute; left: 0; right: 0; bottom: 30px; padding: 0 max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px)); pointer-events: none }
+  .pad button { pointer-events: auto; opacity: 0.7; background: rgba(28,32,38,0.7) }
+  .pad .jump { background: rgba(58,44,18,0.85) }
+  .pad .dir { width: 68px; height: 60px }
+  .pad .jump { width: 88px; height: 60px }
+  .notes { padding: 16px max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px)) }
+}
 </style>
 <div class="wrap">
   <div class="head"><h1>The Long Delivery · playtest <small>— Huaqing Palace, grey-box</small></h1><span class="tools"><button id="b-skip" class="reset" type="button">Skip to kite</button><button id="b-reset" class="reset" type="button">Reset</button></span></div>
+  <p class="rotate">Turn your phone sideways: this is played in landscape.</p>
+  <div class="stage">
   <canvas id="game" width="640" height="352" aria-label="Playable room"></canvas>
   <div class="pad">
     <div class="grp">
@@ -89,6 +113,8 @@ kbd { font: 12px var(--mono); border: 1px solid var(--rule); border-radius: 4px;
       <button id="b-jump" class="jump" type="button">Jump</button>
     </div>
   </div>
+  </div>
+  <div class="notes">
   <p><b>Throw:</b> press and hold on the scene to wind up, point where you want it to go, release. There is no trajectory preview. The letter keeps your own speed, so a throw from a galloping horse flies far ahead of where you let go. Jars only take mail that drops in from above.</p>
   <p class="keys"><b>Keys:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> move · <kbd>Z</kbd> or <kbd>Space</kbd> jump (let go early for a short hop; <kbd>↓</kbd> + jump drops through a platform) · <kbd>↑</kbd> <kbd>↓</kbd> ladder · hold <kbd>X</kbd> to wind up, <kbd>↑</kbd> <kbd>↓</kbd> to aim (the angle stays where you leave it), release to throw · <kbd>E</kbd> mount or dismount · <kbd>C</kbd> switch letter and kite (once you have found the kite) · <kbd>R</kbd> start the room again · <kbd>K</kbd> skip to the kite.</p>
   <p><b>The little brown pots with eyes</b> are the letterboxes: each one waits for a letter (an envelope floats over it until it is fed), and feeding one opens the gate or bridge ahead.</p>
@@ -97,6 +123,7 @@ kbd { font: 12px var(--mono); border: 1px solid var(--rule); border-radius: 4px;
   <h2>Measured difficulty of this room</h2>
   <div class="tbl"><table><thead><tr><th>Jar</th><th>Easiest way that works</th><th>Standing cells it works from</th><th>Throws that go in</th><th>Grade</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
   <p>"Throws that go in" comes from a checker that searches the room with the game's physics. It is a simplified model, so each jar is also played in this exact build by a script using the real controls: all four can be fed, the saddle throw has a timing window of about a sixth of a second, and the last jar only takes the kite.</p>
+</div>
 </div>
 <script>${js}</script>
 `;

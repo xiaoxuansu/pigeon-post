@@ -196,3 +196,9 @@ One entry per change: who (which agent/role), what, why.
   spots; c standing 0, run-up 1.0%; d kite 0.18%, plain letter 0. A full
   run from the start with real inputs feeds a and b with no teleport.
   Known: jar a can also be fed standing after dismounting (checker: 1.3%).
+- [proto] Phone landscape layout (user: must be played sideways): the scene
+  fills the screen, controls sit on top of it at the screen edges, Reset and
+  Skip in the top-right; portrait shows a "turn your phone" notice. Verified
+  at 844×390 and 667×375 with emulated touch (hold right + jump together).
+  OPEN RISK for HACKATHON.md: whether the Reddit app lets a Devvit web view
+  rotate to landscape has not been checked.
