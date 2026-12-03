@@ -32,3 +32,34 @@ export type ErrorResponse = {
   status: 'error';
   message: string;
 };
+
+import type { UserLevel, UserLevelSummary } from './userLevels';
+
+export type PublishLevelRequest = {
+  title: string;
+  hint: string;
+  props: UserLevel['props'];
+  solution: UserLevel['solution'];
+};
+
+export type PublishLevelResponse = {
+  type: 'published';
+  id: string;
+};
+
+export type UserLevelListResponse = {
+  type: 'levels';
+  levels: UserLevelSummary[];
+};
+
+export type UserLevelResponse = {
+  type: 'level';
+  level: UserLevel;
+  fooledPct: number;
+  plays: number;
+};
+
+export type UserLevelResultRequest = {
+  solved: boolean;
+  fooled: boolean;
+};

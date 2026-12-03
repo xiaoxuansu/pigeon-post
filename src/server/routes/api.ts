@@ -3,10 +3,17 @@ import { context, redis, reddit } from '@devvit/web/server';
 import type {
   ErrorResponse,
   LevelStats,
+  PublishLevelRequest,
+  PublishLevelResponse,
   SolveRequest,
   SolveResponse,
   TodayResponse,
+  UserLevelListResponse,
+  UserLevelResponse,
+  UserLevelResultRequest,
 } from '../../shared/api';
+import type { UserLevel, UserLevelStats } from '../../shared/userLevels';
+import { normalizeProps, parseUserLevel, validateUserLevel } from '../../shared/userLevels';
 import {
   dayKeyFor,
   dayNumberFor,
@@ -96,6 +103,154 @@ api.get('/today', async (c) => {
     console.error('API /today error:', error);
     return c.json<ErrorResponse>(
       { status: 'error', message: 'Failed to load today’s level' },
+      400
+    );
+  }
+});
+
+/* ---------------- Community levels ---------------- */
+
+const ulevelKey = (id: string): string => `ulevel:${id}`;
+const ustatsKey = (id: string): string => `ulevelstats:${id}`;
+
+const readUStats = async (id: string): Promise<UserLevelStats> => {
+  const raw = await redis.get(ustatsKey(id));
+  if (!raw) return { plays: 0, solves: 0, fooled: 0 };
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      'plays' in parsed &&
+      'solves' in parsed &&
+      'fooled' in parsed
+    ) {
+      const { plays, solves, fooled } = parsed;
+      return {
+        plays: typeof plays === 'number' ? plays : 0,
+        solves: typeof solves === 'number' ? solves : 0,
+        fooled: typeof fooled === 'number' ? fooled : 0,
+      };
+    }
+  } catch {
+    // corrupted stats fall back to zero
+  }
+  return { plays: 0, solves: 0, fooled: 0 };
+};
+
+api.post('/levels', async (c) => {
+  try {
+    const body = await c.req.json<PublishLevelRequest>();
+    const draft = {
+      title: String(body.title ?? '').trim(),
+      hint: String(body.hint ?? '').trim(),
+      props: normalizeProps(Array.isArray(body.props) ? body.props : []),
+      solution: body.solution,
+    };
+    const err = validateUserLevel(draft);
+    if (err) {
+      return c.json<ErrorResponse>({ status: 'error', message: err }, 400);
+    }
+    const author = (await reddit.getCurrentUsername()) ?? 'anonymous';
+    const id = `ul_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    const level: UserLevel = { id, author, createdAt: Date.now(), ...draft };
+    await Promise.all([
+      redis.set(ulevelKey(id), JSON.stringify(level)),
+      redis.zAdd('ulevels', { member: id, score: level.createdAt }),
+    ]);
+    return c.json<PublishLevelResponse>({ type: 'published', id });
+  } catch (error) {
+    console.error('API /levels POST error:', error);
+    return c.json<ErrorResponse>(
+      { status: 'error', message: 'Failed to publish the level' },
+      400
+    );
+  }
+});
+
+api.get('/levels', async (c) => {
+  try {
+    const entries = await redis.zRange('ulevels', 0, 49, {
+      by: 'rank',
+      reverse: true,
+    });
+    const ids = entries.map((e) => e.member);
+    const levels = await Promise.all(
+      ids.map(async (id) => {
+        const [raw, stats] = await Promise.all([
+          redis.get(ulevelKey(id)),
+          readUStats(id),
+        ]);
+        if (!raw) return null;
+        const lv = parseUserLevel(raw);
+        if (!lv) return null;
+        return {
+          id: lv.id,
+          author: lv.author,
+          title: lv.title,
+          plays: stats.plays,
+          fooledPct:
+            stats.plays > 0 ? Math.round((stats.fooled / stats.plays) * 100) : 0,
+        };
+      })
+    );
+    return c.json<UserLevelListResponse>({
+      type: 'levels',
+      levels: levels.filter((l) => l !== null),
+    });
+  } catch (error) {
+    console.error('API /levels GET error:', error);
+    return c.json<ErrorResponse>(
+      { status: 'error', message: 'Failed to list levels' },
+      400
+    );
+  }
+});
+
+api.get('/levels/:id', async (c) => {
+  try {
+    const id = c.req.param('id');
+    const raw = await redis.get(ulevelKey(id));
+    if (!raw) {
+      return c.json<ErrorResponse>({ status: 'error', message: 'Not found' }, 404);
+    }
+    const level = parseUserLevel(raw);
+    if (!level) {
+      return c.json<ErrorResponse>({ status: 'error', message: 'Not found' }, 404);
+    }
+    const stats = await readUStats(id);
+    return c.json<UserLevelResponse>({
+      type: 'level',
+      level,
+      plays: stats.plays,
+      fooledPct:
+        stats.plays > 0 ? Math.round((stats.fooled / stats.plays) * 100) : 0,
+    });
+  } catch (error) {
+    console.error('API /levels/:id error:', error);
+    return c.json<ErrorResponse>(
+      { status: 'error', message: 'Failed to load the level' },
+      400
+    );
+  }
+});
+
+api.post('/levels/:id/result', async (c) => {
+  try {
+    const id = c.req.param('id');
+    const body = await c.req.json<UserLevelResultRequest>();
+    const stats = await readUStats(id);
+    const next: UserLevelStats = {
+      plays: stats.plays + 1,
+      solves: stats.solves + (body.solved ? 1 : 0),
+      fooled: stats.fooled + (body.fooled ? 1 : 0),
+    };
+    await redis.set(ustatsKey(id), JSON.stringify(next));
+    return c.json({ type: 'ok' });
+  } catch (error) {
+    console.error('API /levels/:id/result error:', error);
+    return c.json<ErrorResponse>(
+      { status: 'error', message: 'Failed to record the result' },
       400
     );
   }

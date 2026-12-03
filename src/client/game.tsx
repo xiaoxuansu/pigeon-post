@@ -11,6 +11,7 @@ import {
 } from '../shared/levels';
 import type { LevelId } from '../shared/levels';
 import { LEVELS } from './levels';
+import { Workshop } from './community/Workshop';
 
 /** Dev-only level switcher; turn off before submission. */
 const DEV_TABS = true;
@@ -66,6 +67,7 @@ const Confetti = () => {
 
 const App = () => {
   const [loading, setLoading] = useState(true);
+  const [workshop, setWorkshop] = useState(false);
   const [levelId, setLevelId] = useState<LevelId>('ad');
   const [dayNumber, setDayNumber] = useState(0);
   const [streak, setStreak] = useState(0);
@@ -181,6 +183,20 @@ const App = () => {
     );
   }
 
+  if (workshop) {
+    return (
+      <div className="shell">
+        <header className="topbar">
+          <div className="brand">
+            SECOND GUESS<em>.</em>
+          </div>
+          <div className="day-tag">Workshop</div>
+        </header>
+        <Workshop onBack={() => setWorkshop(false)} />
+      </div>
+    );
+  }
+
   return (
     <div className="shell">
       <header className="topbar">
@@ -207,6 +223,10 @@ const App = () => {
           </button>
         </div>
       )}
+
+      <button className="workshop-entry" onClick={() => setWorkshop(true)}>
+        🛠 Community tricks — play &amp; build your own
+      </button>
 
       <div className="game-card">
         <div className="inst">
