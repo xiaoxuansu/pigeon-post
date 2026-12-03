@@ -4,7 +4,7 @@
 // The page plays with this file, the solver finds par with it, and the server
 // can re-run any record with it.
 
-export const ENGINE = 1;
+export const ENGINE = 2;
 export const W = 22;
 export const H = 40;
 export const ARM = 40; // cells per second at full pull: a full throw crosses the screen
@@ -62,6 +62,12 @@ export type Hole = {
   /** the one thing here that goes against instinct: every hole must have one (shown as the hint) */
   twist: string;
   story: string;
+  /** how many of each carrier the courier is given; without it, as many as needed */
+  hand?: Record<string, number>;
+  /** par as the solver found it (tools/golf-check.mjs proves it), so the page need not search */
+  par?: number;
+  /** stamps: optional things to pick up on the way, by flying the mail through them */
+  stamps?: { x: number; y: number }[];
 };
 
 // Tiles: '#' stone, 's' sand or dust (no bounce), 'i' ice (slides), 'x' lost (water in air, a chasm),
@@ -111,6 +117,17 @@ export const HOLES: Hole[] = [
     twist: 'Nothing slows down up here. Throw far more gently than feels right, and mind the wall overhead.',
     story: 'In 1971 Alan Shepard hit two golf balls on the Moon with a club head fixed to a sampling tool. He said the second went "miles and miles"; later measurements put it at about forty yards. With no air and one sixth the pull, even that was a one-handed swing in a stiff suit.',
   },
+  {
+    id: 'sea-2', place: 'sea', name: 'The wreck',
+    rows: build([[0, 38, W, 2, 's'], [0, 8, 8, 1, '#'], [8, 24, 14, 2, '#'], [14, 11, 8, 1, '#'], [19, 12, 1, 1, 'v'], [21, 12, 1, 12, '#'], [17, 12, 1, 9, '#']]),
+    zones: [{ x: 9, y: 14, w: 8, h: 6, fx: -4, fy: 0 }],
+    start: { x: 5.5, y: 38 },
+    twist: 'Two bottles, two stones, and each does one job. A bottle takes you up; a stone takes you across; and the current moves whatever rises through it.',
+    story: 'Messages in bottles were once science. From 1846 the US Coast Survey threw bottles overboard to chart the Gulf Stream, each with a note asking the finder to write back with where it washed up.',
+    hand: { bottle: 2, stone: 2 },
+    par: 3,
+    stamps: [{ x: 13.5, y: 12.5 }],
+  },
 ];
 
 export const cell = (h: Hole, x: number, y: number): string => (x < 0 || x >= W || y < 0 ? '.' : y >= H ? '#' : (h.rows[y]?.[x] ?? '.'));
@@ -126,7 +143,7 @@ export const flow = (h: Hole, x: number, y: number) => {
 };
 
 export type Ball = { x: number; y: number; vx: number; vy: number };
-export type Outcome = { end: 'in' | 'rest' | 'lost'; x: number; y: number; hang: boolean; steps: number };
+export type Outcome = { end: 'in' | 'rest' | 'lost'; x: number; y: number; hang: boolean; steps: number; got: number[] };
 export type Trail = { x: number; y: number }[];
 
 const DT = 1 / 240;
@@ -136,12 +153,16 @@ const DT = 1 / 240;
  */
 export const fly = (h: Hole, carrier: Carrier, from: Ball, trail: Trail | null): Outcome => {
   const p = PLACES[h.place];
-  if (!p) return { end: 'lost', x: from.x, y: from.y, hang: false, steps: 0 };
+  const got: number[] = [];
+  if (!p) return { end: 'lost', x: from.x, y: from.y, hang: false, steps: 0, got };
   const b = { ...from };
   const k = p.drag * carrier.drag;
   const g = p.gravity * (1 - p.lift * carrier.buoy);
   let still = 0;
   for (let i = 0; i < 240 * 30; i++) {
+    if (h.stamps && i % 4 === 0) h.stamps.forEach((s, n) => {
+      if (!got.includes(n) && Math.hypot(s.x - b.x, s.y - b.y) < 0.9) got.push(n);
+    });
     const f = flow(h, b.x, b.y);
     b.vx += k * (f.x - b.vx) * DT;
     b.vy += (g + k * (f.y - b.vy)) * DT;
@@ -155,8 +176,8 @@ export const fly = (h: Hole, carrier: Carrier, from: Ball, trail: Trail | null):
     const ny = b.y + b.vy * DT;
     const cy = Math.floor(ny);
     const c = cell(h, Math.floor(b.x), cy);
-    if (c === 'a' && b.vy > 0 && prevY < cy + 0.35) return { end: 'in', x: b.x, y: ny, hang: false, steps: i };
-    if (c === 'v' && b.vy < 0 && prevY > cy + 0.65) return { end: 'in', x: b.x, y: ny, hang: false, steps: i };
+    if (c === 'a' && b.vy > 0 && prevY < cy + 0.35) return { end: 'in', x: b.x, y: ny, hang: false, steps: i, got };
+    if (c === 'v' && b.vy < 0 && prevY > cy + 0.65) return { end: 'in', x: b.x, y: ny, hang: false, steps: i, got };
     if (hard(c) || c === 'a' || c === 'v') {
       const s = SURF[c] ?? { e: 0.3, mu: 0.9 };
       const into = Math.abs(b.vy);
@@ -172,7 +193,7 @@ export const fly = (h: Hole, carrier: Carrier, from: Ball, trail: Trail | null):
           b.vx = Math.abs(b.vx) <= slow ? 0 : b.vx - Math.sign(b.vx) * slow;
           if (Math.abs(b.vx) < 0.05 && Math.hypot(f.x, f.y) * k < Math.abs(g) * s.mu) still++;
           else still = 0;
-          if (still > 24) return { end: 'rest', x: b.x, y: b.y, hang: g < 0, steps: i };
+          if (still > 24) return { end: 'rest', x: b.x, y: b.y, hang: g < 0, steps: i, got };
         }
       }
     } else {
@@ -181,9 +202,9 @@ export const fly = (h: Hole, carrier: Carrier, from: Ball, trail: Trail | null):
     }
     if (trail && i % 6 === 0) trail.push({ x: b.x, y: b.y });
     const here = cell(h, Math.floor(b.x), Math.floor(b.y));
-    if (here === 'x' || b.x < -1 || b.x > W + 1 || b.y > H + 1 || b.y < -12) return { end: 'lost', x: b.x, y: b.y, hang: false, steps: i };
+    if (here === 'x' || b.x < -1 || b.x > W + 1 || b.y > H + 1 || b.y < -12) return { end: 'lost', x: b.x, y: b.y, hang: false, steps: i, got };
   }
-  return { end: 'lost', x: b.x, y: b.y, hang: false, steps: 240 * 30 };
+  return { end: 'lost', x: b.x, y: b.y, hang: false, steps: 240 * 30, got };
 };
 
 /** Where the hand is when the courier stands (or hangs) at a resting place. */
@@ -191,7 +212,7 @@ export const hand = (at: { x: number; y: number; hang: boolean }): { x: number; 
 
 export type Stroke = { c: string; vx: number; vy: number };
 export type Round = { v: number; hole: string; strokes: Stroke[]; says: string };
-export type Verdict = { ok: true; throws: number; lost: number } | { ok: false; why: string };
+export type Verdict = { ok: true; throws: number; lost: number; stamps: number } | { ok: false; why: string };
 
 /** The referee: replays a round stroke by stroke and says whether it really ends in the jar. */
 export const judge = (r: Round): Verdict => {
@@ -202,14 +223,19 @@ export const judge = (r: Round): Verdict => {
   if (r.strokes.length === 0 || r.strokes.length > 60) return { ok: false, why: 'no throws, or far too many' };
   let at = { x: h.start.x, y: h.start.y, hang: false };
   let lost = 0;
+  const used: Record<string, number> = {};
+  const stamps = new Set<number>();
   for (let i = 0; i < r.strokes.length; i++) {
     const s = r.strokes[i];
     const carrier = p.carriers.find((c) => c.id === s?.c);
     if (!s || !carrier) return { ok: false, why: 'a carrier this place does not have' };
     if (!Number.isFinite(s.vx) || !Number.isFinite(s.vy) || Math.hypot(s.vx, s.vy) > ARM + 0.01) return { ok: false, why: 'thrown harder than an arm can throw' };
+    used[carrier.id] = (used[carrier.id] ?? 0) + 1;
+    if (h.hand && (used[carrier.id] ?? 0) > (h.hand[carrier.id] ?? 0)) return { ok: false, why: 'more mail than the courier was given' };
     const from = hand(at);
     const out = fly(h, carrier, { x: from.x, y: from.y, vx: s.vx, vy: s.vy }, null);
-    if (out.end === 'in') return i === r.strokes.length - 1 ? { ok: true, throws: r.strokes.length, lost } : { ok: false, why: 'throws recorded after it was already in' };
+    out.got.forEach((n) => stamps.add(n));
+    if (out.end === 'in') return i === r.strokes.length - 1 ? { ok: true, throws: r.strokes.length, lost, stamps: stamps.size } : { ok: false, why: 'throws recorded after it was already in' };
     if (out.end === 'lost') lost++;
     else at = { x: out.x, y: out.y, hang: out.hang };
   }
@@ -220,28 +246,34 @@ export const judge = (r: Round): Verdict => {
  * Par by search: breadth-first over resting places, trying every carrier at a spread of
  * angles and strengths. Returns the fewest throws found and one way to do it.
  */
-export const solve = (h: Hole, maxDepth = 4): { par: number; way: Stroke[]; tried: number } | null => {
+export const solve = (h: Hole, maxDepth = 4, withStamps = false): { par: number; way: Stroke[]; tried: number } | null => {
+  const want = withStamps ? (h.stamps?.length ?? 0) : 0;
   const p = PLACES[h.place];
   if (!p) return null;
-  type Node = { at: { x: number; y: number; hang: boolean }; way: Stroke[] };
-  let frontier: Node[] = [{ at: { x: h.start.x, y: h.start.y, hang: false }, way: [] }];
+  type Node = { at: { x: number; y: number; hang: boolean }; way: Stroke[]; got: number[] };
+  const spent = (way: Stroke[], id: string) => way.filter((s) => s.c === id).length;
+  let frontier: Node[] = [{ at: { x: h.start.x, y: h.start.y, hang: false }, way: [], got: [] }];
   const seen = new Set<string>();
   let tried = 0;
   for (let depth = 1; depth <= maxDepth; depth++) {
     const next: Node[] = [];
     for (const n of frontier) {
       const from = hand(n.at);
-      for (const c of p.carriers) for (let deg = 0; deg < 360; deg += 5) for (const pw of [0.12, 0.2, 0.3, 0.42, 0.55, 0.7, 0.85, 1]) {
+      for (const c of p.carriers) if (!h.hand || spent(n.way, c.id) < (h.hand[c.id] ?? 0)) for (let deg = 0; deg < 360; deg += 5) for (const pw of [0.12, 0.2, 0.3, 0.42, 0.55, 0.7, 0.85, 1]) {
         tried++;
         const a = (deg * Math.PI) / 180;
         const s: Stroke = { c: c.id, vx: Math.cos(a) * ARM * pw, vy: -Math.sin(a) * ARM * pw };
         const out = fly(h, c, { x: from.x, y: from.y, vx: s.vx, vy: s.vy }, null);
-        if (out.end === 'in') return { par: depth, way: [...n.way, s], tried };
+        const got = [...new Set([...n.got, ...out.got])].sort();
+        if (out.end === 'in') {
+          if (got.length >= want) return { par: depth, way: [...n.way, s], tried };
+          continue;
+        }
         if (out.end !== 'rest') continue;
-        const key = `${Math.round(out.x * 2)},${Math.round(out.y * 2)},${out.hang ? 1 : 0}`;
+        const key = `${Math.round(out.x * 2)},${Math.round(out.y * 2)},${out.hang ? 1 : 0}${h.hand ? ',' + p.carriers.map((k) => spent(n.way, k.id) + (k.id === c.id ? 1 : 0)).join('') : ''}${want ? ',s' + got.join('') : ''}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        next.push({ at: { x: out.x, y: out.y, hang: out.hang }, way: [...n.way, s] });
+        next.push({ at: { x: out.x, y: out.y, hang: out.hang }, way: [...n.way, s], got });
       }
     }
     frontier = next.slice(0, 400);

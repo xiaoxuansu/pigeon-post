@@ -94,3 +94,8 @@ Blocked on the user: `devvit login`, a test subreddit.
 - Losing is a scene: goose (Tang), fish (sea), new star (Moon), dust down the rille; a line per loss; the courier reacts.
 - RULE: every hole has a `twist` (one thing against instinct). `tools/golf-check.mjs` fails a hole without one. It is shown as the hint at par + 2 throws.
 - Played by script at phone width: all four loss scenes, skip, hint, win and tap-to-replay; no page errors. Not yet played by a person.
+
+### 2026-12-03 — thicker holes (user: "每一关好像太单薄了")
+- ENGINE 2. A hole may ration the bag (`hand`), carry `stamps` (optional pick-ups on the flight path) and state its `par` (golf-check proves it against the solver, and proves every stamp can be had).
+- New hole `sea-2` "The wreck": par 3, bottle up -> stone across -> bottle into the jar; 2 bottles + 2 stones; one stamp on the harder line across. Empty bag = tap to start again.
+- Played by script in the page (par line with stamp, empty bag, the four older holes). Not yet played by a person.

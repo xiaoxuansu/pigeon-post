@@ -14,7 +14,7 @@ if (!out) {
 }
 const js = execFileSync(join(ROOT, 'node_modules/.bin/esbuild'), ['src/proto/golf.ts', '--bundle', '--format=iife', '--minify', '--target=es2020'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
 const chev = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const DAYS = [['Chang\'an', 'Day 1'], ['Chang\'an', 'Day 2'], ['The lagoon', 'Day 3'], ['The Moon', 'Day 4']];
+const DAYS = [['Chang\'an', 'Day 1'], ['Chang\'an', 'Day 2'], ['The lagoon', 'Day 3'], ['The Moon', 'Day 4'], ['The wreck', 'Day 5']];
 const html = `<title>Par Avion</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>

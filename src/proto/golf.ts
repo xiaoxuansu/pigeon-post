@@ -34,6 +34,10 @@ let note = { text: '', until: 0 };
 let flight: { trail: Trail; i: number; out: Outcome; c: Carrier } | null = null;
 let lastTrail: Trail = [];
 let wonAt = 0;
+let left: Record<string, number> | null = null; // what is still in the bag, when the hole rations it
+let stamps = new Set<number>();
+let empty = false; // the bag is empty and the letter is not delivered
+const has = (id: string) => !left || (left[id] ?? 0) > 0;
 // a lost letter gets a short scene of its own: losing should be worth watching
 let gag: { kind: 'goose' | 'fish' | 'star' | 'pit'; x: number; y: number; t0: number } | null = null;
 const GAG = 1.5;
@@ -53,7 +57,10 @@ const say = (t: string, s = 3.5) => {
 
 const load = (i: number) => {
   hole = HOLES[i] ?? hole;
-  par = solve(hole, 4)?.par ?? 0;
+  par = hole.par ?? solve(hole, 4)?.par ?? 0;
+  left = hole.hand ? { ...hole.hand } : null;
+  stamps = new Set();
+  empty = false;
   at = { x: hole.start.x, y: hole.start.y, hang: false };
   seen = { x: at.x, y: at.y };
   strokes = [];
@@ -82,7 +89,8 @@ const pull = (): { vx: number; vy: number; power: number } | null => {
 };
 const throwMail = (vx: number, vy: number) => {
   const cr = carriers()[carrier];
-  if (!cr || won || flight) return;
+  if (!cr || won || empty || flight || !has(cr.id)) return;
+  if (left) left[cr.id] = (left[cr.id] ?? 0) - 1;
   const from = hand(at);
   const trail: Trail = [];
   const out = fly(hole, cr, { x: from.x, y: from.y, vx, vy }, trail);
@@ -92,6 +100,8 @@ const throwMail = (vx: number, vy: number) => {
 };
 const land = (f: NonNullable<typeof flight>) => {
   lastTrail = f.trail;
+  const before = stamps.size;
+  f.out.got.forEach((n) => stamps.add(n));
   if (f.out.end === 'in') {
     won = true;
     wonAt = time;
@@ -107,6 +117,15 @@ const land = (f: NonNullable<typeof flight>) => {
     const lines = GAG_LINES[kind] ?? [];
     say(`${lines[(lost - 1) % Math.max(1, lines.length)] ?? 'Lost.'} That counts as a throw.`);
   }
+  if (stamps.size > before) say('A stamp for the album.', 2.5);
+  if (left && !carriers().some((k) => has(k.id))) {
+    empty = true;
+    wonAt = time;
+    say(`The bag is empty. ${hole.twist} Tap to start again.`, 60);
+    return;
+  }
+  if (!has(carriers()[carrier]?.id ?? '')) carrier = Math.max(0, carriers().findIndex((k) => has(k.id)));
+  refresh();
   // struggling? the hole gives up its one secret
   if (par && strokes.length === par + 2 && hole.twist) say(`Hint: ${hole.twist}`, 8);
 };
@@ -120,7 +139,7 @@ const finish = () => {
   const round = { v: ENGINE, hole: hole.id, strokes, says: letterText() };
   const verdict = judge(round);
   const says = letterText();
-  const line = `${says ? `“${says}”\n` : ''}Par Avion · ${place()?.name ?? ''} · ${hole.name}\n${'✉️'.repeat(Math.min(strokes.length, 10))} ${strokes.length}${par ? '/' + par : ''} — ${scoreWord(strokes.length)}`;
+  const line = `${says ? `“${says}”\n` : ''}Par Avion · ${place()?.name ?? ''} · ${hole.name}\n${'✉️'.repeat(Math.min(strokes.length, 10))} ${strokes.length}${par ? '/' + par : ''} — ${scoreWord(strokes.length)}${hole.stamps?.length ? `\nStamps ${stamps.size}/${hole.stamps.length}` : ''}`;
   const set = (id: string, t: string) => {
     const el = document.getElementById(id);
     if (el) el.textContent = t;
@@ -141,7 +160,7 @@ const toUnits = (e: PointerEvent) => {
   return { x: ((e.clientX - r.left) / r.width) * VW, y: ((e.clientY - r.top) / r.height) * VH };
 };
 canvas.addEventListener('pointerdown', (e) => {
-  if (won) {
+  if (won || empty) {
     // one tap plays the hole again: no button to find
     if (time - wonAt > 0.7) load(HOLES.indexOf(hole));
     return;
@@ -179,7 +198,10 @@ const tap = (id: string, fn: () => void) => document.getElementById(id)?.addEven
 tap('g-reset', () => load(HOLES.indexOf(hole)));
 tap('g-carrier', () => {
   if (won || flight) return;
-  carrier = (carrier + 1) % Math.max(1, carriers().length);
+  for (let i = 0; i < carriers().length; i++) {
+    carrier = (carrier + 1) % Math.max(1, carriers().length);
+    if (has(carriers()[carrier]?.id ?? '')) break;
+  }
   refresh();
 });
 tap('g-copy', () => {
@@ -200,7 +222,8 @@ window.addEventListener('keydown', (e) => {
 function refresh() {
   const cr = carriers()[carrier];
   const el = document.getElementById('g-carrier');
-  if (el) el.textContent = `Sending: ${cr?.name ?? ''} — tap to change`;
+  const bag = left ? '  ·  bag: ' + carriers().map((k) => `${k.name} ×${left?.[k.id] ?? 0}`).join(', ') : '';
+  if (el) el.textContent = `Sending: ${cr?.name ?? ''} — tap to change${bag}`;
   HOLES.forEach((h, i) => document.getElementById(`g-day-${i}`)?.classList.toggle('sel', h === hole));
 }
 
@@ -411,6 +434,16 @@ const draw = () => {
       c.restore();
     } else paintJar(c, X(x), Y(y), won, 0, (time + x) % 4.2 < 0.15, time);
   }
+  // stamps still to be picked up
+  hole.stamps?.forEach((q, n) => {
+    if (stamps.has(n)) return;
+    const sx = X(q.x) - 5;
+    const sy = Y(q.y) - 6 + Math.sin(time * 2 + n) * 1.5;
+    R(c, sx - 1, sy - 1, 12, 14, '#fbf6ea');
+    R(c, sx, sy, 10, 12, PAL.red);
+    R(c, sx + 2, sy + 2, 6, 5, PAL.gold);
+    R(c, sx + 2, sy + 9, 6, 1, '#fbf6ea');
+  });
   // the last flight stays as a dotted line: how it got there, readable
   c.fillStyle = 'rgba(255,246,220,0.6)';
   for (let i = 0; i < lastTrail.length; i += 3) {
@@ -451,15 +484,15 @@ const draw = () => {
     R(c, 11, VH - 15, (VW - 22) * p.power, 4, p.power >= 1 ? PAL.red : PAL.gold);
   }
   // slip of paper: throws against par
-  R(c, 6, 6, 176, 15, PAL.paper);
+  R(c, 6, 6, 216, 15, PAL.paper);
   R(c, 6, 6, 2, 15, PAL.red);
-  text(c, `THROWS ${strokes.length}${par ? '  PAR ' + par : ''}${lost ? '  LOST ' + lost : ''}`, 12, 11, PAL.line);
+  text(c, `THROWS ${strokes.length}${par ? '  PAR ' + par : ''}${lost ? '  LOST ' + lost : ''}${hole.stamps?.length ? `  STAMPS ${stamps.size}/${hole.stamps.length}` : ''}`, 12, 11, PAL.line);
   text(c, hole.name, VW - 8, 11, hole.place === 'tang' ? PAL.line : '#dfe8f0', 1, 'right');
   if (time < note.until && !won) {
     const lines = wrap(note.text, 56);
-    R(c, 10, 28, VW - 20, lines.length * 8 + 8, PAL.paper);
+    R(c, 10, 28, VW - 20, lines.length * 10 + 8, PAL.paper);
     R(c, 10, 28, VW - 20, 1, PAL.red);
-    lines.forEach((l, i) => text(c, l, VW / 2, 33 + i * 8, PAL.line, 1, 'center'));
+    lines.forEach((l, i) => text(c, l, VW / 2, 34 + i * 10, PAL.line, 1, 'center'));
   }
   if (won) {
     R(c, 30, 250, VW - 60, 70, PAL.paper);
@@ -512,7 +545,7 @@ requestAnimationFrame(frame);
 Object.assign(window, {
   __golf: {
     load,
-    state: () => ({ hole: hole.id, par, throws: strokes.length, lost, won, at: { x: +at.x.toFixed(2), y: +at.y.toFixed(2), hang: at.hang } }),
+    state: () => ({ hole: hole.id, par, throws: strokes.length, lost, won, out: empty, left, stamps: stamps.size, at: { x: +at.x.toFixed(2), y: +at.y.toFixed(2), hang: at.hang } }),
     /** throw at an angle (degrees, 0 = right, 90 = up) and strength (0..1) with a carrier, then let it land */
     throwAt: (deg: number, power: number, carrierId: string) => {
       const i = carriers().findIndex((k) => k.id === carrierId);
