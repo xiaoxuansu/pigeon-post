@@ -1,0 +1,466 @@
+[
+ {
+  "scores": [
+   {
+    "metric": "Pull-back control and stretch",
+    "tapTest": 6,
+    "mainBuild": 6.5,
+    "evidence": "Real touch at 390x844 (z-tang-pull.png, s-tang-a.png). Pull starts anywhere, 8-unit dead zone, full power at 150 px, linear. The dotted preview draws the whole untapped arc (1.25 s of flight), which is clearer than the main build's 6-cell preview. The band on the pigeon is a thin gold line about 46 px long, the pigeon leans, and that is all: no tension sound, no haptic, no camera or pigeon squash, and nothing shows what the tap will do to the arc."
+   },
+   {
+    "metric": "Release",
+    "tapTest": 5.5,
+    "mainBuild": 5,
+    "evidence": "Flight started 25 to 34 ms after touchEnd in every throw (meta.json relToFlight). Sound log: one filtered-noise whoosh (0.16 to 0.26 s) plus a rising sine whose pitch scales with power. Frames 0000 to 0104 of s-tang-a.png: the pigeon returns to standing at once, no throw pose, no puff, no kick. The letter is about 10 px inside a pulsing ring; its pre-tap trail is nearly invisible at 1x."
+   },
+   {
+    "metric": "Tap moment (freeze, burst, word, sprite change)",
+    "tapTest": 6,
+    "evidence": "z-tang-tap.png, s-sea2.png, s-moon2.png: on the tap frame the word (KITE!/CUT!/BRAKE!) pops at 4x pixel scale, 10 to 14 particles, the sprite changes, the trail turns gold, and a per-place sound plus a 12 ms vibrate call fire in the same frame (sound log 2476.0 / vibrate log 2476.4). The 50 ms freeze is 3 frames and stops only the mail. Weak points: the kite is about 12 px, the capsule flame 3x5 px, the cut stone one 6 px square; no screen response at all (no flash, shake, zoom or ring), so the one action the whole form is built on is the smallest event on screen. Main build has no equivalent."
+   },
+   {
+    "metric": "Slow motion and anticipation near the jar",
+    "tapTest": 5.5,
+    "mainBuild": 4,
+    "evidence": "z-tang-win.png frames 0000 to 0155: the kite hangs over the jar for 4 frames at 0.4x before the flash, which reads as anticipation. But it is a blunt radius (46 units, any mail, hit or miss) with no sound riser and no jar reaction (the jar does not open its mouth or look up). On the Moon it stacks with the brake: s-moon2.png shows the capsule crawling about 40 px from 0.87 s to 2.08 s, 1.2 s in which the result is already decided."
+   },
+   {
+    "metric": "Delivery payoff",
+    "tapTest": 6.5,
+    "mainBuild": 5,
+    "evidence": "s-tang-win.png and z-tang-win.png: full-screen flash (clearly visible in frames 0205 to 0289), shake, 46 confetti pieces of 2 to 4 px spreading about 100 px, jar face change, ACE word, pigeon hop, 4-note rising arpeggio plus 3 higher notes on an ace, pitch up about a semitone per streak, vibrate [20,40,30]. That is a real step up from the main build's 40x50 px puff. Against it: the freeze of 0.09 s set on delivery does nothing (the mail is already null, so nothing is held); the ACE word is red on orange and washed out by the flash; then a hard cut to the next place at 1.15 to 1.17 s (holeChangeAfterDelivery 1150 to 1166 ms) with no transition, no score tally, no card."
+   },
+   {
+    "metric": "Landing impact",
+    "tapTest": 4.5,
+    "mainBuild": 4,
+    "evidence": "s-land.png frames 0804 to 1453: the letter vanishes on contact, 8 small particles, shake of 2 units (not visible in the frames), and the pigeon slides in a fixed standing pose for about 0.5 s to the spot, ending inside the brazier. A low thud (110 Hz sine, 0.12 s) plus a short noise is the only real addition; it is the same sound on stone, sea floor and Moon rock. No haptic on landing."
+   },
+   {
+    "metric": "Loss scenes",
+    "tapTest": 3.5,
+    "mainBuild": 6.5,
+    "evidence": "s-lost.png: the capsule leaves the frame and the word BYE appears, nothing else; the pigeon does not react. s-stuck.png: the word STUCK. HONK and GULP are words with no goose and no fish. The main build's goose, fish and '?!' scenes were its best feel asset (round2: 6.5) and are absent here. Sound: two falling triangle notes, the same for every kind of loss."
+   },
+   {
+    "metric": "Failure to next throw",
+    "tapTest": 5.5,
+    "mainBuild": 8,
+    "evidence": "Good case: a flick sent right after a landing and after a Moon loss was accepted within the gesture itself (137 ms, throwsHere went 1 to 2). Bad cases, all measured by finger: a cut bottle that comes up under the ledge sat there from about 1.4 s to 4.07 s before STUCK (flightMs 4066) with every touch ignored; an uncut bottle takes 2.25 s to sink; a kite that will miss still has to be watched to the ground. There is no skip. In the bench, full-power 45 degree lagoon throws end 'stuck' for 4 or 5 of 7 tap times on holes 4 and 7, so the 4 s dead wait is the common lagoon failure."
+   },
+   {
+    "metric": "Flight pacing per place",
+    "tapTest": 5,
+    "mainBuild": 6,
+    "evidence": "Release to delivery by finger: Chang'an 4.2 s and 4.34 s (tap at 0.58 s and 0.11 s, so 3.6 to 4.2 s of only watching the kite, s-tang-b.png), lagoon 1.04 s, Moon 2.08 s. Untapped: Chang'an 0.9 s, lagoon 2.25 s, Moon 1.15 s. The lagoon is the only place with action-game tempo. For a form sold as 'action gets players going faster', a 4 s passive ride on the first place is slow."
+   },
+   {
+    "metric": "Timing correctness of the simulation",
+    "tapTest": 3.5,
+    "mainBuild": 8,
+    "evidence": "The loop steps 1/120 s while 'left > 0', so a 16.7 ms frame runs 2 or 3 steps depending on jitter. Measured: Moon 45 degree full throw should leave the screen after 1.49 s (348 px at 233 px/s); it took 1.151 s by finger, 1.3x fast. My first Moon tap, sent at 1.045 s inside the bench window 0.95 to 1.075 s, missed; dividing the tap time by 1.295 hit on the first try. So every tap window the author quoted is about 23% shorter in real time (0.25 s is about 0.19 s; Moon median 0.2 to 0.225 s is about 0.16 s), and on a 120 Hz screen each frame runs 1 or 2 steps, up to 2x speed. Frame cost itself is fine (max frame gap 17.6 to 20.1 ms, no page errors)."
+   },
+   {
+    "metric": "Courier feels alive",
+    "tapTest": 4,
+    "mainBuild": 4,
+    "evidence": "Same pigeon call as the main build with moving:false and squash 0: he leans while charging, hops 10 px on delivery, otherwise stands. He slides to each landing spot in one pose (s-land.png) and shows no reaction to a loss, where the main build at least had '?!'."
+   },
+   {
+    "metric": "Sound and haptics (judged from code and a call log, not heard)",
+    "tapTest": 6,
+    "mainBuild": 1,
+    "evidence": "I cannot hear it. From tap.ts and a log of every oscillator/noise start: release whoosh scaled by power; three distinct tap sounds (kite: bright noise plus rising triangle 620 Hz; cut: square blip then rising sine; brake: low noise plus falling sawtooth); landing thud; two falling notes on loss; C-major arpeggio on delivery that climbs with the streak. All fire in the same frame as their event. Missing: pull tension, any sound during the 4 s kite ride or on entering the hot air, wall bounce (silent), a riser in slow motion, ambience per place, UI. Risks: wake() creates the AudioContext on pointerdown and never calls resume(); my log shows it created 'suspended' and the first whoosh started while suspended (Chrome resumed it by itself; iOS Safari may not, so sound may be dead on iPhone). navigator.vibrate does not exist on iOS, so the haptics are Android only. No master gain or limiter."
+   }
+  ],
+  "overallTapTest": 5.4,
+  "overallMainBuild": 5.5,
+  "verdict": "build the game on the tap form",
+  "findings": [
+   {
+    "title": "The simulation runs about 1.3x fast and at a speed that depends on the screen",
+    "severity": "blocker",
+    "evidence": "advance() loops 'while (left > 0)' in 1/120 s steps with no carry-over, so each 16.7 ms frame runs 2 or 3 steps. Moon 45 degree full throw: 1.49 s by the rules, 1.151 s by finger. A tap sent at 1.045 s (inside the bench window 0.95 to 1.075 s) missed; the same throw with the tap time divided by 1.295 delivered. All quoted tap windows are therefore about 23% shorter for a real thumb, and a 120 Hz phone would run 1 or 2 steps per 8.3 ms frame (up to 2x). The owner's feel verdict on this build is being formed on the wrong speed.",
+    "fix": "Use a real accumulator: acc += dt; while (acc >= STEP) { step; acc -= STEP }. Apply the slow-motion factor to dt before adding. Then re-measure the tap windows by finger, not only with tryThrow."
+   },
+   {
+    "title": "A stuck bottle locks the player out for about 4 seconds",
+    "severity": "blocker",
+    "evidence": "s-stuck.png and meta.json: lagoon, 45 degrees full power, tap at 0.6 s. The bottle reaches the underside of the ledge at about 1.4 s and sits there until STUCK at 4.07 s; touches do nothing in that time. The 0.5 s stuck timer only counts the steps in which the bottle re-enters the rock, so it takes about 2.7 s of real time. In the bench this is the usual result of a full-power lagoon throw on holes 4 and 7 (stuck for 4 to 5 of 7 tap times).",
+    "fix": "Count stuck time in wall-clock while the bottle is pinned and end it after 0.25 s, or let the bottle slide along the ceiling toward the jar. In general, end any flight whose outcome is decided, and let a new pull during a doomed flight cancel it, as the main build already does."
+   },
+   {
+    "title": "The tap, the one verb of the form, is the smallest event on screen",
+    "severity": "major",
+    "evidence": "z-tang-tap.png: a 12 px kite, 10 particles, a word, a 3-frame freeze of the mail only. No flash, shake, ring or zoom; the capsule's brake flame is 3x5 px (s-moon2.png) and the cut stone is one 6 px square (s-sea2.png). Delivery gets a full-screen flash and 46 particles; the tap gets nothing at screen scale.",
+    "fix": "Give the tap a screen-scale answer: a 2 to 3 unit shake, an expanding ring at the mail, a 60 to 80 ms full hit-stop (hold particles too), a larger transformed sprite (kite at least 24 px with a tail, a visible retro flame, a stone that drops with a bubble column), and a brief world reaction (brazier flares, current streaks, dust)."
+   },
+   {
+    "title": "Chang'an delivery is a 4-second passive ride",
+    "severity": "major",
+    "evidence": "Release to delivery by finger: 4.2 s and 4.34 s with the tap at 0.58 s and 0.11 s (s-tang-b.png shows the kite drifting up the column from 0.9 s to past 3.0 s). Lagoon is 1.04 s, Moon 2.08 s. Chang'an is the first place a new player sees, and the tap happens in the first half second.",
+    "fix": "Raise the updraft and wind speeds so the ride is about 1.5 s, or move the brazier so the tap must come late (throw over the fire, open at the top). Add a rising tone while the kite is in the hot air so the wait has tension."
+   },
+   {
+    "title": "Loss is a word, where the main build had scenes",
+    "severity": "major",
+    "evidence": "s-lost.png: BYE in small white text and nothing else. HONK, GULP and STUCK are also only words; the pigeon does not react. round2.json scored the main build's goose, fish and '?!' scenes 6.5, its best feel asset.",
+    "fix": "Port the goose, fish and star scenes and the '?!' courier from the main build, non-blocking as they already are."
+   },
+   {
+    "title": "Sound may be silent on iPhone, and haptics certainly are",
+    "severity": "major",
+    "evidence": "wake() creates the AudioContext inside pointerdown and nothing ever calls resume(). My call log shows the context created in state 'suspended' and the first whoosh started while suspended; Chrome resumed it on its own, which Safari is not guaranteed to do. navigator.vibrate is not implemented on iOS, so the four buzz calls I logged would do nothing there. I could not hear anything; this is from code and logs.",
+    "fix": "Call ac.resume() on every pointerdown and pointerup while the state is not 'running', and check on a real iPhone. Treat haptics as an Android bonus and carry the impact with sound and screen motion. Add a master gain with a compressor."
+   },
+   {
+    "title": "Landing still has no weight and the courier still slides",
+    "severity": "major",
+    "evidence": "s-land.png: the letter disappears on contact, 8 small particles, and the pigeon glides in one standing pose to the spot (into the brazier). paintPigeon is called with moving:false and squash 0, the same defect round2 reported for the main build.",
+    "fix": "Leave the mail lying where it lands until the pigeon arrives, add a dust ring and a 2-frame squash, use a different thud per surface, and give the pigeon a walk or flutter when moving."
+   },
+   {
+    "title": "Delivery ends in a hard cut and its freeze does nothing",
+    "severity": "minor",
+    "evidence": "s-tang-win.png: Chang'an at 1338 ms, the Lagoon at 1438 ms, no transition (hole change 1150 to 1166 ms after delivery in three runs). settle() sets freeze = 0.09 after setting mail to null, and freeze only gates mail steps, so there is no hit-stop on delivery. The ACE word is red on orange and is washed out under the flash (z-tang-win.png 0205 to 0289).",
+    "fix": "Hold the whole frame (particles too) for 80 to 100 ms at the moment of entry, draw the word in white with a dark outline at a larger size, and wipe or slide to the next place. Buffer a pull begun during the celebration."
+   },
+   {
+    "title": "Slow motion is a blunt radius",
+    "severity": "minor",
+    "evidence": "Any mail within 46 units of the mouth runs at 0.4x, hit or miss. On the Moon this stretches the post-brake drop to 1.2 s (s-moon2.png 0866 to 2083). No sound accompanies it and the jar does not react.",
+    "fix": "Trigger slow motion only when the mail is on course for the mouth, cap it at about 0.4 s of real time, add a rising tone and have the jar open its mouth."
+   },
+   {
+    "title": "Pull and release have sound but no body",
+    "severity": "minor",
+    "evidence": "z-tang-pull.png: a thin band and a lean. The log shows no sound before release and no vibrate call on release or landing. After release the pigeon is back to standing in the first frame (s-tang-a.png 0000).",
+    "fix": "Add a tension tone that rises with pull length, a tick when full power is reached, a 2-frame throw pose and a small puff at the hand."
+   }
+  ],
+  "summary": "Feel and juice lens: the tap test scores 5.4, the main build 5.5 (round2's feel score). Neither reaches 7. My verdict is still to build on the tap form, because its weak points are ones the main build has already solved, while its strong points are what the main build lacked.\n\nI played it by real touch in headless Chrome at 390x844 and looked at frame strips for all three places (deliveries, a landing, a stuck bottle, a Moon loss). No page errors; frames held at 60 fps. I could not hear the sound: that judgment comes from the code and a log of every sound and vibrate call.\n\n**What the tap form gains**\n- **Sound:** about 6 against the main build's 1. Release, three different tap sounds, landing, loss and a delivery arpeggio that climbs with the streak all fire in the same frame as their event.\n- **Delivery:** 6.5 against 5. Full-screen flash, shake, 46 confetti pieces and a pigeon hop, where the main build had a 40x50 px puff.\n- **The tap itself:** it works as a moment, with a word, a burst, a sprite change and a short freeze.\n\n**What is wrong, most important first**\n1. **The game runs about 1.3x too fast.** The step loop has no carry-over, so a Moon throw that should take 1.49 s took 1.15 s. A tap sent inside the quoted window missed; the same tap divided by 1.295 delivered. Real tap windows are about a quarter shorter than quoted, and a 120 Hz phone could run up to 2x. The owner's play test is on the wrong speed.\n2. **A stuck bottle locks input for about 4 s.** It sits under the ledge from 1.4 s to 4.07 s with touches ignored, and this is the usual result of a full-power lagoon throw. There is no skip.\n3. **The tap is the smallest event on screen.** A 12 px kite, a 3x5 px flame, no screen-scale response.\n4. **Chang'an takes 4.2 to 4.3 s per delivery**, nearly all of it watching the kite after the tap. Lagoon is 1.04 s, Moon 2.08 s.\n5. **Loss is only a word.** BYE, HONK, GULP and STUCK replace the main build's goose and fish scenes (3.5 against 6.5).\n6. **Sound may be silent on iPhone.** The audio context is created suspended and never resumed; vibration does not exist on iOS.\n7. **Landing and the courier are unchanged from the main build:** the letter vanishes and the pigeon slides in one pose.\n\n**Carry over from the main build:** its fixed-step rules engine, the loss scenes, pull-to-cancel a flight, and the retry speed (8 there, 5.5 here).\n\nEvidence is in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/tapcritic-feel (strips s-*.png and z-*.png, meta.json, meta2.json, drivers play.mjs and play2.mjs). Nothing under /Users/xiaoxuansu/second-guess was changed and Chrome is stopped."
+ },
+ {
+  "scores": [
+   {
+    "metric": "Hook in the first 60 seconds",
+    "tapTest": 6.5,
+    "mainBuild": 6,
+    "evidence": "Real touch at 390x844. A player who knows the line delivered on Chang'an 5.2 s after release (tap at 0.97 s, then 4.2 s of watching the kite). A random finger needed 5-6 throws and 12-15 s on Chang'an, 1-2 throws and 3-12 s in the lagoon. There is no ghost-finger demo, only a text strip (a-load-3s.png). Dragging toward the jar still throws backward and costs a throw (b-drag-toward.png)."
+   },
+   {
+    "metric": "Originality versus what Reddit has seen",
+    "tapTest": 6,
+    "mainBuild": 7,
+    "evidence": "The mid-flight tap is Angry Birds' bird ability. What is its own is that the tap means a different thing in each place (KITE / CUT / BRAKE, seen in c0-3-tap.png and s-c1.png). The lagoon's bottle rising into a mouth-down jar survives from the main build. The thinking part is thinner: each stage has one carrier and one line."
+   },
+   {
+    "metric": "Stands apart from Hookline and Angry Birds-likes",
+    "tapTest": 5,
+    "mainBuild": 6.5,
+    "evidence": "One tap per 3-5 s flight (Chang'an 5.2 s, lagoon 2.7 s, Moon lob over 3 s) is far less input than a continuous one-button swing game. Pitched as action it is the weaker action game. A daily physics puzzle sits in a different category from Hookline. Hookline is known to me only from the task description."
+   },
+   {
+    "metric": "Fit for a daily game (score worth comparing, reason to return)",
+    "tapTest": 3,
+    "mainBuild": 3.5,
+    "evidence": "The test has no 'today': three stages cycle forever with positions nudged by hash. ACE versus throw count does give players different results to post, which fixes the main build's 'everyone posts the same score'. No streak across days, no album, no record."
+   },
+   {
+    "metric": "Community / comment-section play",
+    "tapTest": 1.5,
+    "mainBuild": 2.5,
+    "evidence": "Nothing in tap.ts posts, shares or records. No letter line, no referee, no replay record."
+   },
+   {
+    "metric": "Difficulty for a first-time player (the owner's complaint)",
+    "tapTest": 5.5,
+    "mainBuild": 5,
+    "evidence": "Bench sweep of 561 throws per stage: with the right tap, 65-68% of Chang'an throws can score, 12-14% of lagoon throws, 18% of Moon throws. Median tap window 0.25 s, 0.75 s and 0.225 s in simulated time. Moon: 76% of untapped tee throws are lost. Random finger on the Moon: 10 throws with no delivery, 10 throws, and 4 throws in three runs."
+   },
+   {
+    "metric": "Polish and juice versus 'AI slop'",
+    "tapTest": 5.5,
+    "mainBuild": 6,
+    "evidence": "Seen: full-screen flash, confetti and ACE word on delivery (s-c1.png), slow motion near the jar, per-place tap words. Against: flat colour-block scenes, the DELIVERED word clipped at the right edge (c0-5-win0, r2-win), the gold post-tap trail nearly invisible on the Chang'an sky, the pigeon slides in one pose. Sound exists but I judged it from code only."
+   },
+   {
+    "metric": "Sound and haptics (from code, not heard)",
+    "tapTest": 6,
+    "mainBuild": 1,
+    "evidence": "Five synthesized events: release (noise 0.16-0.26 s plus a rising sine), a distinct tap per place, landing thud at 110 Hz, two falling notes on loss, a four-note major arpeggio from 523 Hz on delivery that rises 6% per ACE in a streak (capped at 8) with three extra high notes on an ACE. No ambience, no pull-stretch sound. Haptics use navigator.vibrate, which iPhones do not support."
+   },
+   {
+    "metric": "Fit for a portrait phone webview",
+    "tapTest": 7,
+    "mainBuild": 6,
+    "evidence": "At 390x700 the canvas ends at y=686, so the whole game is on screen (doc height 777 only because of the help text below). At 360x640 the canvas shrinks to 330x587. No horizontal overflow. No bag or share panel below the fold, because those do not exist yet."
+   },
+   {
+    "metric": "Launch readiness on Reddit in 4 days",
+    "tapTest": 1.5,
+    "mainBuild": 2,
+    "evidence": "tap.ts is a standalone page with its own physics and says 'Nothing here is the rules of record'. No referee, no record, no Devvit entry. The simulation also runs at a speed that depends on the display's frame rate (measured 1.31x at 60 Hz), so it cannot be replayed deterministically as written."
+   }
+  ],
+  "overallTapTest": 4.6,
+  "overallMainBuild": 4.8,
+  "verdict": "keep the main build and borrow parts of the tap form",
+  "findings": [
+   {
+    "title": "The game runs about 1.3x faster than its own physics, and the speed depends on the screen",
+    "severity": "blocker",
+    "evidence": "Five untapped Chang'an throws by real touch: 1.417 s simulated took 1.083 s real (x1.31), and the other four gave x1.31-1.33. Cause in tap.ts advance(): `let left = dt ... while (left > 0 && mail) { stepMail; left -= STEP }` rounds every frame up to a whole step, with no remainder carried over. A 16.7 ms frame gets 3 steps of 8.33 ms about a third of the time. So the 0.25 s Chang'an tap window is about 0.19 s for the player, and the Moon's 0.225 s is about 0.17 s. On a 120 Hz phone the same loop should run faster still; that is inferred from the code, not measured. My own scripted Moon tap at 3.5 s missed because the mail had already landed.",
+    "fix": "Carry the remainder: keep an accumulator, add dt, and step only while it holds a full STEP. Then re-run the window sweep in real time. Any build with a referee needs this anyway."
+   },
+   {
+    "title": "The Moon is still a wall",
+    "severity": "major",
+    "evidence": "Sweep from the tee: 76% of untapped throws are lost (429 of 561), 21% land, 2% go in. With the best tap only 18% of throws can score, median window 0.225 s simulated, and the widest line needs a tap 3.25 s into a lob. A clueless player does worse by tapping (3.1% first-throw success with a random tap, 4.3% with none). A player who knows the line and has normal thumb noise aces 8.5-9.9%. Random finger by real touch: 10 throws with no delivery (r2-2-giveup.png, all from the tee, each one 'BYE'), 10 throws, and 4 throws. A lost throw returns to the tee, so nothing is gained.",
+    "fix": "Give the chasm a floor the pigeon can throw from, or make it narrow. Let the brake keep some forward speed so a late tap still drifts toward the jar. Widen the far ledge and the jar's catch. Target: a random finger delivers within 4 throws."
+   },
+   {
+    "title": "Pitched as action, it loses to Hookline",
+    "severity": "major",
+    "evidence": "Input density by real touch: one drag and one tap per flight, then 4.2 s of watching on Chang'an, about 1.9 s in the lagoon, over 3 s on the Moon. In the lagoon the best line accepts a tap from 0.05 s for 1.7 s, so the tap there is not a timing skill at all. A one-button swing game with ghosts, endless mode and community levels has continuous input and more content.",
+    "fix": "Do not compete on action. Keep the pitch 'a new place every day, and the same tap does something different there', and keep one real decision per hole from the main build. Speed up the post-tap flight (stronger thermal and wind, faster rise) so the wait is under 2 s."
+   },
+   {
+    "title": "None of the round 2 blockers is touched, and the test's physics is not the game's",
+    "severity": "major",
+    "evidence": "tap.ts has its own stepMail and meet, no referee, no record, no daily, no Reddit call. round2.json's two blockers (Par Avion does not run on Reddit; nothing reaches the comments) and retention 3.5 / community 2.5 stand. Rebuilding the game on this file would discard the engine, the proven par and the five holes with four days left.",
+    "fix": "Add the tap as one optional step in the main engine's stroke, as the idea panel specified (about 1.5 days), and spend the rest on the Devvit mount, the daily post and the comment share."
+   },
+   {
+    "title": "Dragging toward the jar still throws backward and costs a throw",
+    "severity": "major",
+    "evidence": "b-drag-toward.png: the finger moved up and right toward the jar; the letter is drawn up-right of the pigeon as if aimed there, no preview dots appear, and on release the state reads throwsHere 1 with nothing delivered. This was a blocker in round 2 and is unchanged. There is no ghost-finger demo on first load (a-load-3s.png), only the line 'PULL BACK ANYWHERE, LET GO'.",
+    "fix": "Bring back the looping ghost finger. If the pull would fire into the ground or away from open space, show 'pull the other way' and do not count the throw."
+   },
+   {
+    "title": "Chang'an takes 5-6 throws for a player who does not know the trick",
+    "severity": "major",
+    "evidence": "Random finger, real touch: 6 throws / 14.8 s, 5 throws / 13.6 s, 5 throws / 12.4 s. No throw scores without the tap (0 of 561). The heat column and wind band are pale rectangles at about 10% alpha (a-load-3s.png), and nothing shows that the kite must open inside the column.",
+    "fix": "Make Day 1 score with a late or early tap anywhere over the brazier, and draw the column much more strongly. First delivery within 3 throws for a random finger."
+   },
+   {
+    "title": "Delivery word is clipped and the post-tap trail is hard to see",
+    "severity": "minor",
+    "evidence": "c0-5-win0.png and r2-win: 'DELIVERED' runs off the right edge of the canvas; shout() clamps the centre to 40 px from the edge but the word is wider. On Chang'an the gold trail after the tap is almost invisible against the orange sky (s-c0b.png).",
+    "fix": "Clamp by measured text width. Use the dark ink colour for the tapped trail on light skies."
+   },
+   {
+    "title": "Sound cannot be confirmed, and haptics will be missing on iPhones",
+    "severity": "minor",
+    "evidence": "I cannot hear the page. From code: all effects are 0.07-0.5 s tones and filtered noise, sensible pitches, and the ACE streak raises the arpeggio 6% per step. navigator.vibrate is not available in iOS Safari or its webviews, so every buzz() call does nothing there.",
+    "fix": "The owner must judge the sound by ear. Treat haptics as Android-only and make sure the screen shake and flash carry the moment without it."
+   },
+   {
+    "title": "The streak rarely starts",
+    "severity": "minor",
+    "evidence": "ACE means delivered on the first throw of a stage. First-throw success for a player who knows the line: 30% Chang'an, 26% lagoon, 9% Moon. Across 9 random-finger stages the best streak was 1. The rising-pitch reward in the code will almost never be heard past step 1.",
+    "fix": "Either widen the windows until a practised player aces about half the time, or count a streak of deliveries within par instead of first-throw only."
+   }
+  ],
+  "summary": "I would submit the main build with the tap form's parts added to it, not a game rebuilt on the tap test. As Reddit entries today the two score about the same, 4.6 for the tap test and 4.8 for the main build, and both are well under the 7 that would hold its own among past winners.\n\nAll evidence is from the real tap test at 390x844 in headless Chrome with real touch events: rules sweeps through the in-page bench, three scripted deliveries, a random-finger player over 9 stages, and screenshots I looked at. No page errors. Nothing was played by a person, and I could not hear the sound. Hookline is known to me only from the task text.\n\n**What the tap form gets right**\n- **Gentler:** no bag, no dead ends, a miss costs nothing. The lagoon delivers in 1-2 throws for a random finger.\n- **Sound and payoff:** five synthesized effects, flash, shake, slow motion and confetti. The main build scored 1 on sound and 5 on delivery payoff.\n- **Different scores to post:** an ACE versus a throw count gives players something to compare.\n- **Fits the webview:** the whole game is on screen at 390x700.\n\n**What it gets wrong**\n- **Speed bug:** the game runs 1.31x faster than its physics at 60 Hz, so the stated tap windows are about a quarter shorter in the hand.\n- **The Moon is still a wall:** 76% of untapped tee throws are lost, and one random-finger run made 10 throws with no delivery.\n- **Chang'an is slow to crack:** 5-6 throws for a player who does not know the trick, and 4.2 s of watching after each tap.\n- **Backward throw:** dragging toward the jar still throws backward and costs a throw.\n- **No game around it:** no today, no record, no referee, no Reddit.\n\n**Against Hookline and Angry Birds-likes**\nAs an action game this is the weaker one: one tap per 3-5 s flight against a continuous one-button swing game with more content and polish. It does not stand apart on action. It stands apart on \"a new place every day whose physics changes what your one tap does\", plus the pigeon, the jar and the letter. A judge who sees it after Hookline should read it as a daily physics puzzle with a touch of timing, so one real decision per hole must stay.\n\n**Why borrow instead of rebuild**\nThe tap test has its own physics and none of the engine, proven par, records or five holes. The idea panel's form was always \"the main engine plus one tap, made gentle\", at about 1.5 days. That leaves time for what a Reddit judge scores lowest: the game does not run in a post and nothing reaches the comments.\n\n**Order I would work in**\n1. Reddit mount and the daily post.\n2. Forgiveness pass and the tap inside the main engine, with the frame-rate fix.\n3. Port the sound and the delivery payoff from the tap test.\n4. Comment share of the result.\n\nThe owner's own play of the tap test outranks this review on whether it is fun. If the owner says it still is not, the problem is \"throwing things into a jar\" itself, and no judge panel can fix that in four days.\n\nFiles are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/tapcritic-judge (screenshots in its shots folder; drivers sweep.mjs, play.mjs, speed.mjs, rand2.mjs). Nothing under /Users/xiaoxuansu/second-guess was changed, and Chrome on port 9284 is stopped."
+ },
+ {
+  "scores": [
+   {
+    "metric": "A skill that grows over a week",
+    "tapTest": 3.5,
+    "mainBuild": 5,
+    "evidence": "The position nudge (plus or minus 18 px) does not change the answer. One memorised throw-and-tap per place, used unchanged on all six variants I tested, aces almost as often as the best line found for each variant: Chang'an 0.88 on every variant (56 degrees, 52% power, tap at 0.34 s), lagoon 0.53 against 0.57, Moon 0.47 against 0.50 (thumb noise 4 degrees, 0.06 power, 0.08 s). After about three learned motions there is nothing left to learn; only the Moon tap rewards a steadier hand (fine thumb 0.84 against 0.50). Main build: round2 'real decisions per round' 5."
+   },
+   {
+    "metric": "Each place asks for a different tap",
+    "tapTest": 6.5,
+    "mainBuild": 6,
+    "evidence": "Measured over an 882-throw grid per hole. Chang'an: tap early, median 0.18-0.29 s (26-46% of the flight), 60% of winning combinations tap before the heat column, median window 0.22-0.26 s. Lagoon: the tap can go almost anywhere (median window 0.70-0.76 s, 44% of the flight) and tap noise alone costs nothing (ace 1.00 with perfect aim), so the tap there is a button, not a skill. Moon: tap late (65-74% of the flight), within about 4 px of directly above the jar, window 0.14-0.22 s. Three different asks, also visible in play (h0-after.png kite curls up the column; h1-after.png bottle turns upward; h2-after.png brake). Only one of the three is a timing skill. Main build: round2 'delivers figure out the physics' 6."
+   },
+   {
+    "metric": "Ace: achievable and worth chasing",
+    "tapTest": 4.5,
+    "mainBuild": 4,
+    "evidence": "Ace rate for a thumb that knows the answer, on the page's real clock: Chang'an 0.81-0.97 (close to free), lagoon 0.56-0.59 (limited by aim only), Moon 0.40-0.44 with a clock-timed tap. Chance of acing one full cycle of three is about 21%, two cycles 4%, so the streak is nearly always ended by the Moon. On the Moon a slow high lob (72 degrees, full power) plus 'tap when over the jar' aces 0.89-0.92 but takes about 4 bench seconds; safe is slow, fast is risky, which is the one real trade-off in the test. The Chang'an ace takes 4.4-4.8 bench seconds (about 3.3-3.6 s real) of watching the kite ride after the tap. The streak is not saved, has no end and nothing to compare it with. Real touch play: 6 aces in 9 holes with the best lines; all three Moon throws missed. Main build: round2 'replay reason from par, stamps and the bag' 4."
+   },
+   {
+    "metric": "Too easy, too hard, or luck",
+    "tapTest": 4.5,
+    "mainBuild": 5.5,
+    "evidence": "Uneven rather than gentle. Share of throws that can win with some tap: Chang'an 68-70%, lagoon 12-14%, Moon 20-26%. A player who throws up and toward the jar and taps at a random moment needs a median of 7 (Chang'an), 8 (lagoon), 10 (Moon) throws, and 15-28% are not done in 20. Never tapping fails 100% in Chang'an and the lagoon (good: the tap is required) but on the Moon 79% of untapped throws at 60% power or more are lost into the chasm or off screen. Tapping at once aces Chang'an 48% of the time with no thought. Lagoon aim is still narrow: perfect tap timing leaves the ace at 0.56. Not luck: results are deterministic and my port agreed with the page on 600 of 600 throws. Main build: round2 'naive player outcome' 5.5, 'forgiveness' 6."
+   },
+   {
+    "metric": "Keeps 'figure out how things fly here'",
+    "tapTest": 4,
+    "mainBuild": 6.5,
+    "evidence": "The bar at the bottom states the answer before the first throw ('TAP: THE KITE OPENS AND RIDES THE HOT AIR', 'TAP: BRAKE AND DROP STRAIGHT DOWN'; seen in h1-aim.png and h2-aim.png). There is one layout per place and the zones are drawn, so discovery is over after one throw. What remains to find is small but real: the lagoon current pushes the rising bottle left, and the Moon brake keeps 30% of downward speed. Main build: round2 'aha and discoverability by experiment' 6.5."
+   },
+   {
+    "metric": "Depth: several routes and a reason to choose",
+    "tapTest": 3.5,
+    "mainBuild": 4.5,
+    "evidence": "Several routes exist in the physics: Chang'an wins split 60% tap before the column, 34% inside it, 6% past it in the wind band; Moon 38% brake on the way up, 62% on the way down; lagoon 68% below the current, 21% inside, 12% above. Nothing in the test tells them apart: no par, no stamp, no time, no score beyond 'throws here'. Lie-where-it-lands is kept but rarely matters: in 300 random first throws per hole, every Chang'an rest was on the ground, and in the lagoon only 11-15 throws rested at all (264-276 were lost or stuck). Main build: round2 'several distinct solutions' 4.5."
+   },
+   {
+    "metric": "Retry pace and payoff",
+    "tapTest": 5.5,
+    "mainBuild": 5,
+    "evidence": "Payoff is clearly better than the main build: slow motion near the jar, shake, flash, confetti and a large 'ACE!' (h0-end.png). Sound judged from code only, I cannot hear it: release is a hiss plus a rising sine scaled by power; the tap has a different voice per place (bright hiss and rising triangle for the kite, a square blip then rising sine for the cut, low hiss and sawtooth for the brake); delivery is a four-note major arpeggio whose pitch rises 6% per streak step up to 8 steps, with three extra high notes for an ace; a miss is two falling notes. Against it: a missed lagoon bottle floats off the top of the screen for a median 6.8 bench seconds (about 5 s real) before the next throw is allowed (60% of random throws), and the game clock runs at a different speed from real time (see findings). Main build: round2 'sound and haptics' 1, 'delivery payoff' 5, 'failure to next attempt' 8."
+   }
+  ],
+  "overallTapTest": 4.6,
+  "overallMainBuild": 5.3,
+  "verdict": "build the game on the tap form",
+  "findings": [
+   {
+    "title": "Game speed depends on the screen's frame rate, so every timing number is off",
+    "severity": "blocker",
+    "evidence": "In tap.ts `advance` runs `while (left > 0) { ...; left -= STEP }` and throws away the remainder, so each frame rounds up to whole 1/120 s steps. Measured in headless Chrome at 61 frames per second: five throws took 0.74-0.77 of their bench flight time (for example bench 1.36 s, real 1.02 s). The game therefore runs about 1.33 times faster than the bench, and the quoted Chang'an window of about 0.25 s is about 0.19 s on a real 60 Hz screen. On a 120 Hz phone each frame is exactly one step, so the same rounding can give anything from 1 to 2 times speed. Seen in real play: the Moon best line tapped at 0.952 s real (bench says 0.95 wins) braked well past the jar (h2-after.png), 0 of 3 Moon holes won.",
+    "fix": "Carry the unspent time between frames (accumulator: `acc += dt; while (acc >= STEP) { step; acc -= STEP }`), then re-measure every window in real seconds on 60 and 120 Hz before tuning anything."
+   },
+   {
+    "title": "Nothing changes after the first cycle: one memorised motion per place works every time",
+    "severity": "blocker",
+    "evidence": "A single fixed line per place aces all six nudged variants at nearly the per-hole best rate: Chang'an 0.88 on all six, lagoon 0.51-0.57, Moon 0.35-0.51. The nudge moves the jar by at most 18 px and the winning catch is 36 px wide.",
+    "fix": "The tap is the verb, not the content. Each day needs a layout where the place's rule forces a different throw and a different tap moment: for example column on the far side of the tower, two columns, a jar under an overhang, a Moon jar behind a wall that needs a brake on the way up. Reuse the main build's hole definitions and solver to prove each day's ace line exists and is wider than a thumb."
+   },
+   {
+    "title": "The lagoon tap is not a skill and its misses are the slowest in the test",
+    "severity": "major",
+    "evidence": "With perfect aim, tap noise of 0.08 s (and 0.16 s) costs nothing: ace 1.00 and 0.56 against 0.56. The ace is capped at 0.56-0.59 by aim alone; only 12-14% of throws can win. 60% of random throws end 'lost' after a median 6.8 bench seconds because the bottle must rise to y = -500, most of it off screen (sea-early-tap-end.png shows the trail leaving the top); 19% end 'stuck' under the ledge.",
+    "fix": "End a lost bottle as soon as it leaves the top of the screen. Give the tap a job in the water: for instance a current band that the bottle must be cut loose inside or below, or a moving jar, so that when you cut matters. Widen the catch under the ledge or shorten the ledge so more throws can win."
+   },
+   {
+    "title": "Chang'an is close to free, and its reward is a 3.5 second wait",
+    "severity": "major",
+    "evidence": "Best-line ace 0.81-0.97 on the real clock; 68-70% of all throws can win; tapping the instant the mail leaves the hand aces 48% of random throws. A winning flight lasts 4.4-4.8 bench seconds (about 3.3-3.6 s real), nearly all of it after the tap with nothing left to do.",
+    "fix": "Fine as Day 1, but shorten the ride (stronger lift and wind, or a lower tower) to under 2 s, and from the second Chang'an day make the column position or wind band demand a chosen tap height."
+   },
+   {
+    "title": "The Moon is the only real timing test and it ends most streaks",
+    "severity": "major",
+    "evidence": "Fast line window 0.14-0.16 bench seconds (about 0.11 s real); ace 0.40-0.44 with a clock-timed tap; 79% of untapped throws at 60% power or more are lost. The slow lob with a watched tap aces about 0.9 but takes about 4 bench seconds. Chance of acing a full three-place cycle is about 21%.",
+    "fix": "Keep the fast-risky against slow-safe trade, it is the best idea in the test, and pay for it: score time or give a bonus for a low fast line. Draw a faint plumb line above the jar so the cue is seen, and make the chasm visible."
+   },
+   {
+    "title": "No measure that tells a clever delivery from a plain one",
+    "severity": "major",
+    "evidence": "The only numbers are 'throws here', 'delivered' and an ace streak that is never saved. Several winning routes exist per place (Chang'an 60/34/6% by where the tap happens; Moon 38/62% brake up or down) but none is rewarded, so there is nothing to post or argue about in comments.",
+    "fix": "Bring par back from the main build in a gentle form (ace, 2, 3+), and bring the stamp back as an optional harder route through the same throw (for example a stamp floating in the wind band or above the current), not as a tax. Save the day's result and best streak."
+   },
+   {
+    "title": "The answer is printed before the first throw",
+    "severity": "minor",
+    "evidence": "The bottom bar shows the place's rule on arrival (h1-aim.png, h2-aim.png) until the first tap.",
+    "fix": "Show only 'TAP IN FLIGHT' with the pulsing ring that is already drawn round the mail, and let the first tap show what the carrier does. Keep the sentence as a hint after two missed throws."
+   },
+   {
+    "title": "What to keep and drop from the main build",
+    "severity": "minor",
+    "evidence": "From round2: the rationed bag made dead rounds (53% of first bottle throws fatal on sea-2), stamps were impossible with par on 3 of 4 holes, and two holes had exactly one solution. In the tap test, no first throw of 300 per hole produced a dead lie, and misses are free.",
+    "fix": "Drop: the rationed bag, the carrier choice before throwing, the forced 'against instinct' twist on every hole. Keep: lie where it lands (make it matter with at least one useful ledge per day), par, the stamp as an optional second route, the solver to prove each day, the loss scenes, and the daily and community layers."
+   }
+  ],
+  "summary": "I built and played the tap test with real touch input and measured it with a port of its physics that agreed with the page on 600 of 600 throws. The tap form is the right base, but this test would not hold a player for a week: I score it 4.6 against 5.3 for the main build on this lens, where 7 is the bar.\n\nWhy the form still wins: the main build's problems were the rationed bag, dead rounds and the carrier choice before throwing, and the only human player found it too hard. The tap form removes all three. Misses are free, the payoff is far better, and the three places do ask for different taps:\n\n| Place | When the tap wins | Window (bench s) | Ace, noisy thumb |\n|---|---|---|---|\n| Chang'an | early, 26-46% of the flight | 0.22-0.26 | 0.81-0.97 |\n| Lagoon | almost any time | 0.70-0.76 | 0.56-0.59 (aim-limited) |\n| Moon | late, directly over the jar | 0.14-0.22 | 0.40-0.44 |\n\nWhat is wrong with it as built:\n\n- **The clock is off.** The game runs about 1.33 times faster than the bench at 60 frames per second, and the speed depends on the screen's refresh rate. Real windows are about a quarter narrower than quoted, and the Moon best line missed 3 of 3 by real touch.\n- **Nothing grows.** One memorised motion per place aces every variant almost as well as a line found fresh for it. After the first cycle there is nothing to work out.\n- **Difficulty is uneven.** Chang'an is close to free, the lagoon tap is a button rather than a skill, and the Moon alone decides the streak (about 21% for a full cycle).\n- **Misses in the lagoon are slow.** A lost bottle drifts off screen for about 5 seconds before the next throw.\n- **No reason to choose a route.** There is no par, stamp or saved result, so nothing to compare or post.\n\nTo make it last a week: fix the clock first, then put the depth in the daily layouts (each day forcing a different throw and tap moment, proved by the main build's solver). Bring back par and the stamp as an optional harder route, keep lie-where-it-lands, and drop the bag and the forced twist.\n\nSound was judged from the code only; I could not hear it. Everything is in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/tapcritic-fun (analysis.json, the scripts, and 32 screenshots). Nothing under /Users/xiaoxuansu/second-guess was changed."
+ },
+ {
+  "scores": [
+   {
+    "metric": "Seconds to the first reaction on screen (reads nothing)",
+    "tapTest": 5,
+    "mainBuild": 6.5,
+    "evidence": "Real touch at 390x844. Finger down with no movement changes nothing visible (b-touchdown.png is the idle screen apart from drifting particles); a plain tap leaves state at throwsHere 0 with no feedback. The first reaction comes only after the finger has moved 8 px or more: a band, the letter on the sling and a dotted arc (d-pull.png). The only teaching is one line of pixel text at the bottom, PULL BACK ANYWHERE, LET GO; nothing moves to demonstrate it. The main build has a looping ghost finger (round2: 'a good wordless demo'). The courier is about 30 px tall on a 640 px scene and the top third is empty (a-idle-3s.png)."
+   },
+   {
+    "metric": "Seconds and throws to the first delivery, naive player, stage 1 (Chang'an)",
+    "tapTest": 5.5,
+    "mainBuild": 6.5,
+    "evidence": "Physics ported to Node and checked against the page bench (0 mismatches in 3,240 throws), then 400 runs per policy with re-throws from where the mail lands. Lobbing roughly at the jar with a tap at a random moment: 30% deliver on throw 1, 62% within 3 throws, 74% within 30 s, median 3 throws and 15.8 s. Same aim but tapping on only half the throws: 13% / 33% / 54%, median 6 throws and 25.6 s. Aiming straight at the jar with a random tap: 42% within 30 s, median 68 s. Never tapping: 0% forever, from every position (no throw goes in without a tap). Real-time touch sessions: random tapper delivered in 7.8, 15.2, 6.1 and 15.9 s (1, 3, 1, 4 throws); an impatient thumb that never taps on purpose delivered in 2 of 5 sessions within 45 s (26.6 s and 40.9 s; three sessions had 15-16 throws and no delivery). Main build Day 1 from round2: a lobbing player wins 93% of first attempts, median 3 throws, 31% in one; a scripted finger delivered on throw 3 at 5.0 s."
+   },
+   {
+    "metric": "Is the tap discovered without reading",
+    "tapTest": 5,
+    "evidence": "What helps: a pulsing ring around the mail in flight (d-fly-450.png), and the game treats the start of the next pull as a tap, so an impatient player finds it by accident (e-tap-by-redrag.png shows KITE! from a drag). What hurts: the ring carries no word; the hint TAP: THE KITE OPENS AND RIDES THE HOT AIR is small text at the very bottom while the eye follows the mail; an untapped Chang'an flight lasts a median 1.21 s (p90 1.44 s), so the invitation is on screen for about a second. In the five impatient real-touch sessions the first tap happened on throw 1, 2, 3, 6 and 11. Nothing shows WHERE to tap: the tap only helps inside the heat column, and the median timing window on winnable throws is 0.25 s. The main build has no tap, so there is no comparison number."
+   },
+   {
+    "metric": "Does a miss leave you better or worse placed",
+    "tapTest": 7.5,
+    "mainBuild": 4.5,
+    "evidence": "Share of all throws (5-175 degrees, 30-100% power) that can deliver with the best tap, by where the pigeon stands. Chang'an: 33% from the tee, 44-51% from the ground near the tower where half of naive throws land, never below 31% anywhere. Moon: 11% from the tee, 46-63% from the far plateau; lost throws return to the same spot. Lagoon: 6% from the tee, 5-13% elsewhere. No bag, no dead round, no position found with 0%. Main build from round2: 53% of first bottle throws on the wreck waste a bottle, 36% of second throws are dead ends, and the dead-end message arrives two throws late."
+   },
+   {
+    "metric": "Stages 2 and 3, reached inside the first minute (Lagoon, Moon)",
+    "tapTest": 3.5,
+    "mainBuild": 3.5,
+    "evidence": "Lagoon: 17 of 264 throws from the tee can deliver at all (6%). Lob plus random tap: 3% deliver within 30 s and 21% within 20 throws; aim straight plus random tap: 30% within 30 s, median 54.7 s; 84-91% of tapped throws end lost or stuck. Moon: lob without tapping 68% within 30 s, but a player who has learned to tap early gets 14% within 30 s (90% of throws lost), and a full pull without a tap is lost 100% of the time. Chained from stage 1 with 400 runs per policy: mean deliveries after 60 s are 0.54 to 0.98, so a typical new player sees one delivery in the first minute and 16-63% see none. Real touch: my first naive lob on the Lagoon and on the Moon both ended lost (w1-end.png GULP, w2-naive-end.png BYE). Main build from round2: naive players finish its later days in 0.3-4.3% of runs within 6 attempts."
+   },
+   {
+    "metric": "Waiting inside the first thirty seconds (input locked during flight)",
+    "tapTest": 4.5,
+    "mainBuild": 6,
+    "evidence": "No new throw is possible while mail flies and there is no skip. Wall-clock flight for naive lobs with a random tap: Chang'an median 3.30 s, p90 5.59 s, max 7.24 s; Lagoon median 6.02 s, max 11.71 s; Moon 2.17 s. My winning Chang'an throw by touch took 4.9 s from release to the jar; the next stage came 1.15 s after delivery. A drag attempted while the kite drifts does nothing and shows nothing (e-locked-drag.png). Main build from round2: median tee throw 0.7-1.2 s, tap to skip, new throw accepted 240-364 ms after a loss."
+   },
+   {
+    "metric": "Sound and haptics (judged from code plus one browser check; I cannot hear)",
+    "tapTest": 5,
+    "mainBuild": 1,
+    "evidence": "Code: release is a 0.16-0.26 s noise burst plus a rising sine scaled by power; the tap has a different sound per place (rising triangle for the kite, a click then a rising sine for the bottle, low sawtooth plus noise for the brake); landing is a 110 Hz thud; a loss is two falling notes; delivery is a four-note major arpeggio from 523 Hz, raised about a semitone per ACE in a row, with three more notes on an ACE. No sound while pulling, none for near misses, no ambience. Measured in Chrome with default autoplay policy: the AudioContext is created inside pointerdown, where userActivation.isActive is false and state is 'suspended'; Chrome resumed it by itself after the release. The code never calls resume(), and Safari on iPhone does not resume by itself, so the test may be silent on an iPhone. navigator.vibrate does not exist on iPhone Safari either. Main build scored 1 in round2 (no sound)."
+   },
+   {
+    "metric": "Where a new player is confused",
+    "tapTest": 5,
+    "mainBuild": 5.5,
+    "evidence": "Dragging toward the jar (a common first instinct) throws the letter backward with no explanation: the pigeon just ends up further left (c-drag-toward.png, c-toward-250ms.png); backward-drag players deliver 0% on every stage. After the first tap ever, the hint bar shows only before a stage's first throw and disappears during flight, so on the Lagoon the line about cutting the stone is gone exactly when it matters (w1-naive-700.png has no hint). The Moon chasm is near-black on a near-black sky (w2-idle.png), the same fault round2 found in the main build. The mouth-down jar and the heat column do read at a glance (w1-naive-700.png, a-idle-3s.png), and delivery is unmistakable (w0-end.png: ACE!, confetti, trail)."
+   }
+  ],
+  "overallTapTest": 5.1,
+  "overallMainBuild": 5.3,
+  "verdict": "build the game on the tap form",
+  "findings": [
+   {
+    "title": "Stage 1 cannot be delivered without a tap, and nothing teaches where to tap",
+    "severity": "blocker",
+    "evidence": "No untapped throw goes in from any position on Chang'an (0% in the sweep and 0% for every never-tap policy). Players who tap on half their throws deliver within 30 s only 54% of the time; an impatient thumb delivered in 2 of 5 real-touch sessions within 45 s. The median tap window is 0.25 s and only taps inside the heat column help, but the only instruction is one line of small text at the bottom. The main build's Day 1 gives a lobbing player a 93% first-attempt win.",
+    "fix": "Open with a stage that a plain lob can deliver (wide jar, no tap needed) so the first delivery lands within about 5 s. On the next stage, put the word TAP on the ring itself, and on the first two throws slow time when the letter enters the heat column until the player taps. Widen the Chang'an window to about 0.5 s. Re-run the naive sims and require at least 85% delivery within 30 s for the lob plus half-tapping policy."
+   },
+   {
+    "title": "The Lagoon as second stage is a wall: 6% of throws can deliver",
+    "severity": "blocker",
+    "evidence": "17 of 264 tee throws can deliver with the best tap. Lob plus random tap: 3% within 30 s, 21% within 20 throws. Aim straight plus random tap: median 54.7 s. 84-91% of tapped throws end lost or stuck. Chained sessions give 0.54-0.98 deliveries in the first 60 s.",
+    "fix": "Remove the stub wall under the ledge, widen the mouth, and let a bottle that rises under the ledge slide along it toward the jar instead of ending as STUCK. Close the right edge so bottles are not lost off-screen. Target: at least 30% of tee throws winnable and a median of 3 throws or fewer for the lob plus random tap policy."
+   },
+   {
+    "title": "The Moon punishes the habit the first two stages teach",
+    "severity": "major",
+    "evidence": "On the Moon an early tap kills the throw: players who tap 0.35-0.75 s after release deliver 14% within 30 s (90% of throws lost into the chasm), while players who never tap deliver 68%. A full pull without a tap is lost 100% of the time.",
+    "fix": "Draw a faint drop line under the capsule while it flies so the brake point can be read, close the right edge of the screen, and make the brake keep a little forward motion so an early tap falls short onto ground rather than into the chasm."
+   },
+   {
+    "title": "Long flights lock the player out with no skip",
+    "severity": "major",
+    "evidence": "Tapped flights: Chang'an median 3.30 s, p90 5.59 s, max 7.24 s; Lagoon median 6.02 s, max 11.71 s. A new pull during that time is ignored with no feedback (e-locked-drag.png). The main build has tap-to-skip and 0.7-1.2 s throws.",
+    "fix": "After the one tap is spent, let a second touch fast-forward the rest of the flight (3x or more), and make the kite sink faster once it has left both the heat and the wind. Keep any single flight under about 3 s of wall time."
+   },
+   {
+    "title": "Sound is likely silent on iPhone",
+    "severity": "major",
+    "evidence": "The AudioContext is created inside pointerdown and never resumed. Measured in Chrome: userActivation.isActive false and state 'suspended' at creation; Chrome resumed it by itself after the release, which Safari on iPhone does not do. Not verified on a real iPhone. Vibration is also unavailable in iPhone Safari, so the haptics in the pitch do not exist there.",
+    "fix": "Create or resume the context in pointerup/touchend (call ac.resume() on every release and tap) and test on the owner's phone before asking for a verdict on sound."
+   },
+   {
+    "title": "No reaction to touch-down, no demonstration, and a drag toward the jar throws backward silently",
+    "severity": "major",
+    "evidence": "b-touchdown.png equals the idle screen; a plain tap changes nothing. A drag toward the jar launched the letter backward and moved the pigeon left with no message (c-toward-250ms.png); such players deliver 0%. The main build's ghost finger was the best-rated part of its first screen.",
+    "fix": "Borrow the main build's looping ghost finger. Show the band and the letter in hand at touch-down. When a first throw goes away from the jar, replay the ghost finger with the pull direction marked."
+   },
+   {
+    "title": "Smaller legibility faults",
+    "severity": "minor",
+    "evidence": "The per-stage tap hint disappears during flight once the player has tapped once anywhere (w1-naive-700.png). The Moon chasm is near-black on near-black (w2-idle.png). The courier is about 30 px tall and the top third of the first screen is empty (a-idle-3s.png).",
+    "fix": "Keep the stage's hint visible until the first tap on that stage. Give the chasm a visible rim or glow. Scale the scene so the courier and jar are larger."
+   }
+  ],
+  "summary": "Lens: the first thirty seconds. As built, the tap test is not yet better than the main build here: 5.1 against 5.3, both well under the 7 that would hold its own among past winners.\n\nI still recommend building the game on the tap form. Its faults are numbers and missing teaching that can be tuned. The main build's faults (rationed bag, dead rounds) are structural and the owner has already rejected them. The tap test itself is throwaway code with its own physics; the form should be built into the real game, not promoted from this page.\n\nEvidence came from the real page: real touch input in headless Chrome at 390x844, screenshots I looked at, and 400-run naive players per policy on a Node port of the physics that matched the page's bench on 3,240 of 3,240 throws. No page errors.\n\n- **What the tap form gets right:** a miss never hurts. On Chang'an the winnable share of throws rises from 33% at the tee to 44-51% where most misses land, and no position is a dead end. Delivery is unmistakable (ACE!, confetti, slow motion), and there is sound where the main build has none.\n- **First delivery is gated on a tap nobody is taught:** stage 1 cannot be delivered without tapping. A player who lobs and taps at random delivers within 30 s 74% of the time (median 3 throws, 15.8 s); one who taps half the time, 54%; one who never taps, never. By real touch, the random tapper delivered in 6-16 s in 4 of 4 sessions, the impatient thumb in 2 of 5 within 45 s. The main build's Day 1 gives a lobbing player a 93% first-attempt win.\n- **The second stage is a wall:** only 6% of Lagoon throws can deliver. A typical new player gets about one delivery in the first minute (0.54-0.98 on average).\n- **The Moon reverses the lesson:** tapping early, which the first two stages teach, drops delivery within 30 s from 68% to 14%.\n- **Waiting:** tapped flights lock input for a median 3.3 s on Chang'an and 6.0 s on the Lagoon, with no skip.\n- **Sound:** I could not hear it. From the code the design is reasonable (distinct tap sound per place, rising arpeggio on ACE streaks). The audio context is created on touch-down and never resumed; Chrome recovered by itself in my check, but iPhone Safari likely stays silent. That is untested on a real phone.\n\nBefore the owner is asked to judge this form again, fix the two blockers (an opening stage that needs no tap plus a taught tap, and a Lagoon retuned to at least 30% winnable) and the iPhone sound risk.\n\nFiles are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/tapcritic-first30 (screenshots a- to e- and w0- to w2-; scripts naive.mjs, real.mjs, win.mjs, audio.mjs, phys.mjs). Nothing under /Users/xiaoxuansu/second-guess was changed."
+ }
+]

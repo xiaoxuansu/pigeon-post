@@ -4,10 +4,12 @@
 // The page plays with this file, the solver finds par with it, and the server
 // can re-run any record with it.
 
-export const ENGINE = 3;
+export const ENGINE = 4;
 export const W = 22;
 export const H = 40;
 export const ARM = 40; // cells per second at full pull, unless the place says otherwise
+/** How a pull becomes a throw: `full` art units of finger travel is the whole arm, and strength is (travel / full) ^ ease. */
+export const PULL = { full: 140, ease: 1.3 };
 
 export type Carrier = {
   id: string;
@@ -82,9 +84,9 @@ export type Hole = {
   stamps?: { x: number; y: number }[];
 };
 
-// Tiles: '#' stone, 's' sand or dust (no bounce), 'i' ice (slides), 'x' lost (water in air, a chasm),
-// 'a' jar with its mouth up, 'v' jar hanging mouth down, '.' open.
-const SURF: Record<string, { e: number; mu: number }> = { '#': { e: 0.32, mu: 0.9 }, s: { e: 0, mu: 3 }, i: { e: 0.15, mu: 0.03 } };
+// Tiles: '#' stone, 's' sand or dust (no bounce), 'i' ice (slides), 'c' hanging cloth (stops mail dead, and it drops),
+// 'x' lost (water in air, a chasm), 'a' jar with its mouth up, 'v' jar hanging mouth down, '.' open.
+const SURF: Record<string, { e: number; mu: number }> = { '#': { e: 0.32, mu: 0.9 }, s: { e: 0, mu: 3 }, i: { e: 0.15, mu: 0.03 }, c: { e: 0, mu: 3 } };
 
 type Box = [x: number, y: number, w: number, h: number, ch: string];
 const build = (boxes: Box[]): string[] => {
@@ -99,24 +101,25 @@ const build = (boxes: Box[]): string[] => {
 export const HOLES: Hole[] = [
   {
     id: 'tang-1', place: 'tang', name: 'The balcony',
-    rows: build([[0, 38, W, 2, '#'], [0, 24, 1, 14, '#'], [10, 35, 5, 3, '#'], [13, 28, 1, 7, '#'], [12, 34, 1, 1, 'a']]),
+    rows: build([[0, 38, W, 2, '#'], [0, 22, 1, 16, '#'], [14, 20, 8, 18, '#'], [13, 21, 1, 16, 'c'], [12, 37, 1, 1, 'a']]),
     zones: [],
-    start: { x: 4.5, y: 38 },
+    start: { x: 6.5, y: 38 },
     offers: ['letter'],
-    twist: 'Do not drop it in from above. Pull back most of the way, aim high, and let the wall behind the jar stop it.',
+    stamps: [{ x: 10.5, y: 28.5 }],
+    twist: 'Do not aim at the jar. Aim past it: the silk banner stops a letter dead and it drops straight in.',
     ask: 'Pull back, let go. Feed the jar.',
-    nudge: 'Watch the dots: they show the first breath of the flight.',
+    nudge: 'Pull further back, and let go. A throw that is too hard is caught by the banner behind the jar.',
     story: 'Chang\'an under the Tang was the largest city on Earth, a million people inside its walls. Its post stations stood a day\'s ride apart, and an urgent letter could cross the empire by relay in days.',
     best: 1, par: 1,
   },
   {
     id: 'tang-2', place: 'tang', name: 'Under the eave',
-    rows: build([[0, 38, W, 2, '#'], [12, 13, 7, 25, '#'], [10, 5, 12, 1, '#'], [21, 6, 1, 32, '#'], [20, 37, 1, 1, 'a']]),
+    rows: build([[0, 38, W, 2, '#'], [12, 13, 8, 15, '#'], [12, 30, 8, 8, '#'], [9, 30, 3, 1, '#'], [10, 5, 12, 1, '#'], [21, 6, 1, 32, '#'], [20, 37, 1, 1, 'a']]),
     zones: [{ x: 6, y: 9, w: 3, h: 29, fx: 0, fy: -33 }, { x: 4, y: 7, w: 11, h: 4, fx: 15, fy: 0 }],
-    start: { x: 3.5, y: 38 },
+    start: { x: 4.5, y: 38 },
     hand: { letter: 2, kite: 2 },
-    stamps: [{ x: 10.5, y: 24.5 }],
-    twist: 'No arm can throw over the tower. Give a kite to the hot air over the brazier, let the wind under the eave set you on the roof, then drop a letter down the far side.',
+    stamps: [{ x: 19.5, y: 9.5 }],
+    twist: 'No arm can throw over the tower. A kite given to the hot air over the brazier is carried up and blown onto the roof, and a letter dropped from there falls to the jar. Or throw a letter hard and steep onto the ledge, and then flat through the window.',
     ask: 'The jar is behind the tower. What goes up by itself?',
     nudge: 'Something is burning at the foot of the tower. Watch the air above it.',
     story: 'In 549 the besieged city of Jiankang is said to have sent a kite over the enemy lines to call for help. Paper kites carried messages in China long before they were toys.',
@@ -124,11 +127,11 @@ export const HOLES: Hole[] = [
   },
   {
     id: 'sea-1', place: 'sea', name: 'The bell',
-    rows: build([[0, 38, W, 2, 's'], [0, 0, W, 1, '#'], [9, 18, 13, 2, '#'], [9, 20, 1, 6, '#'], [16, 20, 1, 1, 'v'], [0, 30, 4, 8, '#']]),
+    rows: build([[0, 38, W, 2, 's'], [0, 0, W, 2, '#'], [9, 18, 13, 2, '#'], [9, 20, 1, 6, '#'], [16, 20, 1, 1, 'v'], [0, 30, 4, 8, '#']]),
     zones: [{ x: 4, y: 26, w: 18, h: 4, fx: -9, fy: 0 }],
     start: { x: 6.5, y: 38 },
-    hand: { bottle: 3, stone: 2 },
-    stamps: [{ x: 5.5, y: 10.5 }],
+    hand: { bottle: 2, stone: 2 },
+    stamps: [{ x: 12.5, y: 24 }],
     twist: 'The jar hangs mouth down, so the way in is from below. A corked bottle falls upward, and a stone walks you along the floor to stand under it.',
     ask: 'The jar hangs mouth down. How do you get in from below?',
     nudge: 'Throw one of each and watch which way it falls.',
@@ -137,34 +140,34 @@ export const HOLES: Hole[] = [
   },
   {
     id: 'moon-1', place: 'moon', name: 'The rille',
-    rows: build([[0, 30, 7, 2, 's'], [0, 30, 1, 10, 's'], [1, 38, 6, 2, '#'], [2, 32, 1, 1, 'v'], [7, 39, 6, 1, 'x'], [13, 36, 9, 4, 's'], [21, 22, 1, 14, 's']]),
+    rows: build([[0, 30, 7, 2, 's'], [0, 30, 1, 10, 's'], [1, 38, 6, 2, '#'], [1, 32, 1, 1, 'v'], [7, 39, 6, 1, 'x'], [13, 36, 9, 4, 's'], [21, 22, 1, 14, 's']]),
     zones: [],
-    start: { x: 3.5, y: 30 },
-    hand: { letter: 2, capsule: 2 },
-    stamps: [{ x: 9.5, y: 36.5 }],
-    twist: 'Dust swallows a throw and bare rock gives it back, but only to a capsule. Bounce one off the cave floor from the far side, or get into the cave and throw straight up.',
-    ask: 'The jar hangs under your own feet. Nothing floats on the Moon.',
-    nudge: 'The cave floor is bare rock, not dust. See what each thing does when it hits it.',
+    start: { x: 5, y: 30 },
+    hand: { letter: 3, capsule: 2 },
+    stamps: [{ x: 7.5, y: 35.5 }],
+    twist: 'Dust swallows a throw and bare rock gives it back, but only to a capsule. From the far side, bounce a capsule off the cave floor up into the jar. Or throw anything into the cave and finish from under the jar.',
+    ask: 'The jar hangs under your own ledge. Nothing floats on the Moon.',
+    nudge: 'You cannot reach the cave from up here. Get across first, then look back: the cave floor is bare rock, not dust.',
     story: 'In 1971 Alan Shepard hit two golf balls on the Moon with a club head fixed to a sampling tool. He said the second went "miles and miles". Later measurements put it at about forty yards. With no air and one sixth the pull, even that was a one-handed swing in a stiff suit.',
-    best: 2, par: 3,
+    best: 2, par: 2,
   },
   {
     id: 'sea-2', place: 'sea', name: 'The wreck',
-    rows: build([[0, 38, W, 2, 's'], [0, 0, W, 1, '#'], [0, 8, 8, 1, '#'], [8, 24, 14, 2, '#'], [14, 11, 8, 1, '#'], [19, 12, 1, 1, 'v'], [21, 12, 1, 12, '#'], [17, 12, 1, 9, '#']]),
-    zones: [{ x: 9, y: 14, w: 8, h: 6, fx: -4, fy: 0 }],
-    start: { x: 5.5, y: 38 },
-    hand: { bottle: 2, stone: 2 },
-    stamps: [{ x: 17.5, y: 8 }],
-    twist: 'Each thing does one job. A bottle takes you up, a stone takes you across, and the current moves whatever passes through it.',
-    ask: 'Two bottles, two stones. The jar is up in the wreck.',
-    nudge: 'You cannot reach the jar from the floor. Where can a bottle take you?',
+    rows: build([[0, 38, W, 2, 's'], [0, 0, W, 2, '#'], [0, 8, 8, 1, '#'], [0, 9, 1, 29, '#'], [8, 24, 11, 2, '#'], [6, 33, 2, 5, 's'], [18, 26, 1, 10, '#'], [20, 24, 2, 12, '#'], [14, 11, 8, 1, '#'], [19, 12, 1, 1, 'v'], [21, 12, 1, 12, '#'], [17, 12, 1, 9, '#']]),
+    zones: [{ x: 9, y: 14, w: 8, h: 6, fx: -4, fy: 0 }, { x: 8, y: 26, w: 10, h: 12, fx: -8, fy: 0 }],
+    start: { x: 2.5, y: 38 },
+    hand: { bottle: 3, stone: 2 },
+    stamps: [{ x: 11.5, y: 22 }],
+    twist: 'Each thing does one job. A bottle takes you up, a stone takes you across, and a current pushes back whatever passes through it. There are two ways in: over the deck, or along the floor and up the chimney under the jar.',
+    ask: 'Three bottles, two stones. The jar is up in the wreck.',
+    nudge: 'You cannot reach the jar from here. Where can a bottle take you? Where can a stone?',
     story: 'Messages in bottles were once science. From 1846 the US Coast Survey threw bottles overboard to chart the Gulf Stream, each with a note asking the finder to write back with where it washed up.',
     best: 3, par: 3,
   },
 ];
 
 export const cell = (h: Hole, x: number, y: number): string => (x < 0 || x >= W || y < 0 ? '.' : y >= H ? '#' : (h.rows[y]?.[x] ?? '.'));
-const hard = (c: string) => c === '#' || c === 's' || c === 'i';
+const hard = (c: string) => c === '#' || c === 's' || c === 'i' || c === 'c';
 export const flow = (h: Hole, x: number, y: number) => {
   let fx = 0;
   let fy = 0;
@@ -314,6 +317,17 @@ const POWERS = [0.12, 0.2, 0.3, 0.42, 0.55, 0.7, 0.85, 1];
  * "can it still be done from here with what is left", which is how the page knows a dead end.
  */
 export const solve = (h: Hole, maxDepth = 4, withStamps = false, from?: Lie, step = 5): Found | null => {
+  const run = search(h, maxDepth, withStamps, from, step);
+  for (;;) {
+    const r = run.next();
+    if (r.done) return r.value;
+  }
+};
+/**
+ * The same search, a slice at a time: it yields every `every` flights so a page can spread it over
+ * frames and never hold one up. The value it returns at the end is what `solve` returns.
+ */
+export function* search(h: Hole, maxDepth = 4, withStamps = false, from?: Lie, step = 5, every = 40): Generator<number, Found | null, void> {
   const want = withStamps ? (h.stamps?.length ?? 0) : 0;
   const p = PLACES[h.place];
   if (!p) return null;
@@ -330,6 +344,7 @@ export const solve = (h: Hole, maxDepth = 4, withStamps = false, from?: Lie, ste
       const o = hand(n.at);
       for (const c of cs) if (!n.left || (n.left[c.id] ?? 0) > 0) for (let deg = 0; deg < 360; deg += step) for (const pw of POWERS) {
         tried++;
+        if (tried % every === 0) yield tried;
         const a = (deg * Math.PI) / 180;
         const s: Stroke = { c: c.id, vx: Math.cos(a) * arm * pw, vy: -Math.sin(a) * arm * pw };
         const out = fly(h, c, { x: o.x, y: o.y, vx: s.vx, vy: s.vy }, null);
@@ -350,4 +365,4 @@ export const solve = (h: Hole, maxDepth = 4, withStamps = false, from?: Lie, ste
     frontier = next.slice(0, 400);
   }
   return null;
-};
+}

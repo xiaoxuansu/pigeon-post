@@ -194,6 +194,7 @@ let shake = 0;
 let flash = 0;
 let freeze = 0;
 let wonAt = -1;
+let owed = 0; // simulated time not yet stepped: keeps the flight at true speed on any screen
 let aceNow = false;
 let word = { text: '', x: 0, y: 0, t0: -9, col: '#fff' };
 let played = { thrown: false, tapped: false };
@@ -233,6 +234,7 @@ const launch = (vx: number, vy: number, p: number) => {
   if (mail || wonAt >= 0) return;
   const h = hand();
   mail = { x: h.x, y: h.y, vx, vy, tapped: false, t: 0, stuck: 0 };
+  owed = 0;
   trail = [];
   throwsHere++;
   throwsAll++;
@@ -352,18 +354,21 @@ const advance = (dt: number) => {
   // the last stretch to the jar plays slow: the moment is worth watching
   const q = mouth(hole);
   const near = Math.hypot(m0.x - q.x, m0.y - q.y) < 46;
-  let left = dt * (near ? 0.4 : 1);
-  while (left > 0 && mail) {
+  owed += dt * (near ? 0.4 : 1);
+  while (owed >= STEP && mail) {
     const m = mail;
     const px = m.x;
     const py = m.y;
     stepMail(hole, m);
-    left -= STEP;
+    owed -= STEP;
     const r = meet(hole, m, px, py);
-    if (r.end === 'stuck') {
+    if (r.end === 'stuck' && m.stuck === 0) m.stuck = STEP;
+    else if (r.end && r.end !== 'stuck') settle(r.end, r.top);
+    if (mail && m.stuck > 0) {
+      // once it has bumped its head it gets a third of a second, then the throw is over
       m.stuck += STEP;
-      if (m.stuck > 0.5) settle('stuck');
-    } else if (r.end) settle(r.end, r.top);
+      if (m.stuck > 0.33) settle('stuck');
+    }
     if (mail && Math.round(m.t / STEP) % 3 === 0) trail.push({ x: m.x, y: m.y, tapped: m.tapped });
     if (mail && m.t > 14) settle('lost');
   }
