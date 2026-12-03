@@ -4,3 +4,6 @@ dist
 .env
 # third-party study material (not ours to redistribute)
 refs/study/
+.env.local
+refs/candidates/*.png
+refs/candidates/*.jpg

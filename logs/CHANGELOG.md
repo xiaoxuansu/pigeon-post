@@ -24,3 +24,9 @@ One entry per change: who (which agent/role), what, why.
   frame was drawn before decode → wait on requestVideoFrameCallback;
   (2) still identical because python http.server cannot serve Range
   requests → load the file as a blob.
+- [tools] `tools/fal/gen.mjs`: fal queue client (submit, poll, download, log).
+  Key lives in `.env.local` (git-ignored).
+- [reference] Stage 0: five main-reference candidates generated with
+  `google/nano-banana-2.1` at 16:9 / 1K from `refs/prompts/main_a.txt`
+  (abyss ×3) and `refs/prompts/main_b.txt` (harbour ×2). Not locked — the
+  main reference is the user's choice.

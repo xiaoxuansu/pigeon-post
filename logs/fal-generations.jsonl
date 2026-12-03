@@ -1,0 +1,5 @@
+{"at":"2026-12-03T01:04:43.005Z","model":"google/nano-banana-2.1","name":"main_a1","file":"refs/candidates/main_a1.png","inputs":[],"promptFile":"refs/prompts/main_a.txt","seconds":14.2}
+{"at":"2026-12-03T01:05:14.513Z","model":"google/nano-banana-2.1","name":"main_b2","file":"refs/candidates/main_b2.png","inputs":[],"promptFile":"refs/prompts/main_b.txt","seconds":19.3}
+{"at":"2026-12-03T01:05:22.268Z","model":"google/nano-banana-2.1","name":"main_a3","file":"refs/candidates/main_a3.png","inputs":[],"promptFile":"refs/prompts/main_a.txt","seconds":27.1}
+{"at":"2026-12-03T01:05:22.279Z","model":"google/nano-banana-2.1","name":"main_a2","file":"refs/candidates/main_a2.png","inputs":[],"promptFile":"refs/prompts/main_a.txt","seconds":27.1}
+{"at":"2026-12-03T01:05:22.618Z","model":"google/nano-banana-2.1","name":"main_b1","file":"refs/candidates/main_b1.png","inputs":[],"promptFile":"refs/prompts/main_b.txt","seconds":27.5}
