@@ -1,0 +1,366 @@
+{
+ "table": [
+  {
+   "id": "N-11",
+   "name": "The lie (where you stand decides the next throw)",
+   "pitch": "Borrowed straight from golf: the surface the mail came to rest on changes the next throw. Deep dust or sand gives 60 percent of the arm, bare rock gives all of it, ice gives half and the mail keeps sliding, hanging under a ledge already changes the hand. Landing spots stop being only positions and become positions with a price, so the nearest landing is often the wrong one, and the player finds that out by throwing once from dust.",
+   "exampleHole": "Moon, 'Bare rock' (new moon-2). Moon arm is 16 and gravity 9.3, so a full throw carries about 27 cells from rock but only about 10 from dust (0.6 arm). Tee on a rock ledge bottom left. The jar stands mouth up on a shelf top right. Between them: a wide dust plain (easy to land on) whose far edge is 14 cells short of the jar, and a rock outcrop two cells wide a little off the direct line. Step 1, the safe line: letter onto the dust plain; from there the arm only reaches 10 cells, so it takes two more throws along the dust, 3 in all. Step 2, the par line: a soft, exact letter onto the outcrop (no air, so it lands exactly where the arc says; too hard and it skids off into dust), then one full-arm throw from rock into the jar, 2 in all. Step 3, the trap: a capsule bounces three times as hard and will not stay on the outcrop. The stamp hangs over the dust plain, so stamp and par pull in opposite directions. Twist line: 'On the Moon the throw is easy. The footing is the hole.'",
+   "days": 0.75,
+   "fun": 7.3,
+   "fit": 9,
+   "originality": 6.3,
+   "feasibility": 8,
+   "picks": 3,
+   "notes": [
+    "Best ratio of depth to rules on the list. One sentence (where it lies decides how hard you can throw next) turns every landing cell into a position with a price, so the nearest landing is often wrong, and the player finds that by one throw from dust. No world state: Spot gains a tile, armOf takes the spot, solver and referee are otherwise untouched, and 's' and 'i' tiles already exist. Risks: the shorter arm must be visible before the pull (shorter scale, sunk pigeon) or it feels like a bug; and existing holes with sand or dust change par and must be re-proved.",
+    "Best depth per hour on the list. No world state, so solver, referee and determinism are untouched apart from armOf(place, spot). It thickens every hole at once because every landing spot acquires a price, which is exactly 'figure out how it works here, then find a way', and it is native golf vocabulary (the lie) that commenters already own: 'never land in the dust'. The pigeon sunk to its knees and a shorter pull scale teach it without text. Risk: the tile under the mail must be readable at phone size; keep it to two or three surfaces per place and show the arm limit on the pull scale before the throw.",
+    "No world state: the tile under the spot is a function of the spot, so the solver key is unchanged. armOf(place, spot) in three call sites (judge, search, page). Catch the pitch missed: 's' is already the sea floor on sea-1 and sea-2 and the tee ledge AND far side of moon-1, so a global 0.6 on 's' breaks three shipped holes. Make the table per place (Moon dust and ice only this week) and expect to re-cut moon-1, whose tee is on dust. fly() must record the rest tile; a hang lie needs its own entry. 0.75 day engine and page, plus 0.25 re-proving moon-1."
+   ]
+  },
+  {
+   "id": "N-23",
+   "name": "The stamp line: every hole has two pars, and the board shows both",
+   "pitch": "Make the stamp the second puzzle instead of a tax: a hole only ships if the solver finds a line that takes the stamp AT par, and that line must use a different first carrier or a different route from the plain par line. The daily result then has two columns (delivered at par, delivered at par with the stamp), which is something to brag about in the comments beyond everyone posting the same 2.",
+   "exampleHole": "moon-1 'The rille', the only hole where round 2 found this already works: the safe line is a letter across, then into the cave, then up from under the jar (3 throws, no stamp); the stamp line is letter across, then a capsule bounced off the bare rock of the cave floor, passing through the stamp at (7.5,35.5) on its way up into the jar (2 throws). The critic measured that bounce window at 10-14 degrees by 6-10 power points, so widen it by moving the stamp onto the middle of the bounce path. Then apply the same rule to tang-2: move the stamp from (19.5,9.5), reachable on 0.03% of throws, to the kite's ride over the brazier, so 'kite up the hot air' collects it and 'letter onto the ledge, then flat through the window' does not.",
+   "days": 0.5,
+   "fun": 6.5,
+   "fit": 7,
+   "originality": 4.3,
+   "feasibility": 9,
+   "picks": 3,
+   "notes": [
+    "Not a new mechanic; it is a quality gate, and it fixes a measured defect: round 2 found stamp at par impossible on three holes and a single route on two of four puzzle holes. No engine change, only a stricter golf-check, stamp re-placement, and a second column on the result. Two distinct par lines per hole is the most direct answer to 'too thin', and it gives comments something to compare. The limit is authoring: every hole must really admit two lines, so some holes will need re-cutting, which is where the half day can become a full one.",
+    "Not a new mechanic, a repair, and the most urgent one: round 2 found par-with-stamp impossible on three holes and one stamp reachable on 0.03 percent of throws, so the existing second axis is dead. Half a day, no engine change, enforced by golf-check, and it produces the two-column result that gives the comment thread something to compare. Build first because it feeds the comment blocker directly.",
+    "No engine change, so ENGINE stays and no record is invalidated. It fixes a measured defect (round 2: par with the stamp is impossible on three holes, one stamp reachable on 0.03 percent of throws) and gives the comment thread a second column. Work is a golf-check rule (solve(h, depth, true).par <= h.par, and a different first carrier or landing cell from the plain line) and moving four stamps with the solver in the loop. 0.5 day. Not original, but it is the only item that is pure authoring."
+   ]
+  },
+  {
+   "id": "N-22",
+   "name": "The valve: a throw that changes the field, not the walls",
+   "pitch": "A hole has one switch (a sluice wheel in the wreck, a shutter over the brazier, an airlock vent on the Moon) that any carrier trips by flying through it, like a stamp. Tripping it reverses or switches off one current, wind or updraft for the rest of the hole. The puzzle is whether and when to spend a throw on it, and with which carrier, since the same throw also decides where you lie next.",
+   "exampleHole": "sea-2 'The wreck'. A sluice wheel sits at about (9,27), just inside the lower hold. Today the hold current is -8 and pushes back anything on the floor route. Throw 1: a bottle up and right from the tee clips the wheel on its way and comes to rest pressed under the deck plate at y=26; the hold current flips to +8. Throw 2: a stone dropped from there no longer fights the water; it is carried along the floor to the foot of the chimney at x=19. Throw 3: a bottle rises up the chimney into the jar at (19,12). Par stays 3, but the floor route without the wheel is 4, and the deck route remains for those who ignore it, so there are two real par lines with different bags left over. On the Moon the same element is a vent that adds a brief gas jet, the only 'wind' on a world with no air. Sketch only; positions need the solver.",
+   "days": 0.75,
+   "fun": 7,
+   "fit": 8,
+   "originality": 6,
+   "feasibility": 7,
+   "picks": 2,
+   "notes": [
+    "The cheap, honest form of the owner's wish that a throw should change the world. One bit per valve instead of crate cells; it reuses the stamp fly-through test; no collision code; mouths() cache untouched. The throw that trips it also sets your lie, so it is a two-job throw. Must be optional or two-sided (a par line with and without, different bags left over), or it is a key and a door. Art must show the flip plainly: chevrons turning around, wheel in two poses. Limit to one valve per hole.",
+    "Same idea as N-31; this is the better-specified version (one bit per valve, same code path as stamps, two real par lines with different bags left). Changing the field rather than the walls keeps the physics identity and avoids moving bodies. Switches are a familiar puzzle trope, so originality is moderate. Good fourth choice; it gives most of what O-A promises (a throw with two jobs) for half the cost and no collision work.",
+    "Same as N-31. The right-sized version of the owner's 'change the world with a throw': one bit per valve, tripped by the stamp fly-through test that already exists, flow(h,x,y,mask), mask carried in judge, search key and Lie. No moving bodies, no collision code, rows and mouths() untouched. Decide one thing up front and keep it: the flip takes effect AFTER the flight that trips it, otherwise the preview line and the flight disagree mid-air. golf-check must prove par with the valve is lower than without, or it is a door that costs a throw. 0.75 day engine and art, 0.25 per re-cut hole."
+   ]
+  },
+  {
+   "id": "N-12",
+   "name": "The round (two or three jars, one bag, your order)",
+   "pitch": "A hole has several addresses and one rationed bag; mail in a jar counts as delivered and the next throw starts from that jar. The player chooses the order, and the place's physics makes the orders unequal: in the sea going up is nearly free and going down costs a stone, on the Moon height once gained is distance for nothing. It turns each hole into a route plan, and it finally makes players' score lines differ ('wreck first, 4 throws' against 'buoy first, 5'), which the critics said the comment thread lacks.",
+   "exampleHole": "Sea, 'Two addresses'. Jar A hangs mouth down under a buoy at the top right. Jar B stands mouth up inside a hull on the floor at the far right, behind a wall that reaches halfway up. Bag: 2 bottles, 2 stones. Tee on the floor at the left. Order 'B first' (instinct, it is nearer): stone along the floor, stops at the wall; nothing left can climb the wall and come down the other side except a bottle then the last stone, and then jar A needs a bottle that is no longer there: bag empty. Order 'A first': bottle up and across under the buoy, 1 throw, delivered. Now the courier starts from the buoy, high above the hull, and a stone dropped with a small sideways throw sinks the whole depth into jar B, 2 throws in all with half the bag left. A leftward current halfway down means the stone must be released upstream of the hull. Twist line: 'Deliver the far one first. Height is free on the way down.'",
+   "days": 1,
+   "fun": 7.5,
+   "fit": 7.3,
+   "originality": 6.3,
+   "feasibility": 5.7,
+   "picks": 1,
+   "notes": [
+    "Most real decisions of any idea here: route order under one bag, and it makes score lines differ between players. But it is the thickest change to what a hole is: win condition, HUD count, share text, tutorial, and a bitmask in solver and referee. First attempts already end with an empty bag almost always on the back holes, and two jars with one bag makes that worse unless the dead-end notice is solid. Physics makes the orders unequal only if authored carefully; otherwise it is a travelling-salesman chore. Good for one showpiece hole late in the week, not first.",
+    "The only idea that fixes 'everyone posts the same 2' with real route variety: order of delivery is a spoiler-free brag ('buoy first, 4'). Physics makes orders unequal, so it is not a generic route planner. Engine change is modest (delivered bitmask shaped like the stamps set, spot moves to the jar). Costs: about a day plus authoring, dead-end proofs for every order, and it must never be day 1 because two jars muddy the thirty-second first success. Use on one or two late holes.",
+    "Engine change is modest (which mouth, delivered mask in the key, spot moves to the jar; a mouth-down jar means the next lie is a hang). The problem is search size: two deliveries push par to 4 or 5, each node costs 2 carriers x 72 angles x 8 powers = 1152 flights of up to 7200 steps, and the frontier is cut at 400 per depth, so par 5 is where the solver starts lying and the in-page dead-end check gets slow on a phone. Also changes the result card, share text and leaderboard shape that round 3 is building right now. Good idea, wrong week."
+   ]
+  },
+  {
+   "id": "N-31",
+   "name": "Switches that turn the place's physics on and off",
+   "pitch": "A hole has one or two things the mail can fly through (a damper chain, a sluice lever, a bellows) that switch one of the place's zones on, off or around. The player first sets up the physics, then uses it, and sometimes has to switch it back because the same current that carries the mail across also pushes the finishing throw away.",
+   "exampleHole": "tang-2 'Under the eave', changed. The brazier at the foot of the tower starts covered, so there is no updraft and the kite just falls. A damper chain hangs at about (3,30), left of the courier. Throw 1: a letter through the chain; the lid lifts, the updraft zone (x6-8) comes on, and the letter lands on the ground at the left. Throw 2: kite into the hot air; it rises and the eave wind carries it onto the roof. Throw 3: letter dropped from the roof to the jar. Par 3. The stamp at (19.5,9.5) sits in the wind band, which is easier to cross with the heat OFF, so the stamp line is a different order: the player who wants it must decide when to open the damper. Bag: 3 letters, 2 kites.",
+   "days": 1,
+   "fun": 7,
+   "fit": 8,
+   "originality": 6,
+   "feasibility": 6.3,
+   "picks": 0,
+   "notes": [
+    "Same idea as N-22 with a harsher example: the brazier starts covered, so throw 1 is forced through the chain. That is the key-and-door form and it deletes the choice. The 'switch it back' toggle is the one extra thing here and it is good, but it doubles authoring and trap-proof work. Build as N-22 (optional valve, set once), allow a toggle later.",
+    "Duplicate of N-22 with a toggle-back variant. The 'switch it on, then back off' form doubles the state the player must hold and starts tang-2 with its best moment (kite on hot air) hidden behind a chore throw. If a switch is built, build N-22's one-way form.",
+    "Duplicate of N-22; scored the same. Take from this one the 'starts off, you turn it on' brazier on tang-2 (setup then use), and from N-22 the reverse-a-current sluice. Skip 'switch it back' this week: toggling doubles the states a player must hold and the dead-end cases golf-check must prove."
+   ]
+  },
+  {
+   "id": "N-21",
+   "name": "The tide clock: the place's physics changes with the throw count",
+   "pitch": "A current, wind or updraft follows a visible cycle keyed to the throw number, not to real time: the tide ebbs on odd throws and floods on even ones, the brazier flares every third throw. The player has to order the bag around the cycle: use the bad tide for a throw that does not cross it, save the bottle for the flood. It thickens a hole through its physics, and the world's geometry stays static.",
+   "exampleHole": "sea-1 'The bell', re-cut. The band at y=26-30 now pushes left (-9) on throws 1, 3, 5 and right (+9) on throws 2, 4; an arrow on the HUD shows the tide for the NEXT throw. Throw 1 (ebb): a bottle thrown now is carried left, away from the bell, so the player spends the ebb on a stone along the floor, which never enters the band, and stops short of the jar's column. Throw 2 (flood): a bottle rises from the floor, the band carries it right, and it comes up under the mouth-down jar at (16,20). Bottle first on the ebb ends pressed under the ledge on the wrong side of the wall at x=9, and costs a throw. Twist: 'the same throw is two different throws; count the tide'. Numbers are a sketch and not run through the solver.",
+   "days": 0.5,
+   "fun": 5.8,
+   "fit": 6,
+   "originality": 5.3,
+   "feasibility": 8.3,
+   "picks": 0,
+   "notes": [
+    "Cheap, but the weakest design of the new set. A tide keyed to throw parity is a counting rule laid over the physics, not something discovered by watching a flight. In golf scoring a 'waiting' throw costs a stroke, so waiting is never right and the choice collapses to ordering two carriers, which the rationed bag already forces. A lost throw flipping the tide makes every recovery feel arbitrary. It also needs HUD reading on the screen with the lowest clarity score.",
+    "Same idea as N-32. Cheap and deterministic, but a clock keyed to throw number is an abstract rule rather than something seen in the flight; it invites a wasted 'waiting' throw, which feels bad under golf scoring, and a lost throw silently re-plans the hole. One more HUD mark on a screen that already scores 5.8 for clarity. Secondary.",
+    "Same as N-32. Cheap: Zone gets a per-throw multiplier, fly/flow take the throw index, seen key adds depth mod period (required: today the key has no depth, so the same spot on the other tide would be wrongly pruned), Lie gains the throw index for the dead-end check. But it is a counting rule, not something learned by watching a flight, and 'the same throw gives two results' cuts against clarity 5.8. The solver ignores lost throws, so 'lose a throw to wait' lines are invisible to it. Nearly free AFTER the valve, since both change flow()'s signature; alone I would not spend the half day."
+   ]
+  },
+  {
+   "id": "N-32",
+   "name": "The tide: zones that change with the count of throws",
+   "pitch": "The place itself keeps time. A current reverses every second throw, a gust blows only on every third. The count of throws is the clock, so the player plans which throw goes through which state, and a short safe throw spent to wait for the tide becomes a real choice against par.",
+   "exampleHole": "sea-2 'The wreck', changed. The current over the deck (x9-16, y14-19) runs left on odd throws and right on even throws, with the chevrons turning and a bell mark in the HUD showing which is next. Throw 1 (tide against): bottle straight up to hang under the top-left ledge, away from the current, as now. Throw 2 (tide with): the stone across no longer has to fight the water and can be thrown high and soft, which carries it through the stamp at (11.5,22)-moved up to about (12,16)-and onto the far end of the deck. Throw 3 (tide against again): the bottle into the jar must be released close under the mouth, because a long diagonal would be pushed back. A player who loses a throw is now on the other tide and must re-plan. Par stays 3, and par with the stamp becomes possible, which round 2 said it was not.",
+   "days": 0.5,
+   "fun": 5.8,
+   "fit": 6,
+   "originality": 5.3,
+   "feasibility": 8.3,
+   "picks": 0,
+   "notes": [
+    "Same as N-21, same objection. The sea-2 example is the better of the two because it also makes stamp at par possible, but N-23 achieves that by moving a stamp, with no new rule to teach.",
+    "Duplicate of N-21. Same strengths (half a day, no world mutation) and the same weakness: the puzzle is counting, not watching how things fly. Does make par-with-stamp possible on sea-2, but N-23 does that directly.",
+    "Duplicate of N-21; scored the same. Its claim to be the smallest change is true in lines of code, but every tide hole needs a HUD mark, turning chevrons and a preview that uses the next throw's state, and the Moon cannot use it."
+   ]
+  },
+  {
+   "id": "O-A",
+   "name": "Owner A: push blocks (Klotski-like)",
+   "pitch": "Blocks sit in the way; a thrown item knocks a block and it slides by the place's physics. Which block, in what order, with what item.",
+   "exampleHole": "",
+   "days": 0,
+   "fun": 7,
+   "fit": 8.3,
+   "originality": 6,
+   "feasibility": 4,
+   "picks": 0,
+   "notes": [
+    "The only owner variant where the borrowed idea is itself physics: the same shove ends differently in each place. It is only a puzzle if where the crate ENDS matters (step, plug, shield from a current); a crate that just has to be knocked away is a door costing one throw, longer but not thicker. Cost is the problem: fly() reads a fixed grid, mouths() is cached per hole, and the solver key is spot + bag + stamps with a 400-node frontier cap. Crate cells must go into all of that plus the referee and the dead-end notice. Reduced form only (grid-snapped, at most 2 crates, moved after the mail's flight, never two bodies at once), realistically 1.5 days with one authored hole. Worth it only after the Reddit blockers are cleared.",
+    "The only owner variant that is itself physics (same shove, three results in three places, readable in one feed frame). But it is the first thing that makes the world mutable: fly() reads static rows, mouths() is cached per Hole, the solver key is spot+bag+stamps, and the 400-node frontier may hide par. Honest cost is 1.5 days plus a hole, out of four days where round 2's two blockers (does not run in a Reddit post, nothing reaches comments) are still open. Also a clarity risk on a build scoring 5.8: crate vs wall must read at 16 px per cell. Only as one grid-snapped crate on one late-week hole, and only if the blockers are closed by day 2. A crate that merely has to be knocked away is a door costing one throw: longer, not thicker.",
+    "Best of the owner's three, but the dearest thing on the list that is still worth doing. fly() is a point against a static h.rows; a crate needs: contact report with impact velocity, a second flight for the crate, snap to a cell, a mutated rows copy per solver node (mouths() WeakMap is keyed by Hole, so every state needs its own Hole object), crate cells in the seen key, in Round replay and in the page's dead-end look-ahead. Edge cases I expect to lose time on: crate snapping onto the cell the courier stands on, into a jar mouth, or under a ledge in the sea; snap makes the result discontinuous, so a 1-degree change moves the crate a whole cell and the dotted preview must also show the crate. Frontier cap of 400 with a larger key can hide par. Honest cost 2 days with one hole, not 1.5. Only if a full day is free after the Reddit blockers."
+   ]
+  },
+  {
+   "id": "N-13",
+   "name": "Tie two together (ballast)",
+   "pitch": "Tap two bag tiles and they are thrown as one: their buoyancy averages and their drag adds, and it costs both. In the sea a bottle tied to a stone is nearly weightless, so it flies in a straight line and goes wherever the current goes, which is what a real diver does with ballast. The bag stops being a list of keys and becomes ingredients; two carriers give three behaviours and the ration bites harder.",
+   "exampleHole": "Sea, 'The drift'. The jar stands mouth up at the end of a long horizontal tunnel halfway up the right side; a steady current runs through the tunnel toward the jar. Bag: 2 bottles, 2 stones. Step 1: a bottle thrown into the tunnel mouth rises and pins itself to the tunnel roof after two cells; step 2: a stone drops to the tunnel floor and stays. Either way the player ends up crawling, 4 or more throws, bag empty. Step 3, the find: tie a bottle to a stone. With the current constants its net weight is close to nothing (buoyancy 0.95 of its weight), so it neither rises nor sinks; one throw into the tunnel mouth and the current carries it the whole length and it settles into the jar. Par 2: one stone to walk the floor to below the tunnel mouth, then the tied pair. Twist line: 'Neither up nor down: tie them together and let the water do the throwing.'",
+   "days": 1,
+   "fun": 6.7,
+   "fit": 7.7,
+   "originality": 7.3,
+   "feasibility": 4.7,
+   "picks": 0,
+   "notes": [
+    "Neutral buoyancy is a real aha, and it comes from physics. But it is a single trick: once known, every sea hole asks 'is this the tied one?'. It only works in one place this week, it needs a second gesture (tap two tiles) in a game whose promise is one gesture, and tile tappability is already a clarity finding. The engine side is cheap; the page side and the teaching are not. Hold for after the deadline.",
+    "Neutral ballast is a genuinely fresh aha and true to diving. But the cost is all UI on the weakest surface: bag tiles' tappability is already a clarity finding and carrier legibility scored 4.5; a two-tile select state on a phone is a new interaction that violates 'one gesture' in spirit. Sea only this week by its own admission. Good day-8 content, not a deadline item.",
+    "Engine is trivial (a third Carrier computed from two; I checked the numbers: buoy 0.95 gives net weight 18 percent and terminal sink about 2.3 cells/s, so 'nearly weightless' holds). Solver branching grows by half. The cost is all in the page: a two-tile select state on a bag whose tappability is already a clarity finding, plus a new hint. Sea only, so it thickens two of five holes. One day and it lands on the weakest score."
+   ]
+  },
+  {
+   "id": "N-33",
+   "name": "One hole, three bags",
+   "pitch": "The same hole is offered with three different rationed bags, shown as three postmarks. The geometry does not change, but what you are given does, so each bag is a different puzzle on ground the player already knows, and the place's physics is tested from a new side each time. It gives replay on the day without drawing a new hole.",
+   "exampleHole": "sea-1 'The bell'. Postmark 1: 2 bottles, 2 stones (the hole as it is, two known routes, par 2). Postmark 2: 2 bottles, no stone; walking the floor is gone, so the only line is the bottle that hangs under the slab and then a throw down and across into the mouth-down jar. Postmark 3: 1 bottle, 2 stones; the bottle must be the last throw, so both stones are spent walking the floor against the -9 current to stand under the jar. The share line reads 'The bell, 3 of 3 postmarks, bottle-stone-stone', which also gives comments something to compare. The exact bags must come from the solver, not from me: I have read the hole but not run these three.",
+   "days": 0.75,
+   "fun": 5.5,
+   "fit": 6,
+   "originality": 5.3,
+   "feasibility": 7,
+   "picks": 0,
+   "notes": [
+    "Cheap replay on known ground, and the bag enumeration script is a useful authoring tool in any case. But it thickens the day, not the hole: the first play is exactly as thin as now, and first play is what the judges see. Three postmarks add UI and a per-bag best to a result card that should stay simple. Keep the script as an authoring aid for picking the one best ration; ship the three-bag mode only if time is left.",
+    "Honest replay for no new art, and the enumerating script is a good authoring tool. But it thickens the day, not the hole: the first play, which is all a judge sees, is unchanged, and three scores per day fragment the single shared daily result that the comment thread needs. Keep the bag-enumeration script as an authoring aid; skip the three-postmark UI this week.",
+    "No simulation change and the enumerate-bags script is an hour. But it adds replay, not thickness: each bag is still a thin hole. It also splits the day's one shared hole into three boards, which works against 'same hole for all, compare in comments', and it adds a bag index to Round plus three-state UI on the delivered card that round 3 is editing now. Keep the script as an authoring tool for choosing each hole's single ration."
+   ]
+  },
+  {
+   "id": "O-C",
+   "name": "Owner C: the mail starts stuck",
+   "pitch": "The letter starts wedged between stones; shake it loose with the bag, then play on from where it falls.",
+   "exampleHole": "",
+   "days": 0,
+   "fun": 5,
+   "fit": 5.7,
+   "originality": 6,
+   "feasibility": 5.3,
+   "picks": 0,
+   "notes": [
+    "Strong picture, thin mechanic. It adds one decision (which side it falls), which a normal first throw already gives as choice of tee. It breaks the cleanest rule (every throw is the mail), adds a second failure state, and makes the first throw of a hole one with no jar to aim at, on the screen where clarity scored lowest. Impossible in Chang'an (letter and kite cannot knock anything). The honest version of this idea is N-11: mail that starts or lands in a bad lie. Use the image once as a day's story or a hard starting lie, at zero engine cost.",
+    "Strong picture, weak mechanic. It breaks the cleanest rule (every throw is the mail and lies where it lands), adds a throw with no jar to aim at, and after the opener the hole is the old hole with a different tee: one aim test, about one decision. Cannot work in Chang'an (letter and kite knock nothing). Take the free version only: start a hole with the mail already in an awkward lie (hanging under a ledge, down a pit) via `start`, zero engine work, and tell the stuck-letter image in that day's true story.",
+    "Code is small (two pure flights in a row, one bit of state), but it breaks the rule 'every throw is the mail' and the bag accounting (what is a stone with no letter?), needs its own tutorial, and does not work in Chang'an (letter and kite cannot knock anything). Adds one decision, once. The zero-cost version is to set `start` in an awkward lie (hanging under a ledge, down a pit): use that as one day's story and skip the mechanic."
+   ]
+  },
+  {
+   "id": "O-B",
+   "name": "Owner B: clear same-colour groups (match-3-like)",
+   "pitch": "A gap is plugged by coloured lanterns or ice; hitting one with the right carrier breaks the connected same-colour group; a wrong hit lets things fall and plug it worse.",
+   "exampleHole": "",
+   "days": 0,
+   "fun": 4,
+   "fit": 3,
+   "originality": 2,
+   "feasibility": 2.3,
+   "picks": 0,
+   "notes": [
+    "Colour matching is a legend lookup, the same on the Moon as in the sea, so the player learns nothing about how things fly. One plugged gap with one right answer is lock and key, not match-3 (whose fun is cascades on a full board). Falling plugs mean tile gravity and a solver hashing the whole grid, plus soft-locks with a rationed bag. In a feed thumbnail it reads as a bubble shooter, which is the fatigue RESEARCH.md warns about. Keep only an uncoloured brittle tile that breaks above an impact speed, and only if O-A's changeable grid already exists.",
+    "Do not build. Coloured clusters plus a projectile is a bubble shooter in a thumbnail, the exact fatigue the research file names, and it would drag down originality (7, the build's best number). Colour is a lookup, identical on the Moon and in the sea, so it adds nothing to 'different physics'. Falling plugs need tile gravity and a whole-grid solver state, and punish a rationed bag with soft-locks. The only salvage is a colourless brittle tile broken by impact speed, and that is a post-deadline item.",
+    "As written: no. Colours are a lookup, falling stacks put the whole grid in the solver key, and hitting one 16 px cell by pull-back is a precision demand the build already fails on. The salvage (one brittle tile, no colour, no collapse, breaks above an impact speed) is cheaper than the others said: with at most 2 brittle groups, precompute the 4 Hole variants per broken-mask, so fly() only reports 'hit brittle group n at speed v' and everything else is a bitmask like the valve. About 0.5 day once the valve's bitmask plumbing exists. Not this week unless the valve lands early."
+   ]
+  }
+ ],
+ "ownerIdeaFirstOpinions": [
+  {
+   "voice": "designer",
+   "ownerIdea": [
+    {
+     "variant": "A push",
+     "fun": 7,
+     "fitsPhysicsIdentity": 9,
+     "originalityOnReddit": 6,
+     "costDays": 2.5,
+     "risk": "The world stops being fixed. Today fly() is stateless and the solver's state is only (spot, bag, stamps); a free-sliding crate adds continuous world state to the solver key, the referee and the dead-end check, and a block that can end anywhere produces unwinnable positions the player cannot read. A second risk is clarity (already 5.8): the player must see at a glance that a crate moves and a wall does not.",
+     "verdict": "do a reduced form",
+     "reasoning": "This is the only variant where the borrowed idea is itself physics: the same shove gives a different result in each place, which is exactly the game's identity. It also fixes what the fun critic measured (single route on 2 of 4 puzzle holes, about 2 decisions per hole), because a throw now does two jobs: it moves the world and it decides where you stand next. Keep one rule intact: there is no separate ammunition, every throw is still the mail, so the mail that knocks the crate lies where it falls.\n\nHow it plays on sea-1 'The bell': a buoyant crate floats pressed under the ledge, covering the mouth-down jar at x=16. A bottle rising from below only bumps it. Route 1: bottle up to hang under the ledge near x=11, stone thrown flat to the right knocks the crate, which drifts two cells and stops because water holds it, then bottle into the jar. Route 2: stone along the floor to the right side, knock the crate left from below, bottle up. Par goes from 2 to 3 with a real side-and-order choice, and the same crate on ice would slide to the wall, on the Moon fly off the ledge.\n\nReduced form I recommend (about 1.25 days instead of 2.5): crates live on the cell grid, at most two per hole. A hit above a speed threshold moves the crate in the hit direction by a distance fixed per place (sea 2 cells, Tang 1, ice until it meets something, Moon until it meets something and it falls slowly off edges), then it drops straight down until supported. Crate positions are small integers, so the solver key and the round record stay tiny and golf-check can prove no reachable state is a dead end without a warning. Do not build free rigid-body sliding this week."
+    },
+    {
+     "variant": "B clear",
+     "fun": 5,
+     "fitsPhysicsIdentity": 4,
+     "originalityOnReddit": 3,
+     "costDays": 3,
+     "risk": "Colour matching is a lookup, not physics, so it dilutes the one thing the originality critic scored 7. 'Things above fall and plug it worse' needs a stack of falling bodies, which is the most expensive thing on this list for the solver, and it creates soft-locks in a game whose bag is rationed. On first sight a judge reads coloured blocks as a match-3 skin.",
+     "verdict": "do a reduced form",
+     "reasoning": "As written I would say no: the fun in match-3 comes from cascades on a full board, and one plugged gap with one right answer is a lock and key (red carrier for red lantern). On tang-2 'Under the eave' it would mean lanterns stuffed in the window at rows 28-29 of the tower; you hit the right colour, they pop, you throw through. That is one more throw on a route that already exists, with no new thinking, and the falling-plug punishment mostly produces empty bags (first attempts already end with an empty bag 99 to 100 percent of the time on the back holes).\n\nWhat is worth keeping is 'breakable', with the colour and the collapse removed: one brittle tile type (paper screen in Chang'an, thin ice, coral, a glass pane on the Moon) that breaks, with its whole connected group, only when struck above an impact speed. That is physics, and it differs per place by itself: in the sea drag kills a throw within a few cells, so a screen can only be broken from close by or by a stone that has sunk long enough to reach its terminal speed (about 19 cells per second with the current constants, against 5 for a rising bottle); a kite never breaks anything; on the Moon nothing loses speed, so any throw breaks it from any distance and the puzzle becomes not breaking the pane you need to stand on. Reduced form costs about 0.75 day on top of variant A's world-state plumbing (one bitmask of broken groups). If only one of A and B is built, build A."
+    },
+    {
+     "variant": "C stuck mail",
+     "fun": 4,
+     "fitsPhysicsIdentity": 5,
+     "originalityOnReddit": 5,
+     "costDays": 1.5,
+     "risk": "It breaks the cleanest rule the game has, 'every throw is the mail and it lies where it lands'. If the letter is wedged in the rock, what the pigeon throws first is not mail, so the game needs two kinds of throw, a second failure state (bag spent before the mail is free) and a new opening explanation, on the screen where clarity is already the weakest score and the thirty-second first success is a hard requirement.",
+     "verdict": "do not",
+     "reasoning": "Count the decisions it adds: the shake-loose throw is target practice with one target, after which the hole is the hole we already have with a different tee. On moon-1 'The rille' it would be: letter wedged in the far wall at x=21, throw a capsule at it, it drops onto the far dust at x=13-20, then play the existing second half. That removes the present first decision (how to cross the rille) and replaces it with an aim test, so the hole gets longer but thinner. The only version with a decision is 'which side you knock it from decides which side it falls', and that is just a choice of tee, which a normal first throw already gives.\n\nThe good part of the picture, something precious stuck in a gap, is better delivered by A: a crate wedged over the jar mouth says the same thing and keeps one rule. If the owner wants the image, use it once as the story of a day (the dead-letter office), not as a mechanic."
+    }
+   ],
+   "summary": "Verdict on the owner's idea: borrow \"the way is blocked and your throw changes the world\", drop the match-3 and stuck-mail parts. A (push) is good, because how far a shoved crate goes is itself the place's physics, but build it on the cell grid with a per-place slide distance (about 1.25 days) rather than as free rigid bodies (2.5 days and an unreadable solver state). B as written reads as a match-3 skin and its collapse rule is the costliest thing proposed; keep only \"brittle things break above an impact speed\" (0.75 day on top of A). C should not be built: it breaks the rule that every throw is the mail and adds an aim test, not a decision.\n\nMy own three, in the order I would build them: (1) the lie, where the surface you land on sets the next throw's strength, 0.75 day, no world state; (2) the round, several jars and one bag with the order left to the player, 1 day, and it makes players' results differ, which the comment thread needs; (3) tying two carriers into one, 1 day, sea only.\n\nNothing here was built or run: every example hole is a paper sketch whose coordinates and par still have to pass tools/golf-check.mjs, and the day figures are estimates from reading /Users/xiaoxuansu/second-guess/src/game/golf.ts.\n\nBudget warning: round 2's blockers are not about puzzle depth. The hackathon lens scored 4.5 because nothing reaches Reddit yet (no devvit login, no comments, no daily post), against 5.5 for fun. With four days left I would spend at most 1.5 to 2 days on thickness: the lie plus either the round or reduced A, one new hole each, then let the critics re-score fun before building more."
+  },
+  {
+   "voice": "judge",
+   "ownerIdea": [
+    {
+     "variant": "A push",
+     "fun": 7,
+     "fitsPhysicsIdentity": 8,
+     "originalityOnReddit": 6.5,
+     "costDays": 1.5,
+     "risk": "Unreadable outcomes. If the player cannot predict where a knocked crate ends up, the puzzle turns into luck, and a crate shoved into a bad place is a dead end. Second risk is the engine: today `fly()` reads a static `h.rows`, `mouths()` caches per Hole in a WeakMap, and the solver's `seen` key holds only resting spot + bag. Moving blocks put world state into all three plus the referee, and the 400-node frontier cap may start hiding par.",
+     "verdict": "do a reduced form",
+     "reasoning": "The only one of the three that strengthens the pitch: the same crate behaving three ways in three places IS 'different physics per place', visible in one feed frame. But not Klotski. A multi-block ordering puzzle is a grid puzzle the owner already rejected, and a judge reads it as Sokoban. Reduced form: at most one or two movable blocks per hole, one block type per place, and the block must move through the SAME integrator as mail (give it its own drag/buoy/bounce, an impulse from the carrier that hit it, fly it, snap it to a cell, stamp it back into the rows). Then a wooden crate rises in the sea, slides to the wall on ice, and sails on the Moon with no special-case code. No separate 'tool throw' is needed: the mail-on-a-stone both knocks the crate and lies where it lands. Concrete on sea-1 'The bell': a wooden crate floats pressed under the ledge directly below the mouth-down jar at (16,20), so a rising bottle stops against it. A stone thrown flat from the tee knocks it a cell or two along the underside of the ledge, where it stays pressed up; the stone lands on the floor under the bell; the bottle then rises into the jar. The stone gets a second job and the order matters (bottle first wastes a bottle). Show a dotted preview for the crate as well as the mail, or it will feel random. Gate: only start after the game runs in a Reddit post and a result reaches the comments; round 2 scored 4.5 on those two blockers, not on hole depth."
+    },
+    {
+     "variant": "B clear",
+     "fun": 5,
+     "fitsPhysicsIdentity": 3,
+     "originalityOnReddit": 3,
+     "costDays": 2.5,
+     "risk": "In a feed thumbnail, coloured clusters plus a thrown projectile read as a bubble shooter. That is the exact genre fatigue RESEARCH.md warns about, and it would pull the originality score (currently 7, the best number the build has) down. Colour matching is also a rule, not physics, so it dilutes the one-sentence pitch.",
+     "verdict": "do not",
+     "reasoning": "Colour groups are the same on the Moon as in the sea, so this variant adds nothing to the identity; 'the right carrier for the right colour' is a lookup table, not something the player figures out by watching how things fly. It is also the most expensive: flood fill is easy, but 'things above fall and plug it worse' means tile gravity, a new render layer, colour-blind-safe art, and a solver whose state is now the whole grid. On tang-2 'Under the eave' it would mean a lantern cluster plugging the window to the jar and a letter that breaks the red ones. The kite and hot-air aha, the best moment of that hole, becomes irrelevant. The one piece worth keeping costs half a day and belongs under variant A: a single brittle tile (paper screen, thin ice, lunar glass) that only a heavy or fast carrier breaks and a light one bounces off. That is a physics fact about carriers; connected same-colour groups are not."
+    },
+    {
+     "variant": "C stuck mail",
+     "fun": 6,
+     "fitsPhysicsIdentity": 6.5,
+     "originalityOnReddit": 7,
+     "costDays": 1,
+     "risk": "It breaks the current model, where every carrier IS the mail (the letter is tied to the stone). C needs a second body and a throw that is not mail, so the referee and solver gain a new stroke type. It also makes the first throw of the hole a throw with no jar to aim at, which hurts the thirty-second hook, and where the mail falls is the least controllable moment in the game.",
+     "verdict": "do a reduced form",
+     "reasoning": "As a picture it is the strongest of the three: 'the mail is stuck up there' is a problem a scroller understands without words, and it is a good comment prompt. As a recurring mechanic it is weak: it is one extra throw of setup, and in Chang'an it does not work at all, because the bag holds a letter and a kite and neither can knock anything loose. Reduced form: one hole only, never day 1, only in a place with a heavy carrier, and built on A's engine (the knocked body is simply the mail sack, and where it rests becomes the lie). That makes it about half a day on top of A, one day alone. Concrete on moon-1 'The rille': the sack starts wedged on the far wall at x=21 instead of in the courier's hand. A capsule from the ledge knocks it down onto the far-side dust at x=13-21. With no air and one-sixth gravity a hard hit sends it into the chasm, a soft one drops it straight down. The courier is now on the far side, exactly where the existing twist wants them, and plays the cave-floor bounce back to the jar. A free version exists with zero engine work: open a hole with the mail already lying in an awkward lie (`start` hanging under a ledge or down a pit). It is thinner, but it gets the picture for nothing."
+    }
+   ],
+   "summary": "Verdict as a judge: borrow the push, drop the match-3, and use stuck mail once as a picture.\n\n- **A push**: do a reduced form (fun 7, fit 8, originality 6.5, about 1.5 days). It is the only variant that strengthens \"different physics per place\", provided the crate moves through the same integrator as the mail and there are at most one or two per hole. A multi-block Klotski ordering puzzle is the grid puzzle the owner already rejected.\n- **B clear**: do not (fun 5, fit 3, originality 3, about 2.5 days). In a feed it reads as a bubble shooter, colour matching is the same on the Moon as in the sea, and it is the most expensive. Keep only a single brittle tile that a heavy carrier breaks, about half a day, under A.\n- **C stuck mail**: do a reduced form (fun 6, fit 6.5, originality 7, 1 day alone or 0.5 on top of A). Use it on one hole in the sea or on the Moon, never day 1. It does not work in Chang'an, because a letter and a kite cannot knock anything loose, and it breaks the rule that every carrier is the mail.\n\nMy own three ideas are cheaper and keep the level geometry static, so the solver and referee barely change:\n\n1. **Tide clock** (0.5 day): a current or wind flips by throw number, so the order of the bag becomes the puzzle.\n2. **Valve** (0.75 day): one switch per hole that a throw trips to reverse a current or updraft; one bit of state.\n3. **Stamp line** (0.5 day, no engine change): a hole ships only if the stamp can be taken at par by a different line, and the result shows both columns. Round 2 found par plus stamp is impossible on three of four holes.\n\nSuggested order: stamp line, tide clock, valve, then reduced A only if time is left. Total mechanics budget should stay near 1.5 days. Round 2's hackathon score of 4.5 comes from two blockers, not thin holes: the game does not yet run inside a Reddit post, and nothing the player does reaches the comments. No new mechanic moves that score until those are fixed.\n\nAll example holes are sketches from reading `/Users/xiaoxuansu/second-guess/src/game/golf.ts` and `docs/reviews/play/round2.json`; none was run through the solver, and I did not touch the repo."
+  },
+  {
+   "voice": "engineer",
+   "ownerIdea": [
+    {
+     "variant": "A push",
+     "fun": 7,
+     "fitsPhysicsIdentity": 8,
+     "originalityOnReddit": 6,
+     "costDays": 1.5,
+     "risk": "The world stops being static. Today fly() is a pure function of a fixed grid and the solver's state is only (resting spot, bag, stamps). A crate adds its position to every solver key, to the referee and to the page's dead-end look-ahead, and the frontier cap of 400 nodes can silently clip a par-4 line. A true two-body simulation (mail and crate moving at once) is where the four days would go.",
+     "verdict": "do a reduced form",
+     "reasoning": "Best of the three, but only in a form that never simulates two bodies at once. Reduced form: a crate is one grid cell. Mail that touches it stops dead and drops (the same rule cloth 'c' has now). After the mail's flight ends, the crate is lifted out of the grid and flown by the existing fly() as a point with its own drag/buoy/bounce and a fixed share of the impact velocity; where it rests it snaps to a cell and becomes solid again; into a chasm it is gone. That reuses the integrator, so the place's physics apply for free: it slides far on ice (mu 0.03), a wooden crate floats up in the sea, it flies on the Moon, currents carry it. World state is one or two integer cells, so determinism is unchanged and the solver key grows by a few characters. Limits I would hold: at most two crates per hole, on one or two holes only, never on day 1.\n\nOn sea-1 'The bell': a wooden crate floats pressed under the slab, plugging the mouth-down jar at (16,20). A bottle thrown from the floor rises, hits the crate from the left and shoves it one or two cells right along the ceiling (water drag stops it quickly); the bottle now hangs under the slab beside the open mouth and the second bottle goes down-and-across into the jar. Hit from the wrong side and the crate drifts out to x9 and is stopped by the hanging wall, which is harmless; hit it from directly below and nothing moves. Par 3 instead of 2, with a real question of which side to approach from.\n\nIt is only a puzzle if where the crate ENDS matters (it becomes a step, a plug or a shield from a current). A crate that just has to be knocked away is a door that costs one throw: longer, not thicker. Cost: 1 day engine + solver + referee + golf-check + drawing the tumble, 0.5 day for one authored hole. ENGINE goes to 5."
+    },
+    {
+     "variant": "B clear",
+     "fun": 5,
+     "fitsPhysicsIdentity": 3,
+     "originalityOnReddit": 3,
+     "costDays": 2,
+     "risk": "It adds a second rule system (colours, connected groups, falling stacks) that has nothing to do with how things fly here, on a 22-cell-wide screen where one cell is about 16 px. Hitting one named block with a pull-back throw is a precision demand, and round 2 already marked forgiveness at 6 and carrier legibility at 4.5.",
+     "verdict": "do not",
+     "reasoning": "Colour matching is a lock and key, not physics: the answer to 'which carrier breaks red' is read off a legend, not found by watching a flight. The research file says the judges are tired of familiar formats, and match-3 is the most familiar there is; the originality score of 7 that round 2 gave would drop. The falling-stack part is easy to make deterministic (it is cellular), but the solver must hash the whole block grid, authoring a fair cascade takes hours per hole, and the fun critic's complaint (one route per hole, stamps that cannot be had at par) is not addressed by it.\n\nOn sea-2 'The wreck': plug the chimney under the jar (x19, y13-23) with three ice blocks. The player throws a stone at them from the floor, they vanish, then a bottle goes up. That is the old par-3 line with one extra throw in front; no new decision.\n\nThe only piece worth keeping is a plain brittle tile with no colour and no cascade: breaks under a stone or capsule at speed, not under a letter. It costs about 0.3 day once variant A's changeable grid exists, and it is only worth it where breaking spends the scarce carrier and a longer way round does not."
+    },
+    {
+     "variant": "C stuck mail",
+     "fun": 6,
+     "fitsPhysicsIdentity": 8,
+     "originalityOnReddit": 6,
+     "costDays": 0.75,
+     "risk": "Clarity, not code. Every throw today IS the mail; here the first throw is an empty carrier and the mail is somewhere else. If the player cannot tell in two seconds where the letter is and why the pigeon is throwing a stone, the thirty-second rule breaks. Must never be day 1, and needs its own ghost demo.",
+     "verdict": "do it",
+     "reasoning": "Cheapest of the three and it shows the place's physics directly. Engine: a wedge is one marked point. When a flight touches it, that flight ends and a second fly() runs for the plain letter from the wedge with a share of the impact velocity; where that rests is the new lie. It is two pure flights in a row, so the world state grows by one bit (freed or not), the solver key by one character, and the referee by a few lines. If the freed letter is lost it goes back to the wedge.\n\nThe puzzle is a billiard shot: the direction and strength of the hit decide where the letter falls, and the same hit gives a different result in each place (it sinks slowly and is carried by the current in the sea, falls in a slow clean arc on the Moon, is lifted by the brazier in Chang'an).\n\nOn moon-1 'The rille': the letter is wedged on the lip of the far wall at about (20,22). The courier stands on the ledge with capsules. Hit it softly from the left and it drops onto the far dust at x14-20, from where the known bounce shot off the cave floor still has to be made. Hit it hard and it sails back over the rille in one sixth gravity and lands on your own ledge, where you started and from where the cave cannot be reached. Hit it downward and it falls in the rille. So the opener chooses which of the hole's two routes you get.\n\nIt is a one-time opener, so it thickens a hole by one decision, not more; use it on one or two days as that day's twist. Cost 0.5 day engine, solver and referee, 0.25 day drawing and the demo."
+    }
+   ],
+   "summary": "Verdict on the owner's idea: take the physics half, leave the match-3 half. C (stuck mail) is the cheapest and should be done: about 0.75 day, one extra bit of state, and the hit decides where the letter falls under each place's physics. A (push) is the most fun but only in a reduced form, about 1.5 days: one-cell crate, mail stops dead on it, crate is then flown by the existing fly() and snaps to a cell. B (clear by colour) should not be done: it is a second rule system unrelated to flight, the most worn format on Reddit, and about 2 days.\n\nWhy the costs are what they are (from /Users/xiaoxuansu/second-guess/src/game/golf.ts): fly() is pure over a fixed grid, and solve() keys its search on resting spot, bag and stamps only, with the frontier cut to 400 nodes per depth. Anything that changes the world between throws must be added to that key, to judge() and to the page's dead-end look-ahead. Integer or boolean state (a crate cell, a freed bit, a switch, a throw count) is cheap; continuous state or two bodies moving at once is not affordable in four days.\n\nMy own three, in the order I would build them: the tide (zones change with the throw count, 0.5 day), one hole with three bags (0.75 day, no simulation change, solver picks the bags), and switches that turn a zone on or off (1 day). The tide and the bags directly answer two round-2 findings: par with the stamp does not exist on three holes, and replay reason scored 4.\n\nBudget warning: round 2's lowest scores are not puzzle depth. Launch readiness on Devvit is 2, community 2.5, retention 3.5, against fun 5.5. I would cap new mechanics at 1.5 days in total: C plus the tide plus the bags, and A only if the Devvit mount and comment posting are done first. Each new element also needs a mark the player can read at 16 px per cell.\n\nOne existing referee risk I noticed while reading: fly() uses Math.hypot in the rest test and the stamp test. Its last bit is not guaranteed to match between Safari on a phone and Node on the server, so a record could be judged differently on each; sqrt(x*x + y*y) is exact everywhere. Nothing here was run: I read the files only, and the example holes and bags are unverified until the solver proves them."
+  }
+ ],
+ "picks": [
+  {
+   "voice": "designer",
+   "pick": [
+    "N-23",
+    "N-11",
+    "N-22"
+   ],
+   "why": "Read first: round 2's lowest lens is hackathon readiness (4.5, with sub-scores of 3.5 and 2.5), not depth. The earlier judge traced those to the game not yet running in a Reddit post with a result reaching the comments. No more than about 2 of the 4 days should go to hole depth, and the three picks total about 2 days as estimated.\n\n1. N-23 first (0.5 day, no engine change). It is the cheapest fix for the measured thinness: stamp at par is impossible on three holes and two of four puzzle holes have a single route. Making golf-check require two different par lines turns every later mechanic into a tool for reaching that bar.\n\n2. N-11 second (0.75 day). One rule, no world state, native to golf, and different in every place (dust on the Moon, ice, hanging under a ledge in the sea). Every landing cell becomes a decision and the player finds it by one experiment. It also delivers the useful half of owner C (mail in a bad spot) without a second kind of throw.\n\n3. N-22 third (0.75 day), as one optional valve on one or two holes. It is the affordable form of the owner's instinct that a throw should change the world: one bit of state against integer crate cells in the solver key, referee and dead-end check. It must leave a par line that ignores the valve, or it is only a door.\n\nOn the owner's variants:\n- A is a good idea and the best fit of the three (fit 9), but at about 1.5 days with world-state plumbing it is the riskiest item. Build one reduced crate hole only if the three picks and the Reddit blockers are done by the end of day 3; the valve's bitmask plumbing is a first step toward it.\n- B should not be built; it is a lookup rule that reads as a bubble shooter.\n- C should be a story or a starting lie, not a mechanic.\n\nRejected new ideas: the tide clock (N-21/N-32) is a counting rule, and golf scoring makes waiting never worth a stroke. N-12 has the most decisions, but it changes the win condition and result card in the same week the community layer is going in. N-13 and N-33 can wait until after the deadline.\n\nI read the locked-direction section of STATUS.md, the round 2 scores and the engine outline in golf.ts; I did not run the solver on any example hole, so every par in the sketches is unproven.",
+   "duplicates": [
+    "N-21 = N-32 (zones keyed to the throw count; identical engine change)",
+    "N-22 = N-31 (a fly-through switch that changes a zone; N-31 adds toggling back and a forced opener)",
+    "O-C (free form: mail starts in an awkward lie) is covered by N-11",
+    "O-B reduced (uncoloured brittle tile) is an add-on to O-A's changeable grid, not a separate idea",
+    "N-23 overlaps the stamp-at-par benefit claimed by N-32"
+   ]
+  },
+  {
+   "voice": "judge",
+   "pick": [
+    "N-23",
+    "N-11",
+    "N-12"
+   ],
+   "why": "Strict framing first: round 2 scored 4.5 because the game does not run inside a Reddit post and nothing reaches the comments, not because holes are thin. Any hole-depth work that costs more than about two days in total loses the hackathon however good it is. So I pick by depth per hour and by whether the result shows up in a comment thread.\n\n1. N-23 (half a day). It repairs something already shipped and currently broken: par plus stamp is impossible on three holes. It needs no engine change, golf-check enforces it, and it turns the identical '2/2' comments into a two-column brag. It also makes every existing hole a two-route hole, which is the cheapest possible answer to 'too thin'.\n\n2. N-11, the lie (three quarters of a day). The best new idea here. No world state, so solver, referee and determinism stay as they are. It thickens every hole in every place at once, because each landing spot now has a price and the nearest landing is often wrong. It is physics the player discovers by throwing once from dust, it is real golf, and it gives commenters a shared vocabulary. It also delivers the owner's 'stuck' image for free: start a hole with the mail in a bad lie.\n\n3. N-12, the round (about a day, on one or two late-week holes only, never day 1). It is the one idea that creates real differences between players' lines without spoilers, and the place's physics makes the delivery orders unequal, so it stays on identity.\n\nOn the owner's idea: the instinct is right (a throw should change the situation, not only the position), and variant A is a good mechanic with a real physics payoff. But it is the only candidate that makes the world mutable, and that touches fly(), the mouths cache, the solver key, the referee and the dead-end check four days before deadline. I would hold A as the first post-deadline addition, or as a stretch only if the Devvit mount and comment posting are done by the end of day 2, and then as one grid-snapped crate on one hole where the crate's final position matters. If the owner wants 'a throw with two jobs' this week, N-22 (one-way valve) gives it for 0.75 day with no moving bodies. Variant B should not be built: in a feed it reads as a bubble shooter and would lower the one score the build is strong on. Variant C is a picture, not a mechanic; use it as a starting lie and a day's story.\n\nTotal for the three picks is about 2.25 days, which leaves room for the two blockers. I read STATUS.md, round2.json and the engine's exports directly; I only skimmed RESEARCH.md by keyword, and none of the example holes have been run through the solver, so the day estimates are judgments, not measurements.",
+   "duplicates": [
+    "N-21 = N-32 (zones that change with the throw count)",
+    "N-22 = N-31 (a fly-through switch that changes a zone; N-31 adds toggle-back)",
+    "O-A ~ N-22/N-31 in purpose only (a throw that changes the hole and sets the next lie), different mechanism, not a true duplicate",
+    "O-C free version (mail starts in an awkward lie) overlaps N-11 (the lie)"
+   ]
+  },
+  {
+   "voice": "engineer",
+   "pick": [
+    "N-23",
+    "N-22",
+    "N-11"
+   ],
+   "why": "Budget first: round 2's two blockers and the 4.5 hackathon score are about running inside a Reddit post and getting a result into the comments, not hole depth, and `devvit login` is still blocked on the owner. I would give thickness at most 2 of the 4 days, and nothing that needs moving bodies.\n\n1. N-23, stamp line at par (0.5 day). No engine change, so ENGINE stays at 4 and no record is invalidated. It fixes a defect round 2 measured (par with the stamp is impossible on three holes) and gives every existing hole a second real line. It is authoring plus one golf-check rule, so it cannot break the build.\n\n2. N-22 / N-31, the valve (about 1 day with one re-cut hole). This is the affordable form of the owner's idea: a throw changes the world, then you play in the changed world. It costs one bit per valve in the solver key, the referee and the dead-end check; fly() only reports a fly-through, which it already does for stamps; rows and the mouths() cache stay static. One valve per hole, no toggling back, and the flip applies after the flight that trips it. Start with tang-2 (covered brazier) or sea-2 (sluice).\n\n3. N-11, the lie (0.75 to 1 day), and it is the first to be cut. It adds no state at all, and it is the most \"learn how this place works\" rule on the list. The real cost is hidden in the tiles: 's' is already the sea floor and both sides of moon-1, so the arm table must be per place and moon-1 has to be re-cut and re-proved.\n\nOn the owner's three:\n- A (push) is a good idea with honest physics, but I put it at 2 days, not 1.5. It needs a mutable grid per solver node, a second body, snap-to-cell discontinuities and a crate preview, on a search that already truncates at 400 nodes. Build it only if a whole day is free after the Reddit blockers close, and then in the reduced form: one crate, flown by fly() after the mail's flight ends.\n- B (clear) as written is a no. Its only useful remainder is a brittle tile, which becomes cheap (about 0.5 day, precomputed hole variants per broken-mask) once the valve's bitmask exists.\n- C (stuck mail) is not worth a mechanic. Set the hole's `start` in an awkward lie and tell it as that day's story, at zero cost.\n\nRejected for this week: N-12 (par 4 to 5 exceeds what the solver can prove), N-13 (lands on the weakest clarity score), the tide (a counting rule; add it later for a quarter day, since the valve already changes flow()), and N-33 (replay, not thickness, and it splits the shared daily hole).\n\nBasis: I read golf.ts in full and checked the engine claims against it. I only skimmed STATUS.md and the round 2 scores, and did not open RESEARCH.md; the day estimates are my judgment, not measured.",
+   "duplicates": [
+    "N-21 = N-32 (zones keyed to the throw count)",
+    "N-22 = N-31 (a fly-through switch that changes a zone, one bit of state)",
+    "O-B reduced (brittle tile) overlaps N-22/N-31 in plumbing: both are a per-hole bitmask in the solver key and referee, so build the mask once",
+    "O-C reduced (knocked mail sack) is a special case of O-A, not a separate build"
+   ]
+  }
+ ]
+}
