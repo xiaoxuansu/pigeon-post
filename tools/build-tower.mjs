@@ -33,6 +33,7 @@ button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke
 button.key { background: #b5301a; color: var(--hot); border-color: var(--hot); border-bottom-color: #7a1c0e; width: 52px; height: 48px; padding: 0; display: grid; place-items: center }
 button.jump { width: 84px }
 button.quiet { background: transparent; border-color: var(--rule); border-bottom-width: 2px; color: var(--dim) }
+button.sel { background: #c8371b; border-color: #f2c14e; color: #ffe2a8; box-shadow: 0 0 0 2px #f2c14e }
 button.on, button:active { transform: translateY(2px); border-bottom-width: 2px }
 button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px }
 [hidden] { display: none !important }
@@ -50,7 +51,7 @@ canvas { min-width: 0; max-width: 100% }
   <h1>The Long Delivery · portrait sample <small>Day 1 — The Wild Goose Tower</small></h1>
   <canvas id="tower" width="360" height="640" aria-label="Playable tower"></canvas>
   <div class="row">
-    <div class="grp"><button id="t-brazier" type="button">Brazier 1</button><button id="t-bellows" type="button">Bellows 2</button><button id="t-kite" type="button">Mail: letter</button></div>
+    <div class="grp"><button id="t-brazier" type="button">Brazier</button><button id="t-bellows" type="button">Bellows</button><button id="t-drum" type="button">Drum</button><button id="t-kite" type="button">Mail: letter</button></div>
     <div class="grp"><button id="t-undo" class="quiet" type="button">Undo</button><button id="t-reset" class="quiet" type="button">Reset</button></div>
   </div>
   <div class="row">
@@ -58,8 +59,8 @@ canvas { min-width: 0; max-width: 100% }
     <button id="t-jump" class="key jump" type="button">Jump</button>
   </div>
   <div id="t-share" class="share" hidden><pre id="t-share-text"></pre><button id="t-copy" class="quiet" type="button">Copy result</button></div>
-  <p><b>The idea.</b> The jar sits under the eave at the top of the tower, and no plain throw reaches it. The courier carries one brazier (hot air rises above it) and two bellows (a wind in the direction he faces). Walk and climb, set a tool where you stand, then press on the scene, point, and let go to throw. A kite rides the air; a plain letter mostly ignores it. Fewer tools is the better score.</p>
-  <p><b>Keys.</b> <kbd>←</kbd> <kbd>→</kbd> move · <kbd>↑</kbd> <kbd>↓</kbd> ladder · <kbd>Space</kbd> jump · <kbd>1</kbd> brazier · <kbd>2</kbd> bellows · <kbd>C</kbd> letter or kite · <kbd>U</kbd> pick the last tool up · <kbd>R</kbd> start again. Throw with the mouse.</p>
+  <p><b>The idea.</b> The jar sits under the eave at the top of the tower, and no plain throw reaches it. Tap a tool, then tap where it should stand: the courier walks and climbs there and sets it down. A brazier sends hot air up, bellows blow sideways (tap them to turn them round), a drum bounces whatever lands on it. Then press on the scene, point, and let go to throw. A kite rides the air; a plain letter mostly ignores it. Use as many tools as you like: the most roundabout delivery is as welcome as the leanest.</p>
+  <p><b>Keys.</b> <kbd>←</kbd> <kbd>→</kbd> move · <kbd>↑</kbd> <kbd>↓</kbd> ladder · <kbd>Space</kbd> jump · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> set a brazier, bellows or drum at your feet · <kbd>C</kbd> letter or kite · <kbd>U</kbd> pick the last tool up · <kbd>R</kbd> start again. Throw with the mouse.</p>
 </div>
 <script>${js}</script>
 `;

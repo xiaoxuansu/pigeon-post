@@ -48,8 +48,8 @@ const standable = (x: number, y: number) => !solid(x, y) && at(x, y) !== 'a' && 
 
 /* ---------- tools ---------- */
 
-type Tool = { kind: 'brazier' | 'bellows'; x: number; y: number; dir: number };
-const LIMIT = { brazier: 1, bellows: 2 };
+type Tool = { kind: 'brazier' | 'bellows' | 'drum'; x: number; y: number; dir: number };
+const MAX_TOOLS = 8; // as many as you like, within reason: the fun is in the contraption
 const BRAZIER = { reach: 29, half: 1, lift: -32.9 };
 const BELLOWS = { reach: 12, tall: 4, push: 16 };
 let tools: Tool[] = [];
@@ -80,6 +80,11 @@ const fly = (ts: Tool[], m: Mail, carrier: Carrier, trail: { x: number; y: numbe
     const cx = Math.floor(m.x);
     const cy = Math.floor(m.y);
     if (at(cx, cy) === 'a') return dropsIn(prevY, m, cy) ? 'in' : 'miss';
+    if (m.vy > 0 && prevY < cy + 0.45 && ts.some((t) => t.kind === 'drum' && t.x === cx && t.y === cy)) {
+      m.vy = -Math.abs(m.vy) * 0.92; // a drum skin throws it back up
+      m.y = cy - 0.01;
+      continue;
+    }
     if (cx < 0 || cx >= W || cy >= H || cy < -6) return 'miss';
     if (cy >= 0 && (solid(cx, cy) || deck(cx, cy))) return 'miss';
   }
@@ -113,6 +118,7 @@ window.addEventListener('keydown', (e) => {
     press(k);
   } else if (e.code === 'Digit1') place('brazier');
   else if (e.code === 'Digit2') place('bellows');
+  else if (e.code === 'Digit3') place('drum');
   else if (e.code === 'KeyC') toggleKite();
   else if (e.code === 'KeyU') undo();
   else if (e.code === 'KeyR') reset();
@@ -132,8 +138,11 @@ const stepCourier = (dt: number) => {
   const mx = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0);
   if (mx) p.facing = mx;
   const cx = Math.floor(p.x);
-  const onLadderCell = ladder(cx, Math.floor(p.y - 0.5)) || ladder(cx, Math.floor(p.y - 1.2));
-  if (!p.ladder && onLadderCell && (held.has('up') || (held.has('down') && !solid(cx, Math.floor(p.y + 0.1))))) p.ladder = true;
+  const onLadderCell = ladder(cx, Math.floor(p.y - 0.5)) || ladder(cx, Math.floor(p.y - 1.2)) || (held.has('down') && ladder(cx, Math.floor(p.y + 0.1)));
+  if (!p.ladder && onLadderCell && (held.has('up') || (held.has('down') && !solid(cx, Math.floor(p.y + 0.1))))) {
+    p.ladder = true;
+    if (held.has('down') && p.ground) p.y += 0.06; // step down through the deck onto the rungs
+  }
   if (p.ladder && !onLadderCell && !ladder(cx, Math.floor(p.y))) p.ladder = false;
   if (p.ladder) {
     p.x = approach(p.x, cx + 0.5, 7.5 * dt);
@@ -192,18 +201,57 @@ const stepCourier = (dt: number) => {
 const say = (t: string, s = 3) => {
   message = { text: t, until: time + s };
 };
-const count = (k: Tool['kind']) => tools.filter((t) => t.kind === k).length;
+const NAMES = { brazier: 'Brazier lit: hot air rises above it.', bellows: 'Bellows set. Tap them to turn them round.', drum: 'Drum set: whatever lands on it bounces.' };
+const setDown = (kind: Tool['kind'], x: number, y: number, dir: number) => {
+  if (tools.length >= MAX_TOOLS) return say('The satchel is empty: pick something back up first.');
+  if (tools.some((t) => t.x === x && t.y === y)) return say('Something is already standing here.');
+  tools.push({ kind, x, y, dir });
+  say(NAMES[kind]);
+  refreshBar();
+};
 function place(kind: Tool['kind']) {
   if (won || flight) return;
   const x = Math.floor(p.x);
   const y = Math.floor(p.y - 0.5);
   if (!p.ground || !standable(x, y)) return say('Stand on firm ground to set it down.');
-  if (count(kind) >= LIMIT[kind]) return say(kind === 'brazier' ? 'Only one brazier in the satchel.' : 'Both bellows are already out.');
-  if (tools.some((t) => t.x === x && t.y === y)) return say('Something is already standing here.');
-  tools.push({ kind, x, y, dir: p.facing });
-  say(kind === 'brazier' ? 'Brazier lit: hot air rises above it.' : `Bellows set, blowing ${p.facing > 0 ? 'right' : 'left'}.`);
-  refreshBar();
+  setDown(kind, x, y, kind === 'bellows' ? p.facing : 1);
 }
+
+// "go there and set it down": the courier still does the work, the player only points
+let armed: Tool['kind'] | null = null;
+let errand: { kind: Tool['kind']; x: number; y: number; dir: number; since: number } | null = null;
+const reachable = (x: number, y: number) => standable(x, y) && (y === LEVEL.ground - 1 ? x < LEVEL.towerX : x >= 1 && x <= LEVEL.scaffoldTo && LEVEL.scaffold.includes(y + 1));
+const arm = (kind: Tool['kind']) => {
+  if (won || flight) return;
+  armed = armed === kind ? null : kind;
+  if (armed) say('Now tap where it should stand.', 4);
+  refreshBar();
+};
+const runErrand = () => {
+  if (!errand) return;
+  held.clear();
+  if (time - errand.since > 14) {
+    errand = null;
+    return say('He could not get there.');
+  }
+  const row = Math.floor(p.y - 0.5);
+  const lx = LEVEL.ladderX + 0.5;
+  if (p.ladder || row !== errand.y) {
+    if (!p.ladder && Math.abs(p.x - lx) > 0.12) press(p.x < lx ? 'right' : 'left');
+    else if (p.ladder && Math.abs(p.y - (errand.y + 1)) < 0.12) {
+      // level with the deck he wants: step off toward the spot
+      p.ladder = false;
+      p.y = errand.y + 1;
+      p.vy = 0;
+    } else press(errand.y < row || p.y > errand.y + 1 ? 'up' : 'down');
+  } else if (Math.abs(p.x - (errand.x + 0.5)) > 0.12) press(p.x < errand.x + 0.5 ? 'right' : 'left');
+  else if (p.ground) {
+    p.vx = 0;
+    p.facing = errand.dir;
+    setDown(errand.kind, errand.x, errand.y, errand.dir);
+    errand = null;
+  }
+};
 function undo() {
   if (won || flight || tools.length === 0) return;
   tools.pop();
@@ -218,6 +266,8 @@ function toggleKite() {
 }
 function reset() {
   tools = [];
+  armed = null;
+  errand = null;
   throws = 0;
   won = false;
   flight = null;
@@ -265,8 +315,28 @@ const toCell = (clientX: number, clientY: number) => {
 canvas.addEventListener('pointerdown', (e) => {
   if (won || flight) return;
   e.preventDefault();
-  canvas.setPointerCapture(e.pointerId);
   const q = toCell(e.clientX, e.clientY);
+  const tx = Math.floor(q.x);
+  if (armed) {
+    // the nearest place to stand in that column, at or below the finger
+    let ty = -1;
+    for (let y = Math.max(0, Math.floor(q.y) - 1); y < H; y++) if (reachable(tx, y)) {
+      ty = y;
+      break;
+    }
+    if (ty < 0) return say('He cannot stand there. Try the ground or the scaffold.');
+    errand = { kind: armed, x: tx, y: ty, dir: armed === 'bellows' ? (LEVEL.jar.x >= tx ? 1 : -1) : 1, since: time };
+    armed = null;
+    refreshBar();
+    return;
+  }
+  const hit = tools.find((t) => t.x === tx && Math.abs(t.y + 0.5 - q.y) < 1.2);
+  if (hit && hit.kind === 'bellows') {
+    hit.dir = -hit.dir;
+    return say(`Bellows now blow ${hit.dir > 0 ? 'right' : 'left'}.`);
+  }
+  if (errand) return;
+  canvas.setPointerCapture(e.pointerId);
   aim.on = true;
   aim.x = q.x;
   aim.y = q.y;
@@ -313,12 +383,13 @@ const tap = (id: string, fn: () => void) =>
     e.preventDefault();
     fn();
   });
-tap('t-brazier', () => place('brazier'));
-tap('t-bellows', () => place('bellows'));
+tap('t-brazier', () => arm('brazier'));
+tap('t-bellows', () => arm('bellows'));
+tap('t-drum', () => arm('drum'));
 tap('t-kite', toggleKite);
 tap('t-undo', undo);
 tap('t-reset', reset);
-const shareLine = () => `The Long Delivery · Day 1 · The Wild Goose Tower\n🧰 ${tools.length} tool${tools.length === 1 ? '' : 's'} · ✉️ ${throws} throw${throws === 1 ? '' : 's'}${useKite ? ' · kite' : ''}`;
+const shareLine = () => `The Long Delivery · Day 1 · The Wild Goose Tower\n🧰 ${tools.map((t) => ({ brazier: '🔥', bellows: '💨', drum: '🥁' })[t.kind]).join('') || 'no tools'} · ✉️ ${throws} throw${throws === 1 ? '' : 's'}${useKite ? ' · kite' : ''}`;
 tap('t-copy', () => {
   try {
     void navigator.clipboard.writeText(shareLine());
@@ -333,9 +404,8 @@ function refreshBar() {
     const el = document.getElementById(id);
     if (el) el.textContent = t;
   };
-  set('t-brazier', `Brazier ${LIMIT.brazier - count('brazier')}`);
-  set('t-bellows', `Bellows ${LIMIT.bellows - count('bellows')}`);
   set('t-kite', useKite ? 'Mail: kite' : 'Mail: letter');
+  for (const k of ['brazier', 'bellows', 'drum']) document.getElementById('t-' + k)?.classList.toggle('sel', armed === k);
 }
 
 /* ---------- drawing ---------- */
@@ -420,6 +490,16 @@ const Y = (y: number) => Math.round(y * U * HD) / HD;
 const drawTool = (t: Tool) => {
   const bx = X(t.x);
   const by = Y(t.y + 1);
+  if (t.kind === 'drum') {
+    R(c, bx + 2, by - 9, 12, 9, PAL.red);
+    R(c, bx + 2, by - 9, 2, 9, PAL.redLight);
+    R(c, bx + 12, by - 9, 2, 9, PAL.redDark);
+    R(c, bx + 1, by - 11, 14, 2, '#f6ecd4');
+    R(c, bx + 1, by - 9, 14, 1, PAL.goldDark);
+    R(c, bx + 1, by - 2, 14, 1, PAL.goldDark);
+    for (const dx of [4, 8, 11]) R(c, bx + dx, by - 6, 1, 1, PAL.gold);
+    return;
+  }
   if (t.kind === 'brazier') {
     R(c, bx + 2, by - 9, 12, 6, '#5a4a40');
     R(c, bx + 1, by - 10, 14, 2, PAL.goldDark);
@@ -516,6 +596,7 @@ const wrap = (s: string, n: number): string[] => {
 
 const tick = () => {
   time += STEP;
+  runErrand();
   if (!won) stepCourier(STEP);
   if (flight) {
     flight.i += 3; // the flight was computed when it left the hand; this only plays it back
@@ -606,6 +687,12 @@ Object.assign(window, {
       held.clear();
     },
     place,
+    arm,
+    tapCell: (x: number, y: number) => {
+      const r = canvas.getBoundingClientRect();
+      canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + ((OX + (x + 0.5) * U) / VW) * r.width, clientY: r.top + (((y + 0.5) * U) / VH) * r.height, bubbles: true }));
+    },
+    busy: () => errand !== null,
     put: (x: number, y: number) => {
       p.x = x + 0.5;
       p.y = y + 1;

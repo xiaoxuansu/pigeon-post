@@ -64,3 +64,18 @@ Surface gravity, m/s²: Earth 9.81 · Moon 1.62 (0.165 g) · Mars 3.71 (0.378 g)
 - Aim preview length per route (orbit probably needs more than Earth).
 - Whether the daily address is one fixed layout or seeded variation.
 - How much of the era layer ("Postmarks") belongs in a first release.
+
+## Past winners of Reddit's hackathons — what the user pasted from Devpost (2026-12-03)
+
+Source: project pages of "Games with a Hook" (summer 2026; 3,071 registrants, 700+ games, 14 prizes), pasted by the user; my own fetches of Devpost and Reddit were refused.
+
+- **Overall winner (name not in the paste)** — a poster sets an absurd problem, viewers draw inventions with a marker and built-in stickers, top-voted ones show on a board in the same post. React + Devvit. Lesson: the player leaves a *thing others want to look at*; funny; everything in one post; creation friction driven to zero (10,000 built-in stickers).
+- **Reddictionary** — someone proposes a word; definitions and photos are submitted *as Reddit comments* and ranked *by Reddit upvotes*; the winner becomes a permanent searchable entry; installable in any subreddit. Lesson (author's words): "design around Reddit itself instead of treating it like a generic host."
+- **TinTen** — user-made rhythm levels, playable inline in the feed with a single tap; safe mode and hard mode; built-in drawing tool keeps one art style. Lesson: lower the creation barrier so ordinary users make something good.
+- **Cattack!** (Best Use of Phaser) — cat-collecting card battles, hand-drawn pixel art, daily booster pack, collection book, shop, asynchronous challenges. Solo, one month, pivoted mid-way from a space runner.
+- **Gradient Descent** (honourable mention) — write the equation a ship flies along; 30 campaign levels, editor, a daily official level with a streak, per-level leaderboard (stars, time), solution path shared as a GIF in comments. Built with AI coding tools, listed openly.
+- **Miirps** (very likely the retention prize) — virtual pets plus asynchronous auto-battles. Every battle is a Reddit post that becomes a replay; the post stores only seed + teams + ENGINE VERSION and the client re-runs the same engine; "Battle of the Day" auto-reposts the most dramatic fight with a funny title built from player-written catchphrases; best houses ranked by real Reddit upvotes; loops silently in the feed like a GIF until first tap; all art drawn in code from the author's own sketches. States plainly: **"Reddit locks the webview to portrait"** — they added a setting that rotates the whole game 90 degrees.
+
+Reddit's own brief for that hackathon (via Phaser's announcement): wants games that "turn the comment section into part of the gameplay, create inside jokes, spark community problem-solving, or generate recurring content"; as close to launch-ready as possible; good mobile experience noticed. Does not want: obvious AI slop; and has seen too many space shooters, Wordle clones, simple platformers, trivia.
+
+What this means for The Long Delivery: portrait is settled (the webview is locked to it). A delivery must be a replayable thing stored as tool places + throw + engine version; solutions posted as comments and ranked by upvotes; a "Delivery of the Day" auto-post; players write the letter's words and those words become titles; players set problems; a personal album of stamps and unlocked parts.

@@ -291,3 +291,11 @@ One entry per change: who (which agent/role), what, why.
   real controls on a phone-sized screen (climb, place, throw until in).
   Also fixed: a canvas with a large bitmap could push pages wider than a
   phone screen (both pages).
+- [research] Six past winners recorded in docs/research/RESEARCH.md from
+  Devpost pages the user pasted. Settles the orientation question: a winner
+  states the Reddit webview is locked to portrait.
+- [tower] Tools are now unlimited (up to 8) and include a drum that bounces
+  mail; tap a tool then tap a place and the courier walks, climbs and sets it
+  down himself; tap bellows to turn them; ladders can be taken downward from
+  a deck. Tested by script: four errands up and down the scaffold, then a
+  delivery with five tools on the scene.
