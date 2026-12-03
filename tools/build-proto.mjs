@@ -28,6 +28,27 @@ const rowsHtml = [...report.matchAll(/letterbox (\w): fed from \((\d+),(\d+)\) �
   .map((m) => `<tr><td>${m[1]}</td><td>${esc(m[4])}</td><td>${m[5]} of ${m[6]}</td><td>${m[7]}%</td><td class="g-${m[8]}">${m[8]}</td></tr>`)
   .join('');
 
+const REFS = [
+  ['style_tang', 'Style — approved earlier'],
+  ['room_huaqing_s1', 'Room, screen 1 — the post road'],
+  ['room_huaqing_s2', 'Room, screen 2 — the palace gate'],
+  ['room_huaqing_s3', 'Room, screen 3 — the first court'],
+  ['room_huaqing_s4', 'Room, screen 4 — steam vent and high eave'],
+  ['courier_tang_poses', 'The courier in Tang dress'],
+  ['horse', 'The relay horse'],
+  ['props', 'Letterbox moods and props'],
+  ['props_structures', 'Structures (bottom row)'],
+  ['ui', 'Interface'],
+];
+const refsHtml = REFS.map(([f, label]) => {
+  try {
+    const b64 = readFileSync(join(ROOT, 'refs/locked/thumbs', f + '.jpg')).toString('base64');
+    return `<figure><img alt="${label}" src="data:image/jpeg;base64,${b64}"><figcaption>${label}</figcaption></figure>`;
+  } catch {
+    return '';
+  }
+}).join('');
+
 const html = `<title>Long Delivery Playtest</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -90,15 +111,25 @@ kbd { font: 12px var(--mono); border: 1px solid var(--rule); border-radius: 4px;
   .stage { gap: 0; align-items: center; background: #000 }
   .stage canvas { width: min(100vw, calc(100dvh * 640 / 352)); border: 0; border-radius: 0 }
   .pad { position: absolute; left: 0; right: 0; bottom: 30px; padding: 0 max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px)); pointer-events: none }
-  .pad button { pointer-events: auto; opacity: 0.7; background: rgba(28,32,38,0.7) }
-  .pad .jump { background: rgba(58,44,18,0.85) }
+  .pad button { pointer-events: auto; opacity: 0.82 }
   .pad .dir { width: 68px; height: 60px }
-  .pad .jump { width: 88px; height: 60px }
+  .pad .jump { width: 78px; height: 78px }
   .notes { padding: 16px max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px)) }
 }
+
+/* touch buttons as carved vermilion seals (locked reference: ui) */
+.pad button { background: #b5301a; color: #f2c14e; border: 2px solid #f2c14e; border-bottom: 5px solid #7a1c0e; box-shadow: inset 0 0 0 2px #8f2414; border-radius: 10px }
+.pad .jump { background: #c8371b; border-radius: 50%; width: 76px; height: 76px; font-size: 12px; color: #ffe2a8 }
+.pad .act { background: #5a3a24; border-color: #b98420; border-bottom-color: #2f1c10; box-shadow: none; color: #f6ecd4 }
+.pad button.on, .pad button:active { background: #8f2414; border-bottom-width: 2px }
+.pad .jump.on, .pad .jump:active { background: #8f2414 }
+.refs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px }
+.refs figure { margin: 0 }
+.refs img { width: 100%; height: auto; display: block; border-radius: 6px; border: 1px solid var(--rule) }
+.refs figcaption { font-size: 12.5px; color: var(--dim); padding-top: 4px }
 </style>
 <div class="wrap">
-  <div class="head"><h1>The Long Delivery · playtest <small>— Huaqing Palace, grey-box</small></h1><span class="tools"><button id="b-skip" class="reset" type="button">Skip to kite</button><button id="b-reset" class="reset" type="button">Reset</button></span></div>
+  <div class="head"><h1>The Long Delivery · playtest <small>— Huaqing Palace, first art pass</small></h1><span class="tools"><button id="b-skip" class="reset" type="button">Skip to kite</button><button id="b-reset" class="reset" type="button">Reset</button></span></div>
   <p class="rotate">Turn your phone sideways: this is played in landscape.</p>
   <div class="stage">
   <canvas id="game" width="640" height="352" aria-label="Playable room"></canvas>
@@ -119,7 +150,10 @@ kbd { font: 12px var(--mono); border: 1px solid var(--rule); border-radius: 4px;
   <p class="keys"><b>Keys:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> move · <kbd>Z</kbd> or <kbd>Space</kbd> jump (let go early for a short hop; <kbd>↓</kbd> + jump drops through a platform) · <kbd>↑</kbd> <kbd>↓</kbd> ladder · hold <kbd>X</kbd> to wind up, <kbd>↑</kbd> <kbd>↓</kbd> to aim (the angle stays where you leave it), release to throw · <kbd>E</kbd> mount or dismount · <kbd>C</kbd> switch letter and kite (once you have found the kite) · <kbd>R</kbd> start the room again · <kbd>K</kbd> skip to the kite.</p>
   <p><b>The little brown pots with eyes</b> are the letterboxes: each one waits for a letter (an envelope floats over it until it is fed), and feeding one opens the gate or bridge ahead.</p>
   <p>The horse cannot pass the palace gate, and the steam vent rests every few seconds.</p>
-  <p>This build exists to judge feel and difficulty. The look is a placeholder: the lit pixel world is drawn after the reference pictures are locked.</p>
+  <p>Everything on screen is drawn in code, rectangle by rectangle, against locked reference pictures. This is the first art pass of one room.</p>
+  <h2>Locked reference pictures</h2>
+  <p>Generated first, several candidates per subject, one locked each. The game above is drawn in code against these. They are my provisional picks — tell me which to swap.</p>
+  <div class="refs">${refsHtml}</div>
   <h2>Measured difficulty of this room</h2>
   <div class="tbl"><table><thead><tr><th>Jar</th><th>Easiest way that works</th><th>Standing cells it works from</th><th>Throws that go in</th><th>Grade</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
   <p>"Throws that go in" comes from a checker that searches the room with the game's physics. It is a simplified model, so each jar is also played in this exact build by a script using the real controls: all four can be fed, the saddle throw has a timing window of about a sixth of a second, and the last jar only takes the kite.</p>

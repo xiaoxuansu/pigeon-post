@@ -1,0 +1,9 @@
+Use the input image as the art style reference (flat side-view pixel art of a High Tang dynasty palace at dusk).
+
+Pixel-art user-interface sheet for a 2D side-scrolling mail-delivery game set in Tang dynasty China, on a flat dark charcoal background, crisp hard pixels, no anti-aliasing. Materials: cream rice paper, vermilion seal ink, dark wood scroll rods, a little gold. Show these separate interface pieces, tidy and evenly spaced:
+1. a small top-left status strip made of a paper slip with four square red seal slots (two stamped, two empty) and a tiny letter icon;
+2. a message banner shaped like a small unrolled hanging scroll with wooden rods at both ends and blank lines for text;
+3. a wind-up power bar as a short lacquered gauge filling from gold to red;
+4. a large "delivery complete" card: a cream paper letter with a red square postmark seal stamped at a slight offset, blank ruled lines for a short story, and three small stat rows with icons;
+5. three touch buttons for a phone: left arrow, right arrow and a larger jump button, styled as carved wooden seals.
+Keep all text areas as blank lines or simple pixel squiggles — no readable words.

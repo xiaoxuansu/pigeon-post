@@ -1,0 +1,17 @@
+Three input images. Image 1 is the character reference (a small upright grey carrier pigeon courier in a Tang round-collar robe and black futou cap, satchel on a red strap). Image 2 is a LEVEL LAYOUT for a 2D side-scrolling platformer drawn as a grey-box diagram (one screen, 40 x 22 tiles). Image 3 is the art style and architecture reference.
+
+Paint Image 2 as a finished game screen in exactly the style of Image 3. This is a paint-over: keep the layout of Image 2 EXACTLY — every floor line, wall, gap, platform, ladder, pool and box stays at the same position and the same size, because the level has been tested for play. Same 16:9 framing, same camera. Everything that is empty dark space in the layout must stay open air (background layers may show through, but nothing solid may be added there).
+
+How to read this screen (Huaqing Palace: the hot-spring court, the steam vent and the high eave):
+- the grey band along the bottom is a stone-paved palace floor
+- at the far left the floor is cut by a steaming hot-spring pool (blue) with a low vermilion bridge over it; the paler rectangle of air above it is only wind — open air
+- the yellow box on the floor right of the pool is a three-colour glazed clay-jar letterbox with sleepy eyes
+- the grey block with a ladder on each side is a white marble terrace with wooden ladders; the small diamond on top is a red-and-gold paper kite, the small white shape a bundle of letters
+- the tall pale column right of the terrace is hot steam rising from a vent in the floor; the pale band it meets near the top is a cross-wind — both open air
+- the dark horizontal bar near the top is a deep palace eave with large dougong brackets; the short vertical bar hanging below it is a vermilion beam
+- the short bar with a yellow box on it, high on the right, is a small bracket holding another clay-jar letterbox, tucked under the eave
+- the tall thin wall reaching the top is an inner palace wall with a closed vermilion door at its foot
+- the bright shape at the far right is the way onward: vermilion doors thrown open with warm light pouring out
+- background only: a grand palace hall facade with red columns, glowing lattice windows, red silk lanterns and banners
+
+Strictly flat 2D side elevation with NO perspective: facades only, floors as horizontal bands seen edge-on, no top surfaces, no receding diagonals. Depth only as flat parallel layers: a dark silhouette foreground along the bottom edge, the playable layer, and pale flat background layers of palace roofs, a pagoda and blue-green mountains under a gold and rose dusk sky. Lavish High Tang splendour. Crisp hard pixels, banded and dithered shading, one darkest outline colour. No text, no letters, no UI, no watermark.

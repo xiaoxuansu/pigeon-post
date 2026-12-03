@@ -211,3 +211,20 @@ One entry per change: who (which agent/role), what, why.
   only after a committed turn; landing kick; trauma shake and hit-stop on a
   soak; a short hit-stop and sparks on delivery. Ours: red dust under the
   relay horse. Not ported: his rig (cloak, IK), lighting, sound.
+- [refs] Reference round for room tang_huaqing_1, following the reference
+  workflow (several candidates per subject, always with picture input, then
+  lock): 15 candidates via fal — four room screens ×2 painted over the
+  tested blockout, horse ×2, props ×2, interface ×2, courier poses +1.
+  Ten locked in `refs/locked/` with reasons in LOCKED.md (provisional: lead's
+  pick, user may veto). Rejected: s2_a1 (perspective), s4_a1 (layout drift).
+- [art] `src/proto/art.ts`: the room drawn in code, rectangles only, flat
+  layers (sky, mountains + pagoda, misty halls, scenery, play layer, dark
+  foreground), baked tile and scenery layers, dusk overlay with lantern and
+  window light. Courier, horse, jar, kite, letter redrawn to the locked
+  sheets. Interface: paper slip with seal slots, scroll banner, gold gauge,
+  stamped delivery card with the day's story, seal-style touch buttons.
+  Two self-critique rounds against the locked pictures (round 1 failures:
+  blocky trees, red-only gate walls, cross-shaped foreground, wrong robe
+  colour, square jar).
+  Not yet like the reference: lighting is one overlay, not his eleven
+  passes; no motion-reference clips; no sound; no separate critic agents.

@@ -1,0 +1,12 @@
+Three input images. Image 1 is the character reference (a small upright grey carrier pigeon courier in a Tang round-collar robe and black futou cap, satchel on a red strap). Image 2 is a LEVEL LAYOUT for a 2D side-scrolling platformer drawn as a grey-box diagram (one screen, 40 x 22 tiles). Image 3 is the art style and architecture reference.
+
+Paint Image 2 as a finished game screen in exactly the style of Image 3. This is a paint-over: keep the layout of Image 2 EXACTLY — every floor line, wall, gap, platform, ladder, pool and box stays at the same position and the same size, because the level has been tested for play. Same 16:9 framing, same camera. Everything that is empty dark space in the layout must stay open air (background layers may show through, but nothing solid may be added there).
+
+How to read this screen (the start of a Tang dynasty post road at dusk, outside the palace):
+- the grey band along the bottom is the ground: a rammed-earth post road with tufts of grass
+- the single small grey block standing on the road is a carved stone way-marker (milestone)
+- the blue rectangle cut into the ground at the right is a shallow river ford
+- the pale capsule at far left is the pigeon courier; the brown shape beside him is a saddled bay relay horse with a jade saddle-cloth
+- behind the playable layer (as background only): a small roadside relay station pavilion with a tiled roof and red lanterns behind the horse, and lychee orchards heavy with red fruit along the road
+
+Strictly flat 2D side elevation with NO perspective: facades only, floors as horizontal bands seen edge-on, no top surfaces, no receding diagonals. Depth only as flat parallel layers: a dark silhouette foreground along the bottom edge, the playable layer, and pale flat background layers of palace roofs, a pagoda and blue-green mountains under a gold and rose dusk sky. Lavish High Tang splendour. Crisp hard pixels, banded and dithered shading, one darkest outline colour. No text, no letters, no UI, no watermark.

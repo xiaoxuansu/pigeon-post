@@ -1,0 +1,6 @@
+Use the first input image as the character reference (the small grey carrier pigeon courier in Tang round-collar robe and black futou cap, red satchel strap) and the second as the art style reference.
+
+Pixel-art key-pose sheet for a 2D side-scrolling platformer, flat dark charcoal background, strict side view facing right, no perspective, crisp hard pixels, one darkest outline colour, banded shading. The subject is a Tang dynasty relay post horse: a sturdy bay horse with a dark mane and tail, a jade-green saddle-cloth edged in gold, a wooden saddle, a red bridle and a red tassel on the chest — in the spirit of Tang sancai pottery horses. Two tidy rows, same scale throughout:
+row 1 (horse alone): standing; four frames of a full gallop cycle; mid-jump with legs tucked;
+row 2 (the pigeon courier riding the horse, small on its back): standing; galloping; jumping; galloping while the rider winds up to throw a letter; galloping while the rider releases the letter forward; the horse refusing at a gate.
+No text, no labels, no numbers, no watermark.

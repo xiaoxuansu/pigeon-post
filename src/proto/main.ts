@@ -15,6 +15,27 @@ import {
   stepMail,
 } from '../game/physics';
 import type { Carrier, Mail } from '../game/physics';
+import {
+  bakeBackdrop,
+  bakeScenery,
+  bakeTiles,
+  paintAim,
+  paintBackdrop,
+  paintFlow,
+  paintForeground,
+  paintHorse,
+  paintHud,
+  paintJar,
+  paintKite,
+  paintLetter,
+  paintLight,
+  paintMark,
+  paintPigeon,
+  paintToast,
+  paintWater,
+  paintWin,
+} from './art';
+import type { Light, RoomView } from './art';
 
 /* ---------- room ---------- */
 
@@ -782,101 +803,73 @@ const stepMailFlight = (dt: number) => {
 
 /* ---------- drawing (placeholder look) ---------- */
 
-const px = (x: number) => Math.round((x - camX) * PX + cam.sx);
+let camPx = 0;
+const px = (x: number) => Math.round(x * PX) - camPx + Math.round(cam.sx);
 const py = (y: number) => Math.round(y * PX + cam.sy + cam.kickY);
-const rect = (x: number, y: number, w: number, h: number, color: string) => {
-  ctx.fillStyle = color;
-  ctx.fillRect(px(x), py(y), Math.round(w * PX), Math.round(h * PX));
+
+const view: RoomView = {
+  W,
+  H,
+  at,
+  open: (ch) => (isDoor(ch) ? !fed.has(ch.toLowerCase()) : fed.has(bridgeBox(ch))),
+  isDoor,
+  isBridge,
+  isBox,
 };
+const backdrop = bakeBackdrop();
+const lights: Light[] = [];
+const scenery = bakeScenery(view, lights);
+if (exitAt) lights.push({ x: (exitAt.x + 0.5) * PX, y: exitAt.y * PX - 6, r: 84, col: '255,224,150' });
+let tiles = bakeTiles(view);
+let tilesKey = '';
+let wonWall = 0;
 
 const draw = () => {
-  // flat layers, no perspective
-  ctx.fillStyle = '#e9a06a';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#f0c27a';
-  ctx.fillRect(0, 5 * PX, canvas.width, 5 * PX);
-  ctx.fillStyle = '#f6d99a';
-  ctx.fillRect(0, 9 * PX, canvas.width, 4 * PX);
-  for (let i = 0; i < 9; i++) {
-    const bx = i * 26 - ((camX * 0.25) % 26);
-    ctx.fillStyle = '#7fa7a8';
-    ctx.beginPath();
-    ctx.moveTo((bx - 14) * PX, 14 * PX);
-    ctx.lineTo(bx * PX, (7 + (i % 3)) * PX);
-    ctx.lineTo((bx + 14) * PX, 14 * PX);
-    ctx.fill();
+  camPx = Math.round(camX * PX);
+  const ox = -camPx + Math.round(cam.sx);
+  const oy = Math.round(cam.sy + cam.kickY);
+  paintBackdrop(ctx, backdrop, camPx);
+  ctx.drawImage(scenery, ox, oy);
+  const key = [...fed].sort().join('');
+  if (key !== tilesKey) {
+    tiles = bakeTiles(view);
+    tilesKey = key;
   }
-  for (let i = 0; i < 12; i++) {
-    const bx = i * 17 - ((camX * 0.5) % 17);
-    ctx.fillStyle = '#c9b9a4';
-    ctx.fillRect(Math.round(bx * PX), 13 * PX, 11 * PX, 7 * PX);
-    ctx.fillStyle = '#8f8a86';
-    ctx.fillRect(Math.round((bx - 1) * PX), 12 * PX, 13 * PX, PX);
-  }
+  paintWater(ctx, view, camPx, time, Math.round(cam.sx), oy);
+  ctx.drawImage(tiles, ox, oy);
 
   const x0 = Math.floor(camX) - 1;
   for (let y = 0; y < H; y++) {
     for (let x = x0; x < x0 + VIEW_W + 3; x++) {
       const c = at(x, y);
-      if (c === '#') {
-        rect(x, y, 1, 1, '#d9cdbb');
-        if (at(x, y - 1) !== '#') rect(x, y, 1, 0.18, '#f6efe2');
-      } else if (c === '=') rect(x, y, 1, 0.3, '#7a4a2a');
-      else if (c === 'l') {
-        rect(x + 0.15, y, 0.12, 1, '#8a5a34');
-        rect(x + 0.73, y, 0.12, 1, '#8a5a34');
-        rect(x + 0.15, y + 0.45, 0.7, 0.12, '#8a5a34');
-      } else if (c === '^') {
-        rect(x, y, 1, 1, '#3aa7b8');
-        if (at(x, y - 1) !== '^') rect(x, y + 0.1 + 0.08 * Math.sin(time * 3 + x), 1, 0.12, '#bfeef2');
-      } else if (isDoor(c)) {
-        if (!fed.has(c.toLowerCase())) {
-          rect(x, y, 1, 1, '#c8371b');
-          rect(x + 0.4, y + 0.4, 0.2, 0.2, '#ffd45e');
-        }
-      } else if (isBridge(c) && fed.has(bridgeBox(c))) rect(x, y, 1, 0.3, '#c8371b');
-      else if (c === 'L') rect(x + 0.25, y + 0.45, 0.5, 0.35, '#fffdf5');
-      else if (c === 'K' && !hasKite) {
-        const bob = Math.sin(time * 2.4) * 0.12;
-        for (let i = 0; i < 5; i++) {
-          const w = 0.2 + (i < 3 ? i : 4 - i) * 0.3;
-          rect(x + 0.5 - w / 2, y - 0.5 + bob + i * 0.2, w, 0.2, i % 2 ? '#e8b23a' : '#c8371b');
-        }
-        for (let i = 0; i < 3; i++) rect(x + 0.44 + Math.sin(time * 4 + i) * 0.1, y + 0.55 + bob + i * 0.16, 0.12, 0.1, '#2f2318');
-      }
-      else if (c === 'E') {
-        rect(x - 0.3, y - 2, 1.6, 3, '#ffd45e');
-        rect(x - 0.1, y - 1.7, 1.2, 2.7, '#fff3c4');
-      }
-      if (flows[c]) {
-        const f = flows[c];
-        const live = c !== 'u' || geyserOn();
-        if (live && f) {
-          const t = (time * 0.9 + ((x * 7 + y * 13) % 10) / 10) % 1;
-          ctx.fillStyle = c === 'u' ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.5)';
-          ctx.fillRect(px(x + 0.5 + Math.sign(f.x) * (t - 0.5)), py(y + 0.5 + Math.sign(f.y) * (t - 0.5)), 2, c === 'u' ? 4 : 2);
-        }
-      }
+      const f = flows[c];
+      if (f && (c !== 'u' || geyserOn())) paintFlow(ctx, px(x), py(y), f.x, f.y, x * 31 + y * 17, time, c === 'u');
+      if (c === 'K' && !hasKite) paintKite(ctx, px(x + 0.5), py(y + 0.2) + Math.round(Math.sin(time * 2.4) * 2), time);
     }
   }
 
   for (const [id, p] of Object.entries(boxes)) {
     const isFed = fed.has(id);
-    const chew = isFed && time - (chomp[id] ?? -9) < 1.2 ? Math.sin(time * 22) * 0.06 : 0;
-    rect(p.x + 0.05, p.y + 0.15 + chew, 0.9, 0.85 - chew, isFed ? '#8a9a3c' : '#a8693c');
-    rect(p.x + 0.2, p.y + chew, 0.6, 0.2, '#2f2318');
-    if (!isFed) {
-      const bob = Math.sin(time * 3 + p.x) * 0.08;
-      rect(p.x + 0.2, p.y - 0.75 + bob, 0.6, 0.4, '#fff8e6');
-      rect(p.x + 0.2, p.y - 0.75 + bob, 0.6, 0.06, '#c8371b');
-      rect(p.x + 0.44, p.y - 0.3 + bob, 0.12, 0.12, '#2f2318');
-    }
-    const blink = (time + p.x) % 4.2 < 0.15;
-    if (!blink) {
-      rect(p.x + 0.25, p.y + 0.45, 0.14, isFed ? 0.06 : 0.14, '#2f2318');
-      rect(p.x + 0.6, p.y + 0.45, 0.14, isFed ? 0.06 : 0.14, '#2f2318');
-    }
+    const chew = isFed && time - (chomp[id] ?? -9) < 1.2 ? Math.abs(Math.sin(time * 22)) * 0.12 : 0;
+    paintJar(ctx, px(p.x), py(p.y), isFed, chew, (time + p.x) % 4.2 < 0.15, time);
   }
+
+  if (horse.present && !player.mounted) paintHorse(ctx, px(horse.x), py(horse.y), 1, 0, 0, true);
+  if (player.mounted) paintHorse(ctx, px(player.x), py(player.y), player.facing, player.runPhase, Math.abs(player.vx), player.onGround);
+  paintPigeon(ctx, {
+    x: px(player.x) + (player.mounted ? -player.facing * 2 : 0),
+    y: py(player.y) - (player.mounted ? 21 : 0),
+    facing: player.facing,
+    squash: player.squash,
+    lean: player.lean * (player.mounted ? 0.4 : 1),
+    phase: player.onLadder ? player.y : player.runPhase,
+    moving: Math.abs(player.vx) > 0.5,
+    grounded: player.onGround,
+    mounted: player.mounted,
+    charging: aim.charging,
+    kite: useKite,
+    climbing: player.onLadder,
+  });
 
   for (const q of particles) {
     const k = q.age / q.life;
@@ -886,49 +879,27 @@ const draw = () => {
     ctx.fillRect(px(q.x), py(q.y) - sz, sz, sz);
   }
   ctx.globalAlpha = 1;
-  if (horse.present && !player.mounted) drawHorse(horse.x, horse.y, 0);
-  if (player.mounted) drawHorse(player.x, player.y, Math.abs(player.vx));
-  drawPigeon();
+
+  if (flying) {
+    for (let i = 0; i < flying.trail.length; i += 6) {
+      const t = flying.trail[i];
+      if (!t) continue;
+      ctx.globalAlpha = 0.25 + (0.5 * i) / flying.trail.length;
+      ctx.fillStyle = '#fff6dc';
+      ctx.fillRect(px(t.x), py(t.y), 2, 2);
+    }
+    ctx.globalAlpha = 1;
+    if (flying.carrier === KITE) paintKite(ctx, px(flying.m.x), py(flying.m.y), time, true);
+    else paintLetter(ctx, px(flying.m.x), py(flying.m.y), flying.spin);
+  }
+
+  paintLight(ctx, lights, camPx - Math.round(cam.sx), time);
+  paintForeground(ctx, backdrop, camPx);
 
   for (const m of marks) {
     const age = time - m.born;
-    if (age > 6) continue;
-    ctx.globalAlpha = Math.max(0, 1 - age / 6);
-    rect(m.x - 0.2, m.y - 0.2, 0.4, 0.4, '#2f2318');
-    ctx.fillStyle = '#b3261e';
-    ctx.font = 'bold 10px ui-monospace, Menlo, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(m.text, px(m.x), py(m.y - 0.8 - Math.min(1, age)));
-    ctx.globalAlpha = 1;
-  }
-
-  if (flying) {
-    ctx.fillStyle = 'rgba(47,35,24,0.35)';
-    for (let i = 0; i < flying.trail.length; i += 6) {
-      const t = flying.trail[i];
-      if (t) ctx.fillRect(px(t.x), py(t.y), 2, 2);
-    }
-    const m = flying.m;
-    ctx.save();
-    ctx.translate(px(m.x), py(m.y));
-    ctx.rotate(flying.spin);
-    if (flying.carrier === KITE) {
-      ctx.fillStyle = '#fffdf5';
-      ctx.beginPath();
-      ctx.moveTo(0, -9);
-      ctx.lineTo(7, 0);
-      ctx.lineTo(0, 9);
-      ctx.lineTo(-7, 0);
-      ctx.fill();
-      ctx.fillStyle = '#c8371b';
-      ctx.fillRect(-1, -9, 2, 18);
-    } else {
-      ctx.fillStyle = '#fffdf5';
-      ctx.fillRect(-5, -3, 10, 6);
-      ctx.fillStyle = '#c8371b';
-      ctx.fillRect(-1, -1, 2, 2);
-    }
-    ctx.restore();
+    if (age > 5) continue;
+    paintMark(ctx, px(m.x), py(m.y - 1 - Math.min(1, age * 2)), m.text, Math.max(0, Math.min(1, 5 - age)));
   }
 
   if (aim.charging) {
@@ -947,74 +918,24 @@ const draw = () => {
       dy = -Math.sin(aim.angle);
     }
     // only a short stub of direction — no trajectory preview
-    ctx.fillStyle = '#2f2318';
-    for (let i = 1; i <= 4; i++) {
-      ctx.fillRect(px(h.x + dx * i * 0.55 * (0.5 + charge)), py(h.y + dy * i * 0.55 * (0.5 + charge)), 3, 3);
-    }
-    rect(player.x - 0.7, player.y - (player.mounted ? 3.1 : 2.1), 1.4, 0.16, '#2f2318');
-    rect(player.x - 0.7, player.y - (player.mounted ? 3.1 : 2.1), 1.4 * charge, 0.16, charge >= 1 ? '#c8371b' : '#ffd45e');
+    paintAim(ctx, px(h.x), py(h.y), dx, dy, charge, px(player.x), py(player.y - (player.mounted ? 3.6 : 2.3)));
   }
 
-  ctx.fillStyle = 'rgba(20,22,26,0.82)';
-  ctx.fillRect(0, 0, canvas.width, 18);
-  ctx.fillStyle = '#f6efe2';
-  ctx.font = '11px ui-monospace, Menlo, monospace';
-  ctx.textAlign = 'left';
-  const total = Object.keys(boxes).length;
-  ctx.fillText(`THROWS ${throws}   FED ${fed.size}/${total}   SOAKED ${soaked}   ${time.toFixed(0)}s   MAIL: ${useKite ? 'KITE' : 'LETTER'}${geyserOn() ? '' : '   (steam resting)'}`, 6, 13);
-  if (time < toast.until) {
-    ctx.fillStyle = 'rgba(20,22,26,0.82)';
-    ctx.fillRect(0, canvas.height - 20, canvas.width, 20);
-    ctx.fillStyle = '#ffd45e';
-    ctx.textAlign = 'center';
-    ctx.fillText(toast.text, canvas.width / 2, canvas.height - 6);
-  }
+  paintHud(ctx, {
+    fed: Object.keys(boxes).sort().map((id) => fed.has(id)),
+    throws,
+    soaked,
+    seconds: time,
+    kite: useKite,
+    hasKite,
+    steamOn: geyserOn(),
+    title: 'HUAQING PALACE · TANG, 750',
+  });
+  if (time < toast.until && !won) paintToast(ctx, toast.text, toast.until - time);
   if (won) {
-    ctx.fillStyle = 'rgba(20,22,26,0.86)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#ffd45e';
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 22px ui-monospace, Menlo, monospace';
-    ctx.fillText('DELIVERED', canvas.width / 2, 130);
-    ctx.fillStyle = '#f6efe2';
-    ctx.font = '13px ui-monospace, Menlo, monospace';
-    ctx.fillText(`${roomName}`, canvas.width / 2, 160);
-    ctx.fillText(`throws ${throws} · soaked ${soaked} · ${wonAt.toFixed(1)} s`, canvas.width / 2, 184);
-    ctx.fillText('Reset to try for fewer throws.', canvas.width / 2, 214);
-  }
-};
-
-const drawHorse = (x: number, y: number, speed: number) => {
-  const gait = player.runPhase * Math.PI * 2;
-  const moving = speed > 1 && player.onGround;
-  const bob = moving ? Math.sin(gait * 2) * 0.08 : speed > 1 ? -0.06 : 0;
-  rect(x - 0.9, y - 1.5 + bob, 1.8, 0.8, '#8a5a34');
-  rect(x + 0.55, y - 2.2 + bob, 0.45, 0.9, '#8a5a34');
-  rect(x + 0.6, y - 2.45 + bob, 0.7, 0.4, '#8a5a34');
-  const swing = moving ? Math.sin(gait) * 0.32 : speed > 1 ? 0.28 : 0;
-  rect(x - 0.75 + swing, y - 0.75, 0.22, 0.75, '#6d4320');
-  rect(x + 0.5 - swing, y - 0.75, 0.22, 0.75, '#6d4320');
-  rect(x - 1.15, y - 1.45 + bob, 0.3, 0.6, '#4a2c14');
-};
-
-const drawPigeon = () => {
-  const base = player.y - (player.mounted ? 1.5 : 0);
-  const sy = 1 + player.squash; // taller when stretched
-  const sx = 1 - player.squash * 0.7; // and thinner
-  const lean = (aim.charging ? -player.facing * 0.12 : 0) + player.lean * (player.mounted ? 0.08 : 0.2);
-  const bx = (o: number) => player.x + o * sx + lean;
-  const by = (o: number) => base - o * sy;
-  rect(bx(-0.32), by(1.15), 0.64 * sx, 0.95 * sy, '#7f8ea3');
-  rect(bx(-0.26) + lean * 0.6, by(1.55), 0.52 * sx, 0.5 * sy, '#93a2b6');
-  rect(bx(player.facing * 0.26 - 0.08) + lean * 0.6, by(1.36), 0.22, 0.12, '#e8883a');
-  rect(bx(player.facing * 0.1 - 0.04) + lean * 0.6, by(1.42), 0.08, 0.08, '#14161a');
-  rect(bx(-0.34), by(0.95), 0.68 * sx, 0.1, '#c8371b');
-  if (!player.mounted) {
-    const step = player.onGround && Math.abs(player.vx) > 0.5 ? Math.sin(player.runPhase * Math.PI * 2) * 0.16 : 0;
-    const tuck = player.onGround ? 0 : 0.08;
-    rect(player.x - 0.18 + step, base - 0.22 + tuck, 0.1, 0.22 - tuck, '#e8883a');
-    rect(player.x + 0.08 - step, base - 0.22 + tuck, 0.1, 0.22 - tuck, '#e8883a');
-  }
+    if (!wonWall) wonWall = performance.now();
+    paintWin(ctx, { title: roomName, throws, soaked, seconds: wonAt, k: (performance.now() - wonWall) / 1000 });
+  } else wonWall = 0;
 };
 
 /* ---------- loop ---------- */

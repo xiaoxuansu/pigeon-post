@@ -1,0 +1,7 @@
+Use the input image as the art style reference (flat side-view pixel art of a High Tang dynasty palace at dusk).
+
+Pixel-art prop sheet for a 2D side-scrolling platformer, flat dark charcoal background, strict side view, no perspective, crisp hard pixels, one darkest outline colour, banded shading. Every prop drawn small, at the scale of one or two 16-pixel tiles, in tidy rows with even spacing:
+row 1: a living letterbox — a squat Tang sancai three-colour glazed pottery jar (amber, green and cream glaze running down from the shoulder) with two sleepy eyes and an open mouth at the top — shown waiting, blinking, chewing with cheeks full, and content with eyes closed;
+row 2: a folded paper letter with a red seal; the same letter tied to a small red-and-gold diamond paper kite with a ribbon tail; a red silk palace lantern lit; a carved stone way-marker; a blue-and-white planter of pink peonies; a lacquered box of red lychees;
+row 3: a short bracketed vermilion wooden balcony (side view); a wooden ladder; a low vermilion plank bridge with posts; a vermilion palace door with gilded studs, closed and open; a section of white marble terrace with a carved band.
+No text, no labels, no numbers, no watermark.

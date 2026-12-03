@@ -1,0 +1,11 @@
+Three input images. Image 1 is the character reference (a small upright grey carrier pigeon courier in a Tang round-collar robe and black futou cap, satchel on a red strap). Image 2 is a LEVEL LAYOUT for a 2D side-scrolling platformer drawn as a grey-box diagram (one screen, 40 x 22 tiles). Image 3 is the art style and architecture reference.
+
+Paint Image 2 as a finished game screen in exactly the style of Image 3. This is a paint-over: keep the layout of Image 2 EXACTLY — every floor line, wall, gap, platform, ladder, pool and box stays at the same position and the same size, because the level has been tested for play. Same 16:9 framing, same camera. Everything that is empty dark space in the layout must stay open air (background layers may show through, but nothing solid may be added there).
+
+How to read this screen (the post road arriving at the palace gate):
+- the grey band along the bottom is a rammed-earth post road
+- the short bar high in the air with a yellow box on it is a small bracketed vermilion balcony holding a three-colour glazed clay jar with two sleepy eyes (a living letterbox)
+- the tall thin wall at the right reaching the top of the screen is the palace gate wall: white plaster, vermilion columns, a tiled gate-tower eave; the red section at its foot is a closed vermilion gate with gilded door studs
+- background only: lychee orchards, then the outer palace wall with lanterns
+
+Strictly flat 2D side elevation with NO perspective: facades only, floors as horizontal bands seen edge-on, no top surfaces, no receding diagonals. Depth only as flat parallel layers: a dark silhouette foreground along the bottom edge, the playable layer, and pale flat background layers of palace roofs, a pagoda and blue-green mountains under a gold and rose dusk sky. Lavish High Tang splendour. Crisp hard pixels, banded and dithered shading, one darkest outline colour. No text, no letters, no UI, no watermark.
