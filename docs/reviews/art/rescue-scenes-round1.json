@@ -1,0 +1,547 @@
+[
+ {
+  "done": [
+   "Scene painted in /Users/xiaoxuansu/second-guess/src/proto/scenes/moon.ts with helpers moonKit.ts, moonTower.ts and moonCourier.ts in the same folder; canvas rectangles only, no images, no network. Type-check shows zero errors in the moon files.",
+   "Sky and far layers: black sky with about 200 baked stars (dimmed in the top 50 units), 12 twinkling stars, a slow relay satellite, a pixel Earth with sea, land, cloud and a night side, and two pale dune layers with grey lee flanks.",
+   "Ground: dust plain in three flat bands with dithered seams, craters, pebbles, a trail of three-toed prints, three solar panels, the black robot dog, and a rover with mast camera, aerials and wheel tracks.",
+   "Post tower: five habitat drums with gold-foil shoulders and white enamel, each with an orange hatch ring exactly on its contract rectangle (296..343, holeTop(i)..+40). Each has a vent box, a numbered storey plate (5 down to 1), a pipe riser, a feed cable and a lit collar. On top are a roof deck with two beacons and a tilted ribbed dish; below are the service neck, the gold landing stage with white panels and cables, engine bell, ladder, centre probe and one leg with a footpad.",
+   "hole(): open shows a dark room with a flickering hanging lamp, a shelf of sorted letters and mail sacks, the door swung out to the left, and a green status lamp. Shut shows a rust hatch cover with bolts and a lit window, a paper slip with a red crescent postmark and '2150', and a red status lamp. The first 0.2 s is animated both ways (cover swings from the hinge, then the postmark stamps down); I checked this on a rendered frame strip.",
+   "Perch: faceted rock ledge with its top at y=470, a boulder, cracks, an overhang shadow, the beacon lamp with a pulsing dithered halo, and the post flag held stiff on a wire (no air).",
+   "Courier, about 30 units tall, painted in moonCourier.ts in all five poses (idle with breathing and blink, windup, release, cheer as a slow high hop with fanned wings, dismay with a tear). White suit, orange collar and cuffs, bubble helmet with glare, pack, satchel on a strap, grey pigeon head and orange beak visible through the glass. The shared pigeon painter is untouched.",
+   "front(): black rock masses and wreck struts in the two bottom corners; the middle is left open.",
+   "Cost: static art is baked once (back layer, front layer, door, postmark and courier sprites); msPerFrame measured 0.52 to 0.72 ms, including with live=1.",
+   "Final screenshots are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-moon/. Headless Chrome on port 9402 is killed and its profile deleted."
+  ],
+  "notDone": [
+   "Only one builder pass with three look-and-fix rounds; no critic round yet.",
+   "The scene was only run in the specimen page, not inside the real game (src/proto/rescue.ts), which does not appear to call the Scene files yet.",
+   "Release and dismay poses were looked at once, before the head was reshaped, and not re-shot afterwards.",
+   "The tower's right leg and the right half of each drum are off-screen: the contract puts the openings at x=296..343 of 360, so only 17 units remain to their right.",
+   "The grey pipe run outside the drums in the reference is reduced to short risers inside the service column.",
+   "No drifting dust (deliberate: no air on the Moon).",
+   "Working files (zoom crops, reference crops, s1.png, s2.png, shot.mjs, build.sh, scenes.html) are left in the scene-moon working directory."
+  ],
+  "selfCritique": "Where it still differs from the locked reference:\n\n1. **Tower width.** The reference tower is about 70 units wide with the hatch left of centre and a broad panel and pipe side. Ours is cut by the screen edge right after the hatch, so it reads as a slimmer strip and the hatch ring fills the drum; the ring overlaps the gold shoulders instead of sitting clear inside the white band.\n2. **Drum height.** Drums are 46 units tall against about 66 in the reference, so the collars are 3 units thin and their gadgets are less legible.\n3. **Base.** The landing stage and neck are taller than in the reference because the rack ends at y=398 and the ground is at 520. The ladder and the white leg strut are long, and the strut is rather plain.\n4. **Shut hatch.** The reference shows no shut state. I added a cream paper slip so the red postmark reads against the rust door; that is my invention. The slip partly covers the door's little window.\n5. **Open door.** It is a narrow oval drawn left of the opening, as in the reference. That is a slight foreshortening rather than a strict elevation, and a letter passes in front of it just before entering.\n6. **Dunes.** They are lower and more evenly banded than the reference's big cut-paper swooshes, and the pale far flat is thinner.\n7. **Ledge.** The lit top stratum is about 7 units thick against about 14 in the reference, and the lamp halo is smaller and browner than the reference's wide checker halo.\n8. **Earth.** It is a little smaller (radius 18) and more saturated than the reference's pale Earth.\n9. **Courier.** At 30 units the torso is busy (cuff, strap, satchel, belt and patch crowd each other) and the legs are short; the head is still slightly boxy. The cheer wings are spikier than the broad feathered wings on the pose sheet. The windup fist does not hold a letter.\n10. **Foreground.** The silhouettes are plain black with two faint facets, close to the reference but with simpler shapes.",
+  "msPerFrame": 0.54,
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-moon/final-open.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-moon/final-mixed.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-moon/final-windup.png"
+  ]
+ },
+ {
+  "done": [
+   "Painted the whole Chang'an Scene in /Users/xiaoxuansu/second-guess/src/proto/scenes/changan.ts (the only project file touched; no helper files, no commits). Type-check shows zero errors in my file; no page errors in Chrome.",
+   "Sky and far layers: eleven sunset bands from rose to yellow with dotted transitions, flat cloud streaks, pale low sun, three teal hill ranges with haze, far pagoda, two far halls, ward wall with battlements, two tree lines. The top 50 units and the middle of the picture are plain sky.",
+   "Ground: stone coping at GROUND (520), grey brick retaining wall darkening downward, bronze three-legged brazier with a dotted halo and firelight on the coping.",
+   "Post tower: five storeys whose openings sit exactly on the contract rectangles (x 296, holeTop(i), 47 x 40). Red lacquer posts with gilt collars, white bay with a barred window, green-glazed top hip roof with a gilt nine-ring spire, four tile skirts with lifted tips, gilt bracket sets and inverted-V struts, and a lantern at every eave corner.",
+   "Tower base: because the rectangles end at y 398 and the ground is at 520, the tower stands on a tall brick podium with a bracketed platform, lotus-petal cornice, studded red gate under a blue-and-gold name board, teal banner, arm lantern and three steps.",
+   "hole(): open shows a dark post room with scroll shelves and a small flickering oil lamp. Shut is two red plank leaves with gilt studs and lamplit barred lattice sliding to meet in 0.13 s, then a paper seal strip with a red round postmark and wavy cancel lines slapped on from 0.1 to 0.2 s, with a short spark ring. Reopening slides the leaves apart. I checked the frames at since = 0, 0.05, 0.1, 0.15, 0.2 in a test page.",
+   "Perch and courier: a relay pavilion roof corner with its level eave end at y 470 under his feet, owl-tail ridge end, drip tiles, rafter ends, brackets, columns, rail and hanging lantern. The courier is paintPigeon, not redrawn: idle, windup (letter held back), release (arm flung forward), cheer (hop), dismay (crouched, wings low). All five were looked at in screenshots.",
+   "front(): dark garden silhouettes of pointed leaves and shrubs, heaped in both bottom corners and low in the middle, all below the ground line except the left corner fronds.",
+   "Life per frame: lantern glow breathing on separate beats, brazier flames and sparks, three far birds across the sun, nine small slow petals, room lamps flickering.",
+   "Performance: everything static is baked once into two offscreen canvases. msPerFrame measured 0.36 with live=1 and about 0.6 on frozen frames, against the 2 ms limit.",
+   "Final screenshots are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-changan: final-open.png, final-mixed.png, final-windup.png. Chrome on port 9400 is killed and its profile deleted; shot.mjs, anim.ts, anim.html and scenes.html are left there as tools."
+  ],
+  "notDone": [
+   "No critic round: this is one builder pass with about five look-and-fix loops of my own.",
+   "Not looked at inside the real game page (src/proto/rescue.ts): only the specimen page and my own test page for the hole animation.",
+   "Nothing sways: lanterns, banner and foliage are baked still; only glows, flames, sparks, birds and petals move.",
+   "Cheer was only screenshotted near the top of a rise; the wings-out falling half of the hop depends on the vy I pass and I did not look at a frame of it.",
+   "The characters on the name board, banner and postmark are stroke impressions, not readable hanzi."
+  ],
+  "selfCritique": "Where it still differs from scene_changan.png:\n\n1. Tower proportions. The reference tower is about 105 units wide on screen with 83-unit storeys. The contract gives 46-unit storeys with a 40-unit opening, so mine is slim (64 units visible), each skirt is only a 6-unit band across the face (it only becomes a proper roof wedge left of the wall), and the brackets under each skirt are a small stepped corner arm instead of the full bracket rows of the reference.\n\n2. The base. In the reference the fifth opening is the ground-floor door on a low stone base with stairs. Here the five openings end 122 units above the ground, so I put the tower on a tall brick podium with a gate. That keeps five storeys and five roofs, but it is an invention the reference does not have and the bottom right is greyer than the reference's all-red tower. The alternative, a sixth roof over a timber ground hall, would look closer but read as six storeys. This is a decision for the lead or owner.\n\n3. Left pavilion and courier scale. In the reference the hall fills the left 40% of the picture with tall columns and the pigeon is about 45 units tall. With feet fixed at (54, 470) and ground at 520, mine is a small roof corner on 24-unit columns, the owl-tail ridge end is cut by the left edge, and the existing pigeon painter draws him about 30 units tall.\n\n4. Vertical layout. The ground is at 520 instead of about 588 in the reference, so the hills, sun and city are compressed upward and about 120 units of brick wall and garden sit below. The foreground foliage is lower and thinner than the reference's, which climbs half-way up the pavilion columns.\n\n5. Finish. The sky dither is more regular (one-unit checker) than the reference's patchy screens. The far pagoda is smaller and simpler. Tile ribs have no painterly shading and there is no warm rim light down the tower's sunward edge. Lantern halos are soft alpha discs, which the reference does not have at all.\n\n6. Lanterns and corner brackets hang left of x 296 in the letter's entry zone, as in the reference; a letter is drawn over them.",
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-changan/final-open.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-changan/final-mixed.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-changan/final-windup.png"
+  ],
+  "msPerFrame": 0.6
+ },
+ {
+  "scores": [
+   {
+    "metric": "composition matches the reference",
+    "score": 7,
+    "evidence": "All the reference's elements are present in the same order: ledge with lamp, courier and flag at lower left, Earth upper left, five-drum tower on the right with dish on top and gold lander base, pale hill bands, solar panels, black crawler, rover, black corner silhouettes. Differences: the tower is cut by the right edge (only about 64 units show, so the right-hand pipe run is gone), only one landing leg shows, and the ledge sits lower with a smaller courier (contract)."
+   },
+   {
+    "metric": "palette and light",
+    "score": 7.5,
+    "evidence": "Black sky, white drums, orange hatch rings, brown lids, gold foil, pale grey-green hills and mid-grey regolith all match. The foil is slightly yellower and noisier than the reference's amber foil with broad diagonal sheen. The ledge is a cooler, smoother grey than the reference's dithered warm-grey rock."
+   },
+   {
+    "metric": "flatness",
+    "score": 7,
+    "evidence": "Tower, ledge, hills and props are in side elevation on parallel bands. The tilted dish and the foreshortened open lids match the reference. Added depth cues not in the reference: elliptical craters across the ground (reads as a receding ground plane), and the faceted polygon cliff face reads slightly as 3D planes."
+   },
+   {
+    "metric": "ornament and pixel precision versus the reference",
+    "score": 6.5,
+    "evidence": "The tower reaches reference density: riveted rings, vent grilles, numbered panels 5 to 1, service collar strips, ladder, foil panels, lit shelf interiors. The ledge does not: the reference has a ragged, cracked, dithered rock with a lit top crust; the build has a ruled straight top and about six large smooth polygons. The ground lacks the reference's footprints and pebble clusters. The far hills are close."
+   },
+   {
+    "metric": "tower reads as this culture's architecture, five openings clear",
+    "score": 7,
+    "evidence": "Clearly a 2150 lunar post tower, with five large round hatches on the contract rectangles. But the reference's signature is separate capsule drums with rounded shoulders, pinched by dark mechanical collars with red lamps; the build is one straight-sided column where gold bands nearly touch and the collar is a 2-unit strip. The grey pipe loops linking the drums are missing."
+   },
+   {
+    "metric": "courier",
+    "score": 6.5,
+    "evidence": "White suit, orange collar, cuffs and feet, shoulder flag patch, brown satchel on a strap, back pack, teal-rimmed bubble, and grey head with orange beak are all present. All five poses read: idle, windup with raised fist, release lunge with arm out, cheer jump with wings up, dismay slump with tear. Faults: the head fills the bubble with no dark air gap; the eye is near invisible in idle; cheer wings are thin spikes rather than the sheet's broad feathered wings; at about 28 units he is dwarfed by the lamp and flag."
+   },
+   {
+    "metric": "readability for play",
+    "score": 8.5,
+    "evidence": "The middle is pure black with sparse 1-pixel stars; the specimen letter reads instantly. Open (dark interior, orange ring, lid swung left) versus shut (brown lid, cream postmark with crescent and 2150, two latch bars) is obvious at a glance. The top 50 units are calm. Small risk: cream parcels on the lit shelves are close to the letter's colour and size as it arrives."
+   },
+   {
+    "metric": "life and motion",
+    "score": 5.5,
+    "evidence": "Difference of two live frames 1.7 s apart shows only star twinkle, three red beacons, small panel LEDs, lamp glow and the courier's breathing. Earth, dish, rover, crawler and base are frozen. A static flag is correct for the Moon."
+   },
+   {
+    "metric": "paint cost",
+    "score": 10,
+    "evidence": "window.__scene.msPerFrame = 0.235 ms over 353 frames at 720x1280; no page errors."
+   }
+  ],
+  "overall": 7,
+  "findings": [
+   {
+    "severity": "major",
+    "where": "Tower, the joints between drums (y about 214, 260, 306, 352) and the drum sides",
+    "problem": "The reference is five separate capsule drums with rounded shoulders, each pinched by a narrower dark mechanical collar with a red lamp. The build is one straight-sided column: gold bands of adjacent drums almost touch, the collar is a 2-unit strip the full width, and the left edge is a straight vertical line.",
+    "fix": "Use the 6-unit gap between openings as a real waist: inset the collar 4 to 5 units from the drum's left edge, make it dark steel 3 to 4 units tall with a centred red lamp and orange bar, and round each drum's gold cap and foot by stepping the corners in 1, 2 and 3 units, so black sky notches show between drums on the left silhouette."
+   },
+   {
+    "severity": "major",
+    "where": "Perch ledge at lower left (x 0 to 105, y 470 to 560)",
+    "problem": "Well below reference precision. The reference rock has a ragged broken silhouette, cracks, checker-dither shading in three greys, a lighter top crust and a deep shaded overhang. The build has a ruler-straight top edge and about six large smooth polygons; it looks like vector art beside the tower.",
+    "fix": "Keep the top flat under the feet, but break the lip and underside into 2 to 4 unit steps. Add a 2-unit light crust with chips, crack lines, checker-dither bands where facets meet and a darker dithered underside. Add small rubble lumps on top at the far left as in the reference."
+   },
+   {
+    "severity": "major",
+    "where": "Courier, all poses (around 54, 470)",
+    "problem": "The grey head fills the bubble edge to edge, so the helmet reads as a teal outline round the head and not a clear globe. The eye is almost invisible in idle. Cheer wings are thin spikes; the sheet shows broad feathered wings. He is visibly smaller than the lamp and flag beside him.",
+    "fix": "Make the bubble 2 units larger in radius (or the head 1.5 smaller) so a dark gap and a white glint arc show all round. Give the eye a 1-unit white fleck and dark brow in every pose. Draw cheer wings as 3 to 4 broad stepped feathers in two greys. Paint him at the full 30 to 32 units and trim the lamp to about 14 units and the flag pole to about 24."
+   },
+   {
+    "severity": "major",
+    "where": "Ground plain (y 520 to 640)",
+    "problem": "The scattered elliptical craters are foreshortened circles: they imply a receding ground plane, which the owner's flat rule forbids, and they are not in the reference. The reference ground has pebbles, small rocks and a trail of footprints.",
+    "fix": "Remove the elliptical craters or reduce them to flat 1-unit-high dark dashes with a light lip. Add the dark footprint pairs leading toward the rover, and clustered pebbles with a 1-pixel highlight."
+   },
+   {
+    "severity": "minor",
+    "where": "Right edge of the tower (x 344 to 360) and the lander base",
+    "problem": "The reference's grey pipe loops and orange cables linking each drum to the next are missing; only short stubs remain and the tower is cut by the screen edge. Only the left landing leg is shown, as one long thin strut; the reference has a gold strut pair with a diagonal brace and a pad.",
+    "fix": "In the 16 units right of the opening, run one continuous 3-unit grey pipe with elbow joints from drum to drum and an orange cable sagging beside it, over the panels. Thicken the leg to a gold primary strut with a white upper sleeve, add the second brace to the base corner, and show a hint of the right leg's pad at the edge."
+   },
+   {
+    "severity": "major",
+    "where": "Whole picture, live mode",
+    "problem": "Only blinking beacons, twinkling stars, lamp glow and breathing move. The far layers and props are frozen, so the place feels like a still.",
+    "fix": "Add cheap flat motion: Earth's cloud bands scrolling inside its disc (one step every few seconds), the dish nodding a pixel or two, the rover creeping along its track with a small dust puff, the crawler stepping, a rare slow satellite point across the sky below the top band, and a sweep of light down the collar lamps. Keep the flag still."
+   },
+   {
+    "severity": "minor",
+    "where": "Gold foil bands on the drums and the lander base",
+    "problem": "The foil is a fine yellow speckle; the reference foil is amber with broad diagonal crease highlights and darker fold shadows, which looks richer.",
+    "fix": "Shift the base tone toward amber, and replace per-pixel noise with 3 to 5 unit diagonal crease facets in three tones (deep amber, gold, pale highlight) with a few 1-pixel white glints."
+   },
+   {
+    "severity": "minor",
+    "where": "Open hatch interiors (lit shelves)",
+    "problem": "Cream parcels on the shelves are about the colour of the letter, so the letter loses contrast in its last few units of flight.",
+    "fix": "Dim the shelf parcels to warm brown or ochre and keep the lamp glow; reserve cream for the letter and the postmark."
+   }
+  ],
+  "summary": "Overall 7: a viewer would call this the same picture in the same style, but only just; it passes on the tower's detail, play readability and paint cost, and is held back by four things. No blocker.\n\n- **Tower silhouette:** the reference's five separate capsule drums with dark collars have become one straight column, and the pipe loops on the right are gone.\n- **Ledge:** smooth polygons with a ruled top, clearly below the reference's ragged, dithered rock.\n- **Courier:** dress and all five poses are right and he is still a pigeon, but the head fills the bubble, the eye is lost in idle, and he is small beside his lamp and flag.\n- **Motion:** only blinks, twinkles and breathing; Earth, dish, rover and crawler are frozen.\n\nOne flatness fault: the elliptical craters on the ground imply a receding plane and are not in the reference.\n\nStrengths: open versus shut holes are obvious at a glance, the middle and top band are calm, the openings sit on the contract rectangles, and paint cost is 0.235 ms per frame with no page errors.\n\nScreenshots and comparison sheets are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-critic-moon \u2014 start with side.png, tower.png, z-ledge.png, poses.png and doors.png. Nothing under /Users/xiaoxuansu/second-guess was edited, and Chrome was killed."
+ },
+ {
+  "done": [
+   "All seven passes painted in code only (rectangles and scan-converted shapes, no image files, no network). Type-check: zero errors in my files. No page errors in any screenshot run.",
+   "Files written: /Users/xiaoxuansu/second-guess/src/proto/scenes/lagoon.ts (scene, baked layers, life, hole states, foreground), /Users/xiaoxuansu/second-guess/src/proto/scenes/lagoonKit.ts (pixel-snapped polygon, disc, ring, arch, stroke, brick wall, outline helper), /Users/xiaoxuansu/second-guess/src/proto/scenes/lagoonBack.ts (water, palaces, sea bed, gondola, lion, amphorae, column, lantern), /Users/xiaoxuansu/second-guess/src/proto/scenes/lagoonTower.ts (tower and its growth), /Users/xiaoxuansu/second-guess/src/proto/scenes/lagoonCourier.ts (courier). No shared file was edited.",
+   "Water and far layers: calm surface band above y=40 with a bright surface line, nine dithered depth bands, six baked light shafts plus two live ones, glints along the surface.",
+   "Palaces as pale flat layers: a far glowing loggia, a house with a flared Venetian chimney, a left palace (gable, Gothic window with balcony, quatrefoil loggia, water-gate arches), a right Doge's-Palace-like front (merlons, corner pinnacle, roundel, traceried window, quatrefoil band, loggia, ground arcade), then a dark silt rise with mooring-pole bundles.",
+   "Sea bed and objects: sand drifts lightening toward the front, gondola with a six-toothed iron prow, winged lion of St Mark with a paw on the book, five amphorae, a leaning fluted Corinthian column with a two-tier acanthus capital, and a brass lantern. Objects carry a one-pixel dark outline as in the reference.",
+   "Post tower: brick spire with stone hips breaking the surface, bell chamber with bronze bell and balustrade, balcony cornice with corbel arches, rose brick between stone corner piers, five arched stone-framed windows drawn from RACK and holeTop so they sit exactly on the contract rectangles (x 296, width 47, height 40), then a blue-and-gold 24-hour clock, an iron-banded water door, a stone plinth on a grey-green brick base, with moss, corals and wrack.",
+   "hole(): open shows a hanging oil lamp flickering over a sorting rack with sealed letters; shut shows a pair of green Venetian shutters with iron strap hinges and a red pigeon postmark. The first 0.2 s animates the leaves swinging in or out from the jambs, and the postmark drops from 1.5x scale between 0.14 s and 0.26 s.",
+   "Courier: about 30 units tall, feet at the given point, five poses (idle, windup holding a sealed letter, release, cheer with a two-frame hop, dismay with lowered head and half-shut eye-windows). Red slashed doublet and breeches, leather hood and cape, two brass-rimmed glass eye-windows, copper breathing tube, satchel and flask; grey body, orange beak and legs kept. Each pose is baked once with a dark outline; bubbles rise from the tube.",
+   "front(): dark rock, fan-coral and wreck-timber silhouettes in both bottom corners with four swaying dark kelp blades; the middle is left open.",
+   "Life: bell sway, 14 kelp blades, four bubble vents, 18 plankton motes, six small fish, lantern flame and halo, per-window lamp flicker.",
+   "Cost: 0.56 to 0.69 ms per frame in the frozen specimen and 0.38 ms with live=1 (limit 2 ms). All static art is baked once.",
+   "Final screenshots: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-lagoon/final-open.png, /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-lagoon/final-mixed.png, /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-lagoon/final-windup.png. Pose sheet: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-lagoon/poses.png. Chrome on port 9401 is stopped and its profile removed."
+  ],
+  "notDone": [
+   "The shutter closing and reopening animation and the postmark drop were never seen running: the specimen page always passes since = 9, so only the settled open and shut states were screenshotted.",
+   "Not checked inside the real game page (src/proto/rescue.ts); only the specimen page was used.",
+   "No second critic-style pass against the reference: I did two look-and-fix rounds on the bed, lion, capital and foreground, and one on everything else.",
+   "The final-open and final-windup images were not opened after the last small change (knobs on foreground coral tips); final-mixed was, and the three differ only in doors and pose.",
+   "The live frame (live.png) was captured for timing only and not inspected."
+  ],
+  "selfCritique": "Where it still differs from the locked reference:\n1. Tower proportions. The contract openings are 47 wide by 40 tall with 6 units between them, so the tower is mostly window: only about 5 units of brick show beside each opening and one brick course between storeys. The reference has small windows set in a broad pink brick wall, so mine reads whiter and more arcaded. Widening the tower leftward would fix the look but would put its face further from the collision line at x = 296 (it is already 13 units out at x = 283), so I left it.\n2. The windows use a flat elliptical arch (rise 14) instead of the reference's tall round-headed ones, to keep the left edge of each opening usable. The top corners of each contract rectangle are still covered by stone spandrel, so a letter entering in the top 6 to 8 units at the left face visually enters stone.\n3. The roof tip reaches y = 38 at the right edge, inside the top 50-unit band. The rest of that band is calm water.\n4. The courier is 30 units tall as instructed; in the reference he is nearer 54 units against the scene, so he and the column are a smaller part of the picture. The column is also shorter and slimmer than the reference, because his feet are fixed at y = 470.\n5. I added things the reference does not have: the blue-and-gold clock, the water door, the lit sorting rack inside the windows, the book under the lion's paw, and mooring poles. The reference windows are plain dark.\n6. Foreground silhouettes are branching coral that reads somewhat like bare trees; the reference has blobbier fans and leafy masses. This is the weakest part.\n7. The lion is recognisable but stiffer and more frontal-faced than the reference's carved profile; the wing is a fan of straight feathers.\n8. The amphorae are five similar pots in a row with ring handles; the reference has fewer, more varied ones. The gondola interior has little detail and no oarlock or seats.\n9. Water is banded with a dithered step rather than the reference's smoother gradient, and the sea bed is flatter and less mottled.\n10. The far palaces are crisper and more regular than the reference's worn, uneven ones, and the dark overhanging ruin in the reference's centre is omitted to keep the middle quiet.\n11. The pale far loggia sits behind the letter's path at low heights (y about 380 to 515); a paper-coloured letter there has less contrast than against the dark water. I did not test legibility at every height.",
+  "msPerFrame": 0.66,
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-lagoon/final-open.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-lagoon/final-mixed.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-lagoon/final-windup.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-lagoon/poses.png"
+  ]
+ },
+ {
+  "scores": [
+   {
+    "metric": "Composition matches the reference",
+    "score": 6,
+    "evidence": "Same cast in the same places: perch roof lower left, sun and grey pagoda in the centre, brazier on the terrace, tower on the right edge with a lantern under every eave, dark foliage in the bottom corners. Three proportions differ at a glance. (1) The perch pavilion is 50 units tall and about 90 wide; in the reference it fills the left 40% of the width and about a third of the height. (2) Below GROUND there is a 70-unit slab of grey brick plus a black band (y 520-640, 19% of the picture); the reference has a thin stone terrace there. (3) The courier is about 32 units tall against about 50 in the reference, so he no longer reads as the second focus. Most of (1) and (2) follows from the contract (GROUND 520, feet at 470), but the picture still shows it."
+   },
+   {
+    "metric": "Palette and light",
+    "score": 8,
+    "evidence": "Sampled sky colours match the reference at the top (201,101,106 vs 202,102,105) and at the horizon (253,226,129 in both). The middle band is darker and redder: y=150 is 208,106,97 vs 227,120,109, and y=200 is 220,119,102 vs 244,145,113, so the orange arrives about 40 units later. Teal mountain layers, grey-violet pagoda, red lacquer, green tile and gold are all on the reference palette. Lantern and brazier glows are present. The grey brick podium and rampart add a large cool-grey area the reference does not have."
+   },
+   {
+    "metric": "Flatness (no perspective)",
+    "score": 9,
+    "evidence": "Everything is a side elevation: eaves in profile, steps as a flat stair section, wall courses horizontal, far halls and pagoda as flat silhouettes, depth only by parallel layers. No vanishing lines found in any crop."
+   },
+   {
+    "metric": "Ornament and pixel precision vs reference",
+    "score": 7.5,
+    "evidence": "Crisp half-unit work on tile ribs, gilt column bands, studded doors, lattice transoms, the meander frieze, the lantern ribs and the spire rings; in these places it equals or exceeds the reference. It falls short in three places. The reference has dense multi-tier dougong clusters under every eave; here there are two small bracket units under the top roof and a 3-step corbel under each middle eave. The 70-unit rampart is plain running-bond brick. The sky dither is a fine 1-pixel gradient where the reference has broad, visible checker bands."
+   },
+   {
+    "metric": "Tower reads as Tang architecture; five openings clear",
+    "score": 7.5,
+    "evidence": "Red columns, green glazed hip roof with upturned tip, gold spire, white panels, lanterns: unmistakably Chinese, and the five openings are five equal dark bays stacked on the left face. Weak points: the four middle eaves are 6-unit slivers that continue across the facade as a thin green strip, so they read as awnings or railings, not roofs (the reference eaves are about a quarter of a storey deep). Only about 64 units of tower width are on screen. The ground storey is a grey brick podium where the reference has a timber storey on a stone base. The banner, plaque and postmark carry invented glyphs."
+   },
+   {
+    "metric": "Courier (dress, poses, still a pigeon)",
+    "score": 6,
+    "evidence": "Dress is right: teal round-collar robe, black futou with tails, brown satchel on a strap, orange beak and feet, grey head. Windup (letter held back) and release (wing thrust forward) read. Cheer shows a scalloped round fan behind the head that looks like a turkey tail, not the long-feathered spread wings of the locked sheet. Dismay is a slight crouch that is hard to tell from idle at this size. He is about 65% of the reference's size. The painter is the shared cast.ts one; this file only maps poses onto it."
+   },
+   {
+    "metric": "Readability for play",
+    "score": 8,
+    "evidence": "Middle of the picture (x 100-250, y 50-400) is clean gradient sky with a few thin clouds; the test letter at (180,250) reads by its dark outline. Open (near-black bay with a candle) versus shut (red studded doors with a white postmark slip) is obvious at a glance in the 10110 and 00000 shots. Top 50 units are flat rose with nothing in them; the spire tip stops at y=50. Risks: the pale sun disc and halo at x 150-205, y 355-410 are close to the letter's cream; lanterns with red glows hang at x 255-270 right in the approach lane of each opening."
+   },
+   {
+    "metric": "Life and motion",
+    "score": 7,
+    "evidence": "Between two live frames 0.9 s apart: the brazier flame changes shape with sparks, the eave lanterns sway a pixel or two, candles in the bays flicker, birds near the sun move, a cloud drifts, the pavilion lantern and podium banner shift. All of it is small; nothing large moves (no smoke column, no banner flutter of note, no roof-bell or tassel swing visible at a glance)."
+   },
+   {
+    "metric": "Paint cost",
+    "score": 10,
+    "evidence": "window.__scene.msPerFrame: 0.54-0.63 ms over the first 48 frames in the frozen states (includes the bake), 0.24 ms averaged over 335 live frames. No page errors."
+   }
+  ],
+  "overall": 7,
+  "findings": [
+   {
+    "severity": "major",
+    "where": "Bottom band, y 520-640, full width: the grey brick rampart under the terrace and the black strip below it",
+    "problem": "A 70-unit slab of plain running-bond grey brick plus black takes 19% of the picture. The reference has a thin stone terrace and foliage there. It is the dullest area of a picture that is meant to be lavish, and the largest difference from the reference at a glance.",
+    "fix": "Keep the terrace line at GROUND but make the wall a Chang'an rampart worth looking at: a carved string course under the coping, a row of red-and-gold hanging pennants or shields at y 535-560, a darker battered plinth course, moss and stain patches, and warm brazier light fading across it. Raise the foreground silhouettes so black foliage covers the wall from about y 560 at the corners (the middle below GROUND is not flight space), leaving roughly 30 units of wall visible as in the reference."
+   },
+   {
+    "severity": "major",
+    "where": "Perch pavilion, x 0-90, y 415-520 (lower left)",
+    "problem": "The pavilion is a third of the reference's size and cut by the left edge. The chiwen ridge ornament at x 0-18, y 418-445 is cropped to a grey-green block with one gold dot and does not read as a curled owl-tail. The columns are about 25 units tall, so it reads as a low shed, not a hall roof.",
+    "fix": "Widen and raise the roof: carry the tile slope up to the left edge to about y 400 so it reads as the corner of a much larger hall running off-screen. Move the chiwen right so the whole curl sits at about x 6-26. Add the reference's eave-edge row of round tile ends and a two-tier bracket cluster on the column head. Keep the flat tip where the feet stand at (54,470)."
+   },
+   {
+    "severity": "major",
+    "where": "Four middle eaves of the tower, x 255-360 at y about 211-217, 257-263, 303-309, 349-355",
+    "problem": "Each eave is a 6-unit sliver that turns into a thin green strip across the facade, so it reads as an awning or balcony rail. The reference eaves are deep tiled roofs with dense bracket clusters beneath, and that is what makes the tower read as a pagoda.",
+    "fix": "Left of the wall face (x < 290) give each eave real depth: a tile field 10-12 units tall at the wall tapering to the upturned tip, with visible rib rows and a round-tile-end edge, and a two-tier gilt dougong stack under it against the corner post. On the facade keep the 6-unit gap but draw it as eave edge (tile-end dots plus red fascia) rather than a flat green band. Check the lower edge does not hide more than 2-3 units of the approach to the opening below."
+   },
+   {
+    "severity": "major",
+    "where": "Courier on the perch, about x 40-66, y 438-470",
+    "problem": "He is about 32 units tall against about 50 in the reference, so the second focus of the picture is tiny. In cheer the wings draw as a round scalloped fan behind the head (turkey tail). Dismay is nearly the same shape as idle.",
+    "fix": "Size and the cheer wing shape belong to the shared painter in cast.ts, so raise them with the lead: a whole-pixel 1.5x or 2x variant, and wings as two separate long-feathered shapes as on the locked sheet. In this file, make dismay read with what the mapping allows: stronger squash (about -0.35), facing flipped away or head-down lean, and a short one-off shake keyed on t."
+   },
+   {
+    "severity": "major",
+    "where": "Podium banner (x 301-313, y 424-460), plaque over the door (x 327-345, y 441-453), and the postmark slip on every shut door",
+    "problem": "The glyphs are invented marks that resemble \u738b or \u4e3b but are no real character. The world rule is real age, real country; a Chinese reader will see gibberish on the most looked-at objects (shut doors).",
+    "fix": "Draw real characters on the pixel grid: \u9a5b (or simplified strokes of \u9a7f) on the plaque and banner for the post station, and one seal character such as \u5c01 or \u4fe1 in the round postmark. Give each about 9x9 half-unit cells so the strokes are legible."
+   },
+   {
+    "severity": "minor",
+    "where": "Tower ground storey, x 296-360, y 415-520",
+    "problem": "A grey brick podium with a single red door replaces the reference's red-and-white timber ground storey on a low stone base with steps. Together with the rampart it makes the lower right corner grey where the reference is red and white.",
+    "fix": "Shrink the brick to a stone base of about 20 units (y 500-520) with the side steps, and build a sixth, non-playing timber storey above it in the same vocabulary as the five bays: red posts, white panels, lattice, the studded door, with an eave and lantern over it as in the reference."
+   },
+   {
+    "severity": "minor",
+    "where": "Under the top roof, x 290-360, y 157-167, and under each middle eave at the corner post",
+    "problem": "Bracket sets are sparse: two small units and one inverted-V strut under the top roof, a 3-step corbel elsewhere. The reference has a continuous band of clustered dougong, the signature Tang detail.",
+    "fix": "Fill the frieze with a continuous row of bracket sets alternating with inverted-V struts (one set per 10-12 units), each with a gilt bearing block and two stepped arms, in dark red with a one-pixel highlight."
+   },
+   {
+    "severity": "minor",
+    "where": "Sky, y 60-240, full width",
+    "problem": "The middle of the sky is darker and redder than the reference (y=200 is 220,119,102 against 244,145,113) and the gradient is a fine 1-pixel dither. The reference shows broad horizontal bands with a visible checker at each step, which is part of its pixel-art look.",
+    "fix": "Shift the stops so salmon (227,120,109) arrives by y 150 and orange (245,145,112) by y 200. Use 5-6 flat bands with a 2-unit checker transition at each boundary. Keep the top 50 units a single flat colour."
+   },
+   {
+    "severity": "minor",
+    "where": "Sun disc and halo, x 150-205, y 355-410",
+    "problem": "The disc is near-white cream with a lighter halo, very close to the letter's paper colour, and sits fully above the mountains in the middle of the flight lane. A letter crossing it is carried only by its outline.",
+    "fix": "Lower the sun 15-20 units so the mountain ridge cuts it as in the reference, drop the inner highlight ring, and keep the disc one flat tone a step darker than the letter paper (for example 255,236,170)."
+   },
+   {
+    "severity": "minor",
+    "where": "Foreground silhouettes, bottom corners (x 0-90 and x 270-360, y 500-640)",
+    "problem": "The plants are spiky radiating fronds that look like agave or cycad. The reference has broad-leaf shrubs with soft, lobed outlines. They also reach only a little above the wall base, so they frame less than in the reference.",
+    "fix": "Redraw as broad-leaf clumps (peony or loquat leaves, a pine bough from the right edge) with lobed outlines and a few sky holes. Make them taller at the two edges, up to about y 500 on the left and y 505 on the right, and keep x 100-260 clear."
+   },
+   {
+    "severity": "minor",
+    "where": "Far pagoda silhouette, x 205-235, y 400-490",
+    "problem": "It is about 85 units tall and slim; in the reference it is the dominant far shape, about 135 units tall with wide eaves. The centre background is emptier than the reference.",
+    "fix": "Scale it to about 120 units tall and 45 wide with seven clear eave steps, base behind the tree line, top no higher than y 385 so it stays below the main letter lane. Keep the flat grey-violet (about 108,128,140)."
+   },
+   {
+    "severity": "minor",
+    "where": "Whole scene with live=1",
+    "problem": "All motion is 1-2 pixel scale (lantern sway, candle flicker, flame, three birds), so the picture looks nearly still at arm's length.",
+    "fix": "Add two larger, slow movers outside the letter lane: a thin smoke and ember column rising 40-60 units from the brazier and fading, and a visible flutter of the teal banner and lantern tassels (3-4 unit swing). Optionally a slow drift of the cloud bars and a rare flock crossing below y 400."
+   }
+  ],
+  "summary": "Verdict: 7 of 10. Shown both, a viewer would say same style and nearly the same picture; it clears the bar on style and on play, and misses on proportions and on ornament in a few named places. No blockers; five major findings, seven minor.\n\nWhat holds up: palette and sunset light are on the reference (top and horizon sky colours match to within a couple of RGB steps), everything is strict side elevation with no perspective, the five pigeonholes are unmistakable, open versus shut is obvious at a glance, the top 50 units are empty, the middle is clean sky, and paint cost is 0.24 ms per frame live (0.54-0.63 ms over the first 48 frames including the bake). No page errors.\n\nWhat a viewer would notice first, in order:\n1. The bottom 19% is a plain grey brick rampart plus black where the reference has a thin terrace and foliage.\n2. The perch pavilion is about a third of the reference's size, with its ridge ornament cropped to an unreadable block.\n3. The four middle eaves are 6-unit slivers that read as awnings, with almost no bracket sets under them.\n4. The courier is about 65% of the reference's size; cheer shows a turkey-fan wing shape and dismay barely differs from idle.\n5. The banner, plaque and postmarks carry invented glyphs, not real characters.\n6. The tower's ground storey is a grey brick podium where the reference has a red-and-white timber storey.\n\nItems 1, 2 and the courier's size trace partly to the fixed contract (GROUND at 520, feet at 470) and to the shared painter in cast.ts, so they need the lead's decision as well as the builder's work. The courier's cheer wing shape is also a cast.ts matter.\n\nNot tested: the hole's shut/reopen transition, because the specimen page always passes since=9. Letter visibility was judged at one position only (180,250).\n\nScreenshots and crops are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-critic-changan (open-idle.png, mixed-cheer.png, shut-dismay.png, mixed-windup.png, mixed-release.png, idle-t5.png, live-a.png, live-b.png; c-*.png are build crops, r-*.png the matching reference crops, poses.png the five poses). Chrome on port 9410 is stopped and its profile removed. Nothing under /Users/xiaoxuansu/second-guess was edited."
+ },
+ {
+  "scores": [
+   {
+    "metric": "Composition matches the reference",
+    "score": 7.5,
+    "evidence": "Same staging as scene_lagoon.png: surface line at top, pigeon and lantern on a column at lower left, pale palace layers left and centre-right, bright arcade in the middle distance, gondola and lion on the sea bed, pink tower on the right edge, dark coral silhouettes at the bottom corners. Differences: the tower is wider and its openings fill it almost edge to edge (the contract forces this); a clock and a door replace the lowest window; the column is upright with a low scroll capital where the reference has a tall, leaning acanthus capital, and the left silhouette hides most of its shaft; the courier is about two thirds of the reference's size (as the brief's 30 units requires)."
+   },
+   {
+    "metric": "Palette and light",
+    "score": 7,
+    "evidence": "Teal water, pale blue-green far layers, salmon brick and cream stone match well. The sea bed is clearly darker and murkier than the reference's pale sand with light patches; the gondola is grey-black where the reference is warm brown wood; the hood is light tan-orange where the sheet is dark red-brown leather. The lantern halo and the glow inside each opening show visible concentric rings."
+   },
+   {
+    "metric": "Flatness",
+    "score": 9,
+    "evidence": "Everything is in side elevation with parallel layers; no vanishing lines found. Gondola, lion, plinth and palaces are all flat. The faceted foreground rocks and the lion's fanned wing stay flat shapes."
+   },
+   {
+    "metric": "Ornament and pixel precision versus the reference",
+    "score": 6.5,
+    "evidence": "Tower: excellent (brick courses, quoins, keystones, balustrade, arch corbel row, coral and moss at the reference's density). Far palaces: good (quatrefoils, ogee arches, merlons) but the left palace arcade lacks the reference's column-and-tracery row. Sea bed objects fall short: the lion has a blocky cartoon face and a mane of round blobs, the gondola has no ribs or thwarts and a plain comb prow, the capital is three scrolls and stubby leaves against the reference's rich acanthus, the amphorae are three near-identical outlined shapes lying flat."
+   },
+   {
+    "metric": "Tower reads as Venetian; five openings clear",
+    "score": 8,
+    "evidence": "Reads at once as a brick campanile with Istrian stone quoins, a bell chamber with bronze bell and balustrade, a pyramid cap, and a blue-and-gold clock in the manner of the Torre dell'Orologio. Five arched openings are evenly stacked, stone-framed and plainly the targets. Deduction: the openings are much larger and lit inside (shelves, hanging lamp, letters), unlike the reference's small dark windows, so the tower's proportion of brick to opening differs."
+   },
+   {
+    "metric": "Courier",
+    "score": 6,
+    "evidence": "Red doublet with slashes, satchel strap, hood, tube, orange beak and feet, grey wings are all present and the five poses differ. But at this size the head reads as an owl or goggle mascot: two large yellow-rimmed eyes cover the face and almost no grey pigeon face shows; the hood is tan, not dark leather; glass is rimmed in bright yellow where the sheet has pale blue glass in thin brass rims. Dismay is almost the same silhouette as idle (only closed eyes and a slight droop). Windup and release read well; cheer reads well."
+   },
+   {
+    "metric": "Readability for play",
+    "score": 8,
+    "evidence": "The test letter at (180,250) reads cleanly on the dark teal. Shut holes are green shutters with a red postmark versus dark lit interiors: obvious at a glance. Top 50 units are calm (surface band only). Risks: the pale palace at x 205-280, y 250-470 and the bright arcade at x 125-205, y 400-500 are close in value to a cream letter; cream letters painted inside the open holes sit where a real letter arrives."
+   },
+   {
+    "metric": "Life and motion",
+    "score": 6.5,
+    "evidence": "Between two live frames 2.5 s apart: light shafts drift, bubbles rise, weed sways on the tower and sea bed, lantern and hole lamps flicker, one tiny fish moves, the surface line shimmers. The bell, the clock hand and the courier at idle did not visibly change; fish are a single 6-pixel fish against the reference's small school with one larger fish."
+   },
+   {
+    "metric": "Paint cost",
+    "score": 10,
+    "evidence": "window.__scene.msPerFrame = 0.43 after 95 frames, 0.31 after 250, 0.29 after 490 (headless Chrome, 720x1280 backing store). No page errors."
+   }
+  ],
+  "overall": 7,
+  "findings": [
+   {
+    "where": "Courier head, all poses (perch at about x 46-62, y 440-470)",
+    "problem": "Reads as an owl in goggles, not a pigeon in a diving hood. Two large yellow-rimmed eye-windows fill the face, the grey face is nearly hidden, and the hood is light tan-orange. The locked sheet shows a dark red-brown leather hood, pale blue glass in thin dark-brass rims, and a clear grey face and cheek below the glass.",
+    "fix": "Darken the hood to the sheet's red-brown leather with one lighter seam row. Shrink each window by about half a unit, rim it in dark brass (not yellow), fill with pale blue glass and a single dark pupil pixel. Leave a visible band of grey face at least 2 units tall between the windows and the beak, and a grey cheek under the hood edge.",
+    "severity": "major"
+   },
+   {
+    "where": "Lion of St Mark, sea bed at about x 225-325, y 525-600",
+    "problem": "The weakest object in the picture: a square cartoon face with a smile, a mane of round blobs, a boxy body and plank-like wing feathers. The reference lion has a profile head with a flowing layered mane, a long feathered wing in three tiers and a modelled crouching body.",
+    "fix": "Redraw in profile facing left as in the reference: muzzle and brow in 3 stone tones, mane as overlapping pointed locks (not circles), wing as three rows of tapering feathers each with a light top edge, haunch and forelegs with a shadow tone under the belly, and the tail curling up behind. Keep the moss patches.",
+    "severity": "major"
+   },
+   {
+    "where": "Sea bed, whole band y 500-640",
+    "problem": "Much darker and flatter than the reference, whose floor is pale green sand with lighter pools and soft ripple bands. Here the floor is murky mid-teal, so the gondola, amphorae and lion sit in gloom and the bottom third looks unlit.",
+    "fix": "Raise the sand two steps toward the reference's pale sea-green, add 3-4 horizontal lighter ripple bands and a light pool under the shafts around x 130-230, and keep the dark only in the dune line behind the gondola.",
+    "severity": "major"
+   },
+   {
+    "where": "Gondola, about x 105-270, y 500-570",
+    "problem": "A grey-black hull with almost no interior. The reference gondola is warm brown wood with visible planking, ribs, thwarts and a six-toothed iron ferro at the prow.",
+    "fix": "Paint the hull in 3 browns with two plank lines along the sheer, show the inside with 3-4 cross thwarts and a darker bilge, and redraw the prow iron as a comb of six teeth with a curled top in grey steel.",
+    "severity": "major"
+   },
+   {
+    "where": "Column and capital under the courier, x 5-90, y 470-600",
+    "problem": "Upright with a low capital of three scrolls and stubby leaves; the reference has a tall, slightly leaning Corinthian capital dense with acanthus and corner volutes, cracks and moss, and a visible fluted shaft. Here the left foreground silhouette hides most of the shaft.",
+    "fix": "Make the capital about 10 units taller with two tiers of acanthus leaves (each with a light midrib and curled tip) under corner volutes and a centre rosette; add cracks and chipped abacus corners. Lower or thin the left silhouette so 40+ units of fluted shaft show. A lean can be faked by stepping the shaft 1 unit every 12 rows, without perspective.",
+    "severity": "major"
+   },
+   {
+    "where": "Dismay pose",
+    "problem": "Nearly the same silhouette as idle: only closed eyes and a slight head drop. On the sheet dismay has a bowed head, a slumped body and wings hanging to the feet.",
+    "fix": "Drop the head 2-3 units and tilt the beak down, bend the tube forward, hang both wings straight down past the hem, and add a slow sag in the knees.",
+    "severity": "minor"
+   },
+   {
+    "where": "Lantern halo on the perch (x 10-35, y 430-470) and the glow inside each open hole",
+    "problem": "Glows are drawn as visible concentric rings, which read as banding rather than light. The reference lantern has a soft green-gold bloom with a pale flame cage.",
+    "fix": "Use 5-6 closer-valued steps or an ordered dither between steps, and tint the lantern's outer steps toward green-gold as in the reference.",
+    "severity": "minor"
+   },
+   {
+    "where": "Insides of the open holes, x 298-342, each of the five",
+    "problem": "Each interior holds cream letters on shelves and on the sill, the same colour and size as the flying letter, exactly where it arrives; all five interiors are also identical copies.",
+    "fix": "Dim the shelved letters to a warm brown two steps below the flying letter's cream, remove the letters lying on the sill, and vary shelf contents per hole from the hole index.",
+    "severity": "minor"
+   },
+   {
+    "where": "Left palace arcade, x 0-65, y 365-415",
+    "problem": "Plain ogee arches with a rail. The reference shows slender columns with capitals, trefoil tracery heads and a balustrade behind, which is the signature of Venetian Gothic.",
+    "fix": "Add 1-unit column shafts with 2-pixel capitals between the arches, a trefoil cut in each arch head, and baluster ticks along the rail, all in the layer's two tones.",
+    "severity": "minor"
+   },
+   {
+    "where": "Light shafts, upper middle, x 80-260, y 40-300",
+    "problem": "Hard-edged bright parallelograms with stepped lower ends that sweep across the flight zone; the reference shafts are fainter and fade out softly.",
+    "fix": "Halve their contrast and end each shaft with a 3-step fade or dither instead of a hard cut.",
+    "severity": "minor"
+   },
+   {
+    "where": "Life: bell chamber (x 305-335, y 100-130), clock (x 300-340, y 415-450), middle distance",
+    "problem": "Bell and clock hand are static, the courier does not visibly breathe at idle, and there is a single tiny fish where the reference has a small school and one larger fish.",
+    "fix": "Swing the bell by one unit on a slow sine, tick the clock hand, add an idle bob and an occasional bubble from the tube tip, and add a school of 3-5 two-tone fish crossing behind the gondola at y 480-510 (below the flight zone).",
+    "severity": "minor"
+   },
+   {
+    "where": "Amphorae, x 70-215, y 555-620",
+    "problem": "Three near-identical horizontal jars with heavy outlines; the reference jars vary in tilt, are half buried and have banded shoulders.",
+    "fix": "Tilt each differently (one neck-down in the sand, one leaning on another), bury the bases with a sand lip, and add a darker band at the shoulder.",
+    "severity": "minor"
+   }
+  ],
+  "summary": "Overall 7: this is recognisably the locked picture in the locked style, but only just. The tower and the far palace layers carry it; the courier's head and the sea bed objects fall short of the reference's precision.\n\n- **Strongest:** the campanile (brick, quoins, bell chamber, coral, clock) and the pale Venetian Gothic layers match the reference closely and are strictly flat.\n- **Play:** open versus shut holes are unmistakable, the top band is calm, and the test letter reads cleanly in the middle.\n- **Cost:** about 0.3 ms per frame, with no page errors.\n- **Weakest:** the courier reads as an owl in goggles rather than a pigeon in a dark leather hood. The lion is cartoonish, the gondola is a grey slab without planking, the capital is far simpler than the reference's acanthus, and the sea bed is too dark.\n- **Motion:** shafts, bubbles, weed and lamps move; the bell, the clock and the idle courier do not, and there is only one tiny fish.\n\nNo blockers. Five major findings (courier head, lion, sea bed value, gondola, column capital) would lift ornament and courier to the bar.\n\nI did not screenshot the door shutting or reopening animation (`since` is fixed at 9 in the specimen), so that transition is unjudged. Dismay with all doors shut, and the windup and release poses, were captured and compared; nothing under `/Users/xiaoxuansu/second-guess` was edited.\n\nScreenshots and crops are in `/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-critic-lagoon`."
+ },
+ {
+  "done": [
+   "Tower silhouette: the gap between openings is now a real waist. Each collar is 4 units of dark steel inset 6 units from the drum side, with a red nose lamp, a red bar, a long amber bar and a centred red lamp; each drum's gold cap and foot step in at the corners, so black sky notches show between drums.",
+   "Tower pipes: a 3.5-unit grey riser with an elbow and flanges now runs from each drum's socket through the collar into the next drum, drawn over the collars instead of under them, with a solid orange feed line sagging beside it.",
+   "Foil: shifted to amber with diagonal crease facets in three tones, a pale crease line, a fold shadow and rare white glints; the lander stage uses facets 2.5 times larger so it reads as broad sheets.",
+   "Ledge: repainted pixel by pixel. Flat top under the feet, a 2-unit lit crust with chips and cracks, a dithered top stratum, a dark overhang shadow, a face of flat facets in three greys with checker bands and cracks between them, a ragged underside broken into 2-unit columns, and rubble lumps at the far left.",
+   "Lamp and flag trimmed to the courier's scale: lamp about 14 units, flag pole 25 with a 15 x 10 flag.",
+   "Courier: bubble radius up to 8.5 with a narrower head, so dark air and a white glint arc show all round; a 2-unit black eye with a white fleck and dark brow in every pose; cheer wings are now five broad stepped feathers in two greys. He stands 32 units tall.",
+   "Ground: elliptical craters removed. Replaced with flat dark dashes with a light lip, pebble clusters with 1-pixel highlights, and a trail of paired dark footprints leading up to the rover's track.",
+   "Motion: Earth's land and cloud bands slide one step every 2.5 s; the dish slews and nods by half-unit steps; the rover creeps 30 units along its track and back with turning wheel lugs and dust thrown in arcs; the robot dog trots a 20-unit beat in two strides and turns round; the satellite is now a small craft with panels crossing below the top band; the collar sweep lights the amber bar and nose lamp in turn. The flag stays still.",
+   "Shelf parcels inside open hatches dimmed to ochre and brown, so cream is left for the letter and the postmark.",
+   "Landing leg: gold shin thickened to 4 units and the two braces to the knee thickened and outlined.",
+   "Checks: type check shows no errors outside the known ones in art/cast.ts; live paint cost 0.27 ms per frame over 358 frames; no page errors; Chrome on port 9402 killed. Edited only moon.ts, moonTower.ts, moonCourier.ts and moonKit.ts under /Users/xiaoxuansu/second-guess/src/proto/scenes/."
+  ],
+  "notDone": [
+   "Right landing leg pad at the screen edge: not added. The left leg splays 31 units outward, so a mirrored right leg lies wholly off screen.",
+   "Tower is still cut by the right edge (contract: only 17 units right of the openings), so the reference's pipe loops outside the hull are drawn as a riser on the service column instead.",
+   "Motion was checked from one live frame and the paint-cost run only; I did not diff two live frames to confirm each mover by eye.",
+   "Dismay and release poses were looked at once after the head repaint; no further tuning."
+  ],
+  "selfCritique": "Where it still differs from the locked reference:\n- Drums: the rounded shoulders are only 4.5 units tall because the 40-unit hatch fills nearly the whole 46-unit cell. The capsule shape reads at the collar notches but is weaker than the reference's deep gold domes, and an open door covers the notch on its drum.\n- Ledge: the facets come from a seeded cell pattern, so they are more even in size and a little more honeycomb than the reference's large irregular slabs. The underside between x 60 and 100 is still a fairly regular staircase.\n- Ledge colour is still a cool grey; the reference is slightly warmer.\n- Courier: the head is boxier than the pose sheet's round pigeon head, and the body is a little slimmer than the sheet's.\n- Foil: the drum bands show a regular diagonal stripe rhythm; the reference's crosshatched sheen is more irregular.\n- Composition limits from the contract remain: the ledge sits lower and the courier is smaller in the frame than in the reference.\n- Ground: the footprints are simple paired ovals and the pebble clusters are hash-scattered, not composed as in the reference.",
+  "msPerFrame": 0.27,
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-moon/final2-open.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-moon/final2-mixed.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-moon/final2-windup.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-moon/z4-tower.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-moon/z4-ledge.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-moon/c2-all.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-moon/z6-base.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-moon/z4-gr.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-moon/live.png"
+  ]
+ },
+ {
+  "done": [
+   "Courier head (major): hood repainted in dark red-brown leather with a stitched crown seam and a lighter rolled edge; eye-windows shrunk (near 1.5 units radius, far 1 unit), pale blue glass in thin dark-brass rims with a dark pupil; a clear grey face, cheek and throat now show under the glass; beak is an orange wedge below the far window. Reads as a pigeon in a hood, no longer an owl.",
+   "Dismay pose: body sags 1.5 units, head drops about 6 units and forward, beak hangs down, half-closed lids, tube droops forward, both wings hang to the feet. Clearly a different silhouette from idle.",
+   "Idle life: the breath is now a full-unit head bob at about 1 Hz; the tube bubbles follow the tube tip.",
+   "Sea bed (major): five sand drifts raised to pale sea-green with lit crests and checkered feet, light pools around x 120-230, level ripple bands, pale shell grit; object shadows retoned.",
+   "Gondola (major): warm brown hull in three browns with plank lines along the sheer, dark bilge with ribs and four thwarts, a forcola, two gunwales, and a grey steel ferro with curled crest and six teeth pointing to the bow.",
+   "Lion of St Mark (major): redrawn facing left with a profile head (brow, long nose, muzzle, chin in three stone tones), a mane of overlapping pointed locks, a wing in seven rows of three tapering feathers each with a light top edge, a modelled body with belly shadow, haunch, folded hind leg, forelegs with a paw on the open book, and a curled tail; moss kept.",
+   "Column (major): capital is 12 units taller (58 total) with two tiers of acanthus (midribs, lobe cuts, curled tips), stalks, large corner volutes, inner helices, a rosette on the abacus, chipped corners (clearRect), cracks and weed; shaft leans by stepping 1 unit every 12 rows; left foreground rock, corals and kelp lowered about 20 units so roughly 50 units of fluted shaft show.",
+   "Amphorae: one profile-driven painter at any angle; five jars at different tilts (two near-upright with one leaning to the other, one neck-down in the sand, two lying at different angles), shoulder and belly bands, sand lips at the bases.",
+   "Glows: lantern halo is a baked bloom of 19 close steps going gold to green-gold; the lamp pool inside each hole is 13 close steps. No visible rings.",
+   "Hole interiors: sill letter removed, shelved letters dimmed to warm brown, shelf contents differ per hole, and each hole has its own prop (mail sack, brass balance, strongbox, parcels, wine flask and seal press).",
+   "Left palace loggia: slender shafts with capitals, trefoil-pierced arch heads with finials, baluster rail kept.",
+   "Light shafts: baked shafts are fainter and fade in eight steps with depth; the two live shafts are about half the old contrast and die away in five slices.",
+   "Life: bell swing raised to about 2 units at the mouth; a silver moon hand ticks round the clock once a second; a school of five two-tone fish crosses at y about 499 plus one larger fish at y 484.",
+   "Code moved: sea bed, gondola, lion, column, lantern and amphorae now live in the new /Users/xiaoxuansu/second-guess/src/proto/scenes/lagoonBed.ts; lagoonBack.ts keeps water and palaces. Type check: zero errors in lagoon files. No page errors.",
+   "Screenshots saved in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-lagoon: final2-open.png, final2-mixed.png, final2-windup.png. Chrome on port 9401 killed."
+  ],
+  "notDone": [
+   "The pale palace (x 205-280) and the bright far arcade (x 125-205, y 400-500) were not darkened; the critic listed them only as a readability risk for a cream letter.",
+   "Door shutting and reopening animation was not screenshotted (the specimen fixes `since`); that code is unchanged.",
+   "The courier's cape and satchel keep the lighter tan leather; only the hood was darkened.",
+   "Idle bob and the clock tick were not compared across two live frames; I only checked single stills and one live capture."
+  ],
+  "selfCritique": "Where it still differs from the locked reference:\n- Amphorae are the weakest object now: they are smaller and stubbier than the reference jars, the handles read as dark notches, and the sand lips show as teal patches rather than soft burial.\n- Lion: the head is a flat profile with a boxy muzzle, where the reference turns three-quarters with a modelled face; the mane locks are a regular shingle pattern rather than flowing strands; the haunch is a plain circle; the stone is paler than the reference.\n- Capital: richer, but at this size the acanthus leaves read as rows of ribbed tiles with pale caps rather than deeply cut curling leaves, and the volutes are concentric rings rather than true spirals. The shaft lean shows as drum-like jogs, and the foreground coral still crosses the shaft.\n- Sea bed is a little mintier and more even than the reference's sand, which has broader soft light and dark patches.\n- Gondola hull is a warmer, more saturated brown than the reference's olive-brown, and the ferro stands slightly apart from the stem.\n- Courier is still about two thirds of the reference size (the brief's 30 units), so the goggles and beak are only a few pixels; the far eye-window is tiny.\n- The fish school is faint where it passes in front of the pale arcade.\n- Tower proportions (large lit openings, clock and door) still differ from the reference's small dark windows, as the contract requires.",
+  "msPerFrame": 0.4,
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-lagoon/final2-open.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-lagoon/final2-mixed.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-lagoon/final2-windup.png"
+  ]
+ },
+ {
+  "done": [
+   "Bottom band (major): the plain brick slab is now a Tang terrace wall: coping, a carved lotus-petal string course, brick only between dressed-stone buttresses, a lotus roundel between each pair (the one under the brazier is lit warm), moss, firelight dither, and a two-course battered plinth. Wall visible is about 45 units in the middle (critic asked about 30).",
+   "Foreground (minor): spiky fans replaced by broad-leaf shrubs with jagged leafy outlines, as in the reference. Two flat layers now: a dusk-blue shrub row baked behind the flight, black in front. Corners rise to about y 505 on the left and y 510 on the right; x 100-260 stays low.",
+   "Perch hall (major): the roof now climbs in a concave curve to a main ridge at y 434 that runs off the left edge. The chiwen is redrawn whole at x 4-26, top at y 403, as a curled tail with snout, gilt eye, teeth and scales. The hip ridge band thickens with the slope; three bracket sets and two inverted-V struts sit under the eave. Feet stay at (54,470).",
+   "Middle eaves (major): left of the wall each eave is a real roof wing, 15 units deep at the corner post, tapering over about 30 units to a lifted tip, with tile ribs, drip-tile ends, fascia, a three-arm gilt bracket stack and a lever arm. On the facade the 6-unit band is unchanged (the contract leaves no more room).",
+   "Ground storey (minor): the grey brick podium is gone. There is now a deep 16-unit tiled eave with its own lantern, a full bracket band, and a tall red-and-white timber storey with lattice transoms, a studded gate with ring handles and a bar window, on a 20-unit moulded stone base with front steps and cheek stones.",
+   "Real characters (major): \u9a5b in gold on the blue name board, \u9577\u5b89 on the teal banner, and the door strip now carries a square vermilion seal reading \u4fe1 with \u5c01 brushed in ink beside it. All four read as the real characters in the 2x screenshots.",
+   "Bracket sets (minor): under the top roof and under the great eave there is a continuous row of three bracket sets alternating with two inverted-V struts.",
+   "Sky (minor): six flat bands taken from the reference by sampling (#ca6569, #e3786e, #f69172, #fda86f, #ffc772, #fde281), each melting into the next through a broad 1-unit checker screen. Flat rose above y 68.",
+   "Sun (minor): one flat tone, #ffecaa, no inner ring, centre lowered to y 388 so the pale ridge cuts it.",
+   "Far pagoda (minor): seven wide eave tiers with lifted tips, about 110 units tall and 52 wide at the lowest eave, top at y 391.",
+   "Motion (minor): every lantern now swings on its cord (about 3 units total) with its glow following; the banner flutters from its foot; a smoke column rises about 60 units from the brazier and fades; five birds instead of three; fireflies blink over the dark garden.",
+   "Dismay (the part this file controls): a half-second shake when the pose starts, then a deep wide crouch leaning back. In the pose strip it now reads as lower and wider than idle.",
+   "Checks: type check clean for my file; no page errors; msPerFrame 0.79-0.90 ms over the first ~43 frames including the bake, 0.53 ms over 151 live frames.",
+   "Screenshots saved in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-changan: final2-open.png, final2-mixed.png, final2-windup.png. Chrome on port 9400 is stopped and its profile removed. The first-pass file is kept beside them as changan.pass1.ts.bak. Only /Users/xiaoxuansu/second-guess/src/proto/scenes/changan.ts was edited; nothing committed."
+  ],
+  "notDone": [
+   "Courier size (about 32 units against about 50 in the reference): not changed. It belongs to the shared painter in src/proto/art/cast.ts; scaling it from this file would give uneven 1.5x pixels or an oversized 2x bird. Needs the lead.",
+   "Cheer wing shape (the round 'turkey fan' on the falling half of the hop): not changed. It is the shared painter's falling-in-air pose; the rising half shows folded wings. Needs a cast.ts change.",
+   "Facade part of the four middle eaves is still a 6-unit tile-edge band: openings are 40 of a 46 pitch, so there is no room for a deep roof or a bracket band across the face.",
+   "Brazier position: the picture's brazier stays at x 180 as in the reference, but the rules put the hot-air column at x 206-268 (BRAZIER in src/game/rescue.ts). I did not move it; the lead should decide whether the picture or the rule gives way.",
+   "The shut/reopen transition of a pigeonhole was not seen: the specimen page always passes since=9. The transition code is unchanged apart from the new strip size (24 x 13).",
+   "The dismay shake was not seen in motion: the frozen specimen shows only the settled crouch."
+  ],
+  "selfCritique": "Where it still differs from the locked reference, most visible first:\n\n1. Proportions fixed by the contract. The perch hall is still about 88 units wide against about 145 in the reference, and its columns are about 25 units tall. The tower shows only 64-70 units of width. Below GROUND there are 120 units to fill where the reference has about 60, so the bottom is still a deeper dark band (black from about y 590 in the middle), even with the carved wall and dusk layer.\n2. The courier is about 65% of the reference size and the cheer fan is unchanged (both cast.ts).\n3. The middle eaves cross the facade as thin bands, where the reference has a deep tile roof and a bracket band on every storey. Only the wings left of the wall and the great eave over the ground storey have the reference depth.\n4. The chiwen is a clean curled tail with a head, but simpler than the reference's ornate carved crescent; at a glance it can read as a crested serpent.\n5. Storeys are 46 units tall against roughly 80 in the reference, so the white panel and lattice bays beside each opening are narrower and plainer.\n6. Things I added that the reference does not have: lotus roundels and buttresses on the wall, fireflies, the smoke column, the banner, the name board, and candle-lit sorting shelves inside the openings. They follow the 'lavish' and 'real age, real country' rules, but they are departures.\n7. The glyphs are hand-cut bitmaps (\u9a5b at 19 x 15 real pixels, \u9577 and \u5b89 at 11 x 12, \u4fe1 at 10 x 10, \u5c01 at 11 x 11). They read correctly to me in the 2x screenshots, but a native reader should confirm \u9a5b and \u9577 at phone size.\n8. Sky colours were set from sampled reference values, but I did not re-sample my own screenshot against them row by row. The cloud streaks are thinner and fewer than the reference's.\n9. Play readability was checked only with the specimen letter at (180,250). The sun (#ffecaa) is still near the letter's paper tone, though darker and half hidden by the ridge. Lanterns still hang in the approach lanes, as in the reference, and now swing about 1.5 units either way.",
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-changan/final2-open.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-changan/final2-mixed.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-changan/final2-windup.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-changan/c-dismay.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-changan/c-release.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-changan/c-live.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-changan/c-poses.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-changan/e-ground.png"
+  ],
+  "msPerFrame": 0.53
+ }
+]
