@@ -1,0 +1,17 @@
+Three input images. Image 1 is the character reference (a small upright grey carrier pigeon courier). Image 2 is a LEVEL LAYOUT for a 2D side-scrolling platformer drawn as a grey-box diagram. Image 3 is the art style and architecture reference (flat side-view pixel art of a High Tang dynasty palace).
+
+Paint Image 2 as a finished game screen in exactly the style of Image 3. This is a paint-over: keep the layout of Image 2 EXACTLY — every floor line, wall, gap, platform, ladder, pool and box must stay at the same position and the same size, because the level has been tested for play. Same wide 4:1 framing, same camera.
+
+How to read the layout and what each part becomes:
+- the long grey band along the bottom is the ground: a stone palace terrace with a white marble balustrade pattern on its face
+- the three tall thin grey walls reaching the top are palace gate walls; the red section at the bottom of the first and third is a closed vermilion palace gate with gilded door studs (walls: white plaster and vermilion columns, tiled eave at the top)
+- the small brown bar with a yellow box 'a' on it at the left is a little bracketed wooden balcony holding a glazed clay jar with two sleepy eyes (a living letterbox)
+- the blue rectangle in the floor is a steaming hot-spring pool; the thin red line over it is where a low vermilion bridge will slide out — paint the pool open, with lotus lamps on the water
+- the yellow box 'b' on the ground right of the pool is another clay-jar letterbox
+- the grey block with a ladder on its left side is a stone terrace with a wooden ladder; on top of it a small white envelope
+- the tall faint pale column right of the terrace is a column of rising hot steam from a vent in the floor
+- the dark horizontal bar near the top right is a deep palace eave with large dougong brackets; the yellow box 'c' hanging under it is a clay-jar letterbox tucked under the eave
+- the small pale capsule at far left is the pigeon courier, in a Tang round-collar robe and black futou cap, satchel on a red strap
+- the green letter E at far right is the way onward: an open moon gate
+
+Strictly flat 2D side elevation with NO perspective: facades only, floors as horizontal bands seen edge-on, no top surfaces, no receding diagonals. Depth only as flat parallel layers: a dark silhouette foreground of pine branches and roof corners, the playable layer, and pale flat background layers of palace roofs, a pagoda and blue-green mountains under a gold and rose dusk sky. Lavish: rows of red silk lanterns, silk banners, peonies in planters. Crisp hard pixels, banded and dithered shading, one darkest outline colour. No text, no letters, no UI, no watermark.

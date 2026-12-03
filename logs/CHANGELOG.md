@@ -111,3 +111,24 @@ One entry per change: who (which agent/role), what, why.
   `explore_*`. Kept as content ideas only.
 - [reference] Flat candidates (image-to-image from `char_b1`, 2K):
   `flat_tang_a1`, `flat_persepolis_a1`, `flat_venice_a1`, `flat_inca_a1`.
+- [engine] `src/game/physics.ts`: the physics contract in cells and seconds
+  (movement numbers, gravity, flow fields, drag per carrier, launcher speeds,
+  `simulateThrow`). Shared by the game and the tools.
+- [tools] `tools/roomcheck.mjs`: plays a `.room` blockout with that physics —
+  reachability by walking, stepping, jumping, falling and ladders; throw
+  search over positions, angles, standing vs run-up, letter vs kite; doors
+  and bridges open as letterboxes are fed; draws blockout and proof SVGs.
+- [rooms] `src/game/rooms/tang_huaqing_1.room` (80 x 22 cells). Checker
+  result: a standing throw 47.5°, b run-up throw 30° (standing cannot reach),
+  c kite 5° into the updraft (a plain letter cannot rise). Exit reached.
+- [reference] Paint-overs of the tested blockout (inputs: courier sheet,
+  grey-box, `flat_tang_a1`): `room_tang_huaqing_1_a1`, `_a2`. Critic notes:
+  a2 is richer and keeps pool, boxes b and c, terrace, ladder, steam, eave,
+  gate C and exit in place; the first gate reads as a column rather than a
+  gate and balcony a sits higher than the blockout. a1 drew a bridge that
+  should not exist yet and left literal "E" letters.
+- [reference] `pigeon_poses_a1`: twelve key poses, one per control (idle,
+  run, jump, fall, climb, deliver, wind-up, release, running throw, kite,
+  sling, lychee box).
+- [design] GAMEPLAY.md: "How a room is made" — beats → blockout → roomcheck →
+  paint-over (user: tie the pictures to the controls, as the reference does).

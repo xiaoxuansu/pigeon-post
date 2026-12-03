@@ -39,6 +39,37 @@ Room blockouts use the same character format as the reference: `#` solid,
 `.` empty, `=` platform, `-` thin platform, `^` hazard, `l` ladder, letters
 for things; one character is 2 × 2 tiles.
 
+## How a room is made (the reference game's method, bound to the controls)
+
+Pictures do not come first; play does. Every room goes through the same
+four steps, and a picture only counts once the room behind it has been
+played by the checker.
+
+1. **Beats.** Decide what the room teaches about the controls, one beat at a
+   time (e.g. standing throw → run-up throw → kite on an updraft).
+2. **Blockout** in characters, `src/game/rooms/<name>.room` — `#` solid,
+   `=` platform, `l` ladder, `^` hazard, `u` a cell with a flow, `P` start,
+   `E` exit, `a b c` letterboxes, `A B C` doors opened by the matching
+   letterbox, `1 2 3` bridges that appear when letterbox a/b/c is fed.
+3. **Roomcheck.** `node tools/roomcheck.mjs <room> --svg` plays the room with
+   the game's own physics (`src/game/physics.ts`): where the courier can
+   stand, which letterbox can be fed from where and how (standing or run-up,
+   plain letter or kite, which launcher), the order doors open, whether the
+   exit is reached. It draws the proof to `docs/design/rooms/`.
+4. **Paint-over.** The grey-box render of the blockout goes to the image
+   model together with the courier sheet and the locked style picture, with
+   the instruction to keep the layout exactly. The result is the room's
+   reference picture; the engine then draws the room in code against it.
+
+Numbers everything is built on (cells; 1 cell = 16 px, a screen is 40 × 22):
+run 7 cells/s; jump apex ≈ 3 cells, span ≈ 6; arm throw 20 cells/s, so a
+standing throw reaches about 13 cells and a run-up throw about 20; a plain
+letter barely feels the air, a letter on a kite is owned by it.
+
+First room through the pipeline: `tang_huaqing_1` (Huaqing Palace, first two
+screens). Proof: letterbox a — standing throw; b — only a run-up throw gets
+across the hot spring; c — only the kite rises on the steam.
+
 ## The throw is the game's centre
 
 Where the reference game has an attack, we have a throw — and it is honest

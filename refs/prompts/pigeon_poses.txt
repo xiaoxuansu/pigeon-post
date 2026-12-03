@@ -1,0 +1,6 @@
+Use the input image as the character reference: the small upright grey carrier pigeon courier with orange legs, a serious face, a satchel on a red strap with a painted pebble hanging from it. Here he wears a Tang round-collar robe and black futou cap.
+
+Pixel-art key-pose sheet for a 2D side-scrolling platformer, flat dark charcoal background, strict side view facing right, no perspective, crisp hard pixels, one darkest outline colour, banded shading. Twelve poses of the same character at the same scale in two tidy rows of six, evenly spaced, each a single clear silhouette:
+row 1: standing idle; running, mid-stride; jumping upward, wings tucked; falling, wings slightly spread; climbing a ladder seen from behind; holding a letter out to a small clay-jar letterbox;
+row 2: winding up to throw, letter held back behind the head; releasing the throw, arm forward, letter just leaving the hand; throwing while running, leaning forward; flying a small paper kite on a line with a letter tied to it; whirling a sling overhead; pulling a lacquered box of lychees from the satchel.
+No text, no labels, no numbers, no watermark.
