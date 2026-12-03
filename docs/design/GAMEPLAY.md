@@ -1,0 +1,83 @@
+# Gameplay — v3 (awaiting lock)
+
+Form: a **pixel side-scrolling exploration platformer** in the mould of the
+reference game — large interconnected rooms, a small character in a big lit
+world, regions opened by abilities. Our theme and our one new verb: you are a
+courier, and **you throw the mail**.
+
+## Basic controls (taken from the reference form)
+
+| Action | What it does |
+|---|---|
+| Move, run | acceleration and friction depend on the ground (ice, sand, deck, regolith) |
+| Jump | variable height, short grace after leaving a ledge; gravity depends on the era's place |
+| Climb | ladders, ropes, vines, rigging — ropes are simulated and swing |
+| Interact | READ a notice, TALK to a recipient, open, light, pull |
+| **Throw** | hold to wind up, aim, release. The mail is a real projectile |
+| Era tool | the ability of the current age (see below) |
+
+## The throw is the game's centre
+
+Where the reference game has an attack, we have a throw — and it is honest
+physics:
+
+- **It inherits your motion.** Thrown while running, falling or riding
+  something, the letter keeps that velocity. A running jump-throw goes
+  farther; a throw from a moving cart must be led.
+- **The place acts on it.** Gravity of the body you stand on; drag in air,
+  none in vacuum, enormous in water; wind and currents; buoyancy.
+- **Surfaces answer honestly.** Sand kills the bounce, rock returns half,
+  ice lets it slide.
+
+What throwing is for:
+
+- **Delivery is the key.** A recipient who gets their letter does something
+  for you: lowers a drawbridge, lights the beacon, opens the sluice, sends
+  the lift down. Doors open because mail arrived.
+- **Reaching what you cannot reach** — a window across a gorge, a basket on
+  a moving balloon, a hatch on the far side of a moonlet.
+- **Mail in, mail out.** Each room has outgoing post to collect and carry
+  on; some of it is fragile and must arrive gently.
+
+## Abilities: each age hands you its way of sending things
+
+The equivalent of "which ability opens which door". Once learned, a tool
+works in every era, so old regions open up when you come back.
+
+| Age | Tool | What it adds | What it opens |
+|---|---|---|---|
+| Stone Age | **spear-thrower (atlatl)** | a long, flat, fast throw | far recipients; spear-letters stick in wood as footholds |
+| Antiquity | **sling** | a high lob; release timing sets the angle | over walls and into high windows; hitting bells and counterweights |
+| Middle Ages | **bow and line** | an arrow-letter that trails a rope | rope bridges and ziplines across gaps |
+| Age of Sail | **diving bell helmet** | walk and swim under water | drowned passages; bottle-mail that floats upward |
+| 1870 | **mail balloon** | hold to rise, vent to sink | riding wind layers; slow descents with fragile mail |
+| 1920s | **glider wings** | convert height into distance | long crossings; catching mail from hook poles in flight |
+| 2030s | **courier drone** | fly a parcel on a tether by remote | drops through gaps you cannot enter; the parcel swings as a pendulum |
+| 2150 | **thruster pack and tether** | free movement without gravity | orbit rooms: throws curve around small moons |
+
+## Rooms and scale
+
+- Seven-plus regions (one per age), about 45 rooms, each room several
+  screens wide and often several tall; camera follows with look-ahead and
+  pulls back when a throw is in the air.
+- Regions meet at the **Long Road**, the one path that runs through every
+  age; the Sorting Office is the hub and save point.
+- Every region ends in a **Special Delivery** — the equivalent of a boss, but
+  nothing is fought: a delivery under pressure (the caravan that will not
+  stop, the mail train, the balloon in the storm, the station on the far
+  side of its orbit).
+
+## Difficulty
+
+- Platforming that asks for timing; throws that ask for judgement; rooms that
+  ask for both at once (throw mid-jump to a moving target in a crosswind).
+- Fragile mail: land it hard and it arrives damaged.
+- Optional outgoing-mail collections placed off the safe line.
+- Every failed throw leaves a mark where it ended, and names its physics.
+
+## Tools we will need (from the reference workflow)
+
+- `roomcheck` — plays every room with the game's own controller and throw
+  code, proving each recipient can be reached with the abilities available.
+- room blockouts in characters (hashes and dots), then code turns them into
+  lit pixels.

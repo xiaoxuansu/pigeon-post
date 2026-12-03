@@ -45,3 +45,17 @@ One entry per change: who (which agent/role), what, why.
 - [reference] Stage 0: two more main-reference candidates from
   `refs/prompts/main_c.txt` (1965 abyss with the Hawaiian sling, riveted
   habitat, supply submersible): `main_c1`, `main_c2`.
+- [design] **Direction change (user):** the single-screen throw game was too
+  small and too simple, the timeline did not read, and the courier need not
+  be the orange cat. New form, at the user's suggestion: a side-scrolling
+  exploration platformer like the reference game. `docs/design/GAMEPLAY.md`
+  v3 (basic controls from the reference form; the throw as the central verb
+  with honest physics; era tools as abilities; delivery opens doors) and
+  `docs/design/WORLD.md` v2 "The Long Delivery" (one letter carried from the
+  Stone Age to 2150; 8 ages/regions, ~45 rooms, gates; courier re-dressed by
+  every age; living letterboxes).
+- [reference] Exploration candidates (not locked): `explore_stoneage_a1`,
+  `explore_1870_a1`, `explore_orbit_a1` (large levels, small courier), and
+  three courier line-ups in eight era outfits: `char_a1` human child,
+  `char_b1` carrier pigeon, `char_c1` orange cat. The seven earlier `main_*`
+  candidates are superseded.

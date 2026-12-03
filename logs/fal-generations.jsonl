@@ -5,3 +5,9 @@
 {"at":"2026-12-03T01:05:22.618Z","model":"google/nano-banana-2.1","name":"main_b1","file":"refs/candidates/main_b1.png","inputs":[],"promptFile":"refs/prompts/main_b.txt","seconds":27.5}
 {"at":"2026-12-03T01:08:39.364Z","model":"google/nano-banana-2.1","name":"main_c1","file":"refs/candidates/main_c1.png","inputs":[],"promptFile":"refs/prompts/main_c.txt","seconds":16.7}
 {"at":"2026-12-03T01:08:49.923Z","model":"google/nano-banana-2.1","name":"main_c2","file":"refs/candidates/main_c2.png","inputs":[],"promptFile":"refs/prompts/main_c.txt","seconds":27.2}
+{"at":"2026-12-03T01:18:26.318Z","model":"google/nano-banana-2.1","name":"explore_orbit_a1","file":"refs/candidates/explore_orbit_a1.png","inputs":[],"promptFile":"refs/prompts/explore_orbit.txt","seconds":17}
+{"at":"2026-12-03T01:18:26.423Z","model":"google/nano-banana-2.1","name":"char_b1","file":"refs/candidates/char_b1.png","inputs":[],"promptFile":"refs/prompts/char_b.txt","seconds":17.1}
+{"at":"2026-12-03T01:18:26.543Z","model":"google/nano-banana-2.1","name":"explore_stoneage_a1","file":"refs/candidates/explore_stoneage_a1.png","inputs":[],"promptFile":"refs/prompts/explore_stoneage.txt","seconds":17.3}
+{"at":"2026-12-03T01:18:28.686Z","model":"google/nano-banana-2.1","name":"explore_1870_a1","file":"refs/candidates/explore_1870_a1.png","inputs":[],"promptFile":"refs/prompts/explore_1870.txt","seconds":19.4}
+{"at":"2026-12-03T01:18:28.944Z","model":"google/nano-banana-2.1","name":"char_a1","file":"refs/candidates/char_a1.png","inputs":[],"promptFile":"refs/prompts/char_a.txt","seconds":19.7}
+{"at":"2026-12-03T01:18:44.543Z","model":"google/nano-banana-2.1","name":"char_c1","file":"refs/candidates/char_c1.png","inputs":[],"promptFile":"refs/prompts/char_c.txt","seconds":35.3}
