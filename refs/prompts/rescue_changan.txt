@@ -1,0 +1,11 @@
+Use the first input image as the STYLE reference (its pixel density, palette richness, lighting, outline rule and level of ornament) and the second input image as the character reference for the small courier pigeon. Paint a NEW scene in that exact style.
+
+STRICTLY FLAT 2D, NO PERSPECTIVE: a pure orthographic side elevation like a classic 2D pixel-art game screen. Every building is a flat front or side elevation; every floor, ledge and roof edge is a flat horizontal band seen edge-on; never show the top surface of a roof, floor or ground; no vanishing points, no isometric view, nothing foreshortened. Depth only by flat parallel layers: a dark silhouette foreground at the very bottom corners, the playable layer, then several paler flat background layers.
+
+PORTRAIT 9:16 game screen for a phone. Composition, exactly:
+- LEFT, low (about one fifth up from the bottom): a small perch where the courier pigeon stands in profile facing right, drawn small (about one fourteenth of the frame height): the upturned corner of a tiled Tang roof with a carved ridge beast, over a red-columned gallery.
+- RIGHT edge, tall, from about one third up to two thirds up the frame: a slender five-storey Tang pagoda-like POST TOWER in red lacquer with green-glazed tile eaves and gilt bracket sets, a lantern at every eave corner. It has exactly FIVE openings stacked one above another, evenly spaced, all the same size, each a dark opening facing LEFT into the open middle of the picture.
+- The whole MIDDLE of the frame between them is OPEN and uncluttered (warm sunset sky in bands from rose to gold, a pale sun, layered teal mountains and distant palace roofs far below) so that a small flying letter can be read against it at any height; keep ornament and detail to the edges, the bottom and the far background layers.
+- The top one tenth of the frame is calm and plain (a slip of paper with the score will sit there).
+Place: Chang'an, capital of Tang China, around 750, at sunset. A brazier glows on the ground between the perch and the tower. Far background: the Wild Goose Pagoda and palace halls as flat pale layers.
+Crisp hard pixels, no anti-aliasing, banded and dithered shading only, one darkest outline colour. LAVISH and magnificent at the edges: rich ornament, many small light sources with glow. No text, no UI, no letters, no numbers, no watermark, no borders.

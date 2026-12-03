@@ -134,3 +134,9 @@ NEXT: critics' round 3; the owner's `devvit login` and a test subreddit; then `r
 - Earlier idea panels (docs/reviews/play/ideas-*.json) and the Douyin "crazy pigeon" study fed this proposal. A pure pin-the-wheel clone was rejected by three judges (originality 3-4).
 - New lettering: `src/proto/art/font7.ts` (5 x 7, our own). Outfit reference candidates for lagoon, Moon, Ice Age, Persia are in refs/candidates/outfit_*; the owner has not picked yet.
 - Devvit: logged in as u/xiaoxuansu1104. Still needed from the owner: a public test subreddit.
+
+### 2026-12-03 (evening) — form settled; back to the locked-reference workflow for polish, visuals and world
+- Owner: "这个玩儿法基本可以确定了", "每一关要逐渐提升难度", "依然要用之前的工作流", backgrounds must meet the earlier reference standard.
+- RULE: difficulty rises level by level (and letter by letter inside a round); early levels anyone clears.
+- Reference step done for the new portrait screen: candidates `refs/candidates/rescue_{changan,lagoon,moon}_a{1,2}.png` (prompts `refs/prompts/rescue_*.txt`). The rack of five pigeonholes is a building of the place: a five-storey Tang post tower, a drowned Venetian bell tower with five arched windows, a lunar post tower with five hatches. The pigeon wears the place's dress. Waiting for the owner to lock one per place.
+- Next, in workflow order: lock references -> art builder draws them in code (flat 2D, no image files) -> style critic judges against the locked pictures from screenshots -> rounds until it passes. Play critics on prototype B are running in parallel.
