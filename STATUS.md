@@ -42,6 +42,8 @@ None yet. `refs/locked/` is empty.
 
 ## Tools
 
+- `tools/worldcheck.mjs [--svg]` — validates `docs/design/world.json` (overlaps, doors on shared walls, reachability in tool order) and draws `docs/design/map.svg`.
+
 - `tools/fal/gen.mjs` — submit/poll/download for any fal model, one request per candidate name, optional picture inputs; every call logged to `logs/fal-generations.jsonl`.
 - `tools/clipsheet/` — contact sheets from any mp4 via headless Chrome (no
   ffmpeg needed): used to study reference clips frame by frame. Notes: the
@@ -58,3 +60,4 @@ None yet. `refs/locked/` is empty.
 - 2026-12-02 (later) — fal reachable. Built `tools/fal/gen.mjs`; smoke-tested with one image, then generated five main-reference candidates with `google/nano-banana-2.1`. Lead's read: a1 has the richest light (teal pool + amber pool) and clear courier→gap→mailbox staging; a3 has the most game-like scale; b2 is the most level-like harbour and can seed the Home Round picture. Waiting for the user's pick.
 - 2026-12-02 (evening) — User rejected v1 (scene too small, controls too simple, timeline weak, not necessarily a cat) and suggested the reference game's form. Rewrote gameplay (v3) and world (v2). Generated six exploration candidates. REFERENCE_PLAN.md is now stale (still describes the 5-route throw game) and must be rewritten once the direction is locked.
 - 2026-12-02 (night) — Ages re-mapped across countries at the user's request (China twice: Tang Lychee Road, Shenzhen 2035; Inca Andes added). Three more exploration candidates. Historical claims still need a verification pass (research round 2) before the world is locked.
+- 2026-12-02 (late) — Map designed at the reference's complexity: 46 rooms, 51 doors (21 gated), folded two-layer layout, validated by worldcheck. Movement fixed to the reference's 2D form. Still awaiting the user on direction, courier and main reference.

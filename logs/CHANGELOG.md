@@ -72,3 +72,13 @@ One entry per change: who (which agent/role), what, why.
 - [research] TODO round 2: verify every historical claim in WORLD.md against
   sources before lock (station count, the 781 kite, Halley's bell dates,
   airmail routes, period dress).
+- [design] Map at the reference game's complexity (user request): 46 rooms as
+  data in `docs/design/world.json`; `tools/worldcheck.mjs` validates
+  overlaps, shared walls for every door, and tool-ordered reachability, and
+  draws `docs/design/map.svg`. First layout was a 70-screen strip — rejected
+  by the lead as too linear next to the reference; folded into two layers
+  with a seam door from the Last Address up into Long Road II.
+- [design] GAMEPLAY.md: movement section — 2D movement copied from the
+  reference form (user request); feel numbers still to be measured.
+- [tools] `tools/clipsheet/frame.html` + `frames.mjs`: single full-resolution
+  frames from a clip (used to read the reference world map and blockout).

@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1198 516" font-family="ui-monospace, Menlo, monospace">
+<rect width="1198" height="516" fill="#14161a"/>
+<text x="40" y="26" fill="#e9e6df" font-size="17" font-weight="700">46 rooms · 8 ages</text>
+<rect x="41.5" y="171.5" width="49" height="23" rx="3" fill="#8a8f98" fill-opacity="0.2" stroke="#8a8f98" stroke-width="1.6" stroke-dasharray="4 2"><title>The Sorting Office</title></rect>
+<rect x="62" y="179" width="8" height="8" fill="#e9e6df" transform="rotate(45 66 183)"><title>save</title></rect>
+<rect x="249.5" y="145.5" width="49" height="23" rx="3" fill="#8a8f98" fill-opacity="0.2" stroke="#8a8f98" stroke-width="1.6" stroke-dasharray="4 2"><title>Long Road I</title></rect>
+<rect x="270" y="153" width="8" height="8" fill="#e9e6df" transform="rotate(45 274 157)"><title>save</title></rect>
+<rect x="483.5" y="171.5" width="49" height="23" rx="3" fill="#8a8f98" fill-opacity="0.2" stroke="#8a8f98" stroke-width="1.6" stroke-dasharray="4 2"><title>Long Road II</title></rect>
+<rect x="504" y="179" width="8" height="8" fill="#e9e6df" transform="rotate(45 508 183)"><title>save</title></rect>
+<rect x="717.5" y="145.5" width="49" height="23" rx="3" fill="#8a8f98" fill-opacity="0.2" stroke="#8a8f98" stroke-width="1.6" stroke-dasharray="4 2"><title>Long Road III</title></rect>
+<rect x="738" y="153" width="8" height="8" fill="#e9e6df" transform="rotate(45 742 157)"><title>save</title></rect>
+<rect x="1107.5" y="197.5" width="23" height="75" rx="3" fill="#8a8f98" fill-opacity="0.2" stroke="#8a8f98" stroke-width="1.6" stroke-dasharray="4 2"><title>Long Road IV</title></rect>
+<rect x="1115" y="231" width="8" height="8" fill="#e9e6df" transform="rotate(45 1119 235)"><title>save</title></rect>
+<rect x="743.5" y="197.5" width="49" height="75" rx="3" fill="#8a8f98" fill-opacity="0.2" stroke="#8a8f98" stroke-width="1.6" stroke-dasharray="4 2"><title>Long Road V</title></rect>
+<rect x="764" y="231" width="8" height="8" fill="#e9e6df" transform="rotate(45 768 235)"><title>save</title></rect>
+<rect x="93.5" y="171.5" width="49" height="23" rx="3" fill="#5aa7d8" fill-opacity="0.2" stroke="#5aa7d8" stroke-width="1.6" stroke-dasharray="4 2"><title>The First Hearth</title></rect>
+<rect x="145.5" y="145.5" width="49" height="49" rx="3" fill="#5aa7d8" fill-opacity="0.2" stroke="#5aa7d8" stroke-width="1.6" stroke-dasharray="4 2"><title>Mammoth Steps</title></rect>
+<rect x="145.5" y="197.5" width="23" height="75" rx="3" fill="#5aa7d8" fill-opacity="0.2" stroke="#5aa7d8" stroke-width="1.6" stroke-dasharray="4 2"><title>The Blue Crevasse</title></rect>
+<rect x="171.5" y="197.5" width="49" height="23" rx="3" fill="#5aa7d8" fill-opacity="0.2" stroke="#5aa7d8" stroke-width="1.6" stroke-dasharray="4 2"><title>The Painted Cave</title></rect>
+<circle cx="196" cy="209" r="5" fill="#ffd45e" stroke="#14161a" stroke-width="1.5"><title>spear</title></circle>
+<rect x="197.5" y="119.5" width="49" height="49" rx="3" fill="#5aa7d8" fill-opacity="0.42" stroke="#5aa7d8" stroke-width="1.6" stroke-dasharray="4 2"><title>Glacier Mouth</title></rect>
+<rect x="301.5" y="145.5" width="49" height="23" rx="3" fill="#d6a544" fill-opacity="0.2" stroke="#d6a544" stroke-width="1.6" stroke-dasharray="4 2"><title>Station of a Hundred Horses</title></rect>
+<rect x="353.5" y="145.5" width="101" height="23" rx="3" fill="#d6a544" fill-opacity="0.2" stroke="#d6a544" stroke-width="1.6" stroke-dasharray="4 2"><title>The Dune Sea</title></rect>
+<rect x="353.5" y="171.5" width="49" height="49" rx="3" fill="#d6a544" fill-opacity="0.2" stroke="#d6a544" stroke-width="1.6" stroke-dasharray="4 2"><title>The Scribe's Oasis</title></rect>
+<rect x="405.5" y="171.5" width="75" height="23" rx="3" fill="#d6a544" fill-opacity="0.42" stroke="#d6a544" stroke-width="1.6" stroke-dasharray="4 2"><title>Caravan Bridge</title></rect>
+<rect x="431.5" y="67.5" width="23" height="75" rx="3" fill="#d6a544" fill-opacity="0.2" stroke="#d6a544" stroke-width="1.6" stroke-dasharray="4 2"><title>Tower of Messages</title></rect>
+<circle cx="443" cy="105" r="5" fill="#ffd45e" stroke="#14161a" stroke-width="1.5"><title>sling</title></circle>
+<rect x="535.5" y="171.5" width="49" height="23" rx="3" fill="#c8443c" fill-opacity="0.2" stroke="#c8443c" stroke-width="1.6" stroke-dasharray="4 2"><title>The Capital Station 都亭驿</title></rect>
+<rect x="587.5" y="119.5" width="49" height="75" rx="3" fill="#c8443c" fill-opacity="0.2" stroke="#c8443c" stroke-width="1.6" stroke-dasharray="4 2"><title>The Plank Road 栈道</title></rect>
+<rect x="639.5" y="67.5" width="23" height="75" rx="3" fill="#c8443c" fill-opacity="0.2" stroke="#c8443c" stroke-width="1.6" stroke-dasharray="4 2"><title>The Beacon Tower 烽火台</title></rect>
+<rect x="587.5" y="67.5" width="49" height="49" rx="3" fill="#c8443c" fill-opacity="0.2" stroke="#c8443c" stroke-width="1.6" stroke-dasharray="4 2"><title>Kite Ridge</title></rect>
+<circle cx="612" cy="92" r="5" fill="#ffd45e" stroke="#14161a" stroke-width="1.5"><title>kite</title></circle>
+<rect x="639.5" y="145.5" width="75" height="23" rx="3" fill="#c8443c" fill-opacity="0.42" stroke="#c8443c" stroke-width="1.6" stroke-dasharray="4 2"><title>The Pass 关</title></rect>
+<rect x="769.5" y="145.5" width="49" height="23" rx="3" fill="#8a9a3c" fill-opacity="0.2" stroke="#8a9a3c" stroke-width="1.6" stroke-dasharray="4 2"><title>The Way-station</title></rect>
+<rect x="821.5" y="93.5" width="23" height="75" rx="3" fill="#8a9a3c" fill-opacity="0.2" stroke="#8a9a3c" stroke-width="1.6" stroke-dasharray="4 2"><title>The Thousand Steps</title></rect>
+<rect x="847.5" y="93.5" width="75" height="23" rx="3" fill="#8a9a3c" fill-opacity="0.2" stroke="#8a9a3c" stroke-width="1.6" stroke-dasharray="4 2"><title>The Grass Bridge</title></rect>
+<rect x="847.5" y="119.5" width="49" height="49" rx="3" fill="#8a9a3c" fill-opacity="0.2" stroke="#8a9a3c" stroke-width="1.6" stroke-dasharray="4 2"><title>The Knot-keeper's House</title></rect>
+<circle cx="872" cy="144" r="5" fill="#ffd45e" stroke="#14161a" stroke-width="1.5"><title>bolas</title></circle>
+<rect x="925.5" y="67.5" width="49" height="75" rx="3" fill="#8a9a3c" fill-opacity="0.42" stroke="#8a9a3c" stroke-width="1.6" stroke-dasharray="4 2"><title>Cloud Terrace</title></rect>
+<rect x="977.5" y="119.5" width="75" height="23" rx="3" fill="#3c7f8a" fill-opacity="0.2" stroke="#3c7f8a" stroke-width="1.6" stroke-dasharray="4 2"><title>Packet Quay</title></rect>
+<rect x="1055.5" y="67.5" width="49" height="75" rx="3" fill="#3c7f8a" fill-opacity="0.2" stroke="#3c7f8a" stroke-width="1.6" stroke-dasharray="4 2"><title>The Rigging</title></rect>
+<rect x="1107.5" y="41.5" width="23" height="101" rx="3" fill="#3c7f8a" fill-opacity="0.2" stroke="#3c7f8a" stroke-width="1.6" stroke-dasharray="4 2"><title>Lighthouse Stair</title></rect>
+<circle cx="1119" cy="92" r="5" fill="#ffd45e" stroke="#14161a" stroke-width="1.5"><title>bell</title></circle>
+<rect x="1003.5" y="145.5" width="75" height="49" rx="3" fill="#3c7f8a" fill-opacity="0.2" stroke="#3c7f8a" stroke-width="1.6" stroke-dasharray="4 2"><title>The Sunken Hold</title></rect>
+<rect x="1081.5" y="145.5" width="75" height="49" rx="3" fill="#3c7f8a" fill-opacity="0.42" stroke="#3c7f8a" stroke-width="1.6" stroke-dasharray="4 2"><title>The Kelp Gardens</title></rect>
+<rect x="1107.5" y="275.5" width="49" height="23" rx="3" fill="#c97a3a" fill-opacity="0.2" stroke="#c97a3a" stroke-width="1.6" stroke-dasharray="4 2"><title>Hangar No. 3</title></rect>
+<rect x="1029.5" y="249.5" width="75" height="49" rx="3" fill="#c97a3a" fill-opacity="0.2" stroke="#c97a3a" stroke-width="1.6" stroke-dasharray="4 2"><title>The Beacon Chain</title></rect>
+<circle cx="1067" cy="274" r="5" fill="#ffd45e" stroke="#14161a" stroke-width="1.5"><title>glider</title></circle>
+<rect x="1029.5" y="301.5" width="75" height="23" rx="3" fill="#c97a3a" fill-opacity="0.2" stroke="#c97a3a" stroke-width="1.6" stroke-dasharray="4 2"><title>The Dune Strip</title></rect>
+<rect x="951.5" y="249.5" width="75" height="23" rx="3" fill="#c97a3a" fill-opacity="0.2" stroke="#c97a3a" stroke-width="1.6" stroke-dasharray="4 2"><title>Canyon Run</title></rect>
+<rect x="951.5" y="197.5" width="75" height="49" rx="3" fill="#c97a3a" fill-opacity="0.42" stroke="#c97a3a" stroke-width="1.6" stroke-dasharray="4 2"><title>The Cloud Pass</title></rect>
+<rect x="899.5" y="249.5" width="49" height="23" rx="3" fill="#b04fb0" fill-opacity="0.2" stroke="#b04fb0" stroke-width="1.6" stroke-dasharray="4 2"><title>Parcel Atrium</title></rect>
+<rect x="873.5" y="197.5" width="23" height="127" rx="3" fill="#b04fb0" fill-opacity="0.2" stroke="#b04fb0" stroke-width="1.6" stroke-dasharray="4 2"><title>The Handshake Alley 握手楼</title></rect>
+<rect x="795.5" y="197.5" width="75" height="23" rx="3" fill="#b04fb0" fill-opacity="0.2" stroke="#b04fb0" stroke-width="1.6" stroke-dasharray="4 2"><title>Rooftop Farms</title></rect>
+<rect x="821.5" y="223.5" width="49" height="49" rx="3" fill="#b04fb0" fill-opacity="0.2" stroke="#b04fb0" stroke-width="1.6" stroke-dasharray="4 2"><title>The Locker Wall</title></rect>
+<circle cx="846" cy="248" r="5" fill="#ffd45e" stroke="#14161a" stroke-width="1.5"><title>drone</title></circle>
+<rect x="795.5" y="275.5" width="75" height="49" rx="3" fill="#b04fb0" fill-opacity="0.42" stroke="#b04fb0" stroke-width="1.6" stroke-dasharray="4 2"><title>The Bay Lab</title></rect>
+<rect x="691.5" y="223.5" width="49" height="49" rx="3" fill="#6c6fd0" fill-opacity="0.2" stroke="#6c6fd0" stroke-width="1.6" stroke-dasharray="4 2"><title>Depot Asteroid</title></rect>
+<circle cx="716" cy="248" r="5" fill="#ffd45e" stroke="#14161a" stroke-width="1.5"><title>thruster</title></circle>
+<rect x="613.5" y="197.5" width="75" height="75" rx="3" fill="#6c6fd0" fill-opacity="0.2" stroke="#6c6fd0" stroke-width="1.6" stroke-dasharray="4 2"><title>The Moonlet</title></rect>
+<rect x="639.5" y="275.5" width="49" height="23" rx="3" fill="#6c6fd0" fill-opacity="0.2" stroke="#6c6fd0" stroke-width="1.6" stroke-dasharray="4 2"><title>The Tether Yard</title></rect>
+<rect x="561.5" y="223.5" width="49" height="23" rx="3" fill="#6c6fd0" fill-opacity="0.2" stroke="#6c6fd0" stroke-width="1.6" stroke-dasharray="4 2"><title>Dark-Side Relay</title></rect>
+<rect x="509.5" y="197.5" width="49" height="75" rx="3" fill="#6c6fd0" fill-opacity="0.42" stroke="#6c6fd0" stroke-width="1.6" stroke-dasharray="4 2"><title>The Last Address</title></rect>
+<line x1="92" y1="177" x2="92" y2="189" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="144" y1="177" x2="144" y2="189" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="151" y1="196" x2="163" y2="196" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="170" y1="203" x2="170" y2="215" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="196" y1="151" x2="196" y2="163" stroke="#ff6a4d" stroke-width="3.5"><title>spear</title></line>
+<line x1="248" y1="151" x2="248" y2="163" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="300" y1="151" x2="300" y2="163" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="352" y1="151" x2="352" y2="163" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="372" y1="170" x2="384" y2="170" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="404" y1="177" x2="404" y2="189" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="437" y1="144" x2="449" y2="144" stroke="#ff6a4d" stroke-width="3.5"><title>spear</title></line>
+<line x1="482" y1="177" x2="482" y2="189" stroke="#ff6a4d" stroke-width="3.5"><title>sling</title></line>
+<line x1="534" y1="177" x2="534" y2="189" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="586" y1="177" x2="586" y2="189" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="606" y1="118" x2="618" y2="118" stroke="#ff6a4d" stroke-width="3.5"><title>sling</title></line>
+<line x1="638" y1="86" x2="638" y2="98" stroke="#ff6a4d" stroke-width="3.5"><title>kite</title></line>
+<line x1="638" y1="151" x2="638" y2="163" stroke="#ff6a4d" stroke-width="3.5"><title>kite</title></line>
+<line x1="645" y1="144" x2="657" y2="144" stroke="#ff6a4d" stroke-width="3.5"><title>kite</title></line>
+<line x1="716" y1="151" x2="716" y2="163" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="768" y1="151" x2="768" y2="163" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="820" y1="151" x2="820" y2="163" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="846" y1="99" x2="846" y2="111" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="846" y1="138" x2="846" y2="150" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="866" y1="118" x2="878" y2="118" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="924" y1="99" x2="924" y2="111" stroke="#ff6a4d" stroke-width="3.5"><title>bolas</title></line>
+<line x1="976" y1="125" x2="976" y2="137" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="1054" y1="125" x2="1054" y2="137" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="1106" y1="99" x2="1106" y2="111" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="1022" y1="144" x2="1034" y2="144" stroke="#ff6a4d" stroke-width="3.5"><title>bell</title></line>
+<line x1="1080" y1="164" x2="1080" y2="176" stroke="#ff6a4d" stroke-width="3.5"><title>bell</title></line>
+<line x1="1087" y1="144" x2="1099" y2="144" stroke="#ff6a4d" stroke-width="3.5"><title>bell</title></line>
+<line x1="1113" y1="196" x2="1125" y2="196" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="1113" y1="274" x2="1125" y2="274" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="1106" y1="281" x2="1106" y2="293" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="1061" y1="300" x2="1073" y2="300" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="1028" y1="255" x2="1028" y2="267" stroke="#ff6a4d" stroke-width="3.5"><title>glider</title></line>
+<line x1="983" y1="248" x2="995" y2="248" stroke="#ff6a4d" stroke-width="3.5"><title>glider</title></line>
+<line x1="950" y1="255" x2="950" y2="267" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="898" y1="255" x2="898" y2="267" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="872" y1="203" x2="872" y2="215" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="872" y1="242" x2="872" y2="254" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="840" y1="222" x2="852" y2="222" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="872" y1="294" x2="872" y2="306" stroke="#ff6a4d" stroke-width="3.5"><title>bell</title></line>
+<line x1="840" y1="274" x2="852" y2="274" stroke="#ff6a4d" stroke-width="3.5"><title>bell</title></line>
+<line x1="794" y1="203" x2="794" y2="215" stroke="#ff6a4d" stroke-width="3.5"><title>drone</title></line>
+<line x1="742" y1="242" x2="742" y2="254" stroke="#e9e6df" stroke-width="3.5"><title>open</title></line>
+<line x1="690" y1="242" x2="690" y2="254" stroke="#ff6a4d" stroke-width="3.5"><title>thruster</title></line>
+<line x1="658" y1="274" x2="670" y2="274" stroke="#ff6a4d" stroke-width="3.5"><title>thruster</title></line>
+<line x1="612" y1="229" x2="612" y2="241" stroke="#ff6a4d" stroke-width="3.5"><title>thruster</title></line>
+<line x1="560" y1="229" x2="560" y2="241" stroke="#ff6a4d" stroke-width="3.5"><title>thruster</title></line>
+<line x1="515" y1="196" x2="527" y2="196" stroke="#ff6a4d" stroke-width="3.5"><title>thruster</title></line>
+<rect x="40" y="344" width="11" height="11" fill="#8a8f98"/>
+<text x="57" y="354" fill="#e9e6df" font-size="11.5">The Long Road (6)</text>
+<rect x="370" y="344" width="11" height="11" fill="#5aa7d8"/>
+<text x="387" y="354" fill="#e9e6df" font-size="11.5">The Ice Valley — Stone Age (5)</text>
+<rect x="700" y="344" width="11" height="11" fill="#d6a544"/>
+<text x="717" y="354" fill="#e9e6df" font-size="11.5">The Royal Road — Persia, 500 BCE (5)</text>
+<rect x="40" y="364" width="11" height="11" fill="#c8443c"/>
+<text x="57" y="374" fill="#e9e6df" font-size="11.5">The Lychee Road — Tang China, 750 (5)</text>
+<rect x="370" y="364" width="11" height="11" fill="#8a9a3c"/>
+<text x="387" y="374" fill="#e9e6df" font-size="11.5">The Rope Bridges — Inca Andes, 1500 (5)</text>
+<rect x="700" y="364" width="11" height="11" fill="#3c7f8a"/>
+<text x="717" y="374" fill="#e9e6df" font-size="11.5">The Drowned Harbour — England, 1720 (5)</text>
+<rect x="40" y="384" width="11" height="11" fill="#c97a3a"/>
+<text x="57" y="394" fill="#e9e6df" font-size="11.5">The Airmail Line — 1929 (5)</text>
+<rect x="370" y="384" width="11" height="11" fill="#b04fb0"/>
+<text x="387" y="394" fill="#e9e6df" font-size="11.5">The Vertical City — Shenzhen, 2035 (5)</text>
+<rect x="700" y="384" width="11" height="11" fill="#6c6fd0"/>
+<text x="717" y="394" fill="#e9e6df" font-size="11.5">The Orbit Line — 2150 (5)</text>
+<circle cx="45" cy="436" r="5" fill="#ffd45e"/><text x="57" y="440" fill="#e9e6df" font-size="11.5">tool learned here</text>
+<line x1="210" y1="436" x2="224" y2="436" stroke="#ff6a4d" stroke-width="3.5"/><text x="232" y="440" fill="#e9e6df" font-size="11.5">door that needs a tool</text>
+<line x1="430" y1="436" x2="444" y2="436" stroke="#e9e6df" stroke-width="3.5"/><text x="452" y="440" fill="#e9e6df" font-size="11.5">open door</text>
+<text x="560" y="440" fill="#e9e6df" font-size="11.5">filled room = Special Delivery · ◆ = save</text>
+</svg>

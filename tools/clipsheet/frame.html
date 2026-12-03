@@ -1,0 +1,12 @@
+<body style="margin:0;background:#000"><canvas id=c width=1280 height=720></canvas>
+<script>
+const p=new URLSearchParams(location.search); const t=+p.get('t')||0;
+const v=document.createElement('video'); v.muted=true; v.preload='auto';
+fetch('how.mp4').then(r=>r.blob()).then(b=>{ v.src=URL.createObjectURL(b); });
+const ctx=document.getElementById('c').getContext('2d');
+v.addEventListener('loadedmetadata', async()=>{
+  await new Promise(r=>{v.onseeked=r; v.currentTime=t;});
+  try { await v.play(); } catch(e) {}
+  await new Promise(r=>{ let d=false; const f=()=>{ if(!d){d=true;r();} }; if(v.requestVideoFrameCallback) v.requestVideoFrameCallback(f); setTimeout(f,1500); });
+  v.pause(); ctx.drawImage(v,0,0,1280,720); document.title='done'; });
+</script>

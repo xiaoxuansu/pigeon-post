@@ -16,6 +16,29 @@ courier, and **you throw the mail**.
 | **Throw** | hold to wind up, aim, release. The mail is a real projectile |
 | Era tool | the ability of the current age (see below) |
 
+## Movement — copied from the reference game's 2D form
+
+Decided by the user: move exactly the way the reference side-scroller moves,
+because it is easier to design for and easier to pick up. What its footage
+shows, and what we take:
+
+- strict side view; left/right run on flat ground and slopes
+- a single jump with a readable arc; platforms at one-jump and two-jump
+  heights; thin platforms you can drop through
+- ladders and hanging ropes you climb; ropes swing
+- a contextual interact prompt over things you can READ, TALK to or use
+- later movement upgrades arrive as abilities (its "Rootgrip" and "Ember
+  Dash"); ours are the era tools
+
+Not yet measured: the exact feel numbers (run speed, jump height in tiles,
+gravity, coyote time). They will be read off the reference clip frame by
+frame in the engine research round, then tuned in play — our rooms use the
+same tile scale so the reference room sizes transfer directly.
+
+Room blockouts use the same character format as the reference: `#` solid,
+`.` empty, `=` platform, `-` thin platform, `^` hazard, `l` ladder, letters
+for things; one character is 2 × 2 tiles.
+
 ## The throw is the game's centre
 
 Where the reference game has an attack, we have a throw — and it is honest

@@ -87,6 +87,20 @@ More countries are waiting in the backlog as extra regions: Edo Japan
 (hikyaku runners on the Tōkaidō, arrow-letters 矢文), the Mongol Yam, West
 African talking drums, Paris's balloon post of 1870, the Pony Express.
 
+### The map
+
+The room graph is data: `docs/design/world.json` (46 rooms with positions and
+sizes in screens, 51 doors of which 21 need a tool, 8 return routes).
+`node tools/worldcheck.mjs --svg` proves there are no overlaps, that every
+door sits on a wall the two rooms share, and that the whole map can be
+walked from the Sorting Office picking the tools up in order; it draws
+`docs/design/map.svg`. Complexity target taken from the reference game:
+46 rooms.
+
+The timeline folds back under itself: ages 1–5 run left to right along the
+top, ages 6–8 return beneath them, and the Last Address lies directly under
+Long Road II — the final door opens upward into the old road.
+
 ### Rooms
 
 1. **The Ice Valley** — The First Hearth · Mammoth Steps · The Blue Crevasse
