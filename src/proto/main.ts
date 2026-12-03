@@ -165,6 +165,10 @@ const pollInput = () => {
 
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'KeyR' && !e.repeat) {
+    resetRoom();
+    return;
+  }
   const list = KEYMAP[e.code];
   if (!list) return;
   e.preventDefault();
@@ -249,7 +253,10 @@ bindHold('b-down', 'down');
 bindHold('b-jump', 'jump');
 bindHold('b-ride', 'interact');
 bindHold('b-swap', 'swap');
-document.getElementById('b-reset')?.addEventListener('click', () => resetRoom());
+document.getElementById('b-reset')?.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  resetRoom();
+});
 const elRide = document.getElementById('b-ride');
 const elClimb = document.getElementById('climb');
 const elSwap = document.getElementById('b-swap');
@@ -292,6 +299,13 @@ const resetRoom = () => {
   player.vy = 0;
   player.mounted = false;
   player.onLadder = false;
+  player.onGround = false;
+  player.facing = 1;
+  aim.charging = false;
+  aim.pointer = false;
+  useKite = false;
+  camX = 0;
+  toast = { text: 'Back to the start of the road.', until: 2 };
   if (horseAt) {
     horse.x = horseAt.x + 0.5;
     horse.y = horseAt.y + 1;
@@ -437,8 +451,30 @@ const stepPlayer = (dt: number) => {
 
   // horizontal
   const nx = player.x + player.vx * dt;
-  if (bodyHits(nx, player.y - 0.02, tall, half) || nx < half || nx > W - half) player.vx = 0;
-  else player.x = nx;
+  if (nx < half || nx > W - half) player.vx = 0;
+  else if (!bodyHits(nx, player.y - 0.02, tall, half)) player.x = nx;
+  else if (bodyHits(player.x, player.y - 0.02, tall, half)) {
+    // already inside something: never trap the courier, push him out
+    for (let d = 0.05; d <= 1.6; d += 0.05) {
+      const dir = [1, -1].find((sg) => !bodyHits(player.x + sg * d, player.y - 0.02, tall, half));
+      if (dir) {
+        player.x += dir * d;
+        break;
+      }
+    }
+    player.vx = 0;
+  } else {
+    // stop flush against the wall instead of a step short of it
+    let lo = player.x;
+    let hi = nx;
+    for (let i = 0; i < 6; i++) {
+      const mid = (lo + hi) / 2;
+      if (bodyHits(mid, player.y - 0.02, tall, half)) hi = mid;
+      else lo = mid;
+    }
+    player.x = lo;
+    player.vx = 0;
+  }
 
   // vertical
   const ny = player.y + player.vy * dt;
@@ -449,7 +485,7 @@ const stepPlayer = (dt: number) => {
     const row = Math.floor(ny);
     const wasAbove = player.y <= row + 0.001;
     let floor = false;
-    for (const ox of [-half * 0.9, half * 0.9]) {
+    for (const ox of [-(half - 0.01), 0, half - 0.01]) {
       const cx = Math.floor(player.x + ox);
       if (solid(cx, row)) floor = true;
       else if (platform(cx, row) && wasAbove && player.dropTimer === 0 && !player.onLadder) floor = true;
@@ -461,13 +497,13 @@ const stepPlayer = (dt: number) => {
       player.onLadder = false;
       if (!wasGround && fallSpeed > 4) kick(-(0.08 + (P.squashLand - 0.08) * Math.min(1, fallSpeed / P.maxFall)));
     } else player.y = ny;
-  } else if (bodyHits(player.x, ny, tall, half * 0.9)) {
+  } else if (bodyHits(player.x, ny, tall, half - 0.01)) {
     // bonked: slip past a corner if only the edge of the head caught it
     let slipped = false;
     if (P.cornerNudge > 0) {
       for (const n of [0.0625, 0.125, 0.1875, 0.25]) {
         for (const sgn of [1, -1]) {
-          if (!slipped && !bodyHits(player.x + sgn * n, ny, tall, half * 0.9)) {
+          if (!slipped && !bodyHits(player.x + sgn * n, ny, tall, half - 0.01)) {
             player.x += sgn * n;
             player.y = ny;
             slipped = true;
@@ -642,6 +678,12 @@ const draw = () => {
     const chew = isFed && time - (chomp[id] ?? -9) < 1.2 ? Math.sin(time * 22) * 0.06 : 0;
     rect(p.x + 0.05, p.y + 0.15 + chew, 0.9, 0.85 - chew, isFed ? '#8a9a3c' : '#a8693c');
     rect(p.x + 0.2, p.y + chew, 0.6, 0.2, '#2f2318');
+    if (!isFed) {
+      const bob = Math.sin(time * 3 + p.x) * 0.08;
+      rect(p.x + 0.2, p.y - 0.75 + bob, 0.6, 0.4, '#fff8e6');
+      rect(p.x + 0.2, p.y - 0.75 + bob, 0.6, 0.06, '#c8371b');
+      rect(p.x + 0.44, p.y - 0.3 + bob, 0.12, 0.12, '#2f2318');
+    }
     const blink = (time + p.x) % 4.2 < 0.15;
     if (!blink) {
       rect(p.x + 0.25, p.y + 0.45, 0.14, isFed ? 0.06 : 0.14, '#2f2318');
@@ -780,6 +822,7 @@ const drawPigeon = () => {
 
 /* ---------- loop ---------- */
 
+Object.assign(window, { __ld: { player, horse, reset: () => resetRoom() } });
 let last = performance.now();
 let acc = 0;
 const frame = (now: number) => {

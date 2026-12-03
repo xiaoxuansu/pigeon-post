@@ -167,3 +167,10 @@ One entry per change: who (which agent/role), what, why.
 - [proto] Touch controls redesigned (chevron direction keys, large Jump,
   contextual Mount and ladder buttons, pressed state); phone width verified.
   Playtest republished (v3).
+- [proto] Bug from the user's first play: the horse could land with its body
+  a hair inside the milestone and then be blocked in both directions. Floor,
+  ceiling and wall checks now use the same body width, a blocked step stops
+  flush against the wall, and a body found inside a block is pushed out.
+  Test: 80 drops around the stone, horse and foot — 0 stuck (was 3).
+  Restart: R key, Reset acts on press and clears every transient.
+  Unfed letterboxes show a floating envelope so they read as targets.
