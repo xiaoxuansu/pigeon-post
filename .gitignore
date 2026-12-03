@@ -7,3 +7,4 @@ refs/study/
 .env.local
 refs/candidates/*.png
 refs/candidates/*.jpg
+.artcheck/

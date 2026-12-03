@@ -36,6 +36,7 @@ import {
   paintWin,
 } from './art';
 import type { Light, RoomView } from './art';
+import { paintSpecimen } from './specimen';
 
 /* ---------- room ---------- */
 
@@ -824,7 +825,12 @@ let tiles = bakeTiles(view);
 let tilesKey = '';
 let wonWall = 0;
 
+let specimenOn = false;
 const draw = () => {
+  if (specimenOn) {
+    paintSpecimen(ctx, time);
+    return;
+  }
   camPx = Math.round(camX * PX);
   const ox = -camPx + Math.round(cam.sx);
   const oy = Math.round(cam.sy + cam.kickY);
@@ -979,6 +985,12 @@ const bench = {
     useKite = on;
   },
   flying: () => flying !== null,
+  specimen: (on: boolean) => {
+    specimenOn = on;
+  },
+  toast: (msg: string) => {
+    toast = { text: msg, until: time + 99 };
+  },
   soaked: () => soaked,
   lastMark: () => marks[marks.length - 1]?.text ?? '',
   /** hold exactly these actions for n steps */
