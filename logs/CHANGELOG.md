@@ -59,3 +59,16 @@ One entry per change: who (which agent/role), what, why.
   three courier line-ups in eight era outfits: `char_a1` human child,
   `char_b1` carrier pigeon, `char_c1` orange cat. The seven earlier `main_*`
   candidates are superseded.
+- [design] WORLD.md v2.1 (user: "年代可以涉及到很多国家 比如中国"): the
+  eight ages now cross the world — Ice Age Eurasia, Persia, Tang China (the
+  Lychee Road: relay stations, plank roads, beacon tower; tool = paper kite),
+  the Inca Andes (rope bridges; tool = cord and bolas), England 1720,
+  the 1929 airmail line (France → Sahara → Andes), Shenzhen 2035 (courier
+  drone), orbit. Medieval Europe and Paris 1870 moved to the backlog with
+  Edo Japan, the Mongol Yam, talking drums, the Pony Express. GAMEPLAY.md
+  ability table updated to match.
+- [reference] Exploration candidates: `explore_tang_a1`, `explore_inca_a1`,
+  `explore_shenzhen_a1`.
+- [research] TODO round 2: verify every historical claim in WORLD.md against
+  sources before lock (station count, the 781 kite, Halley's bell dates,
+  airmail routes, period dress).

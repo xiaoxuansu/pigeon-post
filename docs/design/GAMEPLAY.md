@@ -47,13 +47,13 @@ works in every era, so old regions open up when you come back.
 | Age | Tool | What it adds | What it opens |
 |---|---|---|---|
 | Stone Age | **spear-thrower (atlatl)** | a long, flat, fast throw | far recipients; spear-letters stick in wood as footholds |
-| Antiquity | **sling** | a high lob; release timing sets the angle | over walls and into high windows; hitting bells and counterweights |
-| Middle Ages | **bow and line** | an arrow-letter that trails a rope | rope bridges and ziplines across gaps |
-| Age of Sail | **diving bell helmet** | walk and swim under water | drowned passages; bottle-mail that floats upward |
-| 1870 | **mail balloon** | hold to rise, vent to sink | riding wind layers; slow descents with fragile mail |
-| 1920s | **glider wings** | convert height into distance | long crossings; catching mail from hook poles in flight |
-| 2030s | **courier drone** | fly a parcel on a tether by remote | drops through gaps you cannot enter; the parcel swings as a pendulum |
-| 2150 | **thruster pack and tether** | free movement without gravity | orbit rooms: throws curve around small moons |
+| Persia | **sling** | a high lob; release timing sets the angle | over walls and into high windows; hitting bells and counterweights |
+| Tang China | **paper kite (纸鸢)** | fly it on a line: it climbs on rising wind and carries a letter up; hold on and it lifts you a little | cliff updrafts; messages to places straight above |
+| Inca Andes | **cord and bolas** | a thrown weighted line that wraps around a post and holds | rope bridges and ziplines across gaps |
+| England 1720 | **diving bell helmet** | walk and swim under water | drowned passages; bottle-mail that floats upward |
+| Airmail 1929 | **glider wings** | convert height into distance | long crossings; catching mail from hook poles in flight |
+| Shenzhen 2035 | **courier drone** | fly a parcel on a tether by remote | drops through gaps you cannot enter; the parcel swings as a pendulum |
+| Orbit 2150 | **thruster pack and tether** | free movement without gravity | orbit rooms: throws curve around small moons |
 
 ## Rooms and scale
 

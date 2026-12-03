@@ -21,19 +21,19 @@ future is extrapolated plainly, without magic technology.
 
 ## The courier
 
-One courier, re-dressed by every age they walk into — the clothes are how
-you know when you are:
+One courier, re-dressed by every age and every country they walk into — the
+clothes are how you know when and where you are:
 
-| Age | Dress |
+| Age and place | Dress |
 |---|---|
-| Stone Age | fur wrap, hide leggings, bone toggles, a woven carrying net |
-| Antiquity | linen tunic, sandals, a rider's headcloth |
-| Middle Ages | wool hood and cloak, a pilgrim's staff, a leather scrip |
-| Age of Sail | tricorn, oilskin coat, sea boots |
-| 1870 | kepi and greatcoat, a brass lantern |
-| 1920s | leather flying helmet, goggles, sheepskin jacket |
-| 2030s | hi-vis shell, earpiece, knee pads |
-| 2150 | slim pressure suit, clear helmet |
+| Stone Age, the Ice Age steppe | fur wrap, hide leggings, bone toggles, a woven carrying net |
+| Persia, 500 BCE | belted riding tunic and trousers, soft felt cap with ear flaps |
+| Tang China, 750 | round-collar robe (圆领袍), black futou cap (幞头), boots, a bamboo document tube |
+| The Inca road, 1500 | short tunic, feathered headband, sandals, a conch horn (pututu) |
+| England, 1720 | tricorn, oilskin coat, sea boots |
+| The Airmail Line, 1929 | leather flying helmet, goggles, sheepskin jacket |
+| Shenzhen, 2035 | rider's windbreaker and helmet, phone on the wrist |
+| Orbit, 2150 | slim pressure suit, clear helmet |
 
 Two things never change, so the silhouette is always recognisable: the
 **red strap of the mail satchel**, and the **painted pebble** hanging from
@@ -50,26 +50,42 @@ fully see — a lit window, a waving hand — who then does something for you.
 
 ## The ages (regions), their places, and their physics
 
-The map is a timeline, walked left to right, with the Sorting Office as the
-hub outside time. 8 regions, about 45 rooms.
+The map is a timeline that also crosses the world, walked left to right,
+with the Sorting Office as the hub outside time. 8 regions, about 45 rooms.
+Every tool and every background detail is taken from that country's real
+history of sending messages.
 
-| # | Age | Region | The place | What the world does to you and to the mail | Tool learned |
-|---|---|---|---|---|---|
-| 1 | Stone Age, 12,000 BCE | **The Ice Valley** | a glacial valley, mammoth herds, cave fires | ice with almost no friction; a cold wind falling off the glacier | spear-thrower |
-| 2 | Antiquity, 500 BCE | **The Royal Road** | desert relay stations of the first postal empire | sand that swallows every bounce; thermals; dust gusts | sling |
-| 3 | Middle Ages, 1250 | **The Mountain Keep** | a monastery-fortress above the snow line | thin air, hard gusts between towers, long drops | bow and line |
-| 4 | Age of Sail, 1720 | **The Drowned Harbour** | a packet port and what lies under its water | tides, currents, buoyancy; water drag hundreds of times air's | diving bell helmet |
-| 5 | 1870 | **The Besieged City** | rooftops and gasworks of a city that can only post by balloon | winds that blow different ways at different heights | mail balloon |
-| 6 | 1920s | **The Airmail Line** | a mountain airfield, beacon towers, canyon and cloud | lift, updrafts, stalls; energy is height plus speed | glider wings |
-| 7 | 2030s | **The Vertical City** | megacity towers, drone lanes, a canal with a lab beneath it | gusts funnelled between towers; a hanging parcel swings | courier drone |
-| 8 | 2150 | **The Orbit Line** | depots and stations around a small moon | no "down"; inverse-square gravity; a miss never comes back | thruster pack and tether |
+| # | Age | Country | Region | The place | What the world does to you and to the mail | Tool learned |
+|---|---|---|---|---|---|---|
+| 1 | Stone Age, 12,000 BCE | Ice Age Eurasia | **The Ice Valley** | a glacial valley, mammoth herds, cave fires | ice with almost no friction; a cold wind falling off the glacier | **spear-thrower** — one of the oldest machines |
+| 2 | 500 BCE | Persia | **The Royal Road** | desert relay stations of the first postal empire | sand that swallows every bounce; thermals; dust gusts | **sling** |
+| 3 | 750 | Tang China | **The Lychee Road** (荔枝道) | relay stations (驿站), cliff-side plank roads (栈道), a frontier beacon tower (烽火台) | mountain wind that rises up the cliffs; narrow planks; fragile cargo | **paper kite** (纸鸢) — rides the wind and carries a message up |
+| 4 | 1500 | The Inca Empire (Peru) | **The Rope Bridges** | the royal road through the Andes: stairways, way-stations, woven-grass bridges | thin air at four thousand metres; long drops; swinging bridges | **cord and bolas** — a thrown line that wraps and holds |
+| 5 | 1720 | England | **The Drowned Harbour** | a packet port and what lies under its water | tides, currents, buoyancy; water drag hundreds of times air's | **diving bell helmet** |
+| 6 | 1929 | France → the Sahara → the Andes | **The Airmail Line** | desert airstrips, beacon fires, mountain passes in cloud | lift, updrafts, stalls; energy is height plus speed | **glider wings** |
+| 7 | 2035 | China (Shenzhen) | **The Vertical City** | tower canyons, urban-village rooftops, drone lanes, a bay-side lab under water | gusts funnelled between towers; a hanging parcel swings | **courier drone** |
+| 8 | 2150 | no country | **The Orbit Line** | depots and stations around a small moon | no "down"; inverse-square gravity; a miss never comes back | **thruster pack and tether** |
 
-Real background each age carries in its notices and conversations: the
-spear-thrower is among the oldest machines; the Persian Royal Road relay
-inspired "neither snow nor rain…"; arrow-letters were really shot over
-walls; packet ships ran the mail on schedule; in 1870 Paris flew its post out
-by balloon; airmail pilots followed chains of beacon fires across the
-mountains.
+True background each age carries in its notices and conversations:
+
+- Persia's relay riders are where "neither snow nor rain nor heat nor gloom
+  of night" comes from (Herodotus).
+- Tang China ran more than sixteen hundred relay stations. Fresh lychees were
+  raced to the capital for the emperor's consort — "一骑红尘妃子笑，无人知是荔枝来".
+  In 781 a besieged commander sent for help by flying a paper kite over the
+  enemy lines.
+- Inca relay runners (chasqui) carried knotted-cord records (quipu) and
+  announced themselves with a conch horn; the road crossed gorges on bridges
+  of woven grass that are still rebuilt every year.
+- Edmond Halley was sending men to the sea floor in a diving bell by the
+  1690s.
+- The airmail pilots of the 1920s flew the Sahara and crossed the Andes at
+  night, following beacon fires.
+- Shenzhen has had routine drone deliveries since the 2020s.
+
+More countries are waiting in the backlog as extra regions: Edo Japan
+(hikyaku runners on the Tōkaidō, arrow-letters 矢文), the Mongol Yam, West
+African talking drums, Paris's balloon post of 1870, the Pony Express.
 
 ### Rooms
 
@@ -79,19 +95,20 @@ mountains.
 2. **The Royal Road** — Station of a Hundred Horses · The Dune Sea · The
    Scribe's Oasis · Caravan Bridge · Tower of Messages. _Special Delivery:
    the caravan that will not stop._
-3. **The Mountain Keep** — Pilgrim Stair · The Scriptorium · The Bell Tower
-   · The Broken Bridge · The Pigeon Loft. _Special Delivery: over the wall
-   of the siege._
-4. **The Drowned Harbour** — Packet Quay · The Rigging · Lighthouse Stair ·
+3. **The Lychee Road** — The Capital Station (都亭驿) · The Plank Road (栈道) ·
+   The Beacon Tower (烽火台) · Kite Ridge · The Pass (关). _Special Delivery:
+   the lychees that must arrive fresh._
+4. **The Rope Bridges** — The Way-station (tambo) · The Thousand Steps · The
+   Grass Bridge · The Knot-keeper's House · Cloud Terrace. _Special
+   Delivery: the runner you must hand off to._
+5. **The Drowned Harbour** — Packet Quay · The Rigging · Lighthouse Stair ·
    The Sunken Hold · The Kelp Gardens. _Special Delivery: the packet that
    has already sailed._
-5. **The Besieged City** — Gasworks Yard · The Rooftop Mile · The Balloon
-   Loft · Above the Smoke · The Night Layer. _Special Delivery: the balloon
-   in the storm._
-6. **The Airmail Line** — Hangar No. 3 · The Beacon Chain · Canyon Run ·
-   The Cloud Deck · Hook-Pole Field. _Special Delivery: the night mail._
-7. **The Vertical City** — Parcel Atrium · Wind Canyon · Rooftop Farms ·
-   The Locker Wall · The Canal Lab. _Special Delivery: the drone storm._
+6. **The Airmail Line** — Hangar No. 3 · The Beacon Chain · The Dune Strip ·
+   Canyon Run · The Cloud Pass. _Special Delivery: the night mail._
+7. **The Vertical City** — Parcel Atrium · The Handshake Alley (握手楼) ·
+   Rooftop Farms · The Locker Wall · The Bay Lab. _Special Delivery: the
+   typhoon signal._
 8. **The Orbit Line** — Depot Asteroid · The Moonlet · The Tether Yard ·
    Dark-Side Relay · **The Last Address**, where the pebble is delivered.
 
@@ -100,19 +117,20 @@ joining the ages.
 
 ### Gates (which tool opens which door)
 
-- Spear-thrower → far recipients in every age; spear-letters as footholds
-  (Ice Valley exits; a high ledge in the Mountain Keep).
-- Sling → over walls and into high windows (Royal Road towers; the Besieged
-  City's upper rooftops).
-- Bow and line → rope bridges across gaps (the Broken Bridge; back in the
-  Ice Valley, the Blue Crevasse shortcut).
-- Diving bell helmet → every drowned passage (the Sunken Hold; the Canal
-  Lab in the Vertical City).
-- Mail balloon → vertical shafts and wind-layer crossings (Above the Smoke;
-  the Glacier Mouth's upper route).
+- Spear-thrower → far recipients in every age; spear-letters stick in wood
+  as footholds (Ice Valley exits; a high ledge on the Plank Road).
+- Sling → over walls and into high windows (Royal Road towers; the beacon
+  tower's upper fire-basket).
+- Paper kite → rising on cliff winds and updrafts; carrying a message
+  straight up (Kite Ridge; back in the Ice Valley, the Glacier Mouth's upper
+  route).
+- Cord and bolas → rope bridges and ziplines across gaps (the Grass Bridge;
+  back on the Royal Road, the broken Caravan Bridge).
+- Diving bell helmet → every drowned passage (the Sunken Hold; the Bay Lab
+  in the Vertical City).
 - Glider wings → the long crossings (Canyon Run; the Dune Sea's far side).
 - Courier drone → places too small or too dangerous to enter (the Locker
-  Wall; the Scriptorium's sealed room).
+  Wall; the sealed archive at the Capital Station).
 - Thruster pack and tether → the Orbit Line.
 
 ## Tone
@@ -126,9 +144,10 @@ stakes: each letter has a one-line manifest in the voice of its century.
 - Pixel world rendered by code, lit by the engine. One darkest outline;
   banded, dithered light; dark silhouette foregrounds; deep parallax.
 - **Each age must be recognisable in one glance** from its materials and
-  its light: ice-blue and firelight; white sun and violet sand-shadow; cold
-  stone and candle; tar, rope and lighthouse beam; gaslight through smoke;
-  beacon fire and cloud; neon and rain; hard sun and black space.
+  its light: ice-blue and firelight; white sun and violet sand-shadow;
+  lantern-red and green mountain mist; high thin Andean sun on stone and
+  gold grass; tar, rope and lighthouse beam; beacon fire and cloud; neon and
+  rain; hard sun and black space.
 - The courier is small in a large world.
 
 ## Design rules (critics enforce these)
@@ -138,5 +157,6 @@ stakes: each letter has a one-line manifest in the voice of its century.
 3. Delivery is the key that opens the way.
 4. Every failed throw teaches: a mark where it ended and the name of what
    went wrong.
-5. The era is true.
+5. The era and the country are true: dress, buildings, tools and customs
+   are researched, not guessed, and shown with respect.
 6. Nothing is fought; nothing is destroyed.

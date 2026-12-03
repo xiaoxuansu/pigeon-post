@@ -11,3 +11,6 @@
 {"at":"2026-12-03T01:18:28.686Z","model":"google/nano-banana-2.1","name":"explore_1870_a1","file":"refs/candidates/explore_1870_a1.png","inputs":[],"promptFile":"refs/prompts/explore_1870.txt","seconds":19.4}
 {"at":"2026-12-03T01:18:28.944Z","model":"google/nano-banana-2.1","name":"char_a1","file":"refs/candidates/char_a1.png","inputs":[],"promptFile":"refs/prompts/char_a.txt","seconds":19.7}
 {"at":"2026-12-03T01:18:44.543Z","model":"google/nano-banana-2.1","name":"char_c1","file":"refs/candidates/char_c1.png","inputs":[],"promptFile":"refs/prompts/char_c.txt","seconds":35.3}
+{"at":"2026-12-03T01:24:20.141Z","model":"google/nano-banana-2.1","name":"explore_inca_a1","file":"refs/candidates/explore_inca_a1.png","inputs":[],"promptFile":"refs/prompts/explore_inca.txt","seconds":16.7}
+{"at":"2026-12-03T01:24:20.427Z","model":"google/nano-banana-2.1","name":"explore_shenzhen_a1","file":"refs/candidates/explore_shenzhen_a1.png","inputs":[],"promptFile":"refs/prompts/explore_shenzhen.txt","seconds":17}
+{"at":"2026-12-03T01:24:25.451Z","model":"google/nano-banana-2.1","name":"explore_tang_a1","file":"refs/candidates/explore_tang_a1.png","inputs":[],"promptFile":"refs/prompts/explore_tang.txt","seconds":22}
