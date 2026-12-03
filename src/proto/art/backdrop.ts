@@ -171,17 +171,22 @@ const ridgeTop = (x: number, base: number, humps: Hump[], seed: number) => {
     h = Math.max(h, ph * v);
   }
   h += 2 * wave(x, 5, seed) + 1.5 * wave(x, 11, seed * 2.1);
-  // stepped: the crest moves in two-pixel treads
-  return Math.round(base - Math.max(0, Math.round(h / 2) * 2));
+  // stepped: the crest moves in treads of one unit
+  return Math.round(base - Math.max(0, h));
 };
 
 const ridge = (f: Ctx, base: number, humps: Hump[], seed: number, t: RidgeTone, hazeH = 26) => {
   const tops: number[] = [];
-  for (let x = 0; x < VW; x++) tops.push(ridgeTop(x - (x % 2), base, humps, seed));
+  for (let x = 0; x < VW; x++) tops.push(ridgeTop(x, base, humps, seed));
   for (let x = 0; x < VW; x++) {
     const y = tops[x] ?? base;
     R(f, x, y, 1, VH - y, t.body);
-    R(f, x, y, 1, 1, t.rim);
+    R(f, x, y, 1, 0.5, t.rim);
+    // where the crest steps, the rim turns the corner with it
+    const prev = tops[(x + VW - 1) % VW] ?? y;
+    const next = tops[(x + 1) % VW] ?? y;
+    if (prev > y) R(f, x, y, 0.5, Math.min(2, prev - y), t.rim);
+    if (next > y) R(f, x + 0.5, y, 0.5, Math.min(2, next - y), t.rim);
   }
   // haze over the foot, in two dithered steps and a solid sill
   const y0 = base - hazeH;
@@ -190,11 +195,13 @@ const ridge = (f: Ctx, base: number, humps: Hump[], seed: number, t: RidgeTone, 
   for (let x = 0; x < VW; x++) {
     const top = tops[x] ?? base;
     const lift = Math.round(2 * wave(x, 3, seed + 0.5) + wave(x, 7, seed * 1.3));
-    for (let j = 0; j < hazeH; j++) {
+    for (let j = 0; j < hazeH; j += 0.5) {
       const y = y0 + j + lift;
       if (y <= top + 3) continue;
       const k = j < a ? 0.25 : j < b ? 0.5 : 0.8;
-      if (bayer(x, y) < k) R(f, x, y, 1, 1, t.haze);
+      // the dither is laid at real-pixel size, so the haze reads as a tone and not as a pattern
+      if (bayer(x * 2, y * 2) < k) R(f, x, y, 0.5, 0.5, t.haze);
+      if (bayer(x * 2 + 1, y * 2) < k) R(f, x + 0.5, y, 0.5, 0.5, t.haze);
     }
     R(f, x, base + lift, 1, 6, t.haze);
   }
@@ -307,8 +314,10 @@ const farRoof = (c: Ctx, x: number, y: number, w: number, h: number, t: HallTone
     const half = Math.round(topHalf + (w / 2 - topHalf) * k ** 1.9);
     const cx = x + w / 2;
     R(c, cx - half, y + r, half * 2, 1, t.roof);
-    // tile courses: one lit pixel in four, staggered so the roof reads as tiled
-    for (let i = Math.ceil((cx - half) / 4) * 4; i < cx + half; i += 4) if ((r + (i >> 2)) % 2 === 0) R(c, i, y + r, 1, 1, t.roofLit);
+    if (t.roofLit === t.roof) continue; // too far off for tiles
+    // tiles: hair-fine lit ridges running down the slope, and a darker course line every third row
+    for (let i = Math.ceil((cx - half) / 2) * 2; i < cx + half; i += 2) R(c, i, y + r, 0.5, 1, t.roofLit);
+    if (r % 3 === 2) R(c, cx - half, y + r + 0.5, half * 2, 0.5, t.roofDark);
   }
   const cx = Math.round(x + w / 2);
   const th = Math.round(topHalf);
@@ -330,6 +339,8 @@ const farRoof = (c: Ctx, x: number, y: number, w: number, h: number, t: HallTone
   R(c, x - 5, y + h - 5, 2, 2, t.roofDark);
   R(c, x + w + 3, y + h - 5, 2, 2, t.roofDark);
   R(c, x + 2, y + h - 2, w - 4, 1, t.roofLit);
+  // round tile ends along the eave
+  if (t.roofLit !== t.roof) for (let i = x + 2; i < x + w - 2; i += 2) R(c, i + 0.5, y + h - 1, 1, 0.5, t.roofLit);
 };
 
 const farHall = (c: Ctx, x: number, baseY: number, w: number, tiers: number, t: HallTone, seed: number, grand = false, plain = false) => {
@@ -382,7 +393,8 @@ const farHall = (c: Ctx, x: number, baseY: number, w: number, tiers: number, t: 
         if (ww < 3 || wh < 3) continue;
         const lit = hash(b + k * 7, seed) > 0.72;
         R(c, wx, wy, ww, wh, lit ? t.glow : t.dark);
-        for (let i = wx + 1; i < wx + ww; i += 2) R(c, i, wy, 1, wh, lit ? '#d9a860' : t.post); // the bars
+        for (let i = wx + 1; i < wx + ww; i += 1.5) R(c, i, wy, 0.5, wh, lit ? '#d9a860' : t.post); // the bars, hair-fine
+        R(c, wx, wy + Math.round(wh / 3), ww, 0.5, lit ? '#d9a860' : t.post); // one rail across them
         R(c, wx, wy + wh, ww, 1, t.wallLit); // sill
       }
     }
@@ -536,19 +548,27 @@ const FORE_K = 1.15; // how much faster than the room this layer slides
 const FORE_H = 176; // only this much of the bottom of the screen is ever touched by the layer, so only that is stored
 const GROUND = 32; // the walking line lies this far above the bottom edge
 
-/** One leaf as stepped squares along a curving spine; `tear` cuts a notch every so many steps, as on a banana leaf. */
+/** One leaf as stepped squares along a curving spine, laid at half-unit steps; `tear` cuts a notch every so many units, as on a banana leaf. */
 const blade = (g: Ctx, x: number, y: number, ang: number, len: number, wid: number, bend: number, tear = 0) => {
   let px = x;
   let py = y;
   let a = ang;
-  for (let s = 0; s < len; s++) {
+  for (let s = 0; s < len; s += 0.5) {
     const k = s / len;
-    let w = Math.max(1, Math.round(wid * Math.sin(Math.PI * (0.2 + 0.8 * k ** 0.8))));
-    if (tear && s % tear === tear - 1 && w > 3) w = Math.ceil(w * 0.4);
-    R(g, Math.round(px - w / 2), Math.round(py - w / 2), w, w, NIGHT);
-    px += Math.cos(a);
-    py -= Math.sin(a);
-    a -= bend / len;
+    let w = Math.max(1, wid * Math.sin(Math.PI * (0.2 + 0.8 * k ** 0.8)));
+    if (tear && Math.floor(s) % tear === tear - 1 && w > 3) w *= 0.45;
+    R(g, px - w / 2, py - w / 2, w, w, NIGHT);
+    px += Math.cos(a) * 0.5;
+    py -= Math.sin(a) * 0.5;
+    a -= (bend / len) * 0.5;
+  }
+};
+
+/** A filled disc in half-unit rows: the rounded masses of the near planting. */
+const blob = (g: Ctx, cx: number, cy: number, r: number) => {
+  for (let dy = -r; dy <= r; dy += 0.5) {
+    const hw = Math.sqrt(Math.max(0, r * r - dy * dy));
+    R(g, cx - hw, cy + dy, hw * 2, 0.5, NIGHT);
   }
 };
 
@@ -578,11 +598,12 @@ const fern = (g: Ctx, cx: number, h: number, seed: number) => {
     let py = VH - 2;
     for (let s = 0; s < len; s++) {
       const k = s / len;
-      R(g, Math.round(px), Math.round(py), k < 0.6 ? 2 : 1, 2, NIGHT);
-      if (s % 3 === 1 && k > 0.15) {
-        const l = Math.max(1, Math.round(4 * Math.sin(Math.PI * k) + 1));
-        R(g, Math.round(px), Math.round(py) - l, 1, l * 2 + 1, NIGHT);
-        if (l > 2) R(g, Math.round(px) + 1, Math.round(py) - l + 1, 1, l * 2 - 1, NIGHT);
+      R(g, px, py, k < 0.6 ? 1.5 : 1, 1.5, NIGHT);
+      if (s % 2 === 1 && k > 0.12) {
+        // a pair of leaflets, each tapering to a point half a unit wide
+        const l = Math.max(1, 4.5 * Math.sin(Math.PI * k) + 1);
+        R(g, px, py - l * 0.6, 1, l * 1.2 + 1, NIGHT);
+        R(g, px + 0.25, py - l, 0.5, l * 2 + 1, NIGHT);
       }
       px += Math.cos(a);
       py -= Math.sin(a);
@@ -600,16 +621,20 @@ const bush = (g: Ctx, cx: number, h: number, seed: number) => {
     const r = Math.round(h * (0.3 + 0.16 * hash(seed, i + 2)));
     const x = Math.round(cx + u * h * 1.5);
     const y = Math.round(VH - (h - r) * (1 - 1.5 * u * u) * (0.75 + 0.25 * hash(seed, i + 7)));
-    disc(g, x, y, r, NIGHT);
-    R(g, x - r, y, r * 2 + 1, VH - y, NIGHT);
+    blob(g, x, y, r);
+    R(g, x - r, y, r * 2, VH - y, NIGHT);
     // leaves: a stepped point with two side lobes, pushed out of the mass
     for (let j = 0; j < 5; j++) {
       const a = Math.PI * (0.1 + 0.8 * hash(seed + i, j + 11));
       const lx = Math.round(x + Math.cos(a) * (r + 1));
       const ly = Math.round(y - Math.sin(a) * (r + 1));
       R(g, lx - 2, ly - 1, 5, 3, NIGHT);
-      R(g, lx - 1, ly - 3, 3, 2, NIGHT);
+      R(g, lx - 1.5, ly - 2, 4, 1, NIGHT);
+      R(g, lx - 1, ly - 3, 3, 1, NIGHT);
+      R(g, lx - 0.5, ly - 3.5, 2, 0.5, NIGHT);
+      R(g, lx, ly - 4, 1, 0.5, NIGHT);
       R(g, lx + (Math.cos(a) > 0 ? 2 : -3), ly - 2, 2, 2, NIGHT);
+      R(g, lx + (Math.cos(a) > 0 ? 3.5 : -3.5), ly - 2.5, 1, 0.5, NIGHT);
     }
   }
   for (let i = 0; i < 2; i++) {
@@ -639,30 +664,41 @@ const reeds = (g: Ctx, cx: number, h: number, seed: number) => {
 };
 
 const PLANTS = [banana, fern, bush, reeds];
-const plant = (g: Ctx, kind: number, cx: number, h: number, seed: number) => (PLANTS[kind % PLANTS.length] ?? fern)(g, Math.round(cx), Math.round(h), seed);
+// a banana's leaves arch well above its nominal height, so it is drawn smaller to stay under the same line as the rest
+const plant = (g: Ctx, kind: number, cx: number, h: number, seed: number) => (PLANTS[kind % PLANTS.length] ?? fern)(g, Math.round(cx), Math.round(kind % PLANTS.length === 0 ? h * 0.8 : h), seed);
 
 /** A lantern's glow as two flat rings; the outer one is an ordered dither. */
 const ringHalo = (g: Ctx, x: number, y: number) => {
-  for (let dy = -16; dy <= 16; dy++) for (let dx = -16; dx <= 16; dx++) {
+  for (let dy = -17; dy <= 17; dy += 0.5) for (let dx = -17; dx <= 17; dx += 0.5) {
     const d = Math.hypot(dx, dy);
-    if (d < 9.5) R(g, x + dx, y + dy, 1, 1, 'rgba(255,170,84,0.36)');
-    else if (d < 15.5 && bayer(x + dx, y + dy) < 0.5) R(g, x + dx, y + dy, 1, 1, 'rgba(255,150,70,0.3)');
+    const t = bayer((x + dx) * 2, (y + dy) * 2);
+    if (d < 6) R(g, x + dx, y + dy, 0.5, 0.5, 'rgba(255,196,110,0.42)');
+    else if (d < 10 && (d < 9 || t < 0.5)) R(g, x + dx, y + dy, 0.5, 0.5, 'rgba(255,170,84,0.34)');
+    else if (d < 16.5 && t < (d < 13.5 ? 0.5 : 0.25)) R(g, x + dx, y + dy, 0.5, 0.5, 'rgba(255,150,70,0.3)');
   }
 };
 
 const gateLantern = (g: Ctx, x: number, y: number, drop: number) => {
-  R(g, x, y - drop, 1, drop, NIGHT);
+  R(g, x + 0.25, y - drop, 0.5, drop, NIGHT);
   R(g, x - 1, y, 3, 1, PAL.goldDark);
-  R(g, x - 2, y + 1, 5, 1, '#a02410');
-  R(g, x - 3, y + 2, 7, 6, '#a02410');
-  R(g, x - 2, y + 8, 5, 1, '#a02410');
+  R(g, x - 1, y, 3, 0.5, PAL.gold);
+  // body: a barrel in half-unit steps, dark red rim, lit heart
+  const rows: [number, number][] = [[2, 1], [2.5, 1.5], [3, 2], [3.5, 2.5], [3.5, 6.5], [3, 7], [2.5, 7.5], [2, 8]];
+  R(g, x - 1.5, y + 1, 4, 8, '#a02410');
+  for (const [hw, yy] of rows) R(g, x + 0.5 - hw, y + yy, hw * 2, yy === 2.5 ? 4 : 0.5, '#a02410');
   R(g, x - 2, y + 2, 5, 6, '#e2401c');
-  R(g, x - 1, y + 1, 3, 8, '#e2401c');
-  R(g, x - 1, y + 2, 3, 6, '#ff7a3a');
+  R(g, x - 1, y + 1.5, 3, 7, '#e2401c');
+  R(g, x - 1, y + 2.5, 3, 5, '#ff7a3a');
   R(g, x, y + 3, 1, 4, '#ffd27a');
-  R(g, x + 2, y + 2, 1, 6, '#c2321a'); // rib in shade
+  R(g, x + 0.25, y + 3.5, 0.5, 2.5, '#fff2c0');
+  // ribs, half a unit wide
+  for (const rx of [-1.5, -0.5, 1, 2]) R(g, x + rx, y + 2, 0.5, 6, '#c2321a');
+  R(g, x - 2.5, y + 3, 0.5, 4, '#7c1a0c');
+  R(g, x + 3, y + 3, 0.5, 4, '#7c1a0c');
   R(g, x - 1, y + 9, 3, 1, PAL.goldDark);
-  R(g, x, y + 10, 1, 3, PAL.gold);
+  R(g, x - 1, y + 9, 3, 0.5, PAL.gold);
+  R(g, x, y + 10, 1, 1, '#c2321a');
+  R(g, x + 0.25, y + 11, 0.5, 3, PAL.gold);
 };
 
 /**
@@ -680,12 +716,14 @@ const gate = (g: Ctx, cx: number, k: number, lamps: number[]) => {
   const drops = lamps.map((dx, i) => 4 + Math.floor(hash(i, Math.round(cx) + 7) * 3) * 3);
   lamps.forEach((dx, i) => ringHalo(g, cx + dx, beamY + 5 + (drops[i] ?? 4) + 5));
   // roof: a concave sweep from the short ridge out to the eaves
-  for (let r = 0; r < roofH; r++) {
-    const half = Math.round(ridgeHalf + (eave - ridgeHalf) * (r / (roofH - 1)) ** 1.7);
-    R(g, cx - half, top + r, half * 2, 1, NIGHT);
+  for (let r = 0; r < roofH; r += 0.5) {
+    const half = ridgeHalf + (eave - ridgeHalf) * (r / (roofH - 0.5)) ** 1.7;
+    R(g, cx - half, top + r, half * 2, 0.5, NIGHT);
   }
+  // round tile ends along the eave, and the ridge's row of tile caps
+  for (let i = -eave + 2; i < eave - 2; i += 3) R(g, cx + i, top + roofH + 5, 1.5, 1.5, NIGHT);
+  for (let i = -ridgeHalf + 3; i < ridgeHalf - 2; i += 2) R(g, cx + i, top - 1.5, 1, 0.5, NIGHT);
   R(g, cx - eave, top + roofH, eave * 2, 5, NIGHT); // eave board
-  for (let i = -eave + 3; i < eave - 2; i += 4) R(g, cx + i, top + roofH + 5, 2, 1, NIGHT); // rafter ends
   const pw = k < 0.9 ? 7 : 8;
   for (const sgn of [-1, 1]) {
     // upturned tips, stepping up and out
@@ -731,12 +769,24 @@ const paintFore = (g: Ctx, W: number) => {
   const clear = KEEP_CLEAR.map((wx) => shadowOf(wx - 40, wx + U + 40));
   const low = KEEP_LOW.map(([a, b]) => shadowOf(a, b));
   const within = (zs: [number, number][], f: number, pad: number) => zs.some(([a, b]) => f + pad > a && f - pad < b);
-  // a thin grass fringe along the very bottom: it never reaches the top tile of the ground, and all but vanishes over water
-  for (let x = 0; x < W; x += 2) {
-    const wet = within(low, x, 0);
-    const hgt = wet ? 1 + Math.round(hash(x, 61)) : 3 + Math.round(1.2 * Math.sin(x * 0.045) + 0.8 * Math.sin(x * 0.117 + 2) + hash(x, 61));
-    R(g, x, VH - hgt, 2, hgt, NIGHT);
-    if (!wet && hash(x, 63) > 0.86) R(g, x, VH - hgt - 2 - Math.floor(hash(x, 64) * 3), 1, 5, NIGHT);
+  // A low dark bank along the very bottom: it swells and sinks but never reaches the top tile of
+  // the ground, carries fine grass at half-unit width, and all but vanishes over water.
+  for (let x = 0; x < W; x += 0.5) {
+    const wet = within(low, x, 6);
+    const xi = Math.floor(x);
+    const swell = Math.max(0, Math.sin(x * 0.019 + 0.6)) ** 2 * 4 + Math.max(0, Math.sin(x * 0.047 + 2.1)) * 1.5;
+    const hgt = wet ? 1 + Math.round(hash(xi, 61)) * 0.5 : 3.5 + swell + 0.8 * Math.sin(x * 0.117 + 2) + hash(xi, 61) * 0.5;
+    R(g, x, VH - hgt, 0.5, hgt, NIGHT);
+    if (wet) continue;
+    const hx = Math.round(x * 2);
+    if (hash(hx, 63) > 0.8) R(g, x, VH - hgt - 1 - hash(hx, 64) * 3.5, 0.5, 5, NIGHT); // a blade of grass
+    if (hash(hx, 65) > 0.985) {
+      // a seeded stalk
+      const top = hgt + 4 + hash(hx, 66) * 3;
+      R(g, x, VH - top, 0.5, top, NIGHT);
+      R(g, x - 0.5, VH - top - 1.5, 1.5, 2, NIGHT);
+      R(g, x, VH - top - 2.5, 0.5, 1, NIGHT);
+    }
   }
   // Gates, as [centre, size, lamps]. This layer slides only a little faster than the room, so each
   // gate stays over one short stretch of it: the left edge of the road (posts off screen at the start,
@@ -754,17 +804,17 @@ const paintFore = (g: Ctx, W: number) => {
   type Clump = [number, number, number]; // kind, centre, height
   const clumps: Clump[] = [];
   let n = 0;
-  for (let f = 236; f < W - 60; f += 250 + Math.floor(hash(f, 71) * 120)) {
+  for (let f = 150; f < W - 60; f += 150 + Math.floor(hash(f, 71) * 110)) {
     n++;
-    if (within(low, f, 56) || stand.some(([cx, k]) => Math.abs(f - cx) < 130 * k)) continue;
+    if (within(low, f, 64) || stand.some(([cx, k]) => Math.abs(f - cx) < 130 * k)) continue;
     const cap = within(clear, f, 30) ? 20 : GROUND - 4;
     const h = Math.min(cap, 22 + Math.floor(hash(f, 73) * 8));
-    // a pile: one leading plant with one or two smaller neighbours of other kinds
-    clumps.push([n, f, h], [n + 1, f + h * 1.1, h * 0.72], [n + 2, f - h * 1.2, h * 0.6]);
+    // a pile: a broad mound of peony for mass, one leading plant over it, a smaller neighbour on either side
+    clumps.push([2, f, h * 0.62], [n * 2, f - h * 0.2, h], [n + 1, f + h * 1.15, h * 0.74], [n + 3, f - h * 1.3, h * 0.62]);
   }
   // the corners where the camera comes to rest: left of the start (no taller than the courier's knee), right of the door
-  clumps.push([1, -2, 38], [2, 24, 22], [3, 6, 30]);
-  clumps.push([2, W - 14, 26], [0, W - 40, 22], [1, W - 2, 30]);
+  clumps.push([2, 4, 20], [0, -2, 30], [1, 26, 22], [3, 12, 28]);
+  clumps.push([2, W - 16, 22], [0, W - 6, 26], [1, W - 44, 22], [3, W - 28, 26]);
   // at the feet of every gate that stands clear of the start
   for (const [cx, k] of stand) {
     if (cx < 0) continue;
@@ -772,15 +822,25 @@ const paintFore = (g: Ctx, W: number) => {
     clumps.push([0, cx - o - 22, 40 * k], [1, cx - o - 44, 28 * k], [2, cx + o + 20, 30 * k], [3, cx + o + 40, 34 * k], [1, cx + o - 12, 20 * k]);
   }
   for (const [cx, k, lamps] of stand) gate(g, cx, k, lamps);
+  // a guard: past the first two tiles of the road, no leaf may rise to the walking line
+  g.save();
+  g.beginPath();
+  g.rect(-200, 0, 232, VH);
+  g.rect(32, VH - GROUND + 2, W, GROUND);
+  g.clip();
   clumps.forEach(([kind, f, h], i) => {
     if (within(low, f, h)) return;
     plant(g, kind, f, h, i * 7 + 3);
   });
+  g.restore();
 };
 
 /* ---------- baking and scrolling ---------- */
 
-export type Backdrop = { sky: HTMLCanvasElement; clouds: HTMLCanvasElement; far: HTMLCanvasElement; mid: HTMLCanvasElement; fore: HTMLCanvasElement };
+/** fore: the near layer, cut into pieces no wider than FORE_CHUNK units so no canvas outgrows a phone's largest texture. */
+export type Backdrop = { sky: HTMLCanvasElement; clouds: HTMLCanvasElement; far: HTMLCanvasElement; mid: HTMLCanvasElement; fore: HTMLCanvasElement[]; foreW: number };
+const FORE_CHUNK = 1024;
+const FORE_LOW = 48; // away from the gate at the start nothing in the layer stands taller than this
 
 /** roomPx: the room's width in pixels; the foreground is one long low strip made to that length, so nothing in it repeats. */
 export const bakeBackdrop = (roomPx = 160 * U): Backdrop => {
@@ -793,12 +853,15 @@ export const bakeBackdrop = (roomPx = 160 * U): Backdrop => {
   const [mid, m] = canvasOf(VW, VH);
   paintMid(m);
   const W = Math.ceil(Math.max(0, roomPx - VW) * FORE_K) + VW;
-  if (W > 4096) console.warn(`foreground strip is ${W} px wide: past 4096 px many phones stop drawing canvases on the GPU; split it into chunks`);
-  const [fore, g] = canvasOf(W, FORE_H);
-  g.translate(0, FORE_H - VH);
-  paintFore(g, W);
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  return { sky, clouds, far, mid, fore };
+  const fore: HTMLCanvasElement[] = [];
+  for (let x0 = 0; x0 < W; x0 += FORE_CHUNK) {
+    const h = x0 === 0 ? FORE_H : FORE_LOW;
+    const [cv, g] = canvasOf(Math.min(FORE_CHUNK, W - x0), h);
+    g.translate(-x0, h - VH);
+    paintFore(g, W);
+    fore.push(cv);
+  }
+  return { sky, clouds, far, mid, fore, foreW: W };
 };
 
 const strip = (c: Ctx, cv: HTMLCanvasElement, offset: number) => {
@@ -816,8 +879,13 @@ export const paintBackdrop = (c: Ctx, b: Backdrop, camPx: number) => {
   strip(c, b.mid, camPx * 0.25);
 };
 export const paintForeground = (c: Ctx, b: Backdrop, camPx: number) => {
-  const o = Math.max(0, Math.min(b.fore.width - VW, Math.round(camPx * FORE_K)));
-  c.drawImage(b.fore, o, 0, VW, FORE_H, 0, VH - FORE_H, VW, FORE_H);
+  const o = Math.max(0, Math.min(b.foreW - VW, Math.round(camPx * FORE_K)));
+  for (let i = 0; i < b.fore.length; i++) {
+    const cv = b.fore[i];
+    const x = i * FORE_CHUNK - o;
+    if (!cv || x >= VW || x + cv.width <= 0) continue;
+    c.drawImage(cv, x, VH - cv.height);
+  }
 };
 
 /* ---------- light ---------- */
@@ -836,21 +904,22 @@ type Sprite = { cv: HTMLCanvasElement; ox: number; oy: number };
  */
 const stepSprite = (w: number, h: number, ox: number, oy: number, fills: string[], level: (dx: number, dy: number) => number): Sprite => {
   const [cv, c] = canvasOf(w, h);
-  for (let y = 0; y < h; y++) {
+  // worked at half-unit steps: the dither that breaks each edge is one real pixel
+  for (let y = 0; y < h; y += 0.5) {
     // pixels of one step that lie side by side go down as a single rectangle
     let run = 0;
     let from = 0;
-    for (let x = 0; x <= w; x++) {
+    for (let x = 0; x <= w; x += 0.5) {
       let n = 0;
       if (x < w) {
         const v = level(x - ox, y - oy);
-        if (v >= 0.5) n = Math.max(0, Math.min(fills.length, Math.floor(v + (bayer(x, y) - 0.5) * 0.36)));
+        if (v >= 0.5) n = Math.max(0, Math.min(fills.length, Math.floor(v + (bayer(x * 2, y * 2) - 0.5) * 0.36)));
       }
       if (n === run) continue;
       const col = fills[run - 1];
       if (run > 0 && col) {
         c.fillStyle = col;
-        c.fillRect(from, y, x - from, 1);
+        c.fillRect(from, y, x - from, 0.5);
       }
       run = n;
       from = x;
@@ -858,6 +927,10 @@ const stepSprite = (w: number, h: number, ox: number, oy: number, fills: string[
   }
   return { cv, ox, oy };
 };
+
+/** A checker and a sparse grid at real-pixel size, for the thinnest steps of a light. */
+const chk = (dx: number, dy: number) => ((Math.round(dx * 2) + Math.round(dy * 2)) & 1) === 1;
+const sparse = (dx: number, dy: number) => (Math.round(dx * 2) & 1) === 0 && (Math.round(dy * 2) & 1) === 0;
 
 const sprites = new Map<string, Sprite>();
 const sprite = (key: string, make: () => Sprite): Sprite => {
@@ -896,12 +969,12 @@ const lanternHalo = (r: number, col: string) =>
     const r2 = Math.round(r * 0.66);
     const down = Math.round(r * 1.05);
     const half = r2 + 2;
-    return stepSprite(half * 2 + 1, half + down + 3, half, half, [`rgba(${col},0.1)`, `rgba(${col},0.15)`, `rgba(${col},0.27)`], (dx, dy) => {
+    return stepSprite(half * 2 + 1, half + down + 3, half, half, [`rgba(${col},0.11)`, `rgba(${col},0.18)`, `rgba(${col},0.3)`], (dx, dy) => {
       const d = Math.hypot(dx, dy);
       if (d <= r1) return 3.4;
-      if (d <= r2) return (dx + dy) & 1 ? 2.4 : 1.4; // the ring: two tones in a checker
+      if (d <= r2) return chk(dx, dy) ? 2.4 : 1.4; // the ring: two tones in a checker
       // the pool on the wall below
-      if (dy > 0 && Math.hypot(dx / (r2 * 0.8), dy / down) < 1) return ((dx + dy * 3) & 3) === 0 ? 0 : 1.4;
+      if (dy > 0 && Math.hypot(dx / (r2 * 0.8), dy / down) < 1) return sparse(dx, dy) ? 0 : 1.4;
       return 0;
     });
   });
@@ -945,8 +1018,8 @@ const doorLevel = (dx: number, dy: number): number => {
   const v = (dy - top) / (floor - top);
   if (v - u / (DOOR_REACH * 0.34) > 0) return 3.4;
   if (v - u / (DOOR_REACH * 0.66) > 0) return 2.4;
-  if (v - u / DOOR_REACH > 0) return (dx + dy) & 1 ? 1.4 : 0;
-  if (v - u / (DOOR_REACH * 1.16) > 0) return ((dx & 1) === 0 && (dy & 1) === 0) ? 1.4 : 0;
+  if (v - u / DOOR_REACH > 0) return chk(dx, dy) ? 1.4 : 0;
+  if (v - u / (DOOR_REACH * 1.16) > 0) return sparse(dx, dy) ? 1.4 : 0;
   return 0;
 };
 const doorBox = () => {

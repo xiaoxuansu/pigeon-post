@@ -272,3 +272,10 @@ One entry per change: who (which agent/role), what, why.
   Played by script: jump window x 21-26; 6.7% of angle x hold x timing
   throws go in, every angle from 35 to 60 degrees has a timing that works.
   Full room still available behind a switch; its play test still passes.
+- [art] Workflow stopped by the user (2026-12-03) to change direction. State
+  kept: fix pass 1 at double resolution complete (cast, world, frame), then
+  five critics scored 7, 5, 6.5, 6, 6 (all fail; appended to
+  docs/reviews/art/round2/REVIEW.md); fix pass 2 was cut off part-way. What
+  it left compiles, the play test passes, redraw 0.40 ms. Photographs in
+  docs/reviews/art/round3/. The cast now carries real-pixel detail (face,
+  robe folds, tack, glaze, jar moods).

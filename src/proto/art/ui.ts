@@ -116,6 +116,7 @@ const BODY: Record<string, string> = {
   '.': '.|.|.|.|.|.|#', ',': '..|..|..|..|..|.#|.#|#.', "'": '#|#|.|.|.|.|.', '"': '#.#|#.#|...|...|...|...|...', ':': '.|.|#|.|.|.|#',
   '-': '...|...|...|...|###|...|...', '—': '.....|.....|.....|.....|#####|.....|.....', '!': '#|#|#|#|#|.|#', '?': '.##.|#..#|...#|..#.|.#..|....|.#..',
   '·': '.|.|.|#|.|.|.', '%': '#..#|...#|..#.|..#.|.#..|#...|#..#', '+': '...|...|.#.|###|.#.|...|...',
+  '↑': '..#..|.###.|#.#.#|..#..|..#..|..#..|.....', '↓': '..#..|..#..|..#..|#.#.#|.###.|..#..|.....',
   '←': '..#..|.#...|#####|.#...|..#..|.....|.....', '→': '..#..|...#.|#####|...#.|..#..|.....|.....', '(': '.#|#.|#.|#.|#.|#.|.#', ')': '#.|.#|.#|.#|.#|.#|#.', '/': '..#|..#|.#.|.#.|.#.|#..|#..',
 };
 const bodyRows = new Map<string, string[]>();
@@ -137,7 +138,7 @@ export const bodyWidth = (str: string, scale = 1): number => {
 };
 /** Set a line in the body alphabet; y is the top of the capitals, the baseline is 6 px lower (times scale). */
 export const bodyText = (c: Ctx, str: string, x: number, y: number, col: string, align: 'left' | 'center' | 'right' = 'left', scale = 1) => {
-  let ox = Math.round(align === 'left' ? x : align === 'center' ? x - bodyWidth(str, scale) / 2 : x - bodyWidth(str, scale));
+  let ox = Math.round((align === 'left' ? x : align === 'center' ? x - bodyWidth(str, scale) / 2 : x - bodyWidth(str, scale)) * 2) / 2;
   c.fillStyle = col;
   for (const ch of str) {
     const rows = bodyGlyph(ch);
@@ -178,55 +179,66 @@ const tornEdge = (n: number, seed: number, max: number, calm: number): number[] 
  * (PAD, PAD) inside the returned canvas.
  */
 const PAD = 2;
+const Q = 0.5; // the sheet is worked on the half-unit grid: tear, outline and rim shading are all one real pixel fine
 const paperSheet = (w: number, h: number, seed: number, maxTB: number, maxLR: number, calm = 0.6): HTMLCanvasElement => {
   const [cv, c] = canvasOf(w + PAD * 2 + 2, h + PAD * 2 + 3);
-  const top = tornEdge(w, seed + 1, maxTB, calm);
-  const bot = tornEdge(w, seed + 2, maxTB, calm);
-  const left = tornEdge(h, seed + 3, maxLR, calm);
-  const right = tornEdge(h, seed + 4, maxLR, calm);
+  const cw = w * 2;
+  const ch = h * 2;
+  const top = tornEdge(cw, seed + 1, maxTB * 2, calm);
+  const bot = tornEdge(cw, seed + 2, maxTB * 2, calm);
+  const left = tornEdge(ch, seed + 3, maxLR * 2, calm);
+  const right = tornEdge(ch, seed + 4, maxLR * 2, calm);
   const inside = (i: number, j: number) => {
-    if (i < 0 || j < 0 || i >= w || j >= h) return false;
-    if ((i === 0 || i === w - 1) && (j === 0 || j === h - 1)) return false;
-    return i >= (left[j] ?? 0) && i < w - (right[j] ?? 0) && j >= (top[i] ?? 0) && j < h - (bot[i] ?? 0);
+    if (i < 0 || j < 0 || i >= cw || j >= ch) return false;
+    // corners rounded off by three cells
+    const ci = Math.min(i, cw - 1 - i);
+    const cj = Math.min(j, ch - 1 - j);
+    if (ci + cj < 2) return false;
+    return i >= (left[j] ?? 0) && i < cw - (right[j] ?? 0) && j >= (top[i] ?? 0) && j < ch - (bot[i] ?? 0);
   };
+  const cell = (i: number, j: number, col: string) => R(c, PAD + i * Q, PAD + j * Q, Q, Q, col);
   R(c, PAD + 2, PAD + 3, w, h, 'rgba(20,14,26,0.4)');
-  R(c, PAD + 1, PAD + h + 1, w, 1, 'rgba(20,14,26,0.55)'); // a hard line of shadow right under the sheet
-  const band = 5;
-  if (w > band * 2 && h > band * 2) R(c, PAD + band, PAD + band, w - band * 2, h - band * 2, PAL.paper);
-  for (let j = -1; j <= h; j++) {
-    for (let i = -1; i <= w; i++) {
-      if (i >= band && i < w - band && j >= band && j < h - band) {
-        i = w - band - 1; // skip the interior in one stride
+  R(c, PAD + 1, PAD + h + 0.5, w, 1, 'rgba(20,14,26,0.55)'); // a hard line of shadow right under the sheet
+  const band = 12;
+  if (cw > band * 2 && ch > band * 2) R(c, PAD + band * Q, PAD + band * Q, w - band, h - band, PAL.paper);
+  for (let j = -1; j <= ch; j++) {
+    for (let i = -1; i <= cw; i++) {
+      if (i >= band && i < cw - band && j >= band && j < ch - band) {
+        i = cw - band - 1; // skip the interior in one stride
         continue;
       }
       if (!inside(i, j)) {
-        if (inside(i - 1, j) || inside(i + 1, j) || inside(i, j - 1) || inside(i, j + 1)) R(c, PAD + i, PAD + j, 1, 1, INK);
-        else if (i >= 0 && j >= 0 && i < w && j < h) c.clearRect(PAD + i, PAD + j, 1, 1);
+        if (inside(i - 1, j) || inside(i + 1, j) || inside(i, j - 1) || inside(i, j + 1)) cell(i, j, INK);
+        else if (i >= 0 && j >= 0 && i < cw && j < ch) c.clearRect(PAD + i * Q, PAD + j * Q, Q, Q);
         continue;
       }
       const dl = i - (left[j] ?? 0);
-      const dr = w - 1 - (right[j] ?? 0) - i;
+      const dr = cw - 1 - (right[j] ?? 0) - i;
       const dt = j - (top[i] ?? 0);
-      const db = h - 1 - (bot[i] ?? 0) - j;
+      const db = ch - 1 - (bot[i] ?? 0) - j;
       const d = Math.min(dl, dr, dt, db);
       const lowSide = Math.min(dr, db) <= Math.min(dl, dt);
+      const odd = ((i + j) & 1) === 1;
       let col = PAL.paper;
-      if (d === 0) col = lowSide ? PAPER_EDGE_DARK : PAPER_HI;
-      else if (d === 1) col = lowSide ? ((i + j) & 1 ? PAL.paperShade : PAPER_EDGE_DARK) : (i + j) & 1 ? PAPER_EDGE_LIT : PAL.paper;
-      else if (d === 2) col = (i + j) & 1 ? (lowSide ? PAL.paperShade : PAPER_EDGE_LIT) : PAL.paper;
-      else if (d === 3 && hash(i, j + seed) > 0.55) col = PAPER_EDGE_LIT;
-      R(c, PAD + i, PAD + j, 1, 1, col);
+      // the rim: a lit lip up and left, a browned one down and right, each fading inward through two dithers
+      if (d <= 1) col = lowSide ? PAPER_EDGE_DARK : PAPER_HI;
+      else if (d <= 3) col = lowSide ? (odd ? PAL.paperShade : PAPER_EDGE_DARK) : odd ? PAPER_EDGE_LIT : PAPER_HI;
+      else if (d <= 5) col = odd ? (lowSide ? PAL.paperShade : PAPER_EDGE_LIT) : PAL.paper;
+      else if (d <= 8 && (i & 1) === 0 && (j & 1) === 0) col = lowSide ? PAL.paperShade : PAPER_EDGE_LIT;
+      else if (d <= 10 && hash(i, j + seed) > 0.8) col = PAPER_EDGE_LIT;
+      cell(i, j, col);
     }
   }
-  // fibres and foxing
-  const n = Math.round((w * h) / 70);
+  // fibres and foxing, hair-fine
+  const n = Math.round((w * h) / 28);
   for (let k = 0; k < n; k++) {
-    const i = band + Math.floor(hash(k, seed + 7) * (w - band * 2));
-    const j = band + Math.floor(hash(k, seed + 8) * (h - band * 2));
+    const i = band + Math.floor(hash(k, seed + 7) * (cw - band * 2));
+    const j = band + Math.floor(hash(k, seed + 8) * (ch - band * 2));
     const kind = hash(k, seed + 9);
-    if (kind > 0.8) R(c, PAD + i, PAD + j, 2, 1, PAPER_EDGE_LIT);
-    else if (kind > 0.45) R(c, PAD + i, PAD + j, 1, 1, '#efe3c6');
-    else R(c, PAD + i, PAD + j, 1, 1, PAPER_HI);
+    if (kind > 0.8) R(c, PAD + i * Q, PAD + j * Q, 1.5, Q, PAPER_EDGE_LIT);
+    else if (kind > 0.62) R(c, PAD + i * Q, PAD + j * Q, Q, 1, PAPER_EDGE_LIT);
+    else if (kind > 0.4) cell(i, j, '#e6d6b2');
+    else R(c, PAD + i * Q, PAD + j * Q, 1, Q, PAPER_HI);
   }
   return cv;
 };
@@ -249,35 +261,49 @@ const baked = (key: string, make: () => HTMLCanvasElement): HTMLCanvasElement =>
  * carved pattern of its own, the ink worn off in a few places. Not fed: a dark recess with a pale rim.
  */
 const seal = (c: Ctx, x: number, y: number, on: boolean, n: number) => {
+  // a block with corners rounded on the half-unit grid
+  const block = (ox: number, oy: number, w: number, h: number, col: string) => {
+    R(c, ox + 1, oy, w - 2, h, col);
+    R(c, ox, oy + 1, w, h - 2, col);
+    R(c, ox + 0.5, oy + 0.5, w - 1, h - 1, col);
+  };
   if (on) {
-    R(c, x + 1, y, 11, 13, PAL.redDark);
-    R(c, x, y + 1, 13, 11, PAL.redDark);
-    R(c, x + 1, y + 1, 11, 11, PAL.red);
-    R(c, x + 1, y, 11, 1, PAL.redLight);
-    R(c, x, y + 1, 1, 10, PAL.redLight);
+    block(x, y, 13, 13, PAL.redDark);
+    block(x + 0.5, y + 0.5, 12, 12, PAL.red);
+    R(c, x + 1.5, y + 0.5, 10, 0.5, PAL.redLight);
+    R(c, x + 0.5, y + 1.5, 0.5, 9, PAL.redLight);
     // the paper line inside the border, broken at the corners
-    R(c, x + 2, y + 1, 9, 1, '#fff3d6');
-    R(c, x + 2, y + 11, 9, 1, '#f0dcb8');
-    R(c, x + 1, y + 2, 1, 9, '#fff3d6');
-    R(c, x + 11, y + 2, 1, 9, '#f0dcb8');
-    bitmap(c, x + 2, y + 2, SEAL_MARKS[n % SEAL_MARKS.length] ?? [], { '1': '#fff3d6', '0': PAL.red });
-    // the stone did not print evenly: a few strokes are lost, and the border is nicked
-    for (let k = 0; k < 3; k++) R(c, x + 3 + Math.floor(hash(n, 6 + k) * 7), y + 3 + Math.floor(hash(n, 9 + k) * 7), 1, 1, PAL.red);
-    R(c, x + 2 + Math.floor(hash(n, 13) * 8), y + 11, 2, 1, PAL.red);
-    R(c, x + 12, y + 3 + Math.floor(hash(n, 14) * 6), 1, 2, PAL.paper);
+    R(c, x + 2.5, y + 1.5, 8, 0.5, '#fff3d6');
+    R(c, x + 2.5, y + 11, 8, 0.5, '#f0dcb8');
+    R(c, x + 1.5, y + 2.5, 0.5, 8, '#fff3d6');
+    R(c, x + 11, y + 2.5, 0.5, 8, '#f0dcb8');
+    // the carving: strokes one unit wide, each with a shadowed lower edge half a unit deep
+    const rows = SEAL_MARKS[n % SEAL_MARKS.length] ?? [];
+    bitmap(c, x + 2, y + 2, rows, { '1': '#fff3d6' });
+    rows.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) if (row[i] === '1' && rows[j + 1]?.[i] !== '1') R(c, x + 2 + i, y + 2.5 + j, 1, 0.5, '#f0d2a8');
+    });
+    // the stone did not print evenly: the ink is thin in specks, a few strokes are lost, the border is nicked
+    for (let k = 0; k < 16; k++) R(c, x + 1 + Math.floor(hash(n, 20 + k) * 22) * 0.5, y + 1 + Math.floor(hash(n, 40 + k) * 22) * 0.5, 0.5, 0.5, k % 3 ? PAL.redLight : '#f6c8a4');
+    for (let k = 0; k < 3; k++) R(c, x + 3 + Math.floor(hash(n, 6 + k) * 7), y + 3 + Math.floor(hash(n, 9 + k) * 7), 1, 0.5, PAL.red);
+    R(c, x + 2 + Math.floor(hash(n, 13) * 8), y + 11, 2, 0.5, PAL.red);
+    R(c, x + 12, y + 3 + Math.floor(hash(n, 14) * 6), 1, 1.5, PAL.paper);
+    R(c, x + 3 + Math.floor(hash(n, 15) * 6), y, 1.5, 0.5, PAL.paper);
   } else {
-    R(c, x + 1, y, 11, 13, INK);
-    R(c, x, y + 1, 13, 11, INK);
+    block(x, y, 13, 13, INK);
     // the pale rim of the recess, as on the locked sheet
-    R(c, x + 2, y + 1, 9, 11, '#cdbf9f');
-    R(c, x + 1, y + 2, 11, 9, '#cdbf9f');
-    R(c, x + 2, y + 1, 9, 1, '#a8987a');
-    R(c, x + 1, y + 2, 1, 9, '#a8987a');
-    R(c, x + 2, y + 2, 9, 9, '#241c2c');
-    R(c, x + 2, y + 2, 9, 2, '#16101c'); // the recess is deepest under its upper lip
-    R(c, x + 2, y + 2, 2, 9, '#16101c');
-    R(c, x + 4, y + 10, 7, 1, '#3a2e42');
-    R(c, x + 10, y + 4, 1, 7, '#3a2e42');
+    block(x + 1, y + 1, 11, 11, '#cdbf9f');
+    R(c, x + 2, y + 1, 9, 0.5, '#efe4c8');
+    R(c, x + 1, y + 2, 0.5, 9, '#efe4c8');
+    R(c, x + 2, y + 11.5, 9, 0.5, '#a8987a');
+    R(c, x + 11.5, y + 2, 0.5, 9, '#a8987a');
+    block(x + 2, y + 2, 9, 9, '#241c2c');
+    R(c, x + 2.5, y + 2, 8, 1.5, '#16101c'); // the recess is deepest under its upper lip
+    R(c, x + 2, y + 2.5, 1.5, 8, '#16101c');
+    R(c, x + 4, y + 10, 6.5, 0.5, '#3a2e42');
+    R(c, x + 10, y + 4, 0.5, 6.5, '#3a2e42');
+    // the ghost of the seal to come, scratched faintly on the floor of the recess
+    for (let i = 0; i < 3; i++) R(c, x + 4.5 + i * 2, y + 5 + (i % 2), 0.5, 3.5, '#3a2e42');
   }
 };
 
@@ -343,17 +369,36 @@ const bakeTitle = (title: string): HTMLCanvasElement => {
   R(c, x + 2, y + 1, w - 4, 2, PAL.redLight);
   R(c, x + 2, y + h - 4, w - 4, 3, PAL.redDark);
   // the gold line inside the edge, its corners notched
-  R(c, x + 4, y + 3, w - 8, 1, PAL.gold);
-  R(c, x + 4, y + h - 4, w - 8, 1, PAL.goldDark);
-  R(c, x + 3, y + 4, 1, h - 8, PAL.gold);
-  R(c, x + w - 4, y + 4, 1, h - 8, PAL.goldDark);
+  R(c, x + 4, y + 3, w - 8, 0.5, '#ffe9a8');
+  R(c, x + 4, y + 3.5, w - 8, 0.5, PAL.goldDark);
+  R(c, x + 4, y + h - 4, w - 8, 0.5, PAL.gold);
+  R(c, x + 4, y + h - 3.5, w - 8, 0.5, '#7a4a10');
+  R(c, x + 3, y + 4, 0.5, h - 8, '#ffe9a8');
+  R(c, x + 3.5, y + 4, 0.5, h - 8, PAL.goldDark);
+  R(c, x + w - 4, y + 4, 0.5, h - 8, PAL.gold);
+  R(c, x + w - 3.5, y + 4, 0.5, h - 8, '#7a4a10');
+  // corner frets where the gold line turns
+  for (const [fx, fy, sx, sy] of [[x + 5, y + 4.5, 1, 1], [x + w - 5.5, y + 4.5, -1, 1], [x + 5, y + h - 5, 1, -1], [x + w - 5.5, y + h - 5, -1, -1]] as const) {
+    R(c, fx, fy, 0.5, 0.5, PAL.gold);
+    R(c, fx + sx * 1, fy, 0.5, 0.5, PAL.gold);
+    R(c, fx, fy + sy * 1, 0.5, 0.5, PAL.gold);
+  }
+  // the grain of the lacquer: hair-lines of lighter and darker red
+  for (let k = 0; k < Math.round(w / 5); k++) R(c, x + 6 + hash(k, 501) * (w - 20), y + 5 + Math.floor(hash(k, 502) * 14) * 0.5, 3 + hash(k, 503) * 5, 0.5, k % 2 ? '#d8482a' : '#b02e16');
   // a gold stud at each end
   for (const ex of [x + 7, x + w - 10]) {
     R(c, ex, y + 7, 3, 3, PAL.goldDark);
     R(c, ex, y + 7, 2, 2, '#ffe9a8');
   }
-  bodyText(c, title, x + Math.round(w / 2), y + 6, '#4a120c', 'center');
+  bodyText(c, title, x + Math.round(w / 2) + 0.5, y + 5.5, '#4a120c', 'center');
   bodyText(c, title, x + Math.round(w / 2), y + 5, '#ffe08a', 'center');
+  // each letter catches the lamp along its top edge
+  c.save();
+  c.beginPath();
+  c.rect(x, y + 5, w, 0.5);
+  c.clip();
+  bodyText(c, title, x + Math.round(w / 2), y + 5, '#fff6d0', 'center');
+  c.restore();
   return cv;
 };
 
@@ -416,11 +461,15 @@ export const paintHud = (c: Ctx, h: Hud) => {
 
 /* ---------- carved seal buttons for thumbs ---------- */
 
-/** Where the three buttons sit, in game pixels: use the same boxes to hit-test touches. */
+/**
+ * Where the three buttons are drawn, in game units. They lie wholly inside the two tiles of ground
+ * under the walking line, so they never cover the courier, the horse or anything he throws at.
+ * A page hit-testing touches may pad these boxes upward and outward for the thumb.
+ */
 export const SEAL_BUTTONS = {
-  left: { x: 8, y: VH - 46, w: 42, h: 42 },
-  right: { x: 56, y: VH - 46, w: 42, h: 42 },
-  jump: { x: VW - 56, y: VH - 52, w: 48, h: 48 },
+  left: { x: 4, y: VH - 30, w: 28, h: 28 },
+  right: { x: 36, y: VH - 30, w: 28, h: 28 },
+  jump: { x: VW - 36, y: VH - 32, w: 32, h: 32 },
 };
 
 const STONE = '#a8642c';
@@ -480,77 +529,112 @@ const RUNNER = [
 ];
 const GLYPH_PAL: Record<string, string> = { k: '#5a1c10', g: PAL.gold, h: '#ffe9a8', d: PAL.goldDark };
 
-/** One square button, 42 x 42: stone body on a darker lip, a red face cut with seal lines, a gold arrow. */
+/** A slab whose corners are rounded on the half-unit grid. */
+const slabQ = (c: Ctx, x: number, y: number, w: number, h: number, col: string, r = 2) => {
+  for (let i = 0; i < r; i += 0.5) {
+    const cut = r - Math.sqrt(Math.max(0, r * r - (r - i - 0.5) ** 2));
+    R(c, x + cut, y + i, w - cut * 2, h - i * 2, col);
+  }
+  R(c, x, y + r, w, h - r * 2, col);
+};
+const discQ = (c: Ctx, cx: number, cy: number, r: number, col: string) => {
+  for (let dy = -r; dy < r; dy += 0.5) {
+    const hw = Math.sqrt(Math.max(0, r * r - (dy + 0.25) ** 2));
+    R(c, cx - hw, cy + dy, hw * 2, 0.5, col);
+  }
+};
+/** The upper or lower arc of a circle as a hair-line. */
+const arcQ = (c: Ctx, cx: number, cy: number, r: number, col: string, lower: boolean, reach = 0.72) => {
+  for (let dx = -r * reach; dx <= r * reach; dx += 0.5) {
+    const dy = Math.sqrt(r * r - dx * dx);
+    R(c, cx + dx, lower ? cy + dy - 0.5 : cy - dy, 0.5, 0.5, col);
+  }
+};
+
+/** One square button, 28 x 28: a wooden rim in two bands on a darker lip, a red-lacquer face cut with seal lines, a gold arrow. */
 const bakeSquareSeal = (dir: 1 | -1, down: boolean): HTMLCanvasElement => {
-  const [cv, c] = canvasOf(42, 42);
+  const [cv, c] = canvasOf(28, 28);
   const o = down ? 2 : 0; // pressed: the body sinks into its lip
-  slab(c, 0, o, 42, 42 - o, PAL.ink, 3);
-  slab(c, 1, 5, 40, 36, LIP, 3);
-  R(c, 4, 39, 34, 1, LIP_DARK);
-  R(c, 1, 34, 40, 1, LIP_DARK);
-  const y = 1 + o;
-  slab(c, 1, y, 40, 36, STONE, 3);
-  R(c, 4, y, 34, 1, STONE_LIT);
-  R(c, 1, y + 3, 1, 29, STONE_LIT);
-  R(c, 4, y + 35, 34, 1, STONE_DARK);
-  R(c, 40, y + 3, 1, 30, STONE_DARK);
-  // chips and cracks in the stone
-  R(c, 28, y + 1, 1, 2, STONE_DARK);
-  R(c, 29, y + 2, 1, 2, STONE_DARK);
-  R(c, 2, y + 22, 2, 1, STONE_DARK);
-  R(c, 12, y + 34, 1, 2, STONE_DARK);
-  R(c, 37, y + 12, 2, 1, STONE_LIT);
-  // the carved face
-  slab(c, 4, y + 3, 34, 30, FACE_CUT, 2);
-  slab(c, 5, y + 4, 32, 28, FACE, 2);
-  R(c, 6, y + 4, 30, 1, FACE_LIT);
-  R(c, 5, y + 6, 1, 24, FACE_LIT);
-  // inner border line
-  R(c, 8, y + 7, 26, 1, FACE_LIT);
-  R(c, 8, y + 28, 26, 1, FACE_LIT);
-  R(c, 8, y + 7, 1, 22, FACE_LIT);
-  R(c, 33, y + 7, 1, 22, FACE_LIT);
-  // seal-script strokes in the corners, cut shallow
+  slabQ(c, 0, o, 28, 28 - o, PAL.ink, 3);
+  slabQ(c, 0.5, 3.5, 27, 24, LIP, 2.5);
+  R(c, 3, 26.5, 22, 0.5, LIP_DARK);
+  R(c, 0.5, 23, 27, 0.5, LIP_DARK);
+  for (let i = 4; i < 24; i += 3) R(c, i, 24.5, 0.5, 1.5, LIP_DARK); // the grain of the lip
+  const y = 0.5 + o;
+  // rim: outer band, then a darker inner band against the face
+  slabQ(c, 0.5, y, 27, 24, STONE, 2.5);
+  R(c, 3, y, 22, 0.5, STONE_LIT);
+  R(c, 0.5, y + 3, 0.5, 18, STONE_LIT);
+  R(c, 3, y + 23.5, 22, 0.5, STONE_DARK);
+  R(c, 27, y + 3, 0.5, 18, STONE_DARK);
+  slabQ(c, 2, y + 1.5, 24, 21, STONE_DARK, 2);
+  slabQ(c, 2, y + 1.5, 23.5, 20.5, '#b87434', 2);
+  // chips, cracks and grain in the wood
+  R(c, 19, y + 0.5, 0.5, 1.5, STONE_DARK);
+  R(c, 19.5, y + 1, 0.5, 1.5, STONE_DARK);
+  R(c, 1, y + 15, 1.5, 0.5, STONE_DARK);
+  R(c, 8, y + 22.5, 0.5, 1.5, STONE_DARK);
+  R(c, 25.5, y + 8, 1, 0.5, STONE_LIT);
+  R(c, 6, y + 1, 5, 0.5, STONE_LIT);
+  R(c, 14, y + 23, 6, 0.5, '#8c5220');
+  // the lacquer face, sunk half a unit: its upper and left edges lie in the rim's shadow
+  slabQ(c, 3, y + 2.5, 22, 19, FACE_CUT, 1.5);
+  slabQ(c, 3.5, y + 3, 21.5, 18.5, FACE, 1.5);
+  R(c, 5, y + 21, 18.5, 0.5, FACE_LIT);
+  R(c, 24.5, y + 4.5, 0.5, 15.5, FACE_LIT);
+  // inner border, a hair-line
+  R(c, 5.5, y + 4.5, 17, 0.5, FACE_LIT);
+  R(c, 5.5, y + 19.5, 17, 0.5, FACE_LIT);
+  R(c, 5.5, y + 4.5, 0.5, 15.5, FACE_LIT);
+  R(c, 22.5, y + 4.5, 0.5, 15.5, FACE_LIT);
+  // seal-script strokes behind the arrow, cut shallow: a dark cut with a lit lower lip
   const cuts: [number, number, number, number][] = [
-    [11, 10, 8, 2], [11, 10, 2, 6], [15, 14, 4, 2], [23, 10, 8, 2], [29, 10, 2, 6], [23, 14, 4, 2],
-    [11, 25, 8, 2], [11, 21, 2, 6], [15, 21, 4, 2], [23, 25, 8, 2], [29, 21, 2, 6], [23, 21, 4, 2],
+    [7, 6, 5, 1], [7, 6, 1, 4], [9.5, 8.5, 2.5, 1], [16, 6, 5, 1], [20, 6, 1, 4], [16, 8.5, 2.5, 1],
+    [7, 17.5, 5, 1], [7, 14.5, 1, 4], [9.5, 15, 2.5, 1], [16, 17.5, 5, 1], [20, 14.5, 1, 4], [16, 15, 2.5, 1],
+    [13.5, 6, 1, 3], [13.5, 15.5, 1, 3],
   ];
   for (const [cx, cy, w, h] of cuts) {
     R(c, cx, y + cy, w, h, FACE_CUT);
-    R(c, cx, y + cy + h, w, 1, '#d8482a');
+    R(c, cx, y + cy + h, w, 0.5, '#e0502e');
   }
   // the arrow
   ARROW.forEach((row, j) => {
     for (let i = 0; i < row.length; i++) {
       const col = GLYPH_PAL[row[i] ?? '.'];
-      if (col) R(c, dir < 0 ? 11 + i : 30 - i, y + 12 + j, 1, 1, col);
+      if (col) R(c, dir < 0 ? 5 + i : 22 - i, y + 6 + j, 1, 1, col);
     }
   });
   return cv;
 };
 
-/** The round jump seal, 48 across. */
+/** The round jump seal, 32 across. */
 const bakeRoundSeal = (down: boolean): HTMLCanvasElement => {
-  const [cv, c] = canvasOf(48, 48);
+  const [cv, c] = canvasOf(32, 32);
   const o = down ? 2 : 0;
-  disc(c, 23, 21 + o, 21, PAL.ink);
-  disc(c, 23, 26, 21, PAL.ink);
-  R(c, 2, 21 + o, 43, 6 - o, PAL.ink);
-  disc(c, 23, 26, 20, LIP);
-  R(c, 3, 21, 41, 6, LIP);
-  for (let dx = -14; dx <= 14; dx += 2) R(c, 23 + dx, 26 + Math.floor(Math.sqrt(400 - dx * dx)) - 1, 1, 1, LIP_DARK);
-  const cy = 21 + o;
-  disc(c, 23, cy, 20, STONE);
-  for (let dx = -12; dx <= 12; dx++) R(c, 23 + dx, cy - Math.floor(Math.sqrt(400 - dx * dx)), 1, 1, STONE_LIT);
-  for (let dx = -12; dx <= 12; dx++) R(c, 23 + dx, cy + Math.floor(Math.sqrt(400 - dx * dx)), 1, 1, STONE_DARK);
-  R(c, 36, cy - 14, 2, 1, STONE_DARK);
-  R(c, 8, cy + 12, 1, 2, STONE_DARK);
-  disc(c, 23, cy, 17, FACE_CUT);
-  disc(c, 23, cy, 16, FACE);
-  disc(c, 23, cy, 13, FACE_LIT);
-  disc(c, 23, cy, 12, FACE);
-  for (let dx = -9; dx <= 9; dx++) R(c, 23 + dx, cy - Math.floor(Math.sqrt(256 - dx * dx)), 1, 1, FACE_LIT);
-  bitmap(c, 15, cy - 9, RUNNER, GLYPH_PAL);
+  const cx = 16;
+  discQ(c, cx, 14 + o, 14, PAL.ink);
+  discQ(c, cx, 18, 14, PAL.ink);
+  R(c, 2, 14 + o, 28, 4 - o, PAL.ink);
+  discQ(c, cx, 17.5, 13.5, LIP);
+  R(c, 2.5, 14, 27, 3.5, LIP);
+  arcQ(c, cx, 17.5, 13, LIP_DARK, true);
+  for (let dx = -9; dx <= 9; dx += 3) R(c, cx + dx, 17.5 + Math.sqrt(169 - dx * dx) - 2, 0.5, 1.5, LIP_DARK);
+  const cy = 14 + o;
+  discQ(c, cx, cy, 13.5, STONE);
+  arcQ(c, cx, cy, 13.5, STONE_LIT, false);
+  arcQ(c, cx, cy, 13.5, STONE_DARK, true);
+  discQ(c, cx, cy, 12, STONE_DARK);
+  discQ(c, cx - 0.25, cy - 0.25, 11.75, '#b87434');
+  R(c, 24.5, cy - 10, 1.5, 0.5, STONE_DARK);
+  R(c, 5, cy + 8.5, 0.5, 1.5, STONE_DARK);
+  discQ(c, cx, cy, 11, FACE_CUT);
+  discQ(c, cx + 0.25, cy + 0.25, 10.5, FACE);
+  // a carved ring, hair-fine, lit on its lower lip
+  arcQ(c, cx, cy, 8.5, FACE_CUT, false, 1);
+  arcQ(c, cx, cy, 8.5, FACE_CUT, true, 1);
+  arcQ(c, cx, cy + 0.5, 8.5, FACE_LIT, true, 0.8);
+  arcQ(c, cx, cy, 10.5, FACE_LIT, true, 0.6);
+  bitmap(c, cx - 8.5, cy - 8.5, RUNNER, GLYPH_PAL);
   return cv;
 };
 
@@ -594,7 +678,7 @@ const rod = (c: Ctx, x: number, y: number, w: number) => {
 const bakeScroll = (lines: string[], scale: number): HTMLCanvasElement => {
   const lh = 10 * scale;
   const pw = Math.max(...lines.map((l) => bodyWidth(l, scale))) + 34;
-  const ph = lines.length * lh + 7;
+  const ph = lines.length * lh + 9;
   const W = pw + 12;
   const px = 6;
   const py = 7;
@@ -767,6 +851,12 @@ export const paintAim = (c: Ctx, X: number, Y: number, dx: number, dy: number, c
   seg(31, 42, '#ffc070', '#f08a2c', '#c2601a');
   seg(42, 52, '#ff8a5c', PAL.redLight, PAL.red);
   if (n > 0 && n < 52) R(c, x0 + 4 + n - 1, y0 + 4, 1, 4, '#fffbe6');
+  // hair-lines: the lacquer's gleam, the trough's two marks where the colour turns, a glint on the gold
+  R(c, x0 + 4, y0 + 1.5, 20, 0.5, '#ffb08a');
+  R(c, x0 + 40, y0 + 1.5, 9, 0.5, '#ffb08a');
+  R(c, x0 + 35, y0 + 3.5, 0.5, 5, INK);
+  R(c, x0 + 46, y0 + 3.5, 0.5, 5, INK);
+  R(c, x0 + 3, y0 + 8.5, 54, 0.5, '#7a4a10');
   // the key: a stem out of the right finial, and two brass loops that flip edge-on as it winds
   const kx = x0 + 66;
   const turn = full ? 0 : Math.floor(charge * 8) % 2;

@@ -1,16 +1,18 @@
 // The cast: courier, relay horse, living letterbox, kite, letter.
 //
 // The two animated bodies (courier, horse) are not painted rect by rect: each
-// frame their parts (rows, capsules, discs, boxes, lines) are rasterised into
-// a small grid of colour indices in local coordinates (x forward, y up from
-// the feet), the grid gets an automatic one-pixel dark outline, and is then
-// sent to the canvas as run-length rectangles. That keeps poses free (two-bone
-// legs, swinging arms, streaming tails) while every pixel stays crisp.
+// frame their parts (capsules, discs, boxes, lines, small pixel pictures) are
+// rasterised into a grid of colour indices at REAL-pixel precision (two to a
+// unit) in local coordinates (x forward, y up from the feet), the grid gets an
+// automatic one-pixel dark outline and a warm rim, and is then stamped on the
+// canvas as one small image. That keeps poses free (two-bone legs, swinging
+// arms, streaming tails) while every pixel stays crisp. Jar, kite and letter do
+// not bend, so they are baked once, pixel by pixel, and stamped.
 //
 // Weight: the painters keep a little memory of their subject between frames
 // (how fast it rises or falls, how long it has been winding up, where its
 // loose parts are) so robe hem, cap tails, satchel, mane and tail lag the body.
-import { PAL, R, canvasOf } from './base';
+import { PAL, R, canvasOf, hash } from './base';
 import type { Ctx } from './base';
 
 /* ---------- colour indices ---------- */
@@ -20,15 +22,22 @@ const INK = 12, WHITE = 13, BAG = 14, BAGL = 15, BAGS = 16, GOLD = 17, CREAM = 1
 const COAT = 22, COATL = 23, COATS = 24, COATD = 25, MANE = 26, MANEH = 27, JADE = 28, JADES = 29, WOOD = 30, WOODL = 31;
 const HOOF = 32, GOLDS = 33, REDD = 34, LEGN = 35, LEGNS = 36, OCHRE = 37, ROBEH = 38, ROBED = 39, REIN = 40, COATDD = 41, CAPT = 42;
 const WOODS = 43, GREYH = 44, COATH = 45, MUZ = 46, IRON = 47, TAILA = 48, TAILB = 49, CAPR = 50, RIMP = 51, STRAP = 52, BELT = 53;
-const COATR = 54, KOR = 55, JADEL = 56, CREAMH = 57, HOOFL = 58, EDGE = 255;
+const COATR = 54, KOR = 55, JADEL = 56, CREAMH = 57, HOOFL = 58, BEAKL = 59, STRAPL = 60, EDGE = 255;
 
 const COL: string[] = new Array<string>(256).fill('#ff00ff');
-const setCols = (pairs: [number, string][]) => { for (const [k, v] of pairs) COL[k] = v; };
+const RGBA = new Uint32Array(256);
+const setCols = (pairs: [number, string][]) => {
+  for (const [k, v] of pairs) {
+    COL[k] = v;
+    const n = parseInt(v.slice(1), 16);
+    RGBA[k] = (0xff000000 | ((n & 0xff) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; // little-endian ABGR
+  }
+};
 setCols([
   [OUT, '#17111a'], [EDGE, '#17111a'], [CAP, '#24242e'], [CAPT, '#18181f'], [CAPH, '#474d63'], [CAPR, '#b9ab9c'],
   [ROBEL, '#2c7c80'], [ROBE, '#1f5d66'], [ROBES, '#16444e'], [ROBED, '#0f2f39'], [ROBEH, '#5fb0a6'], [RIMP, '#f0d2a6'],
-  [GREY, '#5c677d'], [GREYL, '#7b879d'], [GREYS, '#434c61'], [GREYH, '#b4bdcd'], [TAILA, '#6d7890'], [TAILB, '#4a546a'],
-  [BEAK, '#f6953a'], [BEAKS, '#c9651f'], [INK, '#120e16'], [WHITE, '#ffffff'],
+  [GREY, '#566176'], [GREYL, '#75819a'], [GREYS, '#3d4659'], [GREYH, '#b9c3d6'], [TAILA, '#6d7890'], [TAILB, '#4a546a'],
+  [BEAK, '#f6953a'], [BEAKS, '#c9651f'], [BEAKL, '#ffc070'], [STRAPL, '#cf7a48'], [INK, '#120e16'], [WHITE, '#ffffff'],
   [BAG, '#9a5c30'], [BAGL, '#c58a4e'], [BAGS, '#6b3d1e'], [STRAP, '#a9532c'], [BELT, '#7d4826'],
   [GOLD, '#f2c14e'], [GOLDS, '#b98420'], [CREAM, '#f6ecd4'], [CREAMS, '#cdb98e'], [CREAMH, '#fffaf0'],
   [RED, '#c8371b'], [REDL, '#ea5a2e'], [REDD, '#8f2414'], [REIN, '#b5301a'], [KOR, '#f79a3c'],
@@ -50,10 +59,19 @@ for (const [k, v] of [
   [GREY, GREYL], [GREYS, GREY], [GREYL, GREYH], [TAILA, GREYL], [BAG, BAGL], [BAGS, BAG],
   [COAT, COATH], [COATL, COATR], [COATH, COATR], [COATS, COAT], [LEGN, COATL], [MANE, MANEH], [WOOD, WOODL], [WOODS, WOOD], [MUZ, COATR],
 ] as const) SUNLIT[k] = v;
+// and where its front edge faces the low sun: a brighter rim still (the courier's accent against busy scenery)
+const SUNFRONT = new Uint8Array(256);
+for (const [k, v] of [
+  [CAP, CAPR], [CAPT, CAPR], [CAPH, CAPR], [ROBE, ROBEH], [ROBES, ROBEH], [ROBEL, RIMP], [ROBEH, RIMP], [ROBED, ROBEL],
+  [GREY, GREYH], [GREYS, GREYL], [GREYL, GREYH], [TAILA, GREYH], [BAG, BAGL], [BAGS, BAGL],
+] as const) SUNFRONT[k] = v;
 
 /* ---------- the raster grid ---------- */
 
-const GW = 112, GH = 80, OX = 56, OY = 54;
+// The grid is in REAL pixels: two to a unit. Every primitive below takes its coordinates in units (x forward,
+// y up from the feet, halves allowed) and rasterises at real-pixel precision, so curves are smooth, the outline is
+// one real pixel, and `dot` / `stamp` place single real pixels for faces, studs, feather tips and dithering.
+const GW = 256, GH = 184, OX = 128, OY = 132;
 const grid = new Uint8Array(GW * GH);
 let bx0 = GW, by0 = GH, bx1 = -1, by1 = -1;
 const TAU = Math.PI * 2;
@@ -64,9 +82,9 @@ const gClear = () => {
   bx0 = GW; by0 = GH; bx1 = -1; by1 = -1;
 };
 const cell = (gx: number, gy: number) => (gx < 0 || gy < 0 || gx >= GW || gy >= GH ? 0 : grid[gy * GW + gx] ?? 0);
-/** only: 0 = always, >0 = only over that index, -1 = only over nothing, -2 = only over the horse's coat, -3 = only over the robe, -4 = only over something. */
-const put = (lx: number, ly: number, k: number, only = 0) => {
-  const gx = OX + lx, gy = OY - 1 - ly;
+/** One real pixel at real-pixel coordinates. only: 0 = always, >0 = only over that index, -1 = only over nothing, -2 = only over the horse's coat, -3 = only over the robe, -4 = only over something. */
+const P = (ix: number, iy: number, k: number, only = 0) => {
+  const gx = OX + ix, gy = OY - 1 - iy;
   if (gx < 1 || gy < 1 || gx >= GW - 1 || gy >= GH - 1) return;
   const i = gy * GW + gx;
   if (only !== 0) {
@@ -79,47 +97,77 @@ const put = (lx: number, ly: number, k: number, only = 0) => {
   if (gy < by0) by0 = gy;
   if (gy > by1) by1 = gy;
 };
+/** What is at a unit position (its lower-left real pixel). */
+const at = (lx: number, ly: number) => cell(OX + Math.round(lx * 2), OY - 1 - Math.round(ly * 2));
+/** One real pixel, placed in units. */
+const dot = (lx: number, ly: number, k: number, only = 0) => P(Math.round(lx * 2), Math.round(ly * 2), k, only);
 const box = (x: number, y: number, w: number, h: number, k: number, only = 0) => {
-  const x0 = Math.round(x), y0 = Math.round(y);
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x0 + i, y0 + j, k, only);
+  const x0 = Math.round(x * 2), y0 = Math.round(y * 2), w2 = Math.round(w * 2), h2 = Math.round(h * 2);
+  for (let j = 0; j < h2; j++) for (let i = 0; i < w2; i++) P(x0 + i, y0 + j, k, only);
 };
-/** One row of pixels from x0 to x1 inclusive. */
-const row = (y: number, x0: number, x1: number, k: number, only = 0) => { for (let x = x0; x <= x1; x++) put(x, y, k, only); };
+/** One unit square. */
+const put = (lx: number, ly: number, k: number, only = 0) => box(lx, ly, 1, 1, k, only);
+/** One unit-high row from x0 to x1 inclusive. */
+const row = (y: number, x0: number, x1: number, k: number, only = 0) => box(x0, y, x1 - x0 + 1, 1, k, only);
 const cap = (x0: number, y0: number, x1: number, y1: number, r0: number, r1: number, k: number, only = 0) => {
   const rm = Math.max(r0, r1);
-  const xa = Math.floor(Math.min(x0, x1) - rm), xb = Math.ceil(Math.max(x0, x1) + rm);
-  const ya = Math.floor(Math.min(y0, y1) - rm), yb = Math.ceil(Math.max(y0, y1) + rm);
+  const xa = Math.floor((Math.min(x0, x1) - rm) * 2), xb = Math.ceil((Math.max(x0, x1) + rm) * 2);
+  const ya = Math.floor((Math.min(y0, y1) - rm) * 2), yb = Math.ceil((Math.max(y0, y1) + rm) * 2);
   const dx = x1 - x0, dy = y1 - y0, dd = dx * dx + dy * dy;
   for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
-    const qx = x + 0.5 - x0, qy = y + 0.5 - y0;
+    const qx = (x + 0.5) / 2 - x0, qy = (y + 0.5) / 2 - y0;
     let t = dd > 1e-6 ? (qx * dx + qy * dy) / dd : 0;
     t = t < 0 ? 0 : t > 1 ? 1 : t;
     const ex = qx - dx * t, ey = qy - dy * t, rr = r0 + (r1 - r0) * t;
-    if (ex * ex + ey * ey <= rr * rr) put(x, y, k, only);
+    if (ex * ex + ey * ey <= rr * rr) P(x, y, k, only);
   }
 };
 const disc = (cx: number, cy: number, rx: number, ry: number, k: number, only = 0) => {
-  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
-    const ex = (x + 0.5 - cx) / rx, ey = (y + 0.5 - cy) / ry;
-    if (ex * ex + ey * ey <= 1) put(x, y, k, only);
+  for (let y = Math.floor((cy - ry) * 2); y <= Math.ceil((cy + ry) * 2); y++) for (let x = Math.floor((cx - rx) * 2); x <= Math.ceil((cx + rx) * 2); x++) {
+    const ex = ((x + 0.5) / 2 - cx) / rx, ey = ((y + 0.5) / 2 - cy) / ry;
+    if (ex * ex + ey * ey <= 1) P(x, y, k, only);
   }
 };
-/** A one-pixel line; with k2 and every, each every-th pixel is a stud of colour k2. */
-const seg = (x0: number, y0: number, x1: number, y1: number, k: number, only = 0, k2 = 0, every = 0) => {
-  let ax = Math.floor(x0), ay = Math.floor(y0);
-  const bx = Math.floor(x1), by = Math.floor(y1);
-  const dx = Math.abs(bx - ax), dy = -Math.abs(by - ay);
-  const sx = ax < bx ? 1 : -1, sy = ay < by ? 1 : -1;
-  let err = dx + dy;
-  for (let guard = 0; guard < 110; guard++) {
-    put(ax, ay, every > 0 && guard % every === 1 ? k2 : k, only);
-    if (ax === bx && ay === by) break;
-    const e2 = 2 * err;
-    if (e2 >= dy) { err += dy; ax += sx; }
-    if (e2 <= dx) { err += dx; ay += sy; }
+/** A line th real pixels thick (default 2 = one unit); with k2 and every, a stud of colour k2 sits every every-th unit. */
+const seg = (x0: number, y0: number, x1: number, y1: number, k: number, only = 0, k2 = 0, every = 0, th = 2) => {
+  const ax = Math.floor(x0 * 2), ay = Math.floor(y0 * 2), bx = Math.floor(x1 * 2), by = Math.floor(y1 * 2);
+  const n = Math.max(1, Math.abs(bx - ax), Math.abs(by - ay));
+  for (let i = 0; i <= n; i++) {
+    const fx = Math.round(ax + ((bx - ax) * i) / n), fy = Math.round(ay + ((by - ay) * i) / n);
+    const kk = every > 0 && i % (every * 2) >= 2 && i % (every * 2) < 4 ? k2 : k;
+    for (let b = 0; b < th; b++) for (let a = 0; a < th; a++) P(fx + a, fy + b, kk, only);
   }
 };
-/** Every empty cell that touches a painted one becomes the dark outline. */
+/** A hair line: one real pixel thick, between two points given in units (halves kept). */
+const hair = (x0: number, y0: number, x1: number, y1: number, k: number, only = 0) => {
+  const ax = Math.round(x0 * 2), ay = Math.round(y0 * 2), bx = Math.round(x1 * 2), by = Math.round(y1 * 2);
+  const n = Math.max(1, Math.abs(bx - ax), Math.abs(by - ay));
+  for (let i = 0; i <= n; i++) P(Math.round(ax + ((bx - ax) * i) / n), Math.round(ay + ((by - ay) * i) / n), k, only);
+};
+// a small picture written out pixel by pixel: one character is one real pixel
+const LEG: Record<string, number> = {};
+/** Stamps a pixel picture with its top-left corner at x, y (units). '.' leaves what is there. */
+const stamp = (x: number, y: number, rows: readonly string[], only = 0) => {
+  const x0 = Math.round(x * 2), y0 = Math.round(y * 2) - 1;
+  rows.forEach((s, r) => {
+    for (let i = 0; i < s.length; i++) {
+      const k = LEG[s[i] ?? '.'];
+      if (k !== undefined) P(x0 + i, y0 - r, k, only);
+    }
+  });
+};
+/** Turns `base` into `to` on one side of a line through cx, cy (normal ax, ay, threshold t, all in units); the border is dithered at real-pixel size. */
+const shade = (x0: number, y0: number, x1: number, y1: number, base: number, to: number, cx: number, cy: number, ax: number, ay: number, t: number, soft = 0.5) => {
+  const xa = Math.max(1 - OX, Math.round(x0 * 2)), xb = Math.min(GW - 2 - OX, Math.round(x1 * 2));
+  const ya = Math.max(2 - GH + OY, Math.round(y0 * 2)), yb = Math.min(OY - 2, Math.round(y1 * 2));
+  for (let iy = ya; iy <= yb; iy++) for (let ix = xa; ix <= xb; ix++) {
+    const i = (OY - 1 - iy) * GW + OX + ix;
+    if (grid[i] !== base) continue;
+    const v = ax * ((ix + 0.5) / 2 - cx) + ay * ((iy + 0.5) / 2 - cy) - t;
+    if (v > soft || (v > -soft && ((ix + iy) & 1) === 0)) grid[i] = to;
+  }
+};
+/** Every empty cell that touches a painted one becomes the dark outline: one real pixel. */
 const outline = () => {
   if (bx1 < bx0) return;
   const xa = Math.max(1, bx0 - 1), xb = Math.min(GW - 2, bx1 + 1), ya = Math.max(1, by0 - 1), yb = Math.min(GH - 2, by1 + 1);
@@ -131,64 +179,68 @@ const outline = () => {
   }
   bx0 = xa; bx1 = xb; by0 = ya; by1 = yb;
 };
-/** Clean bands: a light band along the top edge of a material and a shadow band along its bottom edge. */
+/** Clean bands: a light band along the top edge of a material and a shadow band along its bottom edge (depths in real pixels), each ending in a dithered row. */
 const rim = (mid: number, light: number, shadow: number, group: Uint8Array, topD: number, botD: number) => {
   for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) {
     const i = y * GW + x;
     if (grid[i] !== mid) continue;
     let dn = 0;
-    while (dn < botD && group[cell(x, y + 1 + dn)] === 1) dn++;
+    while (dn <= botD && group[cell(x, y + 1 + dn)] === 1) dn++;
     let up = 0;
-    while (up < topD && group[cell(x, y - 1 - up)] === 1) up++;
-    if (dn < botD) grid[i] = shadow;
-    else if (up < topD) grid[i] = light;
+    while (up <= topD && group[cell(x, y - 1 - up)] === 1) up++;
+    if (dn < botD || (dn === botD && (x + y) & 1)) grid[i] = shadow;
+    else if (up < topD || (up === topD && (x + y) & 1)) grid[i] = light;
   }
 };
 /** After the outline: every pixel right under the top outline catches the dusk light, so the figure lifts off the scenery. */
-const sunRim = () => {
+const sunRim = (front = false) => {
   for (let y = by0 + 1; y <= by1; y++) for (let x = bx0; x <= bx1; x++) {
     const i = y * GW + x;
-    const lit = SUNLIT[grid[i] ?? 0] ?? 0;
-    if (lit !== 0 && grid[i - GW] === EDGE) grid[i] = lit;
+    const k = grid[i] ?? 0;
+    if (k === 0 || k === EDGE) continue;
+    if (grid[i - GW] === EDGE) { const lit = (front ? SUNFRONT[k] : 0) || SUNLIT[k] || 0; if (lit !== 0) grid[i] = lit; }
+    else if (front && grid[i + 1] === EDGE) { const lit = SUNFRONT[k] ?? 0; if (lit !== 0) grid[i] = lit; }
   }
 };
-/** Row runs: used by the courier. Rows are sheared by the lean (the feet stay put, the head travels). */
-const flushRows = (c: Ctx, X: number, Y: number, f: number, lean: number) => {
+
+// The finished grid goes to the canvas as one small image: the pixels are written into a buffer (rows sheared by
+// the lean, columns slid by the pitch, mirrored for facing) and stamped with a single drawImage.
+const BW = 288, BH = 232, BOX = 144, BOY = 160;
+type Blit = { cv: HTMLCanvasElement; cx: Ctx; img: ImageData; px: Uint32Array };
+let blit: Blit | null = null;
+let dx0 = BW, dy0 = BH, dx1 = -1, dy1 = -1;
+/** lean shears the rows (the feet stay put, the head travels); pitch slides the columns about the pivot (the horse's jump). */
+const flush = (c: Ctx, X: number, Y: number, f: number, lean: number, pitch = 0, pivot = 0) => {
   if (bx1 < bx0) return;
+  if (!blit) {
+    const [cv, cx] = canvasOf(BW, BH, 1);
+    const img = cx.createImageData(BW, BH);
+    blit = { cv, cx, img, px: new Uint32Array(img.data.buffer) };
+  }
+  const px = blit.px;
+  if (dx1 >= dx0) for (let y = dy0; y <= dy1; y++) px.fill(0, y * BW + dx0, y * BW + dx1 + 1);
+  dx0 = BW; dy0 = BH; dx1 = -1; dy1 = -1;
   for (let gy = by0; gy <= by1; gy++) {
-    const ly = OY - 1 - gy;
-    const sh = Math.round(lean * Math.max(0, ly - 2) * 0.13);
-    let gx = bx0;
-    while (gx <= bx1) {
+    const iy = OY - 1 - gy;
+    const sh = Math.round(lean * Math.max(0, iy - 4) * 0.13);
+    for (let gx = bx0; gx <= bx1; gx++) {
       const k = grid[gy * GW + gx] ?? 0;
-      if (k === 0) { gx++; continue; }
-      let e = gx + 1;
-      while (e <= bx1 && grid[gy * GW + e] === k) e++;
-      const a = gx - OX, b = e - OX;
-      c.fillStyle = COL[k] ?? '#ff00ff';
-      c.fillRect(f > 0 ? X + a + sh : X - b - sh, Y - ly - 1, b - a, 1);
-      gx = e;
+      if (k === 0) continue;
+      const ix = gx - OX;
+      const off = pitch !== 0 ? Math.round((ix - pivot * 2) * pitch) : 0;
+      const tx = (f > 0 ? ix + sh : -(ix + sh) - 1) + BOX, ty = -iy - 1 - off + BOY;
+      if (tx < 0 || ty < 0 || tx >= BW || ty >= BH) continue;
+      px[ty * BW + tx] = RGBA[k] ?? 0;
+      if (tx < dx0) dx0 = tx;
+      if (tx > dx1) dx1 = tx;
+      if (ty < dy0) dy0 = ty;
+      if (ty > dy1) dy1 = ty;
     }
   }
-};
-/** Column runs: used by the horse, whose whole body may pitch (each column slides up or down). */
-const flushCols = (c: Ctx, X: number, Y: number, f: number, pitch: number, pivot: number) => {
-  if (bx1 < bx0) return;
-  for (let gx = bx0; gx <= bx1; gx++) {
-    const lx = gx - OX;
-    const off = Math.round((lx - pivot) * pitch);
-    const sx = f > 0 ? X + lx : X - lx - 1;
-    let gy = by0;
-    while (gy <= by1) {
-      const k = grid[gy * GW + gx] ?? 0;
-      if (k === 0) { gy++; continue; }
-      let e = gy + 1;
-      while (e <= by1 && grid[e * GW + gx] === k) e++;
-      c.fillStyle = COL[k] ?? '#ff00ff';
-      c.fillRect(sx, Y - OY + gy - off, 1, e - gy);
-      gy = e;
-    }
-  }
+  if (dx1 < dx0) return;
+  const w = dx1 - dx0 + 1, h = dy1 - dy0 + 1;
+  blit.cx.putImageData(blit.img, 0, 0, dx0, dy0, w, h);
+  c.drawImage(blit.cv, dx0, dy0, w, h, Math.round(X * 2) / 2 + (dx0 - BOX) / 2, Math.round(Y * 2) / 2 + (dy0 - BOY) / 2, w / 2, h / 2);
 };
 
 /* ---------- memory between frames ---------- */
@@ -202,9 +254,11 @@ type Trk = { x: number; y: number; t: number };
 /** Ticks since this subject was last painted, or -1 if this paint is a different subject (a specimen, a teleport, the first frame). */
 const follow = (tr: Trk, x: number, y: number): number => {
   const near = Math.abs(x - tr.x) <= 26 && Math.abs(y - tr.y) <= 60;
-  const dt = clockOn ? (clock - tr.t) * 60 : 1;
+  // the clock only runs while a letterbox or a kite is on screen; when it has not moved, one paint is one tick
+  const d = clockOn ? (clock - tr.t) * 60 : 1;
+  const dt = d > 0.01 && d <= 24 ? d : 1;
   tr.x = x; tr.y = y; tr.t = clock;
-  return !near || dt < -0.01 || dt > 24 ? -1 : Math.max(0, dt);
+  return near ? dt : -1;
 };
 /** A loose part: trails its target, and swings past it when the target changes (start, stop, landing). */
 type Loose = { f: number; s: number };
@@ -229,113 +283,228 @@ export type PigeonPose = { x: number; y: number; facing: number; squash: number;
 type Anim = { av: number; airT: number; landT: number; charge: number; rel: number; lx: number; ly: number; tick: number; stop: number; still: boolean };
 const AN: Anim = { av: 0, airT: 99, landT: 99, charge: 0, rel: 99, lx: 0, ly: 0, tick: 0, stop: 99, still: false };
 const CS = { trk: { x: -999, y: -999, t: 0 }, airT: 99, landT: 99, chT: 0, relT: 99, stopT: 99, stillT: 0, wasCh: false, wasAir: false, wasMove: false, lx: { f: 0, s: 0 }, ly: { f: 0, s: 0 }, n: 0 };
+const half = (v: number) => Math.round(v * 2) / 2;
 
-/** One sleeve with a grey feather-hand at its end. A near arm is ringed in the robe's darkest tone where it lies on the body. */
+/** Three feather tips at the end of a hand, pointing along dx, dy. */
+const fingers = (hx: number, hy: number, dx: number, dy: number, near: boolean) => {
+  const d = Math.max(0.01, Math.hypot(dx, dy)), ux = dx / d, uy = dy / d;
+  const kA = near ? GREYL : GREY, kB = near ? GREYH : GREYL, kG = near ? GREYS : TAILB;
+  cap(hx, hy, hx + ux * 1.6, hy + uy * 1.6, 1.25, 0.5, kA);
+  cap(hx - uy * 0.9, hy + ux * 0.9, hx - uy * 0.9 + ux * 1.1, hy + ux * 0.9 + uy * 1.1, 0.7, 0.4, kA);
+  hair(hx - uy * 0.3, hy + ux * 0.3, hx - uy * 0.3 + ux * 1.4, hy + ux * 0.3 + uy * 1.4, kG);
+  hair(hx + uy * 0.5, hy - ux * 0.5 + 0.5, hx + uy * 0.5 + ux * 1.6, hy - ux * 0.5 + uy * 1.6 + 0.5, kB, kA);
+};
+/** One full sleeve with a grey feather-hand at its end. A near arm is ringed in the robe's darkest tone where it lies on the body. */
 const arm = (sx: number, sy: number, ex: number, ey: number, hx: number, hy: number, near: boolean) => {
   if (near) {
-    cap(sx, sy, ex, ey, 3.0, 3.0, ROBED, -3);
-    cap(ex, ey, hx, hy, 3.0, 2.6, ROBED, -3);
+    cap(sx, sy, ex, ey, 2.75, 2.75, ROBED, -3);
+    cap(ex, ey, hx, hy, 2.75, 2.3, ROBED, -3);
   }
   const sl = near ? ROBEL : ROBES;
-  const mx = ex + (hx - ex) * 0.6, my = ey + (hy - ey) * 0.6;
-  cap(sx, sy, ex, ey, 2.0, 2.0, sl);
-  cap(ex, ey, mx, my, 2.0, 1.9, sl);
-  if (near) { cap(sx, sy - 1, ex, ey - 1, 1.0, 1.0, ROBE, ROBEL); cap(ex, ey - 1, mx, my - 1, 1.0, 0.9, ROBE, ROBEL); }
-  cap(mx, my, hx, hy, 1.6, 1.2, near ? GREYL : GREY);
-  put(Math.floor(hx), Math.floor(hy), near ? GREYH : GREYL);
+  const mx = ex + (hx - ex) * 0.62, my = ey + (hy - ey) * 0.62;
+  cap(sx, sy, ex, ey, 2.2, 2.2, sl);
+  cap(ex, ey, mx, my, 2.2, 2.0, sl);
+  if (near) {
+    // the sleeve's shadowed underside, a lit top, a fold at the elbow
+    cap(sx, sy - 1.1, ex, ey - 1.1, 1.0, 1.0, ROBE, ROBEL);
+    cap(ex, ey - 1.1, mx, my - 1.1, 1.0, 0.9, ROBE, ROBEL);
+    hair(ex - 0.5, ey + 1.2, ex + 0.4, ey - 1.6, ROBES, ROBEL);
+    hair(sx, sy + 1.6, ex, ey + 1.6, ROBEH, ROBEL);
+  }
+  // cuff, then the feather hand
+  const d = Math.max(0.01, Math.hypot(hx - ex, hy - ey)), ux = (hx - ex) / d, uy = (hy - ey) / d;
+  hair(mx - uy * 1.8, my + ux * 1.8, mx + uy * 1.8, my - ux * 1.8, near ? ROBEH : ROBE, sl);
+  cap(mx + ux * 0.6, my + uy * 0.6, hx, hy, 1.7, 1.3, near ? GREYL : GREY);
+  fingers(hx, hy, ux, uy, near);
 };
-/** A spread wing: a fan of five stepped feathers in three rows (dark coverts, mid, light tips) on a short sleeve. open 0.5 = level, 1 = raised. */
+/** A spread wing: a fan of five round-tipped feathers in three rows (dark coverts, mid, light tips) on a short sleeve. open 0.5 = level, 1 = raised. */
 const wing = (rx: number, ry: number, dir: number, near: boolean, open: number, flut: number) => {
   const o = clamp((open - 0.5) * 2, 0, 1);
-  const a0 = ((-14 + 36 * o + flut * 9) * Math.PI) / 180, a1 = ((40 + 42 * o + flut * 9) * Math.PI) / 180;
-  const RR = 9 + 3 * o;
-  const kS = near ? GREY : GREYS, kM = near ? GREYL : GREY, kL = near ? GREYH : GREYL;
-  for (let j = -6; j <= RR + 1; j++) for (let i = 0; i <= RR + 1; i++) {
-    const dx = i + 0.5, dy = j + 0.5;
+  const a0 = ((-12 + 14 * o + flut * 9) * Math.PI) / 180, a1 = ((42 + 42 * o + flut * 9) * Math.PI) / 180;
+  const RR = 10 + 4 * o;
+  const kS = GREYS, kM = near ? GREY : TAILB, kL = near ? GREYL : GREY, kG = CAP;
+  const X0 = Math.round(rx * 2), Y0 = Math.round(ry * 2), N = Math.ceil((RR + 1) * 2);
+  for (let jj = -14; jj <= N; jj++) for (let ii = 0; ii <= N; ii++) {
+    const dx = (ii + 0.5) / 2, dy = (jj + 0.5) / 2;
     const r = Math.hypot(dx, dy), th = Math.atan2(dy, dx);
     if (th < a0 || th > a1) continue;
     const f = ((th - a0) / (a1 - a0)) * 5;
     const fi = Math.min(4, Math.floor(f)), ff = f - fi;
-    const Rf = RR - (4 - fi) * 1.4;
+    const edge = Math.abs(ff - 0.5) * 2; // 0 on the feather's shaft, 1 at its side
+    const Rf = RR - (4 - fi) * 1.4 - edge * edge * 1.3; // round tips
     if (r > Rf) continue;
-    let k = r < Rf * 0.36 ? kS : r < Rf * 0.7 ? kM : kL;
-    if (fi > 0 && ff < 0.24 && r > Rf * 0.42) k = near ? GREYS : TAILB; // the gap between two feathers
-    put(Math.round(rx) + dir * i, Math.round(ry) + j, k);
+    const band = r / (RR - (4 - fi) * 1.4);
+    let k = band < 0.34 ? kS : band < 0.66 ? kM : kL;
+    // the rows overlap like scales: a dark line under each row, a dithered step into it
+    if ((band > 0.3 && band < 0.34) || (band > 0.62 && band < 0.66)) k = kG;
+    else if (band > 0.25 && band < 0.3 && (ii + jj) & 1) k = kM;
+    if (fi > 0 && ff < 0.13 && band > 0.36) k = kG; // the gap between two feathers
+    else if (edge < 0.12 && band > 0.66) k = near ? GREYH : GREYL; // the shaft catches the light
+    P(X0 + (dir > 0 ? ii : -ii - 1), Y0 + jj, k);
   }
-  if (near) cap(rx - dir, ry, rx + dir * 1.5, ry + 0.5, 3.0, 2.8, ROBED, -3);
-  cap(rx - dir * 1.5, ry - 0.5, rx + dir * 1.5, ry + 0.8, 2.0, 1.9, near ? ROBEL : ROBES);
+  if (near) cap(rx - dir, ry, rx + dir * 1.5, ry + 0.5, 2.9, 2.7, ROBED, -3);
+  cap(rx - dir * 1.5, ry - 0.5, rx + dir * 1.5, ry + 0.8, 2.2, 2.0, near ? ROBEL : ROBES);
+  if (near) hair(rx - dir * 1.5, ry + 1.5, rx + dir * 1.5, ry + 2.6, ROBEH, ROBEL);
 };
 /** What the wind-up hand holds: the sealed letter (7 x 5) or the little kite. */
 const heldThing = (x: number, y: number, kite: boolean) => {
   if (kite) {
-    for (let i = 0; i <= 10; i++) {
-      const w = i <= 4 ? i : Math.round(((10 - i) * 4) / 6);
-      if (w > 0) {
-        row(y + 5 - i, x - w, x - 1, i <= 4 ? KOR : RED);
-        row(y + 5 - i, x + 1, x + w, i <= 4 ? REDL : REDD);
+    // a diamond 9 wide, 11 tall, four differently lit quarters on gold spars
+    for (let r = 0; r < 22; r++) {
+      const hw = r < 9 ? r + 1 : Math.max(1, Math.round(((21 - r) * 9) / 12));
+      const upper = r < 9;
+      for (let i = 1; i <= hw; i++) {
+        P(x * 2 - i, (y + 5) * 2 + 1 - r, i === hw ? GOLD : upper ? KOR : RED);
+        P(x * 2 + i, (y + 5) * 2 + 1 - r, i === hw ? GOLDS : upper ? REDL : REDD);
       }
-      put(x, y + 5 - i, GOLD);
+      P(x * 2, (y + 5) * 2 + 1 - r, GOLD);
     }
-    row(y + 1, x - 4, x + 4, GOLD);
-    put(x - 4, y + 1, GOLDS); put(x + 4, y + 1, GOLDS); put(x, y + 1, CREAMH);
+    box(x - 4, y + 1, 8.5, 0.5, GOLD, -4);
+    dot(x, y + 1, CREAMH);
     // two ribbons
-    put(x - 1, y - 6, RED); put(x - 1, y - 7, RED); put(x - 2, y - 8, RED); put(x - 2, y - 9, REDD); put(x - 1, y - 10, RED);
-    put(x + 1, y - 6, GOLD); put(x + 2, y - 7, GOLD); put(x + 2, y - 8, GOLDS); put(x + 1, y - 9, GOLD);
+    hair(x - 0.5, y - 6, x - 1.5, y - 8, RED); hair(x - 1.5, y - 8, x - 0.5, y - 10.5, RED); hair(x, y - 6, x - 1, y - 8, REDD); hair(x - 1, y - 8, x, y - 10, REDD);
+    hair(x + 0.5, y - 6, x + 2, y - 7.5, GOLD); hair(x + 2, y - 7.5, x + 1, y - 9.5, GOLD); hair(x + 1, y - 6, x + 2.5, y - 7.5, GOLDS);
   } else {
     box(x - 3, y - 2, 7, 5, CREAM);
-    row(y + 2, x - 3, x + 3, CREAMH);
-    row(y - 2, x - 3, x + 3, CREAMS);
-    put(x - 3, y + 2, CREAMS); put(x + 3, y + 2, CREAMS);
-    put(x - 2, y + 1, CREAMS); put(x + 2, y + 1, CREAMS);
-    put(x - 1, y, CREAMS); put(x + 1, y, CREAMS);
-    put(x, y, RED); put(x, y - 1, REDD);
+    box(x - 3, y + 2.5, 7, 0.5, CREAMH);
+    box(x - 3, y - 2, 7, 0.5, CREAMS);
+    hair(x - 3, y + 2, x + 0.25, y + 0.25, CREAMS); hair(x + 3.5, y + 2, x + 0.25, y + 0.25, CREAMS);
+    hair(x - 3, y - 1.5, x - 1, y - 0.5, CREAMS); hair(x + 3.5, y - 1.5, x + 1.5, y - 0.5, CREAMS);
+    box(x - 0.5, y - 0.5, 1.5, 1.5, RED); dot(x - 0.5, y + 0.5, REDL); dot(x + 0.5, y - 0.5, REDD);
   }
 };
 
-// the robe from hem to collar: one continuous bell, 15 wide at the hem, 12 at the shoulder
-const ROBE_ROWS: readonly (readonly [number, number])[] = [
-  [-7, 7], [-7, 7], [-7, 7], [-7, 7], [-7, 7], [-7, 6], [-7, 6], [-7, 6],
-  [-6, 6], [-6, 6], [-6, 6], [-6, 6], [-6, 5], [-6, 5], [-6, 5], [-5, 4],
-];
-const I_BELT = 6, I_SH = 13, I_COLLAR = 15;
-const rowI = new Int8Array(24), rowA = new Int8Array(24), rowB = new Int8Array(24);
-
-/** The satchel: 7 x 6, rounded bottom corners, a dark flap over the top three rows, a gold clasp. */
-const satchel = (x: number, y: number) => {
-  box(x - 1, y - 1, 9, 8, OUT, -4);
-  box(x, y + 1, 7, 5, BAG);
-  row(y, x + 1, x + 5, BAG);
-  row(y + 1, x + 1, x + 5, BAGL); put(x + 1, y + 2, BAGL);
-  put(x + 6, y + 1, BAGS); put(x + 6, y + 2, BAGS); row(y, x + 4, x + 5, BAGS);
-  for (let j = 3; j <= 5; j++) row(y + j, x, x + 6, BAGS);
-  row(y + 5, x + 1, x + 5, BAG); // the flap's lit top
-  put(x + 3, y + 3, GOLD); put(x + 3, y + 2, GOLDS);
+// the robe, one continuous bell: its back and front edge at height i (0 at the hem, 16 at the collar)
+const robeA = (i: number) => -7 + clamp((i - 6) / 9, 0, 1) * 1.2 + Math.max(0, i - 14.4) * 1.0;
+const robeB = (i: number) => 8 - clamp((i - 3) / 11, 0, 1) * 1.8 - Math.max(0, i - 14.4) * 1.1;
+const I_BELT = 6, I_SH = 13;
+type RobeMods = { ride: boolean; lx: number; crouch: number; stretch: number; falling: boolean; rising: boolean; knee: boolean };
+/** Paints the robe from i = iLo up to the collar over n units of height starting at y0. back = seen from behind (symmetrical about cx). */
+const robe = (y0: number, n: number, iLo: number, m: RobeMods, back = false, cx = 0) => {
+  const Y0 = Math.round(y0 * 2), rows = Math.round(n * 2);
+  for (let j = 0; j < rows; j++) {
+    const i = iLo + ((j + 0.5) / rows) * (16 - iLo);
+    let a = robeA(i), b = robeB(i);
+    if (back) { const hw = (b - a) / 2; a = cx + 0.5 - hw; b = cx + 0.5 + hw; }
+    if (!m.ride && i < I_BELT) {
+      const d = (I_BELT - i) / I_BELT; // 1 at the hem, 0 at the belt
+      a += m.lx * 0.6 * d;
+      b += m.lx * 0.35 * d;
+      if (m.crouch >= 2) { a -= 0.9 * d; b += 0.9 * d; } // squashed wide
+      if (m.stretch >= 2) { a += 0.8 * d; b -= 0.3 * d; } // stretched narrow
+      if (m.falling) { a -= 1.2 * d; b += 1.2 * d; } // the hem balloons
+      if (m.rising) { a += 0.9 * d; b -= 0.9 * d; } // the hem is still on its way up
+      if (m.knee) b += 1.3 * d; // the front knee opens the hem
+    }
+    const xa = Math.round(a * 2), xb = Math.round(b * 2) - 1, iy = Y0 + j;
+    for (let x = xa; x <= xb; x++) {
+      const df = back ? x - xa : xb - x, db = back ? xb - x : x - xa; // the lit side, the shadowed side
+      const chk = ((x + iy) & 1) === 0;
+      let col = df < 4 || (df < 6 && chk) ? ROBEL : db < 3 || (db < 5 && chk) ? ROBES : ROBE;
+      if (j === 0 && !m.ride) col = df < 4 ? ROBE : db < 4 ? ROBED : ROBES; // the hem's dark edge
+      else if (j === 1 && !m.ride && db >= 4 && chk) col = ROBES;
+      if (i >= I_BELT - 0.6 && i < I_BELT) col = df < 4 ? ROBE : ROBES; // the belt's shadow
+      if (i >= 15.1) col = db < 3 ? ROBEL : ROBEH; // round collar
+      else if (i >= 14.5 && df >= 5 && db >= 6) col = ROBES; // its shadow on the chest
+      P(x, iy, col);
+    }
+    // folds falling from the belt to the hem: a dark crease with a lit ridge beside it
+    if (!m.ride && i < I_BELT - 0.4) {
+      const d = (I_BELT - i) / I_BELT;
+      for (const fx of back ? [cx - 3.5, cx + 0.5, cx + 4] : [-4, -0.5, 3.5]) {
+        if (i > 4.4 && (iy & 1)) continue; // the crease fades out toward the belt
+        const x = Math.round((fx + m.lx * 0.5 * d) * 2);
+        P(x, iy, i < 2.2 ? ROBED : ROBES, -3);
+        if (i < 3.8) P(x + (back ? -1 : 1), iy, ROBEL, ROBE);
+      }
+    }
+  }
 };
+
+LEG.K = OUT; LEG.k = INK; LEG.W = WHITE; LEG.c = GREYH; LEG.O = BEAK; LEG.o = BEAKS; LEG.y = BEAKL; LEG.g = GOLD; LEG.G = GOLDS;
+LEG.J = JADEL; LEG.j = JADE; LEG.b = BAG; LEG.B = BAGL; LEG.s = BAGS; LEG.f = WOODS; LEG.e = GREY; LEG.E = GREYL; LEG.x = GREYS;
+LEG.n = COATS; LEG.r = RED; LEG.R = REDL; LEG.d = REDD; LEG.p = CREAM; LEG.q = CREAMS; LEG.w = CREAMH; LEG.t = BELT; LEG.l = COATR;
+
+const SATCHEL = [
+  '...KKKKKKKKKK...',
+  '..KBBBBBBBBBbK..',
+  '.KbbbbbbbbbbbsK.',
+  '.KbbbbbbbbbbbsK.',
+  '.KbbbbbbbbbbssK.',
+  '.KsbbbbbbbbbssK.',
+  '.KfssbbbbbbssfK.',
+  '.KbffsggGssffsK.',
+  '.KBBbffgGffbbsK.',
+  '.KBbbbbffbbbbsK.',
+  '.KbbbbbbbbbbssK.',
+  '.KbbbbbbbbbsssK.',
+  '..KsbbbbbbsssK..',
+  '...KKKKKKKKKK...',
+];
+/** The satchel: 7 x 6, rounded corners, a flap with a stitched edge over the top half, a gold clasp. x, y = its lower-left corner. */
+const satchel = (x: number, y: number) => stamp(half(x) - 0.5, half(y) + 6.5, SATCHEL);
+
+const EYE = [
+  'kk.....',
+  'kkkk...',
+  '.kkkkkk',
+  '..Wkkk.',
+  '..kkkx.',
+  '...xx..',
+];
+const BEAKP = [
+  'cc......',
+  'ccyyy...',
+  'cyOOOyy.',
+  '.OOOOOOO',
+  '.ooOOOo.',
+  '..oooo..',
+];
+const BADGE = ['.gg.', 'gJJg', 'gJjG', '.GG.'];
+const FOOT_N = ['..OO....', '..Oo....', '.yOOOy..', 'OOoOOoOO'];
+const FOOT_F = ['..oo....', '..oo....', '.ooooo..', 'oooooooo'];
 
 /** The head: a big round dome straight on the collar, angry brow, pale cere, stout beak; the futou cap with its knob. */
 const head = (hx: number, H: number) => {
-  row(H, hx - 5, hx + 5, GREY);
-  for (let j = 1; j <= 5; j++) row(H + j, hx - 6, hx + 6, GREY);
-  // darker nape, lighter cheek
-  for (let j = 0; j <= 5; j++) { put(hx - 6, H + j, GREYS); put(hx - 5, H + j, GREYS); }
-  put(hx - 4, H, GREYS); put(hx - 4, H + 1, GREYS); put(hx - 3, H, GREYS);
-  row(H, hx + 1, hx + 5, GREYL); row(H + 1, hx, hx + 6, GREYL); row(H + 2, hx + 1, hx + 4, GREYL);
-  // eye under a slanted brow
-  put(hx + 2, H + 3, WHITE); put(hx + 3, H + 3, INK); put(hx + 2, H + 2, INK); put(hx + 3, H + 2, INK);
-  put(hx + 1, H + 4, INK); put(hx + 2, H + 4, INK); put(hx + 3, H + 4, INK); put(hx + 4, H + 3, INK);
-  // cere and beak
-  box(hx + 5, H + 2, 2, 2, GREYH);
-  row(H + 2, hx + 7, hx + 9, BEAK);
-  row(H + 1, hx + 7, hx + 8, BEAKS);
-  // futou: a snug cap, a round knob at the back top
-  row(H + 6, hx - 6, hx + 6, CAPT);
-  row(H + 7, hx - 6, hx + 5, CAP);
-  row(H + 8, hx - 6, hx + 3, CAP);
-  box(hx - 6, H + 9, 5, 2, CAP);
-  row(H + 11, hx - 5, hx - 3, CAP);
-  row(H + 7, hx, hx + 4, CAPH); put(hx + 2, H + 8, CAPH); put(hx + 1, H + 8, CAPH);
-  put(hx - 3, H + 10, CAPH); put(hx - 2, H + 10, CAPH); put(hx - 2, H + 9, CAPH);
-  put(hx - 1, H + 8, CAPT); put(hx - 6, H + 8, CAPT);
+  const cx = hx + 0.5, cy = H + 5.3;
+  disc(cx, cy, 6.5, 5.9, GREY);
+  box(cx - 5, H - 0.5, 10.5, 3, GREY); // no neck: the jowl sits on the collar
+  // darker nape, lighter cheek and throat
+  shade(cx - 7, H - 1, cx + 7, H + 9, GREY, GREYS, cx, cy, -1, 0.25, 3.4);
+  shade(cx - 7, H - 1, cx + 7.5, H + 9, GREY, GREYL, cx, cy, 0.62, -0.78, 3.3);
+  // futou: a snug cap following the skull, lower at the nape, its front edge ending above the eye
+  const xa = Math.round((cx - 7.5) * 2), xb = Math.round((cx + 7.5) * 2), ya = Math.round((H + 3) * 2), yb = Math.round((H + 12.5) * 2);
+  for (let iy = ya; iy <= yb; iy++) for (let ix = xa; ix <= xb; ix++) {
+    const ux = (ix + 0.5) / 2 - cx, uy = (iy + 0.5) / 2 - cy;
+    const e = (ux / 6.8) * (ux / 6.8) + (uy / 6.2) * (uy / 6.2);
+    const edge = 2.1 + 0.2 * ux; // the cap's lower edge, above cy
+    if (e > 1 || uy < edge) continue;
+    const e2 = ((ux + 0.8) / 6.2) * ((ux + 0.8) / 6.2) + ((uy + 0.7) / 5.9) * ((uy + 0.7) / 5.9);
+    P(ix, iy, uy < edge + 0.5 ? CAPT : e2 > 1 && ux > -1.5 ? CAPH : ux < -4.2 ? CAPT : CAP);
+  }
+  // the round knob at the back top, tied on
+  disc(cx - 2.6, H + 11.6, 2.9, 2.3, CAP);
+  disc(cx - 2.0, H + 12.5, 1.3, 0.7, CAPH, CAP);
+  hair(cx - 5, H + 9.7, cx - 0.2, H + 10.4, CAPT);
+  dot(cx - 5, H + 12, CAPT); dot(cx - 5, H + 11.5, CAPT);
+  // face
+  stamp(cx + 1, H + 7.5, EYE);
+  stamp(cx + 5, H + 5.5, BEAKP);
+};
+
+/** The cap's two soft tails: each hangs behind the nape in a floppy curve, and trails the head. */
+const capTails = (tx: number, ty: number, lx: number, ly: number, flap: number) => {
+  const ribbon = (rx: number, ry: number, len: number, k: number, hi: number) => {
+    const dx = rx + lx * 1.15, dy = ry + ly * 1.2;
+    const m = len / Math.max(1, Math.hypot(dx, dy));
+    const mx = tx + dx * m * 0.55, my = ty + dy * m * 0.55;
+    const ex = mx + dx * m * 0.4 + 0.5, ey = my + dy * m * 0.45 - 1.6 + Math.max(0, ly) * 0.8;
+    cap(tx, ty, mx, my, 0.95, 0.9, k);
+    cap(mx, my, ex, ey, 0.9, 0.6, k);
+    hair(tx - 0.3, ty + 0.5, mx, my + 0.5, hi, k);
+  };
+  ribbon(-4.8, -0.8 - flap, 5.6, CAPT, CAP);
+  ribbon(-2.0, -4.6 + flap, 5.4, CAP, CAPH);
 };
 
 const pigeonSide = (p: PigeonPose, A: Anim) => {
@@ -351,13 +520,13 @@ const pigeonSide = (p: PigeonPose, A: Anim) => {
   const falling = air && A.av < -0.25;
   const rising = air && A.av > 0.25;
 
-  /* squash and stretch, in whole rows */
+  /* squash and stretch */
   let crouch = 0, stretch = 0;
   if (!ride) {
-    crouch = clamp(Math.round(Math.max(0, -p.squash) * 11), 0, 3);
-    stretch = clamp(Math.round(Math.max(0, p.squash) * 12), 0, 2);
+    crouch = clamp(half(Math.max(0, -p.squash) * 11), 0, 3);
+    stretch = clamp(half(Math.max(0, p.squash) * 12), 0, 2);
     if (takeoff) stretch = 2;
-    if (ch >= 0) crouch = Math.min(3, crouch + Math.round(ch * 3));
+    if (ch >= 0) crouch = Math.min(3, crouch + half(ch * 3));
     if (relK === 1) stretch = Math.max(stretch, 1);
     if (relK === 3 && A.rel < 9) crouch = Math.max(crouch, 1);
   }
@@ -365,37 +534,20 @@ const pigeonSide = (p: PigeonPose, A: Anim) => {
   let bob = 0;
   if (run) {
     const b = -0.4 - 1.7 * Math.sin(g * 2 + 0.3);
-    bob = Math.round(b);
+    bob = half(b);
     if (b < -1.7) crouch = Math.max(crouch, 1);
   }
   const flight = Math.max(0, bob);
 
-  /* which robe rows this pose has */
-  let n = 0;
-  for (let i = 0; i < ROBE_ROWS.length; i++) {
-    const r = ROBE_ROWS[i];
-    if (!r) continue;
-    if (ride && i < 5) continue; // seated: the skirt is the drape below
-    if ((run || falling) && i < 2) continue; // the hem lifts off the legs
-    if ((crouch >= 1 && i === 4) || (crouch >= 2 && i === 3) || (crouch >= 3 && i === 9)) continue;
-    let a = r[0], b = r[1];
-    if (!ride && i < I_BELT) {
-      const d = (I_BELT - i) / I_BELT; // 1 at the hem, 0 at the belt
-      a += Math.round(A.lx * 0.6 * d);
-      b += Math.round(A.lx * 0.35 * d);
-      if (crouch >= 2 && i <= 2) { a -= 1; b += 1; } // squashed wide
-      if (stretch >= 2) a += 1; // stretched narrow
-      if (falling && i <= 3) { a -= 1; b += 1; } // the hem balloons
-      if (rising && i <= 1) { a += 1; b -= 1; } // the hem is still on its way up
-      if (run && i <= 3 && cg > 0.5) b += 1; // the front knee opens the hem
-    }
-    rowI[n] = i; rowA[n] = a; rowB[n] = b; n++;
-    if ((stretch >= 1 && i === 9) || (stretch >= 2 && i === 11)) { rowI[n] = i; rowA[n] = a; rowB[n] = b; n++; }
-  }
+  /* the robe: where it starts, how tall it is */
+  const iLo = ride ? 5 : run || falling ? 2 : 0;
+  const n = 16 - iLo + stretch - crouch;
   const y0 = ride ? 1 : run ? 4 + bob : falling ? 4 : 2;
-  const H = y0 + n; // first row of the head
-  let yBelt = y0 + 1, ySh = y0 + n - 3;
-  for (let k = 0; k < n; k++) { if (rowI[k] === I_BELT) yBelt = y0 + k; if (rowI[k] === I_SH) ySh = y0 + k; }
+  const H = y0 + n; // the collar line: the head sits straight on it
+  const yBelt = half(y0 + (n * Math.max(0, I_BELT - iLo)) / (16 - iLo));
+  const ySh = half(y0 + (n * (I_SH - iLo)) / (16 - iLo));
+  const mods: RobeMods = { ride, lx: A.lx, crouch, stretch, falling, rising, knee: run && cg > 0.5 };
+  const hemA = ride ? -7 : robeA(iLo) + A.lx * 0.6 * ((I_BELT - iLo) / I_BELT);
 
   const open = air ? clamp(0.5 - A.av * 1.4, 0, 1) : 0;
   const wings = air && !takeoff && open >= 0.25 && ch < 0;
@@ -413,102 +565,94 @@ const pigeonSide = (p: PigeonPose, A: Anim) => {
     const s = cg;
     arm(2, ySh, 2 + s * 3, ySh - 3 + Math.abs(s), 2 + s * (s > 0 ? 8 : 7), ySh - 5.5 + Math.abs(s) * (s > 0 ? 4.5 : 2.5), false);
   } else if (braced) arm(2, ySh, 6, ySh - 2, 10, ySh - 3.5, false);
+  else if (!air) {
+    // at rest the far wing-tip shows in front of the robe, as on the reference sheet
+    cap(6.2, ySh - 4.5, 7.4, ySh - 7.2, 1.3, 0.6, GREY);
+    hair(6.6, ySh - 4.5, 7.4, ySh - 7, GREYS);
+  }
 
   /* legs and feet */
   if (!ride) {
     if (run) {
-      for (const [hx, th, kl] of [[-2, g + Math.PI, BEAKS], [1, g, BEAK]] as const) {
-        const fx = Math.round(hx + 6.5 * Math.cos(th));
-        const lift = Math.round(Math.max(0, -Math.sin(th + 0.45)) * 4.5) + flight;
+      for (const [hx, th, kl, kd] of [[-2, g + Math.PI, BEAKS, BEAKS], [1, g, BEAK, BEAKS]] as const) {
+        const fx = half(hx + 6.5 * Math.cos(th));
+        const lift = half(Math.max(0, -Math.sin(th + 0.45)) * 4.5) + flight;
         const back = Math.cos(th) < -0.2 && lift > 0;
-        cap(hx + 0.5, y0 - 0.5, fx + 0.5, lift + 1.5, 0.8, 0.8, kl);
-        if (back) { box(fx - 1, lift, 2, 1, kl); put(fx - 2, lift - 1, kl); put(fx - 1, lift + 1, kl); } // kicked up behind, toes down
-        else if (lift > 0) { box(fx, lift, 3, 1, kl); put(fx + 2, lift + 1, kl); } // swinging through, toes up
-        else { box(fx - 1, 0, 4, 1, kl); put(fx - 1, 1, kl); } // heel down
+        cap(hx + 0.5, y0 - 0.5, fx + 0.5, lift + 1.4, 0.75, 0.7, kl);
+        if (back) { cap(fx + 0.3, lift + 1, fx - 1.6, lift - 0.6, 0.7, 0.45, kl); cap(fx + 0.3, lift + 1, fx - 0.4, lift - 1.0, 0.6, 0.4, kd); } // kicked up behind, toes down
+        else if (lift > 0) { cap(fx + 0.3, lift + 0.6, fx + 2.6, lift + 1.2, 0.7, 0.45, kl); cap(fx + 0.3, lift + 0.6, fx + 2.4, lift + 0.2, 0.6, 0.4, kd); } // swinging through, toes up
+        else { box(fx - 1, 0, 4, 0.5, kl); box(fx - 0.5, 0.5, 2.5, 0.5, kl); dot(fx + 0.5, 0, kd); dot(fx + 2, 0, kd); } // heel down
       }
     } else if (takeoff) {
       // pushed off: legs straight down, toes pointing, trailing
-      box(-3, -1, 1, y0 + 1, BEAKS); put(-4, -2, BEAKS); put(-3, -2, BEAKS);
-      box(1, -1, 1, y0 + 1, BEAK); put(0, -2, BEAK); put(1, -2, BEAK);
+      cap(-2.5, y0, -3, -1, 0.7, 0.6, BEAKS); cap(-3, -1, -4, -2.2, 0.6, 0.4, BEAKS);
+      cap(1.5, y0, 1, -1, 0.7, 0.6, BEAK); cap(1, -1, 0, -2.2, 0.6, 0.4, BEAK); hair(1, -0.5, 0.5, -2, BEAKS);
     } else if (rising) {
       // tucked up under the hem as two claws
-      box(-4, y0 - 1, 2, 1, BEAKS); put(-4, y0 - 2, BEAKS); put(-3, y0 - 2, BEAKS);
-      box(1, y0 - 1, 2, 1, BEAK); put(1, y0 - 2, BEAK); put(2, y0 - 2, BEAK);
+      cap(-3.5, y0, -3, y0 - 1.2, 0.8, 0.7, BEAKS); cap(-3, y0 - 1.4, -1.8, y0 - 1.8, 0.6, 0.4, BEAKS);
+      cap(1.5, y0, 2, y0 - 1.2, 0.8, 0.7, BEAK); cap(2, y0 - 1.4, 3.2, y0 - 1.8, 0.6, 0.4, BEAK); dot(2, y0 - 1.5, BEAKS);
     } else if (falling) {
       // reaching down, toes spread for the landing
-      box(-3, -1, 1, y0 + 1, BEAKS); row(-2, -4, -2, BEAKS); put(-5, -1, BEAKS); put(-1, -1, BEAKS);
-      box(2, -1, 1, y0 + 1, BEAK); row(-2, 1, 3, BEAK); put(4, -1, BEAK); put(0, -1, BEAK);
+      for (const [lx, kl] of [[-3, BEAKS], [2, BEAK]] as const) {
+        cap(lx + 0.5, y0, lx + 0.5, -0.6, 0.7, 0.6, kl);
+        cap(lx + 0.5, -0.8, lx - 1.4, -1.9, 0.55, 0.35, kl); cap(lx + 0.5, -0.8, lx + 2.4, -1.9, 0.55, 0.35, kl); cap(lx + 0.5, -0.8, lx + 0.5, -2.3, 0.5, 0.35, kl);
+      }
     } else {
       const sp = crouch >= 2 ? 1 : 0;
       const liftB = relK === 1 ? 2 : 0; // the back foot comes off the ground as the throw goes
-      put(-3 - sp - (liftB ? 1 : 0), 1 + liftB, BEAKS); row(liftB, -4 - sp - (liftB ? 1 : 0), -2 - sp - (liftB ? 1 : 0), BEAKS);
-      put(2 + sp, 1, BEAK); row(0, 1 + sp, 3 + sp, BEAK);
+      stamp(-5 - sp - (liftB ? 1 : 0), 2 + liftB, FOOT_F);
+      stamp(0.5 + sp, 2, FOOT_N);
     }
   }
 
-  /* tail feathers: a small grey wedge low behind the hem */
+  /* tail feathers: a small grey wedge low behind the hem, three layered quills */
   {
     const contact = run && Math.abs(Math.sin(g)) < 0.38 ? 1 : 0;
-    const tx = ride ? 0 : Math.round(A.lx * 0.4) + (rowA[0] ?? -7) + 7;
-    const ty = y0 + (ride ? 1 : 0) + contact + Math.round(A.ly * 0.4) - (ch >= 0 ? Math.round(ch * 2) : 0);
-    row(ty + 2, -10 + tx, -8 + tx, TAILA);
-    row(ty + 1, -11 + tx, -8 + tx, TAILA);
-    row(ty, -12 + tx, -8 + tx, TAILB);
-    put(-12 + tx, ty, GREYL); put(-11 + tx, ty + 1, GREYL);
+    const tx = ride ? 0 : half(A.lx * 0.4) + hemA + 7;
+    const ty = y0 + (ride ? 1 : 0) + contact + half(A.ly * 0.4) - (ch >= 0 ? half(ch * 2) : 0);
+    cap(-6 + tx, ty + 2.6, -11 + tx, ty + 1.6, 1.0, 0.45, TAILA);
+    cap(-6 + tx, ty + 1.7, -12 + tx, ty + 0.5, 1.0, 0.45, TAILA);
+    cap(-6 + tx, ty + 0.9, -10.6 + tx, ty - 0.1, 0.9, 0.45, TAILB);
+    hair(-7 + tx, ty + 1.9, -11.2 + tx, ty + 1, TAILB, TAILA);
+    hair(-7 + tx, ty + 3, -10.6 + tx, ty + 2, GREYH, TAILA);
   }
 
-  /* robe: deep teal, lit front band, shadowed back, a dark scalloped hem and three folds below the belt */
-  for (let k = 0; k < n; k++) {
-    const i = rowI[k] ?? 0, a = rowA[k] ?? 0, b = rowB[k] ?? 0, y = y0 + k;
-    const skirt = i < I_BELT;
-    for (let x = a; x <= b; x++) {
-      let col = x >= b - 2 ? ROBEL : x <= a + 1 ? ROBES : ROBE;
-      if (k === 0 && !ride) col = x >= b - 2 ? ROBE : x <= a + 1 ? ROBED : ROBES; // the hem band
-      else if (skirt && !ride && (x === -4 || x === -1 || x === 3)) col = k === 1 ? ROBED : ROBES; // folds
-      if (i === I_BELT - 1) col = x >= b - 2 ? ROBE : ROBES; // the belt's shadow
-      if (i === I_COLLAR) col = x <= a + 1 ? ROBEL : ROBEH; // round collar
-      if (i === I_COLLAR - 1 && x >= -2 && x <= 3) col = ROBE; // its shadow on the chest
-      put(x, y, col);
-    }
-  }
+  /* robe: deep teal, lit front band, shadowed back, dithered between, a dark hem and three folds below the belt */
+  robe(y0, n, iLo, mods);
   if (ride) {
     // the skirt hangs down the horse's flank over the saddle-cloth; the near foot rests in its stirrup
-    const drape: readonly (readonly [number, number])[] = [[-4, 5], [-3, 5], [-2, 5], [-1, 4], [-1, 4], [-1, 4], [0, 3], [0, 3]];
+    const drape: readonly (readonly [number, number])[] = [[-4, 5], [-3.5, 5], [-3, 5], [-2.5, 5], [-2, 4.5], [-1.5, 4.5], [-1, 4], [-1, 4], [-1, 4], [-0.5, 4], [-0.5, 3.5], [0, 3.5], [0, 3], [0, 3], [0, 3], [0.5, 3]];
     drape.forEach(([a, b], j) => {
-      for (let x = a; x <= b; x++) put(x, -j, j === 7 ? (x >= b - 1 ? ROBE : ROBED) : x >= b - 1 ? ROBEL : x <= a ? ROBES : x === 2 && j > 1 ? ROBES : ROBE);
+      const y = 0.5 - j * 0.5;
+      for (let x = a; x <= b + 0.5; x += 0.5) {
+        const chk = ((x * 2 + j) & 1) === 0;
+        dot(x, y, j === 15 ? (x >= b - 1 ? ROBE : ROBED) : x >= b - 1 || (x >= b - 2 && chk) ? ROBEL : x <= a + 0.5 || (x <= a + 1 && chk) ? ROBES : (x === 2 || x === 0) && j > 3 ? ROBES : ROBE);
+      }
     });
-    put(1, -8, BEAKS);
-    row(-9, 0, 3, BEAK);
-    row(-10, -1, 3, IRON); put(-1, -9, IRON);
+    stamp(0, -7.5, FOOT_N);
+    box(-1, -10, 5, 0.5, IRON); box(-1, -9.5, 0.5, 1.5, IRON); box(3.5, -9.5, 0.5, 1.5, IRON);
   }
 
   /* belt, strap with its shadow, badge */
-  for (let x = -8; x <= 8; x++) put(x, yBelt, x <= -3 ? BAGS : BELT, -3);
-  seg(4, ySh + 1, -5, yBelt + 1, STRAP, -3);
-  seg(4, ySh, -5, yBelt, ROBED, -3);
-  put(2, yBelt + 4, GOLD, -3); put(3, yBelt + 4, JADEL, -3); put(2, yBelt + 3, JADEL, -3); put(3, yBelt + 3, GOLDS, -3);
+  box(-9, yBelt, 18, 1, BELT, -3);
+  box(-9, yBelt, 18, 0.5, BAGS, BELT);
+  box(3, yBelt, 1, 1, GOLD, BELT); dot(3.5, yBelt, GOLDS, GOLD);
+  seg(4.5, ySh + 0.5, -5, yBelt + 0.5, ROBED, -3);
+  seg(4.5, ySh + 1, -5, yBelt + 1, STRAP, -3);
+  hair(4.5, ySh + 1.5, -5, yBelt + 1.5, STRAPL, STRAP);
+  stamp(1.5, yBelt + 5, BADGE, -4);
 
   /* satchel on the near hip, hung on the strap: it lags the body */
   {
-    const sbx = Math.round(A.lx * 0.3), sby = Math.round(A.ly * 0.35) - (run ? Math.round(bob * 0.5) : 0) + (falling ? 1 : 0);
+    const sbx = half(A.lx * 0.3), sby = half(A.ly * 0.35) - (run ? half(bob * 0.5) : 0) + (falling ? 1 : 0);
     satchel(-9 + sbx, (ride ? yBelt - 3 : yBelt - 5) + sby);
   }
 
   /* head and cap */
-  const hx = ch >= 0 ? -Math.round(ch) : relK === 1 ? 1 : ride && MT.air && MT.av > 0.3 ? 1 : 0;
+  const hx = ch >= 0 ? -half(ch) : relK === 1 ? 1 : ride && MT.air && MT.av > 0.3 ? 1 : 0;
+  // the cap's two soft tails first, so the cap overlaps their roots
+  capTails(hx - 5.6, H + 6.4, A.lx, A.ly, run || riding ? Math.sin(g * 2) * 0.9 : 0);
   head(hx, H);
-  // the cap's two soft tails, hanging behind the nape
-  {
-    const tx = hx - 6.5, ty = H + 6.6;
-    const flap = run || riding ? Math.sin(g * 2) * 0.9 : 0;
-    const ribbon = (rx: number, ry: number, len: number, k: number) => {
-      const dx = rx + A.lx * 1.15, dy = ry + A.ly * 1.2;
-      const m = len / Math.max(1, Math.hypot(dx, dy));
-      cap(tx, ty, tx + dx * m, ty + dy * m, 1.0, 0.85, k);
-    };
-    ribbon(-4.4, -3.2 - flap, 5.2, CAPT);
-    ribbon(-2.4, -5.2 + flap, 5.8, CAP);
-  }
 
   /* near arm, in front */
   if (ch >= 0) {
@@ -534,14 +678,8 @@ const pigeonSide = (p: PigeonPose, A: Anim) => {
   } else if (braced) arm(0, ySh, -4, ySh - 2, -8.5, ySh - 3, true);
   else {
     // at rest (and tight to the body on the way up): a wide sleeve hanging at the side, the feather hand under the cuff
-    const sw = Math.round(A.lx * 0.3);
-    box(-5, ySh - 5, 1, 6, ROBED, -3);
-    row(ySh - 6, -5, 0, ROBED, -3); put(0, ySh - 5, ROBED, -3);
-    box(-4, ySh - 4, 4, 5, ROBEL);
-    box(-1, ySh - 4, 1, 4, ROBE);
-    row(ySh - 4, -4, -1, ROBE);
-    box(-4 + sw, ySh - 6, 3, 2, GREYL); put(-4 + sw, ySh - 7, GREYL); put(-3 + sw, ySh - 7, GREY);
-    put(-2 + sw, ySh - 6, GREY);
+    const sw = A.lx * 0.3;
+    arm(-2, ySh - 0.5, -2.4 + sw * 0.4, ySh - 3.5, -2.8 + sw, ySh - 7.6, true);
   }
 };
 
@@ -553,68 +691,79 @@ const pigeonBack = (p: PigeonPose, A: Anim) => {
   const up = side === 0 ? 1 : 0; // the passing keys pull the body up
   const tx = side; // the torso goes to the high hand
   const B = 3 + up, H = B + 16, ySh = B + 13;
-  const sw = Math.round(A.lx); // loose parts swing to the other side, late
+  const sw = half(A.lx); // loose parts swing to the other side, late
+  const cx = tx + 0.5;
   // feet on the rungs: one a rung up with the knee out, the other reaching down
   for (const s of [-1, 1] as const) {
     const fy = side === s ? 0 : side === -s ? 5 : 2;
     const out = side === -s ? 2 : 0;
     const fx = s * (4 + out) + (s < 0 ? -1 : 0);
-    seg(s * 3 + tx, B, fx, fy + 1, BEAKS);
-    row(fy, fx - 1, fx + 1, BEAK);
+    cap(s * 3 + cx, B + 0.5, fx + 0.5, fy + 1.2, 0.75, 0.65, BEAKS);
+    box(fx - 1, fy, 3, 0.5, BEAK); box(fx - 0.5, fy + 0.5, 2, 0.5, BEAK); dot(fx, fy, BEAKS); dot(fx + 1, fy, BEAKS);
   }
   // reaching arms: teal sleeves, grey feather hands on the rails
   for (const s of [-1, 1] as const) {
     const hy = side === s ? H + 12 : side === -s ? B + 11 : H + 4;
-    const hxp = s > 0 ? 5 : -6;
-    cap(s * 5 + tx, ySh, hxp, hy - 2, 2.1, 1.9, s < 0 ? ROBEL : ROBE);
-    cap(s * 5 + tx, ySh - 1, hxp - s, hy - 3, 0.9, 0.8, s < 0 ? ROBE : ROBES);
-    disc(hxp + 0.5, hy, 1.8, 1.8, s < 0 ? GREYL : GREY);
-    put(hxp, hy + 1, GREYH);
+    const hxp = s > 0 ? 6.5 : -7.5;
+    cap(s * 5 + cx, ySh, hxp + 0.5, hy - 2, 2.3, 2.0, s < 0 ? ROBEL : ROBE);
+    cap(s * 5 + cx + s * 0.8, ySh - 0.5, hxp + 0.5 + s * 0.8, hy - 2.5, 0.9, 0.8, s < 0 ? ROBE : ROBES);
   }
-  // tail fan under the hem
+  const hands = () => {
+   for (const s of [-1, 1] as const) {
+    const hy = side === s ? H + 12 : side === -s ? B + 11 : H + 4;
+    const hxp = s > 0 ? 6.5 : -7.5;
+    hair(hxp - 1.2, hy - 1.6, hxp + 2.2, hy - 1.6, s < 0 ? ROBEH : ROBEL);
+    disc(hxp + 0.5, hy, 1.9, 1.7, s < 0 ? GREYL : GREY);
+    for (const o of [-1, 0, 1]) { cap(hxp + 0.5 + o * 1.1, hy + 0.6, hxp + 0.5 + o * 1.3, hy + 2.1, 0.55, 0.4, s < 0 ? GREYL : GREY); }
+    hair(hxp - 0.1, hy + 0.4, hxp - 0.1, hy + 1.8, GREYS); hair(hxp + 1, hy + 0.4, hxp + 1, hy + 1.8, GREYS);
+    dot(hxp - 0.5, hy + 2, GREYH);
+   }
+  };
+  // tail fan under the hem: five quills
   {
-    const fx = tx - Math.sign(sw);
-    row(B - 1, fx - 3, fx + 3, GREY); row(B - 2, fx - 2, fx + 2, GREY); row(B - 3, fx - 2, fx + 2, GREY); row(B - 4, fx - 1, fx + 1, GREYS);
-    for (const x of [-2, 0, 2]) { put(fx + x, B - 1, GREYL); put(fx + x, B - 2, GREYL); put(fx + x, B - 3, GREYH); }
-    put(fx - 3, B - 1, GREYS); put(fx + 3, B - 1, GREYS);
-  }
-  // the back of the robe: lit left edge, a fold down the middle, shadow on the right
-  ROBE_ROWS.forEach(([a0], i) => {
-    const a = a0 + tx, b = -a0 + tx;
-    for (let x = a; x <= b; x++) {
-      let col = x <= a + 1 ? ROBEL : x >= b - 2 ? ROBES : ROBE;
-      if (i === 0) col = x <= a + 1 ? ROBE : x >= b - 2 ? ROBED : ROBES;
-      else if (i < I_BELT && (x === tx - 4 || x === tx || x === tx + 3)) col = i === 1 ? ROBED : ROBES;
-      else if (i > I_BELT && i < I_COLLAR && x === tx) col = ROBES;
-      if (i === I_COLLAR) col = ROBEH;
-      put(x, B + i, col);
+    const fx = cx - Math.sign(sw) * 0.5;
+    for (const o of [-2, -1, 0, 1, 2]) {
+      cap(fx + o * 0.9, B + 0.5, fx + o * 1.7, B - 4 + Math.abs(o) * 0.7, 1.0, 0.7, o === 0 ? GREYL : Math.abs(o) === 1 ? GREY : GREYS);
     }
-  });
-  row(B + I_BELT, -7 + tx, 7 + tx, BELT, -3);
-  seg(-5 + tx, B + 14, 4 + tx, B + 7, STRAP, -3);
-  seg(-5 + tx, B + 13, 4 + tx, B + 6, ROBED, -3);
+    for (const o of [-1.5, -0.5, 0.5, 1.5]) hair(fx + o * 0.9, B, fx + o * 1.6, B - 3.2, TAILB);
+    dot(fx, B - 4, GREYH); dot(fx - 0.5, B - 4, GREYH);
+  }
+  // the back of the robe: lit left edge, shadow on the right, folds below the belt
+  robe(B, 16, 0, { ride: false, lx: 0, crouch: 0, stretch: 0, falling: false, rising: false, knee: false }, true, tx);
+  hair(cx, B + 7.5, cx, B + 14, ROBES, ROBE); // the seam down the back
+  box(-9 + tx, B + I_BELT, 18, 1, BELT, -3);
+  box(-9 + tx, B + I_BELT, 18, 0.5, BAGS, BELT);
+  seg(-5 + tx, B + 13.5, 5 + tx, B + 6.5, ROBED, -3);
+  seg(-5 + tx, B + 14, 5 + tx, B + 7, STRAP, -3);
+  hair(-5 + tx, B + 14.5, 5 + tx, B + 7.5, STRAPL, STRAP);
   // satchel on the right hip
   satchel(2 + tx + sw, B + 1 + (Math.abs(sw) > 1 ? 1 : 0));
   // the head from behind: a rim of grey nape, the cap over it, the knob on top
-  const hx = tx;
-  row(H, hx - 5, hx + 5, GREY);
-  for (let j = 1; j <= 2; j++) row(H + j, hx - 6, hx + 6, GREY);
-  for (let j = 0; j <= 2; j++) { put(hx - 6, H + j, GREYL); put(hx - 5, H + j, GREYL); put(hx + 5, H + j, GREYS); put(hx + 6, H + j, GREYS); }
-  for (let j = 3; j <= 7; j++) row(H + j, hx - 6, hx + 6, CAP);
-  row(H + 8, hx - 5, hx + 5, CAP);
-  row(H + 3, hx - 6, hx + 6, CAPT);
-  box(hx - 2, H + 9, 5, 2, CAP);
-  row(H + 11, hx - 1, hx + 1, CAP);
-  for (let j = 4; j <= 7; j++) { put(hx - 5, H + j, CAPH); put(hx + 6, H + j, CAPT); }
-  put(hx - 4, H + 7, CAPH); put(hx - 1, H + 10, CAPH); put(hx - 1, H + 9, CAPH);
-  put(hx - 3, H + 8, CAPT); put(hx + 3, H + 8, CAPT); // where the knob is tied
+  const cy = H + 5.3;
+  disc(cx, cy, 6.5, 5.9, GREY);
+  box(cx - 5, H - 0.5, 10, 3, GREY);
+  shade(cx - 7, H - 1, cx + 7, H + 9, GREY, GREYS, cx, cy, 1, 0, 3.2);
+  shade(cx - 7, H - 1, cx + 7, H + 9, GREY, GREYL, cx, cy, -1, 0, 3.6);
+  const xa = Math.round((cx - 7.5) * 2), xb = Math.round((cx + 7.5) * 2), ya = Math.round((H + 2) * 2), yb = Math.round((H + 12.5) * 2);
+  for (let iy = ya; iy <= yb; iy++) for (let ix = xa; ix <= xb; ix++) {
+    const ux = (ix + 0.5) / 2 - cx, uy = (iy + 0.5) / 2 - cy;
+    const e = (ux / 6.8) * (ux / 6.8) + (uy / 6.2) * (uy / 6.2);
+    const edge = -2.6 + 0.045 * ux * ux; // the cap comes low on the nape
+    if (e > 1 || uy < edge) continue;
+    const e2 = ((ux - 0.9) / 6.2) * ((ux - 0.9) / 6.2) + ((uy + 0.6) / 5.9) * ((uy + 0.6) / 5.9);
+    P(ix, iy, uy < edge + 0.5 ? CAPT : e2 > 1 && ux < 1 ? CAPH : ux > 4.2 ? CAPT : CAP);
+  }
+  disc(cx, H + 11.6, 2.9, 2.3, CAP);
+  disc(cx - 0.8, H + 12.4, 1.2, 0.7, CAPH, CAP);
+  hair(cx - 2.6, H + 9.9, cx + 2.6, H + 9.9, CAPT); // where the knob is tied
   // the two tails hang down the nape and swing with the climb
   for (const s of [-1, 1] as const) {
-    const x0 = hx + s * 2 + 0.5, x1 = hx + s * 3.2 + 0.5 + sw * 0.8;
-    cap(x0, H + 4, x1, H - 2.5, 2.0, 1.9, OUT, -4);
-    cap(x0, H + 4, x1, H - 2.5, 1.0, 0.9, CAP);
+    const x0 = cx + s * 2, x1 = cx + s * 3.4 + sw * 0.8;
+    cap(x0, H + 3.5, x1, H - 2.5, 1.3, 1.1, OUT, -4);
+    cap(x0, H + 3.5, x1, H - 2.5, 0.8, 0.6, CAP);
+    hair(x0 - 0.5, H + 3.5, x1 - 0.5, H - 2, CAPH, CAP);
   }
-  put(hx - 2, H + 1, CAPH, CAP); put(hx + 3, H + 1, CAPH, CAP);
+  hands();
 };
 
 /** How high the saddle carries the rider above the hooves, less the 21 the controller already allows. */
@@ -680,7 +829,7 @@ export const paintPigeon = (c: Ctx, p: PigeonPose) => {
   if (p.climbing) pigeonBack(p, A);
   else pigeonSide(p, A);
   outline();
-  sunRim();
+  sunRim(true);
 
   let lean = 0, dy = 0;
   if (!p.climbing) {
@@ -704,7 +853,7 @@ export const paintPigeon = (c: Ctx, p: PigeonPose) => {
       } else if (MT.landT < 3) dy += 2;
     }
   }
-  flushRows(c, p.x, p.y + dy, p.facing, lean);
+  flush(c, p.x, p.y + dy, p.facing, lean);
 };
 
 /* ---------- the relay horse ---------- */
@@ -735,7 +884,8 @@ const leg = (hx: number, hy: number, tx: number, ty: number, dir: number, ku: nu
   disc(ex, ey + 0.4, 1.8, 1.6, kl); // fetlock
   const fx = Math.floor(ex), fy = Math.floor(ey - 2.4);
   box(fx - 2, fy, 4, 2, HOOF);
-  put(fx + 1, fy + 1, HOOFL);
+  box(fx - 2, fy + 1.5, 4, 0.5, COATDD); // coronet
+  hair(fx + 1, fy + 0.5, fx + 1.5, fy + 1, HOOFL); dot(fx - 1.5, fy, HOOFL);
 };
 
 /** One hoof's path over a stride: on the ground from front to back, then lifted, folded and carried forward. */
@@ -813,6 +963,8 @@ const horseRaster = (h: HorsePose) => {
       if (!a || !b) continue;
       seg(a[0] + (fast ? 0 : 1), a[1] + (fast ? 1 : 0), b[0] + (fast ? 0 : 1), b[1] + (fast ? 1 : 0), MANEH, MANE);
       if (i >= 2) seg(a[0] - (fast ? 0 : 1.6), a[1] - (fast ? 1.6 : 0), b[0] - (fast ? 0 : 1.2), b[1] - (fast ? 1.2 : 0), MANEH, MANE);
+      hair(a[0] - (fast ? 0 : 0.6), a[1] - (fast ? 0.7 : 0), b[0] - (fast ? 0 : 0.5), b[1] - (fast ? 0.6 : 0), COATS, MANE); // single hairs
+      hair(a[0] + (fast ? 0 : 1.9), a[1] + (fast ? 1.9 : 0), b[0] + (fast ? 0 : 1.7), b[1] + (fast ? 1.7 : 0), MANEH, MANE);
     }
   }
 
@@ -825,7 +977,7 @@ const horseRaster = (h: HorsePose) => {
   const p1x = px + 1.4, p1y = py - 0.6;
   const mx = p1x + hdx * 8.6, my = p1y + hdy * 8.6;
   const earBack = fast || air ? -1 : 0;
-  box(Math.round(px + 1) + earBack, Math.round(py + 3), 2, 4, COATD); // far ear
+  cap(px + 2 + earBack, py + 3, px + 2.7 + earBack * 1.6, py + 7.2, 1.1, 0.4, COATD); // far ear
   cap(8 + len, fy, -9, ry, 7.3, 6.5, COAT); // barrel: deep chest, the belly rising to the flank
   disc(-12, ry + 1.2, 7.6, 7.7, COAT); // haunch, standing above the back
   disc(-9, ry - 3, 5.2, 4.6, COAT); // stifle
@@ -835,12 +987,13 @@ const horseRaster = (h: HorsePose) => {
   disc((n0x + px) / 2 - 1.6, (n0y + py) / 2 + 1.4, 4.6, 4.6, COAT); // arched crest
   cap(p1x, p1y, mx, my, 4.2, 3.0, COAT); // head
   disc(p1x + hdx * 2.4 - 0.9, p1y + hdy * 2.4 - 2.2, 3.9, 3.9, COAT); // round jaw
-  rim(COAT, COATL, COATS, COAT_GROUP, 2, 3);
-  // near ear
+  rim(COAT, COATL, COATS, COAT_GROUP, 4, 6);
+  // near ear: a tapered leaf with a dark hollow and a lit edge
   {
-    const ex = Math.round(px - 1.5) + earBack, ey = Math.round(py + 3);
-    box(ex, ey, 3, 2, COAT); box(ex + (earBack ? 0 : 1), ey + 2, 2, 2, COAT); put(ex + (earBack ? 0 : 1), ey + 4, COAT);
-    put(ex + 1, ey + 1, COATD); put(ex + 1, ey + 2, COATD);
+    const ex = px - 0.3 + earBack, ey = py + 3;
+    cap(ex, ey, ex + 0.7 + earBack * 1.3, ey + 4.9, 1.5, 0.45, COAT);
+    hair(ex + 0.3, ey + 0.5, ex + 0.8 + earBack, ey + 3.4, COATD);
+    hair(ex - 0.7, ey + 0.5, ex + 0.1 + earBack, ey + 4, COATH, COAT);
   }
   // muscle: the haunch's inner curve, the shoulder, round highlights on rump and shoulder
   seg(-6.5, ry + 4, -5.5, ry - 1, COATS, COAT); seg(-5.5, ry - 1, -7.5, ry - 5, COATS, COAT);
@@ -873,6 +1026,7 @@ const horseRaster = (h: HorsePose) => {
       const up = gal ? 1.6 * stride(phase - 0.06 * i - 0.1) : air ? -av * 2 : 0;
       cap(ax, ay, ax - 1.6 - 3.4 * flow, ay - 1.4 + (2.0 + up) * flow, 1.4, 0.9 - 0.2 * flow, MANE);
       put(Math.floor(ax - 0.5), Math.floor(ay + 0.8), MANEH, MANE);
+      hair(ax + 0.4, ay - 0.2, ax - 1.2 - 3.4 * flow, ay - 1.2 + (2.0 + up) * flow, MANEH, MANE); // a lit strand on each tuft
     }
     cap(px + 0.2, py + 3.4, px + 3.2 - flow * 1.6, py + 1.4 + flow, 1.3, 1.0, MANE); // forelock
     put(Math.floor(px + 1), Math.floor(py + 3.6), MANEH, MANE);
@@ -888,12 +1042,8 @@ const horseRaster = (h: HorsePose) => {
   put(Math.floor(qx + nx * 0.8), Math.floor(qy + ny * 0.8), GOLD, RED);
   put(Math.floor(bcx + nx * 0.8), Math.floor(bcy + ny * 0.8), GOLD, RED);
   put(Math.floor(bcx - nx * 3.6), Math.floor(bcy - ny * 3.6), GOLD);
-  // eye
-  {
-    const ex = Math.floor(p1x + hdx * 3.6 + nx * 2.0), ey = Math.floor(p1y + hdy * 3.6 + ny * 2.0);
-    put(ex, ey, INK); put(ex + 1, ey, INK); put(ex, ey + 1, COATH, -2); put(ex + 1, ey + 1, COATH, -2); put(ex + 1, ey, WHITE, -1);
-    put(ex - 1, ey, COATS, -2);
-  }
+  // eye: dark, a glint, a heavy lid above and a lit rim below
+  stamp(half(p1x + hdx * 3.6 + nx * 2.0) - 1, half(p1y + hdy * 3.6 + ny * 2.0) + 1.5, HEYE);
 
   /* tack */
   const s = lift;
@@ -913,6 +1063,9 @@ const horseRaster = (h: HorsePose) => {
     }
   }
   put(-11 - fl, 19 + s, 0); // stepped corner
+  box(-10, 19 + s, 12, 0.5, GOLDS, OCHRE); // the border's shadowed lower edge
+  for (let xx = -9; xx <= 0; xx += 2) { dot(xx + 0.5, 25.5 + s, JADEL, JADE); dot(xx + 1.5, 24.5 + s, JADES, JADE); } // a woven row
+  for (let xx = -10; xx <= 1; xx++) { dot(xx + 0.25, 18.5 + s, OCHRE, -2); dot(xx + 0.25, 18 + s, GOLDS, -2); } // fringe
   row(21 + s, -9, 0, JADE); put(-5, 23 + s, GOLDS); put(-4, 23 + s, OCHRE); put(-5, 22 + s, OCHRE); put(-4, 24 + s, GOLDS); // a small gold flower on the cloth
   // stirrup leather and stirrup
   box(-1, 20 + s, 1, 7, WOODS);
@@ -925,6 +1078,8 @@ const horseRaster = (h: HorsePose) => {
   row(31 + s, -11, -9, WOOD); row(31 + s, 1, 2, WOOD);
   row(32 + s, -11, -10, WOODL); row(32 + s, 1, 2, WOODL);
   put(-11, 28 + s, WOODS); put(2, 28 + s, WOODS);
+  for (let xx = -10; xx <= 1; xx++) dot(xx + 0.25, 28.5 + s, WOODL, WOOD); // stitching
+  hair(-6.5, 29.5 + s, -2, 29.5 + s, IRON, WOODL);
   // tassel: gold cap, fat red body, darker tip, hanging under the chest and swinging against the stride
   {
     const tsw = gal ? -Math.round(stride(phase - 0.125)) : air ? Math.round(-av) : 0;
@@ -946,7 +1101,8 @@ const horseRaster = (h: HorsePose) => {
   sunRim();
 };
 
-let horseStand: HTMLCanvasElement | null = null;
+const HEYE = ['nnnn.', 'kkkkn', 'kWkkl', '.kkl.'];
+const horseStand: (HTMLCanvasElement | undefined)[] = [];
 
 /** The relay horse: a heavy bay with a jade saddle-cloth edged in gold, leather saddle, red bridle and chest tassel. */
 export const paintHorse = (c: Ctx, x: number, y: number, facing: number, phase: number, speed: number, grounded: boolean) => {
@@ -972,250 +1128,318 @@ export const paintHorse = (c: Ctx, x: number, y: number, facing: number, phase: 
 
   if (!moving && grounded && flow < 0.02 && HS.landT > 8) {
     // standing still: baked once, stamped every frame
-    if (!horseStand) {
-      const [cv, cc] = canvasOf(GW, GH);
+    const slot = facing > 0 ? 0 : 1;
+    let cv = horseStand[slot];
+    if (!cv) {
+      const made = canvasOf(BW / 2, BH / 2);
       gClear();
       horseRaster({ phase: 0, gal: false, air: false, av: 0, landT: 99, flow: 0 });
-      flushCols(cc, OX, OY, 1, 0, 0);
-      horseStand = cv;
+      flush(made[1], BOX / 2, BOY / 2, facing, 0);
+      cv = made[0];
+      horseStand[slot] = cv;
     }
     MT.lift = 0; MT.rein = 0;
-    if (facing > 0) c.drawImage(horseStand, x - OX, y - OY);
-    else {
-      c.save();
-      c.translate(x, 0);
-      c.scale(-1, 1);
-      c.drawImage(horseStand, -OX, y - OY);
-      c.restore();
-    }
+    c.drawImage(cv, Math.round(x * 2) / 2 - BOX / 2, Math.round(y * 2) / 2 - BOY / 2);
     return;
   }
   gClear();
   horseRaster({ phase, gal, air, av, landT: HS.landT, flow });
   // the whole body tilts with the jump: nose up on the way up, level at the top, nose down coming in
-  flushCols(c, x, y, facing, air ? 0.19 * av : 0, -1);
+  flush(c, x, y, facing, 0, air ? 0.19 * av : 0, -1);
+};
+
+/* ---------- baked pictures: the things that do not bend are painted once, pixel by pixel ---------- */
+
+const ENV_EDGE = '#17111a';
+/** Bakes a w x h unit canvas from a per-real-pixel colour function ('' = empty); with edge, empty pixels touching paint become the outline. */
+const bakePx = (w: number, h: number, colourAt: (x: number, y: number) => string, edge = ''): HTMLCanvasElement => {
+  const [cv, c] = canvasOf(w, h);
+  const W = w * 2, H = h * 2;
+  const m: string[] = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) m.push(colourAt(x, y));
+  const full = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && (m[y * W + x] ?? '') !== '';
+  for (let y = 0; y < H; y++) {
+    let x = 0;
+    while (x < W) {
+      let k = m[y * W + x] ?? '';
+      if (k === '' && edge && (full(x - 1, y) || full(x + 1, y) || full(x, y - 1) || full(x, y + 1))) k = edge;
+      if (k === '') { x++; continue; }
+      let e = x + 1;
+      while (e < W && (m[y * W + e] ?? '') === k) e++;
+      R(c, x / 2, y / 2, (e - x) / 2, 0.5, k);
+      x = e;
+    }
+  }
+  return cv;
+};
+/** Paints a pixel picture (one character = one real pixel) with its top-left at x, y. */
+const paintMap = (c: Ctx, x: number, y: number, rows: readonly string[], leg: Record<string, string>) => {
+  rows.forEach((s, r) => {
+    let i = 0;
+    while (i < s.length) {
+      const k = leg[s[i] ?? '.'];
+      if (k === undefined) { i++; continue; }
+      let e = i + 1;
+      while (e < s.length && s[e] === s[i]) e++;
+      R(c, x + i / 2, y + r / 2, (e - i) / 2, 0.5, k);
+      i = e;
+    }
+  });
 };
 
 /* ---------- the letter's face, shared by every envelope on screen ---------- */
 
-const EW = 12, EH = 8;
-const ENV_EDGE = '#17111a', ENV_V = '#c4a878', ENV_SEAL = '#c8371b', ENV_SEAL_L = '#f0714a', ENV_SEAL_D = '#8f2414', ENV_TOP = '#fffaf0', ENV_LOW = '#d2bd92';
-/** Colour of the envelope at column i (0..11), row j (0..7, top first). */
-const envAt = (i: number, j: number): string => {
-  if (i < 0 || j < 0 || i >= EW || j >= EH) return '';
-  if (i === 0 || j === 0 || i === EW - 1 || j === EH - 1) return ENV_EDGE;
-  if (i === 5 && j === 3) return ENV_SEAL_L;
-  if (i === 6 && j === 3) return ENV_SEAL;
-  if (i === 5 && j === 4) return ENV_SEAL;
-  if (i === 6 && j === 4) return ENV_SEAL_D;
-  const m = i <= 5 ? i : EW - 1 - i; // 1..5 from the nearer side
-  if ((m === 1 && j === 1) || ((m === 2 || m === 3) && j === 2) || (m === 4 && j === 3)) return ENV_V; // the flap's two folds
-  if (j === EH - 2) return ENV_LOW; // shadow along the bottom
-  if (j === 1) return ENV_TOP; // the lit top edge
+const ENV_V = '#b99a68', ENV_SEAL = '#c8371b', ENV_SEAL_L = '#f58a62', ENV_SEAL_D = '#8f2414', ENV_TOP = '#fffaf0', ENV_FLAP = '#fbf2dc', ENV_LOW = '#d2bd92';
+/** Colour of an envelope w x h real pixels at column i, row j (top first): edge, lit top, the flap's V, two lower folds, a round wax seal. */
+const envPx = (i: number, j: number, w: number, h: number): string => {
+  if (i < 0 || j < 0 || i >= w || j >= h) return '';
+  if (i === 0 || j === 0 || i === w - 1 || j === h - 1) return ENV_EDGE;
+  const cx = (w - 1) / 2, cy = h * 0.52;
+  const sr = w >= 20 ? 2.7 : 1.7;
+  const sx = i - cx, sy = j - cy;
+  if (sx * sx + sy * sy <= sr * sr) return sx + sy < -sr * 0.55 ? ENV_SEAL_L : sx + sy > sr * 0.75 ? ENV_SEAL_D : ENV_SEAL;
+  const k = 1 - Math.abs(sx) / (cx - 1); // 0 at the sides, 1 at the middle
+  const vy = 1 + k * (cy - 1);
+  if (Math.abs(j - vy) < 0.62) return ENV_V; // the flap's edge
+  if (j === 1) return ENV_TOP;
+  if (j < vy) return ENV_FLAP;
+  const ly = h - 2 - k * (h - 2 - cy);
+  if (Math.abs(j - ly) < 0.5 && k < 0.7 && (i & 1) === 0) return ENV_LOW; // the lower folds, faint
+  if (j === h - 2) return ENV_LOW; // shadow along the bottom
   return PAL.paper;
 };
+const EW = 12, EH = 8;
+let envBig: HTMLCanvasElement | null = null, envSmall: HTMLCanvasElement | null = null;
 /** An upright envelope, 12 x 8, top-left at x, y. */
 const envelope = (c: Ctx, x: number, y: number) => {
-  R(c, x, y, EW, EH, ENV_EDGE);
-  R(c, x + 1, y + 1, EW - 2, EH - 2, PAL.paper);
-  for (let j = 1; j < EH - 1; j++) for (let i = 1; i < EW - 1; i++) {
-    const k = envAt(i, j);
-    if (k !== PAL.paper) R(c, x + i, y + j, 1, 1, k);
-  }
+  if (!envBig) envBig = bakePx(EW, EH, (i, j) => envPx(i, j, EW * 2, EH * 2));
+  c.drawImage(envBig, x, y);
+};
+/** The small one that hangs from the kite or sticks out of a mouth: 8 x 6 with its edge. */
+const envelopeSmall = (c: Ctx, x: number, y: number) => {
+  if (!envSmall) envSmall = bakePx(8, 6, (i, j) => envPx(i, j, 16, 12));
+  c.drawImage(envSmall, x, y);
 };
 
 /* ---------- the letterbox ---------- */
 
-// a sancai jar, 26 x 24 (28 x 26 with its outline): flared rim with a dark mouth, short neck, a globe of a body, a cream foot
-const JW = 28, JH = 26, JDX = -6, JDY = -9;
-const JSPAN: readonly (readonly [number, number])[] = [
-  [5, 20], [5, 20], [6, 19], [7, 18], [7, 18], [4, 21], [2, 23], [1, 24], [0, 25], [0, 25], [0, 25], [0, 25],
-  [0, 25], [0, 25], [1, 24], [1, 24], [2, 23], [2, 23], [3, 22], [4, 21], [5, 20], [6, 19], [6, 19], [6, 19],
+// a sancai jar, 26 x 26.5 (28 x 28 with its outline): flared rim with a dark mouth, short neck, a globe of a body, a cream foot
+const JW = 28, JH = 28, JDX = -6, JDY = -11;
+const JCX = 28, JROWS = 53, JRC = 25; // real pixels: the middle column, the rows of the jar itself (the outline goes round them), the widest row
+/** Half the jar's width (real pixels) at row r. */
+const jarHalf = (r: number): number => {
+  if (r < 0 || r >= JROWS) return 0;
+  if (r < 4) return r === 0 || r === 3 ? 15 : 16; // rim
+  if (r < 7) return 13; // neck
+  if (r >= 49) return r === 52 ? 13 : 14; // foot
+  if (r <= JRC) return Math.round(26 * Math.sqrt(1 - ((JRC - r) / 21.2) * ((JRC - r) / 21.2)));
+  const t = (r - JRC) / 24;
+  return Math.round(14 + 12 * Math.sqrt(Math.max(0, 1 - t * t)));
+};
+// the glaze pools on the two shoulders and runs down in drips of unequal length, green and cream side by side, the brow left bare:
+// offset from the middle column, half width, length, green or cream
+const JDRIPS: readonly (readonly [number, number, number, string])[] = [
+  [-20.5, 3, 19, 'g'], [-15, 2.5, 27, 'c'], [-10, 2.5, 12, 'g'], [-5.5, 1.5, 5, 'c'],
+  [6, 1.5, 4, 'c'], [10.5, 2.5, 9, 'g'], [15.5, 2.5, 18, 'c'], [21, 3, 25, 'g'],
 ];
-// the glaze runs down from the neck in separate drips: how far (row) in each column, and which glaze: g green, c cream
-const JDRIP = [0, 9, 12, 13, 11, 9, 0, 0, 7, 9, 8, 0, 7, 8, 0, 0, 8, 9, 7, 0, 9, 11, 13, 12, 9, 0];
-const JGLAZE = '.gggcc..ggg.cc..ggg.ccggg.';
 const JC = { K: '#17111a', a: '#f2b24a', h: '#ffdf9a', A: '#dd8f24', D: '#b46a1b', d: '#8a4c1a', dd: '#5e3214', G: '#4ba35a', g: '#2f7446', Gl: '#86cf80', C: '#f6ecd0', c: '#cfbb90', M: '#1c1012' };
-let jarBody: HTMLCanvasElement | null = null;
-const bakeJar = () => {
-  const [cv, c] = canvasOf(JW, JH);
-  const inside = (x: number, r: number) => { const s = JSPAN[r]; return !!s && x >= s[0] && x <= s[1]; };
-  for (let r = -1; r <= 24; r++) for (let x = -1; x <= 26; x++) {
-    if (!inside(x, r)) {
-      if (inside(x - 1, r) || inside(x + 1, r) || inside(x, r - 1) || inside(x, r + 1)) R(c, x + 1, r + 1, 1, 1, JC.K);
-      continue;
-    }
-    const s = JSPAN[r];
-    const a = s ? s[0] : 0, b = s ? s[1] : 0;
-    const dg = (x - 12.5) / 13 + (r - 13) / 11; // the light comes from the upper left
-    let col = dg < -0.72 ? JC.a : dg > 0.62 || r >= 19 ? JC.D : JC.A;
-    if (r >= 5 && r <= 20 && x >= b - 1 && dg > 0.2) col = JC.d; // the dark crescent on the lower right
-    if (r === 20 && x <= 9) col = JC.D;
-    if (r === 0) col = x <= 16 ? JC.h : JC.a; // the rim's lit lip
-    else if (r === 1) col = x >= 8 && x <= 17 ? JC.M : x <= 7 ? JC.a : JC.A; // the mouth
-    else if (r === 2) col = x <= a + 1 ? JC.a : x >= b - 3 ? JC.D : JC.A;
-    else if (r === 3 || r === 4) col = x >= b - 2 ? JC.dd : r === 3 ? JC.d : JC.D; // neck, in the rim's shadow
-    else if (r >= 21) col = r === 23 || x >= b - 2 ? JC.c : JC.C; // unglazed foot
-    else {
-      const drip = JDRIP[x] ?? 0, kind = JGLAZE[x] ?? '.';
-      if (drip > 0 && r <= drip) {
-        const last = r === drip;
-        if (kind === 'g') col = last || x >= 21 ? JC.g : x <= 3 && r <= 8 ? JC.Gl : JC.G;
-        else col = last || x >= 20 ? JC.c : JC.C;
-      } else if (r === 20 && (x % 3 === 1 || x === a)) col = JC.C; // the glaze stops in a ragged edge above the foot
-    }
-    R(c, x + 1, r + 1, 1, 1, col);
+const jarPx = (x: number, y: number): string => {
+  const r = y - 1;
+  const hw = jarHalf(r);
+  const dx = x + 0.5 - JCX;
+  if (hw === 0 || Math.abs(dx) > hw) return '';
+  const chk = ((x + y) & 1) === 0;
+  const fromR = hw - dx, fromL = hw + dx; // distance from the right and left edge
+  if (r === 0) return dx < 6 ? JC.h : JC.a; // the rim's lit lip
+  if (r <= 2) return Math.abs(dx) < (r === 1 ? 9 : 10) ? JC.M : dx < 0 ? JC.a : JC.A; // the dark mouth
+  if (r === 3) return fromR < 6 ? JC.d : JC.D; // under the rim
+  if (r < 6) return fromR < 6 ? JC.dd : JC.d; // neck, in the rim's shadow
+  if (r >= 49) return r === 52 || fromR < 5 || (fromR < 7 && chk) ? JC.c : r === 49 && fromL > 3 ? JC.c : JC.C; // unglazed foot
+  // glaze: a thin collar round the neck, then the drips
+  if (r < 8) return fromR < 5 ? JC.g : fromL < 4 ? JC.Gl : JC.G;
+  for (const [frac, w0, len, kind] of JDRIPS) {
+    const end = 8 + len;
+    if (r > end) continue;
+    const cx = JCX + frac;
+    const w = w0 + (r < 11 ? 0.6 : 0) - (r === end ? 1 : 0) + (r >= end - 3 && r < end ? 0.5 : 0);
+    const ddx = x + 0.5 - cx;
+    if (Math.abs(ddx) > w) continue;
+    const low = r >= end - 1;
+    if (kind === 'g') return low || ddx > w - 1.1 ? JC.g : ddx < -w + 1.1 && r < end - 2 ? JC.Gl : JC.G;
+    return low || ddx > w - 1.1 ? JC.c : JC.C;
   }
-  // the dusk catches the left shoulder; one cream specular on the bare amber
-  R(c, 2, 9, 1, 3, JC.h); R(c, 3, 8, 1, 1, JC.h);
-  R(c, 7, 8, 2, 3, JC.C); R(c, 7, 11, 1, 1, JC.h);
-  R(c, 9, 23, 3, 1, '#fffaf0');
+  // bare amber: light upper-left, mid, dark lower-right, dithered between; a darker crescent along the lower right edge
+  const dg = (dx / 26) * 0.95 + (r - 27) / 23;
+  if (r >= 47 && (hash(x >> 1, 7) > 0.45 || fromL < 2)) return r === 48 || hash(x >> 1, 3) > 0.5 ? JC.C : JC.D; // the glaze stops in a ragged edge
+  if (fromR < 3 && dg > 0.1) return JC.d;
+  if (fromR < 5 && dg > 0.25 && chk) return JC.d;
+  if (fromL < 2 && r > 12 && r < 40) return JC.h; // the dusk on the left edge
+  if (dg > 0.74 || (dg > 0.64 && chk)) return JC.D;
+  if (dg < -0.62 || (dg < -0.5 && chk)) return JC.a;
+  return JC.A;
+};
+
+const FACE: Record<string, string> = { K: '#17111a', k: '#17111a', W: '#fff8e8', h: '#ffffff', a: JC.a, A: JC.A, D: JC.D, d: JC.d, M: '#3a1214', T: '#e4503a', t: '#f58a70', B: '#f0845a', b: '#e86a48', H: JC.h };
+const EYE_BORED = ['...dddddd...', '.aaaaaaaaaa.', 'aaaaaaaaaaaa', 'KKKKKKKKKKKK', 'KWWWhkkkWWWK', 'KWWWkkkkWWWK', '.KWWWkkWWWK.', '..KKKKKKKK..', '....DDDD....'];
+const EYE_SHUT = ['...dddddd...', '.aaaaaaaaaa.', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', 'KaaaaaaaaaaK', '.KKaaaaaaKK.', '...KKKKKK...', '....DDDD....'];
+const EYE_GLAD = ['...KKKK...', '.KKK..KKK.', 'KK......KK', 'K........K'];
+const EYE_WIDE = ['.KKKKK....', '......KKK.', '..KKKKKK..', '.KWWWWWWK.', 'KWWWhkkWWK', 'KWWWkkkWWK', 'KWWWWkWWWK', '.KWWWWWWK.', '..KKKKKK..'];
+const EYE_SQUINT = ['..KKKKKK..', '.KK....KK.', 'KK......KK', '...DDDD...'];
+const MOUTH_OPEN = ['..KKKK..', '.KMMMMK.', 'KMMMMMMK', 'KMMMMMMK', 'KMTTTTMK', '.KTttTK.', '..KKKK..'];
+const SMILE = ['K..............K', 'KK............KK', '.KKK........KKK.', '...KKKKKKKKKK...', '.....DDDDDD.....'];
+const BLUSH = ['.BBBB.', 'BBbbBB', '.BBBB.'];
+
+const jars: (HTMLCanvasElement | undefined)[] = [];
+/** The jar with one of its faces: 0 waiting, 1 blinking, 2 fed, 3 chewing, 4 chewing with the jaw down. */
+const jarOf = (mood: number): HTMLCanvasElement => {
+  const have = jars[mood];
+  if (have) return have;
+  const cv = bakePx(JW, JH, jarPx, JC.K);
+  const c = cv.getContext('2d');
+  if (!c) return cv;
+  const X = (px: number) => px / 2, Y = (r: number) => (r + 1) / 2; // real pixels to units
+  // one cream specular on the bare amber of the upper-left shoulder
+  R(c, X(18), Y(11), 1.5, 3, JC.C); R(c, X(17), Y(12), 0.5, 2, JC.C); R(c, X(21), Y(12), 0.5, 1.5, JC.C); R(c, X(19), Y(18), 1, 0.5, JC.h);
+  R(c, X(18), Y(11), 0.5, 0.5, '#ffffff');
+  if (mood <= 1) {
+    for (const ex of [13, 31]) paintMap(c, X(ex), Y(21), mood === 1 ? EYE_SHUT : EYE_BORED, FACE);
+    paintMap(c, X(24), Y(32), MOUTH_OPEN, FACE);
+  } else if (mood === 2) {
+    for (const ex of [14, 32]) paintMap(c, X(ex), Y(25), EYE_GLAD, FACE);
+    paintMap(c, X(20), Y(32), SMILE, FACE);
+    paintMap(c, X(9), Y(32), BLUSH, FACE); paintMap(c, X(41), Y(32), BLUSH, FACE);
+  } else {
+    const jaw = mood === 4 ? 1 : 0;
+    paintMap(c, X(30), Y(19 + jaw), EYE_WIDE, FACE);
+    paintMap(c, X(15), Y(23 + jaw), EYE_SQUINT, FACE);
+    // the cheek: a lighter bulge that pushes the outline out
+    const bx = 11, by = 36 - jaw, br = 8;
+    for (let y = -br - 1; y <= br + 1; y++) for (let x = -br - 1; x <= br + 1; x++) {
+      const d = Math.hypot(x + 0.5, y + 0.5);
+      if (d > br + 1) continue;
+      const inside = jarPx(bx + x, by + y + 1) !== '';
+      let k = '';
+      if (d > br) k = !inside || x + y > 2 ? (inside ? JC.d : JC.K) : '';
+      else k = d < 2.6 && x < 0 && y < 0 ? JC.h : x + y < -5 || (x + y < -3 && ((x + y) & 1) === 0) ? JC.h : x + y > 6 ? JC.A : JC.a;
+      if (d <= br && Math.hypot(x + 3.5, y + 3.5) < 1.8) k = '#fff3cf';
+      if (k) R(c, X(bx + x), Y(by + y), 0.5, 0.5, k);
+    }
+    // the mouth, and the envelope half out of it
+    R(c, X(24), Y(34 + jaw), 4.5, 3, FACE.M ?? JC.M);
+    R(c, X(23), Y(35 + jaw), 0.5, 2, JC.K); R(c, X(24), Y(33 + jaw), 4, 0.5, JC.K); R(c, X(24), Y(40 + jaw), 4, 0.5, JC.K);
+    envelopeSmall(c, X(28), Y(32 + jaw * 2));
+    R(c, X(27), Y(33 + jaw), 1, 0.5, JC.K); R(c, X(27), Y(40 + jaw), 1, 0.5, JC.K);
+  }
+  jars[mood] = cv;
   return cv;
 };
-const JK = '#17111a';
 
 /** A living letterbox: a three-colour glazed jar that blinks and chews. X, Y is the top-left of its tile; the jar stands on the tile's floor and is bigger than the tile. */
 export const paintJar = (c: Ctx, X: number, Y: number, fed: boolean, chew: number, blink: boolean, t: number) => {
   seeClock(t);
-  if (!jarBody) jarBody = bakeJar();
   const chewing = fed && chew > 0.004;
   const bite = chewing && chew > 0.06;
-  const sq = bite ? 1 : 0; // the jar squats a pixel on each bite
   const jx = X + JDX, jy = Y + JDY;
-  c.drawImage(jarBody, 0, sq, JW, JH - sq, jx, jy + sq, JW, JH - sq);
-  const W = '#fff8e8', M = '#3a1214', T = '#e4503a', B = '#f0845a';
-  const fx = jx + 1, fy = jy + 1; // the body's own grid
-  if (chewing) {
-    // one eye wide, the other squeezed over a bulging cheek, the letter still sticking out of the mouth
-    R(c, fx + 15, fy + 9, 4, 1, JK);
-    R(c, fx + 15, fy + 10, 4, 3, W);
-    R(c, fx + 16 + (bite ? 1 : 0), fy + 10 + (bite ? 1 : 0), 2, 2, JK);
-    R(c, fx + 14, fy + 10, 1, 2, JK);
-    R(c, fx + 7, fy + 11, 1, 1, JK); R(c, fx + 8, fy + 10, 2, 1, JK); R(c, fx + 10, fy + 11, 1, 1, JK);
-    // the cheek: a lighter bulge that pushes the outline out
-    const cy = fy + 12 + (bite ? 0 : 1);
-    R(c, fx - 2, cy + 1, 1, 4, JK);
-    R(c, fx - 1, cy, 1, 6, JK);
-    R(c, fx - 1, cy + 1, 7, 4, JC.a); R(c, fx, cy, 5, 6, JC.a);
-    R(c, fx, cy + 1, 2, 2, JC.h);
-    R(c, fx + 1, cy + 5, 4, 1, JC.A); R(c, fx + 5, cy + 2, 1, 3, JC.A);
-    R(c, fx + 6, cy + 1, 1, 4, JC.D);
-    // the mouth, and the envelope half out of it
-    R(c, fx + 10, fy + 14, 4, 3, M);
-    const ex = fx + 12, ey = fy + 13 + (bite ? 1 : 0);
-    R(c, ex, ey, 9, 6, JK);
-    R(c, ex + 1, ey + 1, 7, 4, PAL.paper);
-    R(c, ex + 1, ey + 1, 7, 1, ENV_TOP);
-    R(c, ex + 1, ey + 4, 7, 1, ENV_LOW);
-    R(c, ex + 2, ey + 2, 1, 1, ENV_V); R(c, ex + 6, ey + 2, 1, 1, ENV_V); R(c, ex + 3, ey + 3, 1, 1, ENV_V);
-    R(c, ex + 4, ey + 2, 2, 2, ENV_SEAL); R(c, ex + 4, ey + 2, 1, 1, ENV_SEAL_L);
-    R(c, fx + 10, fy + 13, 3, 1, JK);
-  } else if (fed) {
-    // content: eyes shut in two arcs, a wide smile, warm cheeks
-    for (const ex of [7, 15]) {
-      R(c, fx + ex, fy + 12, 1, 1, JK);
-      R(c, fx + ex + 1, fy + 11, 2, 1, JK);
-      R(c, fx + ex + 3, fy + 12, 1, 1, JK);
-      R(c, fx + ex + 1, fy + 10, 2, 1, JC.a);
-    }
-    R(c, fx + 9, fy + 14, 1, 1, JK); R(c, fx + 16, fy + 14, 1, 1, JK);
-    R(c, fx + 10, fy + 15, 6, 1, JK);
-    R(c, fx + 11, fy + 16, 4, 1, JC.D);
-    R(c, fx + 5, fy + 14, 2, 1, B); R(c, fx + 19, fy + 14, 2, 1, B);
-    R(c, fx + 5, fy + 15, 2, 1, T); R(c, fx + 19, fy + 15, 2, 1, T);
-  } else {
-    // waiting: heavy half-lids over white eyes, mouth hanging open on a red tongue
-    for (const ex of [7, 15]) {
-      if (blink) { R(c, fx + ex, fy + 11, 4, 1, JK); R(c, fx + ex, fy + 12, 4, 1, JC.D); }
-      else {
-        R(c, fx + ex, fy + 9, 4, 1, JC.D); // the heavy lid
-        R(c, fx + ex - 1, fy + 10, 6, 1, JK);
-        R(c, fx + ex, fy + 11, 4, 2, W);
-        R(c, fx + ex + 1, fy + 11, 2, 2, JK);
-        R(c, fx + ex, fy + 13, 4, 1, JC.D);
-      }
-    }
-    R(c, fx + 11, fy + 14, 4, 1, JK);
-    R(c, fx + 10, fy + 15, 6, 2, M);
-    R(c, fx + 11, fy + 17, 4, 1, JK);
-    R(c, fx + 11, fy + 16, 4, 1, T);
-    R(c, fx + 12, fy + 16, 2, 1, '#f58a70');
+  if (bite) c.drawImage(jarOf(4), 0, 0, JW, JH - 1, jx, jy + 1, JW, JH - 1); // the jar squats a pixel on each bite
+  else c.drawImage(jarOf(chewing ? 3 : fed ? 2 : blink ? 1 : 0), jx, jy);
+  if (!fed) {
     // the sign above it: a letter, please
-    const bob = Math.round(Math.sin(t * 3 + X) * 1.5);
+    const bob = Math.round(Math.sin(t * 3 + X) * 3) / 2;
     envelope(c, X + 2, Y - 21 + bob);
-    R(c, X + 7, Y - 13 + bob, 2, 1, ENV_EDGE);
+    R(c, X + 7, Y - 13 + bob, 2, 0.5, ENV_EDGE);
+    R(c, X + 7.5, Y - 12.5 + bob, 1, 0.5, ENV_EDGE);
   }
 };
 
 /* ---------- kite and letter ---------- */
 
+const KQ = { ul: '#ffb45c', ulh: '#ffd592', ur: '#ee6a34', urs: '#d9502a', ll: '#c8371b', lls: '#a92c17', lr: '#8f2414', lrs: '#6e1a10' };
+const kites: (HTMLCanvasElement | undefined)[] = [];
+/** The diamond: four differently lit quarters, a gold edge, gold cross spars with a boss where they meet. Baked once per size. */
+const kiteOf = (small: boolean): HTMLCanvasElement => {
+  const slot = small ? 1 : 0;
+  const have = kites[slot];
+  if (have) return have;
+  const A = small ? 9 : 15, top = small ? 8 : 14, bot = small ? 12 : 20; // real pixels: half width, rows above and below the cross spar
+  const W = small ? 10 : 16, H = small ? 12 : 19;
+  const cx = W; // the middle, between two columns
+  const cv = bakePx(W, H, (x, y) => {
+    const r = y - 2;
+    if (r < 0 || r >= top + bot) return '';
+    const hw = r < top ? Math.round(((r + 1) * A) / top) : Math.max(1, Math.round(((top + bot - r) * A) / bot));
+    const dx = x < cx ? cx - x : x - cx + 1; // 1 = next to the middle
+    if (dx > hw) return '';
+    const left = x < cx, upper = r < top;
+    if (dx === 1) return left ? PAL.gold : PAL.goldDark; // the upright spar
+    if (r === top - 1) return PAL.gold;
+    if (r === top) return PAL.goldDark; // the cross spar and its shadow
+    if (dx === hw) return left || upper ? PAL.gold : PAL.goldDark; // the bound edge
+    const grain = small ? 5 : 6;
+    if (upper && left) return (x + r) % grain === 0 || dx === hw - 1 ? KQ.ulh : KQ.ul;
+    if (upper) return (x - r + 60) % grain === 0 ? KQ.urs : KQ.ur;
+    if (left) return (x - r + 60) % grain === 0 ? KQ.lls : KQ.ll;
+    return (x + r) % grain === 0 || dx === hw - 1 ? KQ.lrs : KQ.lr;
+  }, PAL.ink);
+  const c = cv.getContext('2d');
+  if (c) {
+    const by = (top + 2) / 2;
+    R(c, cx / 2 - 1, by - 1, 2, 2, PAL.goldDark);
+    R(c, cx / 2 - 1, by - 1, 1.5, 1.5, PAL.gold);
+    R(c, cx / 2 - 0.5, by - 0.5, 0.5, 0.5, '#fff2c0');
+  }
+  kites[slot] = cv;
+  return cv;
+};
+
 /** The paper kite: a diamond of four differently lit quarters on gold spars, a red and a gold ribbon. The small one is in flight with the mail tied on. */
 export const paintKite = (c: Ctx, X: number, Y: number, t: number, small = false) => {
   seeClock(t);
-  const A = small ? 4 : 7, top = A, bot = small ? 6 : 9;
-  const y0 = Y - (small ? 6 : 9);
-  const KO = '#f79a3c', KOL = '#ffc06a';
-  // two separate ribbons from the lower tip, waving against each other
-  const ty = y0 + top + bot + 1, len = small ? 10 : 12;
-  for (let i = 0; i < len; i++) {
-    const wr = Math.round(Math.sin(t * 5 + i * 0.7) * (0.5 + i * 0.16)) - 1 - (i > 3 ? 1 : 0);
-    const wg = Math.round(-Math.sin(t * 5 + i * 0.7) * (0.5 + i * 0.16)) + 1 + (i > 3 ? 1 : 0);
-    const w = i < len - 3 ? 2 : 1;
-    if (i < 3) { R(c, X - 1 + wr, ty + i, w + 2, 1, PAL.ink); R(c, X - 1 + wg, ty + i, w + 2, 1, PAL.ink); }
-    R(c, X + wr, ty + i, w, 1, i % 4 === 3 ? PAL.redDark : PAL.red);
-    if (i < len - 1) R(c, X + wg, ty + i, w, 1, i % 4 === 1 ? PAL.goldDark : PAL.gold);
+  const cv = kiteOf(small);
+  const W = small ? 10 : 16, top = small ? 6 : 9;
+  const x0 = X + 0.5 - W / 2, y0 = Y - top - 1;
+  const tipY = y0 + (small ? 11 : 18);
+  // two separate ribbons from the lower tip, waving against each other, each in two tones with a dark edge
+  const len = small ? 20 : 24;
+  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < len; i++) {
+    const w = i < len - 6 ? 1.5 : 1;
+    const s = Math.sin(t * 5 + i * 0.36) * (0.5 + i * 0.085);
+    const far = Math.min(2, i * 0.22);
+    const xr = Math.round((X - far + s - 0.5) * 2) / 2, xg = Math.round((X + far - s + 0.5) * 2) / 2;
+    const y = tipY + i / 2;
+    if (pass === 0) {
+      R(c, xr - 0.5, y, w + 1, 0.5, PAL.ink);
+      if (i < len - 2) R(c, xg - 0.5, y, w + 1, 0.5, PAL.ink);
+      if (i === len - 1) R(c, xr, y + 0.5, w, 0.5, PAL.ink);
+      if (i === len - 3) R(c, xg, y + 0.5, w, 0.5, PAL.ink);
+    } else {
+      R(c, xr, y, w, 0.5, i % 8 >= 6 ? PAL.redDark : PAL.red);
+      R(c, xr, y, 0.5, 0.5, PAL.redLight);
+      if (i < len - 2) { R(c, xg, y, w, 0.5, i % 8 < 2 ? PAL.goldDark : PAL.gold); R(c, xg, y, 0.5, 0.5, '#ffe9a0'); }
+    }
   }
   if (small) {
-    // the mail it carries: a 7 x 5 envelope on a short cream string from the side corner
-    const sx = X - A - 1, sy = y0 + top + 1;
-    R(c, sx, sy, 1, 1, PAL.paper); R(c, sx - 1, sy + 1, 1, 2, PAL.paper);
-    const ex = sx - 5, ey = sy + 3;
-    R(c, ex - 1, ey - 1, 9, 7, ENV_EDGE);
-    R(c, ex, ey, 7, 5, PAL.paper);
-    R(c, ex, ey, 7, 1, ENV_TOP);
-    R(c, ex, ey + 4, 7, 1, ENV_LOW);
-    R(c, ex + 1, ey + 1, 1, 1, ENV_V); R(c, ex + 5, ey + 1, 1, 1, ENV_V); R(c, ex + 2, ey + 2, 1, 1, ENV_V); R(c, ex + 4, ey + 2, 1, 1, ENV_V);
-    R(c, ex + 3, ey + 2, 1, 2, ENV_SEAL); R(c, ex + 3, ey + 2, 1, 1, ENV_SEAL_L);
+    // the mail it carries: a small envelope on a short cream string from the side corner, clear of the tails
+    const sx = X - 5, sy = y0 + 5;
+    R(c, sx, sy, 0.5, 1, PAL.paper); R(c, sx - 0.5, sy + 1, 0.5, 1, PAL.paper); R(c, sx - 1, sy + 2, 0.5, 1, PAL.paper);
+    R(c, sx - 0.5, sy + 0.5, 0.5, 0.5, PAL.paperShade); R(c, sx - 1, sy + 1.5, 0.5, 0.5, PAL.paperShade);
+    envelopeSmall(c, sx - 5.5, sy + 3);
   }
-  for (let r = 0; r <= top + bot; r++) {
-    const hw = r <= top ? r : Math.round((A * (top + bot - r)) / bot);
-    const yy = y0 + r;
-    R(c, X - hw - 1, yy, hw * 2 + 3, 1, PAL.ink);
-    if (hw > 0) {
-      const upper = r < top;
-      R(c, X - hw, yy, hw, 1, upper ? KO : PAL.red);
-      R(c, X + 1, yy, hw, 1, upper ? PAL.redLight : PAL.redDark);
-      if (upper) R(c, X - hw, yy, 1, 1, KOL); // the lit edge
-      else if (r > top && hw > 1) R(c, X + hw, yy, 1, 1, '#6e1a10');
-      if (!small && upper && hw > 3) R(c, X - hw + 2, yy, 1, 1, KOL); // paper grain
-    }
-    R(c, X, yy, 1, 1, PAL.gold);
-  }
-  R(c, X, y0 - 1, 1, 1, PAL.ink);
-  R(c, X, y0 + top + bot + 1, 1, 1, PAL.ink);
-  R(c, X - A, y0 + top, A * 2 + 1, 1, PAL.gold);
-  R(c, X - A, y0 + top, 1, 1, PAL.goldDark); R(c, X + A, y0 + top, 1, 1, PAL.goldDark);
-  R(c, X, y0 + top, 1, 1, '#fff2c0');
-  R(c, X, y0, 1, 1, PAL.goldDark); R(c, X, y0 + top + bot, 1, 1, PAL.goldDark);
+  c.drawImage(cv, x0, y0);
 };
 
-/** The thrown letter: a sealed envelope turning end over end, in sixteen crisp steps. */
+const letterTurns: (HTMLCanvasElement | undefined)[] = [];
+/** The thrown letter: a sealed envelope turning end over end, in sixteen crisp steps (each baked once). */
 export function paintLetter(c: Ctx, X: number, Y: number, spin: number) {
-  const a = Math.round(spin / (Math.PI / 8)) * (Math.PI / 8);
-  const ca = Math.cos(a), sa = Math.sin(a);
-  for (let dy = -8; dy <= 8; dy++) {
-    let runK = '', runX = 0;
-    for (let dx = -8; dx <= 9; dx++) {
-      let k = '';
-      if (dx <= 8) {
-        const u = (dx + 0.5) * ca + (dy + 0.5) * sa, v = -(dx + 0.5) * sa + (dy + 0.5) * ca;
-        k = envAt(Math.floor(u + EW / 2), Math.floor(v + EH / 2));
-      }
-      if (k !== runK) {
-        if (runK) R(c, X + runX, Y + dy, dx - runX, 1, runK);
-        runK = k;
-        runX = dx;
-      }
-    }
+  const step = ((Math.round(spin / (Math.PI / 8)) % 16) + 16) % 16;
+  let cv = letterTurns[step];
+  if (!cv) {
+    const a = step * (Math.PI / 8);
+    const ca = Math.cos(a), sa = Math.sin(a);
+    cv = bakePx(18, 18, (x, y) => {
+      const dx = x + 0.5 - 18, dy = y + 0.5 - 18;
+      return envPx(Math.floor(dx * ca + dy * sa + EW), Math.floor(-dx * sa + dy * ca + EH), EW * 2, EH * 2);
+    });
+    letterTurns[step] = cv;
   }
+  c.drawImage(cv, X + 0.5 - 9, Y + 0.5 - 9);
 }

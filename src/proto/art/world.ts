@@ -23,6 +23,12 @@ const dith = (c: Ctx, x: number, y: number, w: number, h: number, col: string, p
   for (let yy = 0; yy < h; yy++) for (let xx = (yy + phase + x) & 1; xx < w; xx += 2) R(c, x + xx, y + yy, 1, 1, col);
 };
 
+/** The same at the size of one real pixel: the fine transition. */
+const dithF = (c: Ctx, x: number, y: number, w: number, h: number, col: string) => {
+  const p = Math.round(x * 2);
+  for (let yy = 0; yy < h * 2; yy++) for (let xx = (yy + p) & 1; xx < w * 2; xx += 2) R(c, x + xx / 2, y + yy / 2, 0.5, 0.5, col);
+};
+
 /** Old lime plaster: rain streaks from the top, damp rising from the foot, flecks, hairline cracks. */
 const plasterTex = (c: Ctx, x: number, y: number, w: number, h: number, base: string, seed: number) => {
   const st = mix(base, '#7a5a48', 0.14);
@@ -90,37 +96,70 @@ const NEAR_ROOF: RoofPal = { tile: PAL.tile, light: '#6a7078', dark: PAL.tileDar
 const FAR_ROOF: RoofPal = { tile: '#6a8b91', light: '#78999e', dark: '#55787f', out: '#55787f', ends: '#78999e', near: false };
 const QUIET_ROOF: RoofPal = { tile: '#474e58', light: '#6c7480', dark: '#2e333b', out: '#221e29', ends: '#98a2ae', near: true };
 
-/**
- * One pixel column of a tiled slope. Ribs run down it on a four-pixel pitch (a lit face, a dark face,
- * a two-pixel channel); a course line every four rows cuts the ribs into tiles; three value bands lie
- * across the whole roof: lit under the ridge, plain, shaded toward the eave.
- */
-const tileCol = (c: Ctx, X: number, y0: number, y1: number, i: number, p: RoofPal, bandTop: number, bandH: number) => {
-  if (y1 <= y0) return;
-  const m = ((i % 4) + 4) % 4;
-  R(c, X, y0, 1, y1 - y0, m === 0 ? p.light : m === 1 ? p.dark : p.tile);
-  for (let r = bandTop + 3; r < y1; r += 4) if (r >= y0) R(c, X, r, 1, 1, m === 0 ? p.tile : p.dark);
-  const lit = bandTop + Math.round(bandH * 0.34);
-  const shade = bandTop + Math.round(bandH * 0.66);
-  if (y0 < lit) R(c, X, y0, 1, Math.min(y1, lit) - y0, 'rgba(205,220,240,0.14)');
-  if (y1 > shade) R(c, X, Math.max(y0, shade), 1, y1 - Math.max(y0, shade), 'rgba(10,8,20,0.28)');
+type Ribs = { cols: string[]; lip: string };
+const ribCache = new Map<RoofPal, Ribs>();
+/** The eight real-pixel columns of one tile rib and its channel: a lit crown, the turn into shade, the rib's own shadow in the channel. */
+const ribsOf = (p: RoofPal): Ribs => {
+  let r = ribCache.get(p);
+  if (!r) {
+    const hi = mix(p.light, p.ends, 0.55);
+    const ch = mix(p.tile, p.dark, 0.45);
+    r = { cols: [hi, p.light, p.light, p.tile, p.dark, mix(p.dark, p.out, 0.5), ch, ch], lip: hi };
+    ribCache.set(p, r);
+  }
+  return r;
 };
 
-/** One pixel column of the eave's edge: round tile ends three wide with a bright lip, a heavy shadow line beneath. b is the eave's underside. */
-const eaveCol = (c: Ctx, X: number, b: number, i: number, p: RoofPal) => {
-  const k = ((i % 4) + 4) % 4;
-  R(c, X, b - 4, 1, 1, p.dark);
-  if (k === 3) R(c, X, b - 3, 1, 3, p.out);
+/**
+ * One real-pixel column (half a unit wide) of a tiled slope; n counts such columns. Ribs run down it on a
+ * four-unit pitch; a course line every four rows cuts each rib into tiles, the butt of every tile catching
+ * a line of light, and the pan tiles in the channel break joint with them; three value bands lie across the
+ * whole roof: lit under the ridge, plain, shaded toward the eave.
+ */
+const tileCol = (c: Ctx, X: number, y0: number, y1: number, n: number, p: RoofPal, bandTop: number, bandH: number) => {
+  if (y1 <= y0) return;
+  const rb = ribsOf(p);
+  const m = ((n % 8) + 8) % 8;
+  R(c, X, y0, 0.5, y1 - y0, rb.cols[m] ?? p.tile);
+  if (m <= 4) {
+    for (let r = bandTop + 3; r < y1; r += 4) {
+      if (r < y0) continue;
+      R(c, X, r, 0.5, 0.5, m <= 2 ? p.dark : p.out);
+      if (m <= 2 && r + 0.5 < y1) R(c, X, r + 0.5, 0.5, 0.5, rb.lip);
+    }
+  } else if (m >= 6) for (let r = bandTop + 1; r < y1; r += 4) if (r >= y0) R(c, X, r, 0.5, 0.5, p.dark);
+  const lit = bandTop + Math.round(bandH * 0.34);
+  const shade = bandTop + Math.round(bandH * 0.66);
+  const odd = (n & 1) === 1;
+  if (y0 < lit) R(c, X, y0, 0.5, Math.min(y1, lit + (odd ? 0.5 : 0)) - y0, 'rgba(205,220,240,0.14)');
+  const s0 = Math.max(y0, shade - (odd ? 0.5 : 0));
+  if (y1 > s0) R(c, X, s0, 0.5, y1 - s0, 'rgba(10,8,20,0.28)');
+};
+
+/**
+ * One real-pixel column of the eave's edge: round tile ends three units across — a bright rim, a boss in the
+ * middle, a shaded foot — with a drip tile between each pair, and a heavy shadow line beneath. b is the eave's underside.
+ */
+const eaveCol = (c: Ctx, X: number, b: number, n: number, p: RoofPal) => {
+  const k = ((n % 8) + 8) % 8;
+  R(c, X, b - 4, 0.5, 1, p.dark);
+  R(c, X, b - 3, 0.5, 3, p.out);
+  if (k >= 6) R(c, X, b - 3, 0.5, k === 6 ? 2 : 1.5, p.dark); // the drip tile
   else {
-    R(c, X, b - 3, 1, 1, p.ends);
-    R(c, X, b - 2, 1, 2, k === 0 ? p.light : k === 1 ? p.tile : p.dark);
+    const edge = k === 0 || k === 5;
+    const yT = b - 3 + (edge ? 0.5 : 0);
+    const hh = edge ? 2 : 3;
+    R(c, X, yT, 0.5, hh, k >= 4 ? p.dark : p.tile);
+    R(c, X, yT, 0.5, k === 0 ? hh - 0.5 : 0.5, p.ends);
+    if (k === 2 || k === 3) R(c, X, b - 2, 0.5, 1, k === 2 ? p.ends : p.light);
+    if (!edge) R(c, X, b - 0.5, 0.5, 0.5, p.dark);
   }
-  R(c, X, b, 1, 2, p.out);
+  R(c, X, b, 0.5, 2, p.out);
 };
 
 /**
  * A hipped roof in side elevation. The slope sags: steep under the ridge, flattening to the eave,
- * and the corners sweep up as one solid stroke. Built column by column.
+ * and the corners sweep up as one solid stroke. Built one real-pixel column at a time.
  */
 const roofWith = (c: Ctx, x: number, y: number, w: number, h: number, p: RoofPal, finials = true, ridge = true) => {
   const span = Math.max(4, Math.round(w * 0.27)); // how far the ridge stops short of the eave ends
@@ -128,36 +167,41 @@ const roofWith = (c: Ctx, x: number, y: number, w: number, h: number, p: RoofPal
   const S = w >= 100 ? 22 : w >= 60 ? 14 : 8; // where the lift begins
   const LIFT = Math.max(3, Math.min(8, Math.round(h * 0.36)));
   const thick = p.near ? Math.max(5, Math.min(7, Math.round(h * 0.28))) : 3;
-  const slope = (d: number) => (d >= span ? 0 : Math.round((h - 1) * Math.pow(1 - d / span, 0.62)));
-  const bottom = (d: number) => h - (d >= S ? 0 : Math.round(LIFT * Math.pow((S - d) / (S + T), 1.5)));
+  const half = (q: number) => Math.round(q * 2) / 2;
+  const slope = (d: number) => (d >= span ? 0 : half((h - 1) * Math.pow(1 - d / span, 0.62)));
+  const bottom = (d: number) => h - (d >= S ? 0 : half(LIFT * Math.pow((S - d) / (S + T), 1.5)));
   const top = (d: number): number => {
     const b = bottom(d);
-    if (d < 0) return b - 3 - (d <= -T + 2 ? 2 : 0); // the tip: three pixels of body, the very end curls up
+    if (d < 0) return b - 3 - (d <= -T + 2 ? 2 : d <= -T + 3.5 ? 1 : 0); // the tip: three units of body, the very end curls up
     return Math.min(slope(d), b - thick);
   };
-  for (let i = -T; i < w + T; i++) {
-    const d = Math.min(i, w - 1 - i);
+  for (let i = -T; i < w + T; i += 0.5) {
+    const d = Math.min(i, w - 0.5 - i);
     const t = top(d);
     const b = bottom(d);
     const X = x + i;
     if (!p.near) {
       // far roofs: flat colour and ribs one step darker, nothing that could shimmer
-      R(c, X, y + t, 1, b - t, p.tile);
-      if (((i % 3) + 3) % 3 === 0) R(c, X, y + t + 1, 1, b - t - 1, p.dark);
-      R(c, X, y + b - 2, 1, 2, p.dark);
+      R(c, X, y + t, 0.5, b - t, p.tile);
+      if (((Math.floor(i) % 3) + 3) % 3 === 0 && i % 1 === 0) R(c, X, y + t + 1, 0.5, b - t - 1, p.dark);
+      R(c, X, y + b - 2, 0.5, 2, p.dark);
       continue;
     }
     if (d < 0) {
       // the upswept corner: a solid stroke in the outline colour with a lit spine
-      R(c, X, y + t - 1, 1, b - t + 3, p.out);
-      R(c, X, y + t, 1, 1, p.light);
-      R(c, X, y + t + 1, 1, b - t - 1, p.tile);
+      R(c, X, y + t - 1, 0.5, b - t + 3, p.out);
+      R(c, X, y + t, 0.5, 0.5, p.ends);
+      R(c, X, y + t + 0.5, 0.5, 0.5, p.light);
+      R(c, X, y + t + 1, 0.5, b - t - 1, p.tile);
+      R(c, X, y + b - 1, 0.5, 1, p.dark);
       continue;
     }
-    tileCol(c, X, y + t, y + b - 4, i, p, y, h);
-    eaveCol(c, X, y + b, i, p);
-    R(c, X, y + b, 1, 2 + Math.max(0, bottom(d + 1) - b), p.out);
-    R(c, X, y + t - 1, 1, Math.max(2, Math.min(top(d - 1), b) - t + 1), p.out); // the hip: a heavy line down the slope
+    const n = Math.round(i * 2);
+    tileCol(c, X, y + t, y + b - 4, n, p, y, h);
+    eaveCol(c, X, y + b, n, p);
+    R(c, X, y + b, 0.5, 2 + Math.max(0, bottom(d + 0.5) - b), p.out);
+    R(c, X, y + t - 1, 0.5, Math.max(1.5, Math.min(top(d - 0.5), b) - t + 1), p.out); // the hip: a heavy line down the slope
+    if (d < span && d > 1) R(c, X, y + t + 0.5, 0.5, 0.5, p.light); // a thread of light along the hip tiles
   }
   if (!ridge) return;
   // ridge beam
@@ -165,9 +209,14 @@ const roofWith = (c: Ctx, x: number, y: number, w: number, h: number, p: RoofPal
   const rw = w - span * 2 + 4;
   if (p.near) {
     R(c, rx, y - 4, rw, 5, p.out);
+    R(c, rx + 1, y - 3.5, rw - 2, 0.5, p.ends);
     R(c, rx + 1, y - 3, rw - 2, 1, p.light);
     R(c, rx + 1, y - 2, rw - 2, 1, p.tile);
-    for (let i = 5; i < rw - 3; i += 6) R(c, rx + i, y - 3, 1, 2, p.out);
+    R(c, rx + 1, y - 1, rw - 2, 0.5, p.dark);
+    for (let i = 5; i < rw - 3; i += 6) {
+      R(c, rx + i, y - 3.5, 0.5, 3, p.out); // joints between the ridge tiles
+      R(c, rx + i + 0.5, y - 3, 0.5, 2, p.ends);
+    }
   } else {
     R(c, rx, y - 3, rw, 4, p.dark);
     R(c, rx + 1, y - 3, rw - 2, 2, p.light);
@@ -185,14 +234,23 @@ const roofWith = (c: Ctx, x: number, y: number, w: number, h: number, p: RoofPal
       blk(1, -12 - g, 4, 2, body);
       blk(3, -14 - g, 4, 2, body);
       blk(6, -13 - g, 2, 3, body);
+      blk(7, -11 - g, 1.5, 1.5, body);
     }
     if (p.near) {
       blk(1, -7 - g, 2, 5 + g, p.tile);
       blk(1, -9 - g, 2, 2, p.tile);
+      blk(0.5, -7.5 - g, 0.5, 6 + g, p.light);
       blk(1, -7 - g, 1, 3, p.light);
+      blk(3.5, -6 - g, 0.5, 5 + g, p.dark);
+      // scales down the creature's back, an eye
+      for (let s = 0; s < 3; s++) blk(4, -6 - g + s * 2, 1.5, 0.5, p.tile);
+      blk(2, -4.5, 1, 1, p.ends);
+      blk(2.5, -4, 0.5, 0.5, p.out);
       if (w >= 60) {
         blk(2, -11 - g, 2, 1, p.tile);
+        blk(2, -11.5 - g, 2.5, 0.5, p.light);
         blk(4, -13 - g, 2, 1, p.light);
+        blk(4, -13.5 - g, 2.5, 0.5, p.ends);
       }
     }
   }
@@ -201,6 +259,8 @@ const roofWith = (c: Ctx, x: number, y: number, w: number, h: number, p: RoofPal
     R(c, m - 3, y - 6, 6, 2, p.out);
     R(c, m - 2, y - 8, 4, 2, PAL.goldDark);
     R(c, m - 1, y - 9, 2, 1, PAL.gold);
+    R(c, m - 1.5, y - 7.5, 0.5, 1.5, PAL.gold);
+    R(c, m - 0.5, y - 9.5, 1, 0.5, '#fff0b0');
   }
 };
 
@@ -217,13 +277,15 @@ const tileBand = (c: Ctx, x: number, y: number, w: number, h: number, p: RoofPal
     R(c, x, y + h - 2, w, 2, p.dark);
     return;
   }
-  for (let i = 0; i < w; i++) {
-    tileCol(c, x + i, y + 3, y + h - 4, i, p, y, h);
-    eaveCol(c, x + i, y + h, i, p);
+  for (let i = 0; i < w; i += 0.5) {
+    tileCol(c, x + i, y + 3, y + h - 4, Math.round(i * 2), p, y, h);
+    eaveCol(c, x + i, y + h, Math.round(i * 2), p);
   }
   R(c, x, y - 1, w, 4, p.out);
+  R(c, x, y - 0.5, w, 0.5, p.ends);
   R(c, x, y, w, 1, p.light);
   R(c, x, y + 1, w, 1, p.tile);
+  for (let i = 4; i < w - 2; i += 6) R(c, x + i, y - 0.5, 0.5, 2.5, p.out);
 };
 /** A row of bracket sets (dougong) under an eave, on a painted beam. Ten pixels tall. */
 export const brackets = (c: Ctx, x: number, y: number, w: number, far = false) => {
@@ -294,11 +356,17 @@ export const column = (c: Ctx, x: number, y: number, h: number, w = 5, far = fal
   R(c, x + w - dk, y, dk, h, PAL.redDark);
   if (w >= 5) for (let yy = 0; yy < h; yy += 2) R(c, x + w - dk - 1, y + yy, 1, 1, PAL.redDark); // stepped turn into shade
   R(c, x + w - 1, y, 1, h, RED_DEEP);
+  if (w >= 5) {
+    R(c, x + (w >= 7 ? 1 : 0.5), y + 6, 0.5, h - 14, '#ff9a66'); // a thread of sheen down the lacquer
+    R(c, x + w - 0.5, y + 4, 0.5, h - 9, '#3f100c');
+  }
   // capital: a gilt collar under a bearing block
   R(c, x - 1, y, w + 2, 3, PAL.redDark);
   R(c, x - 1, y, w + 2, 1, PAL.red);
   R(c, x - 1, y + 3, w + 2, 1, PAL.goldDark);
   R(c, x, y + 3, 2, 1, PAL.gold);
+  R(c, x - 1, y + 3, w + 2, 0.5, PAL.gold);
+  R(c, x - 1, y + 2.5, w + 2, 0.5, RED_DEEP);
   R(c, x, y + 4, w, 2, SHADOW);
   if (w >= 7) {
     // sparrow braces spreading under the beam
@@ -318,6 +386,9 @@ export const column = (c: Ctx, x: number, y: number, h: number, w = 5, far = fal
   R(c, x - 2, y + h - 3, w + 4, 1, PAL.stoneLight);
   R(c, x + w, y + h - 3, 2, 3, PAL.stoneShade);
   R(c, x - 2, y + h - 1, w + 4, 1, PAL.stoneDark);
+  R(c, x - 1, y + h - 5, w + 2, 0.5, '#f6eeda');
+  R(c, x - 1, y + h - 3.5, w + 2, 0.5, PAL.stoneShade);
+  R(c, x - 2, y + h - 3, 0.5, 2, '#f6eeda');
 };
 
 export type Light = { x: number; y: number; r: number; col: string };
@@ -328,41 +399,54 @@ export type Light = { x: number; y: number; r: number; col: string };
  * warm discs on whatever wall is behind it.
  */
 export const lantern = (c: Ctx, x: number, y: number, lights: Light[] | null, drop = 6, big = false, halo = false) => {
-  const cx = x + 3;
-  const hw = big ? 5 : 4;
+  const ax = x + 3.5; // the axis it hangs on
+  const hw = big ? 5.5 : 4.5;
   const bh = big ? 13 : 10;
   const my = y + 2 + Math.floor(bh / 2);
   if (halo) {
-    blob(c, cx, my, 16, 'rgba(255,170,80,0.10)');
-    blob(c, cx, my, 10, 'rgba(255,186,96,0.18)');
+    blob(c, x + 3, my, 16, 'rgba(255,170,80,0.10)');
+    blob(c, x + 3, my, 10, 'rgba(255,186,96,0.18)');
   }
-  R(c, cx, y - drop, 1, drop, PAL.line);
-  R(c, cx - 1, y, 3, 1, PAL.gold);
-  R(c, cx - 2, y + 1, 5, 1, PAL.goldDark);
+  R(c, x + 3, y - drop, 1, drop, PAL.line);
+  R(c, x + 3, y - drop, 0.5, drop, '#4a3a4a');
+  // gilt cap: a loop, a crown, a collar
+  R(c, x + 2.5, y - 0.5, 2, 0.5, PAL.goldDark);
+  R(c, x + 2, y, 3, 1, PAL.gold);
+  R(c, x + 2, y, 2, 0.5, '#fff0b0');
+  R(c, x + 1, y + 1, 5, 1, PAL.goldDark);
+  R(c, x + 1, y + 1, 4, 0.5, PAL.gold);
+  R(c, x + 1, y + 1.5, 5, 0.5, '#8a5e14');
   const dk = '#4a0f0c';
-  for (let r = 0; r < bh; r++) {
-    const e = Math.min(r, bh - 1 - r);
-    const half = e === 0 ? hw - 2 : e === 1 ? hw - 1 : hw;
-    const Y = y + 2 + r;
-    R(c, cx - half, Y, half * 2 + 1, 1, dk);
-    R(c, cx - half + 1, Y, half * 2 - 1, 1, r > bh - 3 ? '#8f1e10' : '#b22a14'); // deep red at the edge
-    if (e === 0) continue;
-    R(c, cx - half + 2, Y, half * 2 - 3, 1, '#d8361a'); // vermilion
-    R(c, cx - 1, Y, 3, 1, r > bh - 4 ? '#d8361a' : '#f0562a'); // orange belly
+  const rows = bh * 2;
+  for (let r = 0; r < rows; r++) {
+    const vv = Math.abs(((r + 0.5) / rows) * 2 - 1);
+    const half = Math.max(2, Math.round(hw * Math.pow(1 - Math.pow(vv, 2.7), 1 / 2.7) * 2) / 2);
+    const Y = y + 2 + r / 2;
+    const low = r > rows * 0.74;
+    R(c, ax - half, Y, half * 2, 0.5, dk);
+    if (r === 0 || r === rows - 1) continue;
+    R(c, ax - half + 0.5, Y, half * 2 - 1, 0.5, low ? '#8f1e10' : '#b22a14'); // deep red at the edge
+    if (half >= 3) {
+      R(c, ax - half + 1.5, Y, half * 2 - 3.5, 0.5, low ? '#c02e16' : '#d8361a'); // vermilion
+      const w = Math.round(half * 0.9 * 2) / 2;
+      R(c, ax - w / 2 - 0.5, Y, w, 0.5, low ? '#d8361a' : '#f0562a'); // orange belly, toward the light
+      if (vv < 0.45) R(c, ax - 1, Y, 2, 0.5, '#ffb85a'); // the flame showing through
+      if (vv < 0.24) R(c, ax - 0.5, Y, 1, 0.5, '#ffe9a8');
+    }
+    // ribs: four bamboo hoops seen edge on, bowing with the silk
+    for (const f of [-0.84, -0.46, 0.46, 0.84]) R(c, ax + Math.round(f * half * 2) / 2 - (f < 0 ? 0 : 0.5), Y, 0.5, 0.5, f < 0 ? '#a02410' : '#7a160c');
+    if (vv > 0.3 && vv < 0.62 && r < rows / 2) R(c, ax - half + 1, Y, 0.5, 0.5, '#ff9a6a'); // sheen on the lit shoulder
   }
-  R(c, cx - 1, my - 2, 2, 4, '#ffb85a'); // the flame showing through
-  R(c, cx - 1, my - 1, 2, 2, '#ffe9a8');
-  R(c, cx - hw + 2, y + 4, 1, bh - 4, '#a02410'); // two ribs
-  R(c, cx + hw - 2, y + 4, 1, bh - 4, '#8f1e10');
-  R(c, cx - hw + 1, y + 5, 1, 2, '#ff8a5a'); // sheen on the lit side
   const yb = y + 2 + bh;
-  R(c, cx - 2, yb, 5, 1, PAL.goldDark);
-  R(c, cx - 1, yb + 1, 3, 1, PAL.gold);
-  R(c, cx, yb + 2, 1, 1, PAL.gold); // the knot
-  R(c, cx - 1, yb + 3, 3, big ? 3 : 2, '#d8361a');
-  R(c, cx - 1, yb + 3, 1, big ? 3 : 2, '#f0562a');
-  R(c, cx, yb + (big ? 6 : 5), 1, big ? 2 : 1, '#b22a14');
-  if (lights) lights.push({ x: cx + 0.5, y: my, r: big ? 28 : 24, col: '255,150,60' });
+  R(c, x + 1, yb, 5, 1, PAL.goldDark);
+  R(c, x + 1, yb, 4, 0.5, PAL.gold);
+  R(c, x + 2, yb + 1, 3, 1, PAL.gold);
+  R(c, x + 2, yb + 1.5, 3, 0.5, '#8a5e14');
+  R(c, x + 3, yb + 2, 1, 1, PAL.gold); // the knot
+  R(c, x + 3, yb + 2, 0.5, 0.5, '#fff0b0');
+  const tl = big ? 4.5 : 3;
+  for (let k = 0; k < 4; k++) R(c, x + 2.5 + k * 0.5, yb + 3, 0.5, tl - (k === 0 || k === 3 ? 0.5 : 0) + (k === 1 ? 1 : 0), k === 0 ? '#f0562a' : k === 3 ? '#8f1e10' : k === 1 ? '#d8361a' : '#b22a14');
+  if (lights) lights.push({ x: x + 3.5, y: my, r: big ? 28 : 24, col: '255,150,60' });
 };
 /** An embroidered hanging banner on a rod, swallow-tailed. Seven pixels wide. */
 export const banner = (c: Ctx, x: number, y: number, col: string, len = 14) => {
@@ -398,6 +482,24 @@ export const banner = (c: Ctx, x: number, y: number, col: string, len = 14) => {
   R(c, x - 1, y + len + 1, 1, 4, lt);
 };
 
+// One peony bloom at real-pixel size, seven units across: ruffled petals in rings round a gold heart.
+const BLOOM = [
+  '....pppppp....',
+  '..ppmmmmmmpp..',
+  '.pmmmpppmmmmd.',
+  '.pmmpmmmmpmmd.',
+  'pmmpmmddmmpmmd',
+  'pmmpmdyydmpmmd',
+  'pmmmmdyyddmmmd',
+  'pmmpmmddddpmmd',
+  'pmmmpmmmmpmmdd',
+  '.mmmmppppmmmd.',
+  '.dmmmmmmmmmdd.',
+  '..ddmmmmmmdd..',
+  '...oddddddo...',
+  '.....oooo.....',
+];
+
 /**
  * Peonies, lush, about 28 by 27: big layered blooms over a dark leaf mass that spills over the rim.
  * kind 0 stands in a blue-and-white porcelain bowl, kind 1 in an ochre trough with a gilt fret.
@@ -423,7 +525,13 @@ export const peonies = (c: Ctx, x: number, y: number, kind = 0) => {
     R(c, cx + 5, y - 9, 7, 2, '#dfe6ea'); // the side turned from the light
     R(c, cx + 6, y - 6, 5, 3, '#cfd8e0');
     R(c, cx + 5, y - 3, 4, 1, '#b8c4d0');
+    R(c, cx - 12, y - 9, 17, 0.5, '#ffffff'); // glaze catching the light on the rim
+    R(c, cx - 11, y - 3.5, 22, 0.5, PAL.blue);
+    R(c, cx - 10.5, y - 6.5, 0.5, 3, '#ffffff');
     for (let k = -10; k <= 6; k += 5) {
+      R(c, cx + k + 3.5, y - 6, 1, 0.5, navy); // a leaf off each scroll, a dot between
+      R(c, cx + k + 4, y - 5.5, 0.5, 1, PAL.blue);
+      R(c, cx + k + 0.5, y - 6, 1, 0.5, PAL.blue);
       // a painted cobalt scroll
       R(c, cx + k, y - 5, 3, 1, PAL.blue);
       R(c, cx + k + 2, y - 6, 2, 1, PAL.blue);
@@ -449,6 +557,10 @@ export const peonies = (c: Ctx, x: number, y: number, kind = 0) => {
     }
     R(c, cx - 12, y - 1, 5, 1, ochD);
     R(c, cx + 7, y - 1, 5, 1, ochD);
+    R(c, cx - 14, y - 10, 20, 0.5, '#fff0c0'); // a gilt lip, studs along the foot
+    R(c, cx - 13, y - 7.5, 26, 0.5, '#d6a84e');
+    R(c, cx - 13, y - 2.5, 26, 0.5, '#8f6a26');
+    for (let k = -12; k <= 11; k += 3) R(c, cx + k, y - 3.5, 1, 0.5, PAL.gold);
   }
   // the leaf mass, with a few leaves hanging over the rim
   const discs: Disc[] = [[cx - 8, top - 4, 6], [cx + 8, top - 4, 6], [cx, top - 7, 8], [cx - 5, top - 11, 5], [cx + 5, top - 11, 5], [cx - 12, top - 2, 3.4], [cx + 12, top - 2, 3.4]];
@@ -456,19 +568,13 @@ export const peonies = (c: Ctx, x: number, y: number, kind = 0) => {
   for (const [dx, dy, w, col] of [[-14, 0, 4, LEAF.mid], [-12, 2, 2, LEAF.dark], [10, 0, 4, LEAF.dark], [11, 2, 2, LEAF.mid], [-3, 0, 3, LEAF.light], [3, 1, 2, LEAF.mid]] as const) R(c, cx + dx, top + dy, w, 1, col);
   // blooms: seven across, three tones — a pale lit rim, the petal colour, a deep heart and underside
   const bloom = (fx: number, fy: number, mid: string, deep: string, pale: string) => {
-    R(c, fx + 2, fy, 3, 7, mid);
-    R(c, fx + 1, fy + 1, 5, 5, mid);
-    R(c, fx, fy + 2, 7, 3, mid);
-    R(c, fx + 2, fy, 3, 1, pale);
-    R(c, fx + 1, fy + 1, 2, 1, pale);
-    R(c, fx, fy + 2, 1, 2, pale);
-    R(c, fx + 4, fy + 2, 2, 1, pale);
-    R(c, fx + 2, fy + 3, 3, 2, deep);
-    R(c, fx + 3, fy + 2, 1, 1, deep);
-    R(c, fx + 3, fy + 3, 1, 1, '#f6d06a');
-    R(c, fx + 5, fy + 4, 1, 1, deep);
-    R(c, fx + 2, fy + 6, 3, 1, deep);
-    R(c, fx + 1, fy + 5, 1, 1, deep);
+    const ink: Record<string, string> = { p: pale, m: mid, d: deep, y: '#f6d06a', o: mix(deep, '#1a1420', 0.45) };
+    BLOOM.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) {
+        const col = ink[row[i] ?? '.'];
+        if (col) R(c, fx + i / 2, fy + j / 2, 0.5, 0.5, col);
+      }
+    });
   };
   const PINK = ['#e8799a', '#b03a5e', '#ffd0d8'] as const;
   const RED = ['#d2364c', '#8a1a2e', '#ff8f9c'] as const;
@@ -512,7 +618,10 @@ const discAt = (discs: readonly Disc[], px: number, py: number): number => {
   return -1;
 };
 
-/** Paints a union of discs as leafage: dark outline, three shade bands per clump, dithered turns, flecks. */
+/**
+ * Paints a union of discs as leafage at the size of real pixels: a one-pixel rim, three shade bands per
+ * clump with dithered turns, and short leaf strokes a tone up or down scattered through them.
+ */
 const foliage = (c: Ctx, discs: readonly Disc[], seed: number, p: LeafPal, under = 0) => {
   let x0 = Infinity;
   let y0 = Infinity;
@@ -524,16 +633,24 @@ const foliage = (c: Ctx, discs: readonly Disc[], seed: number, p: LeafPal, under
     x1 = Math.max(x1, Math.ceil(cx + r));
     y1 = Math.max(y1, Math.ceil(cy + r));
   }
-  for (let py = y0; py <= y1; py++) {
+  const W = (x1 - x0 + 1) * 2 + 2;
+  const H = (y1 - y0 + 1) * 2 + 2;
+  const grid = new Int16Array(W * H).fill(-1);
+  for (let gy = 1; gy < H - 1; gy++) for (let gx = 1; gx < W - 1; gx++) grid[gy * W + gx] = discAt(discs, x0 + (gx - 1) / 2 + 0.25, y0 + (gy - 1) / 2 + 0.25);
+  const at = (gx: number, gy: number): number => (gx < 0 || gy < 0 || gx >= W || gy >= H ? -1 : (grid[gy * W + gx] ?? -1));
+  const U2 = under * 2;
+  for (let gy = 1; gy < H - 1; gy++) {
+    const py = y0 + (gy - 1) / 2;
     let run = '';
-    let rs = x0;
-    for (let px = x0; px <= x1 + 1; px++) {
+    let rs = 1;
+    for (let gx = 1; gx <= W - 1; gx++) {
       let col = '';
-      const i = px <= x1 ? discAt(discs, px, py) : -1;
+      const i = gx < W - 1 ? at(gx, gy) : -1;
       const d = i >= 0 ? discs[i] : undefined;
       if (d) {
-        if (discAt(discs, px - 1, py) < 0 || discAt(discs, px + 1, py) < 0 || discAt(discs, px, py - 1) < 0 || discAt(discs, px, py + 1) < 0) col = p.out;
+        if (at(gx - 1, gy) < 0 || at(gx + 1, gy) < 0 || at(gx, gy - 1) < 0 || at(gx, gy + 1) < 0) col = p.out;
         else {
+          const px = x0 + (gx - 1) / 2;
           const r = d[2];
           const ax = (px - (d[0] - r * 0.26)) / (r * 0.8);
           const ay = (py - (d[1] - r * 0.32)) / (r * 0.8);
@@ -541,19 +658,19 @@ const foliage = (c: Ctx, discs: readonly Disc[], seed: number, p: LeafPal, under
           const bx = (px - (d[0] - r * 0.4)) / (r * 0.45);
           const by = (py - (d[1] - r * 0.5)) / (r * 0.45);
           const l = bx * bx + by * by;
-          const odd = ((px + py) & 1) === 0;
-          const n = hash(px * 3 + seed, py * 5 + 1);
+          const odd = ((gx + gy) & 1) === 0;
+          const n = hash(Math.floor(px + (gy & 2) * 0.25) * 3 + seed, gy * 5 + 1); // a leaf: one unit long, one real pixel thick
           col = l < 0.7 || (l < 1 && odd) ? p.light : m < 0.8 || (m < 1 && odd) ? p.mid : p.dark;
           // the underside of the whole mass is in its own shade
-          if (under > 0 && (discAt(discs, px, py + under) < 0 || (odd && discAt(discs, px, py + under + 2) < 0))) col = p.dark;
-          if (n > 0.93) col = col === p.dark ? p.mid : col === p.mid ? p.light : p.hi;
-          else if (n < 0.06) col = col === p.light ? p.mid : col === p.mid ? p.dark : p.out;
+          if (under > 0 && (at(gx, gy + U2) < 0 || (odd && at(gx, gy + U2 + 4) < 0))) col = p.dark;
+          if (n > 0.9) col = col === p.dark ? p.mid : col === p.mid ? p.light : p.hi;
+          else if (n < 0.09) col = col === p.light ? p.mid : col === p.mid ? p.dark : p.out;
         }
       }
       if (col !== run) {
-        if (run) R(c, rs, py, px - rs, 1, run);
+        if (run) R(c, x0 + (rs - 1) / 2, py, (gx - rs) / 2, 0.5, run);
         run = col;
-        rs = px;
+        rs = gx;
       }
     }
   }
@@ -580,8 +697,11 @@ export const lycheeTree = (c: Ctx, x: number, y: number, s: number, scale = 1, f
     R(c, tx - 3, y - k - 1, 7, 1, bark);
     R(c, tx - 2, y - k - 1, 5, 1, woodDk);
     R(c, tx - 2, y - k - 1, 2, 1, wood);
+    R(c, tx - 2.5, y - k - 1, 0.5, 1, woodLt); // a lit edge
     if (k % 3 === 0) R(c, tx - 2, y - k - 1, 1, 1, woodLt);
-    if (k % 5 === 2) R(c, tx - 1 + (k % 2), y - k - 1, 2, 1, bark); // bark furrows
+    if (k % 4 < 3) R(c, tx - 0.5 + ((k >> 2) & 1), y - k - 1, 0.5, 1, bark); // bark furrows, broken
+    if (k % 5 === 2) R(c, tx + 1, y - k - 1, 1.5, 0.5, bark);
+    if (k % 7 === 3) R(c, tx - 1.5, y - k - 1, 1, 0.5, woodDk);
   }
   R(c, x - 5, y - 3, 11, 3, bark);
   R(c, x - 4, y - 3, 9, 2, woodDk);
@@ -631,7 +751,7 @@ export const lycheeTree = (c: Ctx, x: number, y: number, s: number, scale = 1, f
   const deep = f('#7e1a1a');
   const far = fade >= 0.3;
   const inside = (px: number, py: number) => discAt(discs, px - 2, py - 2) >= 0 && discAt(discs, px + 5, py + 5) >= 0;
-  const groups = Math.round((far ? 4 : 6) * scale);
+  const groups = Math.round((far ? 4 : 7) * scale);
   const placed: [number, number][] = [];
   const TRIO = [[0, 0, 3], [4, 2, 2], [-2, 3, 2]] as const;
   for (let i = 0, made = 0; made < groups && i < 80; i++) {
@@ -642,12 +762,20 @@ export const lycheeTree = (c: Ctx, x: number, y: number, s: number, scale = 1, f
     placed.push([bx, by]);
     made++;
     for (const [dx, dy, sz] of TRIO) {
-      const z = far ? 2 : sz;
-      R(c, bx + dx, by + dy + z, z, 1, pal.dark); // its shadow on the leaves
-      R(c, bx + dx, by + dy, z, z, red);
-      if (!far) R(c, bx + dx, by + dy, 1, 1, hi);
-      if (z === 3) R(c, bx + dx, by + dy + 2, 3, 1, deep);
-      else if (!far) R(c, bx + dx + 1, by + dy + 1, 1, 1, deep);
+      // one round fruit: a short stalk, a glint, a dark foot, its shadow on the leaves
+      const z = far ? 1.5 : sz === 3 ? 3 : 2.5;
+      const fx = bx + dx;
+      const fy = by + dy;
+      R(c, fx + 0.5, fy + z, z - 0.5, 0.5, pal.dark);
+      R(c, fx + 0.5, fy, z - 1, 0.5, red);
+      R(c, fx, fy + 0.5, z, z - 1, red);
+      R(c, fx + 0.5, fy + z - 0.5, z - 1, 0.5, deep);
+      if (far) continue;
+      R(c, fx, fy + z - 1, z, 0.5, deep);
+      R(c, fx + z - 0.5, fy + 1, 0.5, z - 2, deep);
+      R(c, fx + 0.5, fy + 0.5, 1, 0.5, hi);
+      R(c, fx + 0.5, fy + 1, 0.5, 0.5, hi);
+      R(c, fx + z / 2, fy - 1, 0.5, 1, bark);
     }
   }
 };
@@ -706,6 +834,13 @@ const dougong = (c: Ctx, cx: number, yb: number) => {
     R(c, cx + half - 1, y, 2, 3, PAL.goldDark);
     R(c, cx - half - 1, y, 1, 2, PAL.gold);
     R(c, cx + half - 1, y, 1, 2, PAL.gold);
+    R(c, cx - half + 1, y + 0.5, half * 2 - 2, 0.5, '#f07a48'); // a thread of light along the arm's upper arris
+    R(c, cx - half - 2, y - 3, 0.5, 4, PAL.red);
+    R(c, cx + half - 3, y - 3, 0.5, 4, PAL.red);
+    R(c, cx - half + 2.5, y - 3, 0.5, 4, RED_DEEP);
+    R(c, cx + half + 1.5, y - 3, 0.5, 4, RED_DEEP);
+    R(c, cx - half - 1, y + 2.5, 2, 0.5, '#8a5e14');
+    R(c, cx + half - 1, y + 2.5, 2, 0.5, '#8a5e14');
   };
   R(c, cx - 5, yb - 5, 10, 5, PAL.redDark);
   R(c, cx - 5, yb - 5, 10, 1, PAL.red);
@@ -733,6 +868,26 @@ const strut = (c: Ctx, mx: number, yb: number) => {
   R(c, mx - 1, yb - 20, 2, 2, PAL.gold);
   R(c, mx - 17, yb - 2, 6, 2, PAL.redDark);
   R(c, mx + 11, yb - 2, 6, 2, PAL.redDark);
+};
+
+// Seal-script-like carving, one pattern per letterbox (the same four the status slip shows), nine marks square.
+const SEAL_MARKS = [
+  ['111101111', '100000001', '101111101', '101000101', '101011101', '101000001', '101111111', '100000000', '111111111'],
+  ['101010111', '101010100', '101010111', '101010001', '111010111', '000010000', '111111111', '100000001', '111111111'],
+  ['111111111', '000010000', '111010111', '101010101', '101010101', '111010111', '000010000', '011111110', '000000000'],
+  ['111011101', '101010101', '101110111', '100000000', '111111111', '000000001', '111101111', '100101001', '111101111'],
+];
+/** A letterbox's seal as a small gilt-framed plaque, 7.5 square: it ties a jar to the door it opens. */
+const sealTag = (c: Ctx, x: number, y: number, n: number) => {
+  R(c, x, y, 7.5, 7.5, INK);
+  R(c, x + 0.5, y + 0.5, 6.5, 6.5, PAL.gold);
+  R(c, x + 0.5, y + 6.5, 6.5, 0.5, PAL.goldDark);
+  R(c, x + 6.5, y + 0.5, 0.5, 6.5, PAL.goldDark);
+  R(c, x + 1, y + 1, 5.5, 5.5, PAL.red);
+  R(c, x + 1, y + 1, 5.5, 0.5, PAL.redLight);
+  (SEAL_MARKS[((n % 4) + 4) % 4] ?? []).forEach((row, j) => {
+    for (let i = 0; i < 9; i++) if (row[i] === '1') R(c, x + 1.5 + i / 2, y + 1.5 + j / 2, 0.5, 0.5, '#fff3d6');
+  });
 };
 
 /* ---------- the room itself ---------- */
@@ -914,9 +1069,9 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
     const tx = Math.round(x * U + hash(x, 2) * 22);
     const sc = 0.88 + hash(x, 8) * 0.24;
     if (busy(tx)) hedge(c, tx - 16, tx + 16, gy - 4, 8, x, soft);
-    else lycheeTree(c, tx, gy - 4 - Math.round(hash(x, 9) * 3), x, sc, 0.12);
+    else lycheeTree(c, tx, gy - 4 - Math.round(hash(x, 9) * 3), x, sc, 0.15);
   }
-  lycheeTree(c, 1.2 * U, gy - 4, 99, 0.94, 0.12);
+  lycheeTree(c, 1.2 * U, gy - 4, 99, 0.94, 0.15);
   for (let x = 20; x < roadW; x += 70 + hash(x, 3) * 50) if (!busy(x)) hedge(c, x, x + 22 + hash(x, 4) * 16, gy - 3, 7, x, soft);
 
   // the relay station where the horse waits: an open pavilion on a stone plinth under a two-tier roof
@@ -1142,6 +1297,10 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
   const cw = cx1 - cx0;
   if (cw > 0) {
     // tree crowns over the far wall: overlapping rounds in two teal greens, a lighter rim on top
+    c.save();
+    c.beginPath();
+    c.rect(cx0, 0, cw, VH); // the crowns stay inside the court: none may show past the walls at either end
+    c.clip();
     for (let x = cx0 - 8; x < cx1 + 8; x += 13) {
       const r = 9 + Math.floor(hash(x, 601) * 6);
       const ty = 258 - Math.floor(hash(x, 602) * 8);
@@ -1149,7 +1308,10 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
       blob(c, x - 1, ty - 2, r - 2, '#62978c');
       R(c, x - r + 4, ty - r + 1, r, 2, '#7fb09e');
       R(c, x - r + 2, ty - r + 3, 4, 2, '#7fb09e');
+      R(c, x - r + 5, ty - r + 0.5, r - 3, 0.5, '#9cc6b0');
+      for (let k = 0; k < 4; k++) R(c, x - r * 0.6 + hash(x, 610 + k) * r * 1.2, ty - r * 0.5 + hash(x, 620 + k) * r, 2, 0.5, k % 2 ? '#3f736e' : '#74a898');
     }
+    c.restore();
     // the court's far wall under a tiled cap: pink-grey, a tone under the paving
     const fw = '#cbbdb2';
     R(c, cx0, 262, cw, 46, fw);
@@ -1197,11 +1359,12 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
       const Y = y * U;
       const q = QUIET_ROOF;
       // the roof slope above the eave, sagging toward its free end
-      for (let X = L - 8; X < Rt; X++) {
+      for (let X = L - 8; X < Rt; X += 0.5) {
         const d = X - (L - 8);
-        const top = d >= 52 ? 0 : Math.round(Y - 1 - (Y - 1) * Math.pow(d / 52, 1.8));
-        tileCol(c, X, top, Y, X, q, 0, Y);
-        R(c, X, top, 1, 2, q.out);
+        const top = d >= 52 ? 0 : Math.round((Y - 1 - (Y - 1) * Math.pow(d / 52, 1.8)) * 2) / 2;
+        tileCol(c, X, top, Y, Math.round(X * 2), q, 0, Y);
+        R(c, X, top, 0.5, 1.5, q.out);
+        R(c, X, top + 1.5, 0.5, 0.5, q.light);
       }
       // where the eave meets the wall: fascia, rafter ends
       const nx = (x1 + 1) * U;
@@ -1324,17 +1487,34 @@ export const bakeScenery = (v: RoomView, lights: Light[]): HTMLCanvasElement => 
   }
 
   // doorways in the tall walls: the thickness of the wall shades what shows through
-  for (const x of [gate, ...walls]) for (let y = 0; y < v.H; y++) if (v.isDoor(v.at(x, y))) R(c, x * U, y * U, U, U, 'rgba(30,18,40,0.38)');
-
-  // sunk pools: the stone lining of the pit behind the water
-  for (let x = gate + 1; x < v.W; x++) {
-    for (let y = v.H - 2; y < v.H; y++) {
-      const ch = v.at(x, y);
-      if (ch === '#' || ch === '^') continue;
-      stoneWall(c, x * U, y * U, U, U, '#8a7c68', 91 + x, false);
-      R(c, x * U, y * U, U, 3, SHADOW);
+  // (seen once the door has opened: a framed passage, deepest under the lintel, never a flat dark block)
+  for (const x of [gate, ...walls]) {
+    for (let y = 0; y < v.H; y++) {
+      if (!v.isDoor(v.at(x, y)) || v.isDoor(v.at(x, y - 1))) continue;
+      let y1 = y;
+      while (v.isDoor(v.at(x, y1 + 1))) y1++;
+      const X = x * U;
+      const top = y * U;
+      const hgt = (y1 + 1) * U - top;
+      const SH = 'rgba(30,18,40,0.2)';
+      R(c, X, top, U, hgt, SH);
+      R(c, X, top, U, 7, SH);
+      dithF(c, X, top + 7, U, 1.5, SH);
+      R(c, X, top, U, 3, SH);
+      dithF(c, X, top + 3, U, 1, SH);
+      R(c, X + 1.5, top, 2, hgt, 'rgba(30,18,40,0.14)'); // the jamb's own shadow
+      dithF(c, X + 3.5, top, 1, hgt, 'rgba(30,18,40,0.14)');
+      for (const [jx, a, b] of [[X, PAL.red, PAL.redDark], [X + U - 1.5, PAL.redDark, RED_DEEP]] as const) {
+        R(c, jx, top, 1.5, hgt, b);
+        R(c, jx, top, 0.5, hgt, a);
+      }
+      R(c, X, top + hgt - 2, U, 2, PAL.stoneShade); // the sill
+      R(c, X, top + hgt - 2, U, 0.5, PAL.stoneLight);
     }
   }
+
+  // water: the still body, and the stone lip of the sunk pools
+  bakeWaterBody(c, v);
   return cv;
 };
 /** Everything the courier can touch. Re-baked when a door or a bridge changes. Crisp, outlined in ink. */
@@ -1381,6 +1561,12 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
         R(c, pxx, pyy, 2, 1, PAL.stoneLight);
         R(c, pxx, pyy + 2, 3, 1, PAL.earthDark);
       }
+      for (let i = 0; i < U; i += 0.5) {
+        const n = hash(X * 2 + i * 2, y + 80);
+        if (n > 0.9) R(c, X + i, Y + 2 + Math.floor(hash(X * 2 + i * 2, 81) * 8) / 2, 0.5, 0.5, '#b08a5a');
+        else if (n < 0.09) R(c, X + i, Y + 1.5 + Math.floor(hash(X * 2 + i * 2, 82) * 9) / 2, 1, 0.5, '#f8e4bc');
+        else if (n > 0.84) R(c, X + i, Y + 7 + Math.floor(hash(X * 2 + i * 2, 83) * 12) / 2, 0.5, 0.5, PAL.earthDark);
+      }
       R(c, X, Y, U, 1, INK);
       // grass breaks the top line: a tuft every ten to twenty pixels
       if (!sol(x, y - 1)) {
@@ -1392,6 +1578,9 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
           R(c, tx + 2, Y - 1, 1, 3, PAL.leafDark);
           if (hash(x * 2 + i, 32) > 0.5) R(c, tx + 3, Y - 3, 1, 4, '#8cc47c');
           R(c, tx - 1, Y, 5, 1, '#538f4e');
+          R(c, tx - 0.5, Y - 3, 0.5, 3.5, '#8cc47c');
+          R(c, tx + 2.5, Y - 4.5, 0.5, 4.5, '#a4d27e');
+          R(c, tx + 1, Y - 5, 0.5, 1.5, '#a4d27e');
         }
       }
     } else {
@@ -1431,29 +1620,52 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
     const brick = '#a89880';
     const joint = '#7d6e58';
     if (top) {
-      // a dressed slab over brick: ink line, bright lip, the slab's face, a kerb shadow, then two courses in running bond
+      // a dressed slab over brick: ink line, bright lip, the slab's face, a kerb shadow, then three courses in running bond
       R(c, X, Y, U, U, brick);
       R(c, X, Y, U, 1, INK);
       R(c, X, Y + 1, U, 2, '#f0e6d0');
-      for (let i = 0; i < U; i += 2) if (hash(X + i, 50) > 0.7) R(c, X + i, Y + 1, 2, 1, '#fbf4e2');
+      R(c, X, Y + 1, U, 0.5, '#fbf4e2');
+      for (let i = 0; i < U; i++) {
+        const n = hash(X + i, 50);
+        if (n > 0.7) R(c, X + i, Y + 1.5, 1, 0.5, '#fbf4e2');
+        else if (n < 0.14) R(c, X + i, Y + 2.5, 1, 0.5, '#d6c9ab'); // wear on the arris
+      }
       R(c, X, Y + 3, U, 3, '#bfb092');
-      dith(c, X, Y + 3, U, 1, '#d6c9ab');
+      dithF(c, X, Y + 3, U, 0.5, '#d6c9ab');
+      R(c, X, Y + 5, U, 0.5, '#ad9e82');
+      R(c, X, Y + 5.5, U, 0.5, '#94866c');
       R(c, X, Y + 6, U, 1, '#5f5446');
       if (x % 2 === 0) {
-        R(c, X, Y + 1, 1, 5, PAL.stoneShade); // a joint between slabs
-        R(c, X + 1, Y + 1, 1, 2, '#fbf4e2');
+        R(c, X, Y + 1, 0.5, 5, PAL.stoneShade); // a joint between slabs
+        R(c, X + 0.5, Y + 1, 0.5, 2, '#fbf4e2');
       }
-      if (hash(x, 51) > 0.72) for (let k = 0; k < 3; k++) R(c, X + 6 + k, Y + 2 + k, 1, 1, PAL.stoneShade); // crack
-      if (hash(x, 52) > 0.8) R(c, X + 10, Y + 1, 3, 1, '#d6c9ab'); // a chip out of the lip
-      for (const [yy, off] of [[7, 3], [12, 11]] as const) {
-        R(c, X, Y + yy, U, 1, yy === 7 ? '#8f806a' : joint);
-        R(c, X + ((off + (x % 2) * 5) % 16), Y + yy + 1, 1, 4, joint);
-        if (hash(x, yy + 53) > 0.55) R(c, X + 1 + hash(x, yy + 54) * 9, Y + yy + 2, 5, 1, '#b8a88e');
-        if (hash(x, yy + 57) > 0.7) R(c, X + 2 + hash(x, yy + 58) * 10, Y + yy + 3, 2, 1, '#94846e');
+      if (hash(x, 51) > 0.72) for (let k = 0; k < 6; k++) R(c, X + 6 + k / 2, Y + 1.5 + k / 2, 0.5, 0.5, PAL.stoneShade); // crack
+      if (hash(x, 52) > 0.8) {
+        R(c, X + 10, Y + 1, 3, 0.5, '#d6c9ab'); // a chip out of the lip
+        R(c, X + 10.5, Y + 1.5, 2, 0.5, '#bfb092');
+      }
+      for (let k = 0; k < 3; k++) {
+        const yy = 7 + k * 3;
+        R(c, X, Y + yy, U, 0.5, k === 0 ? '#75664f' : joint);
+        R(c, X, Y + yy + 0.5, U, 0.5, '#b8a88e');
+        for (let bx = (k % 2) * 4 - 8; bx < U; bx += 8) {
+          const n = hash(x * 16 + bx, y * 3 + k + 53);
+          const a0 = Math.max(0, bx + 1);
+          const a1 = Math.min(U, bx + 8);
+          if (n > 0.76) R(c, X + a0, Y + yy + 1, a1 - a0, 2, '#b5a58c');
+          else if (n < 0.22) R(c, X + a0, Y + yy + 1, a1 - a0, 2, '#9b8b73');
+          if (bx >= 0) {
+            R(c, X + bx, Y + yy + 0.5, 0.5, 2.5, joint);
+            R(c, X + bx + 0.5, Y + yy + 1, 0.5, 2, '#b8a88e');
+          }
+          if (n > 0.42 && n < 0.56 && a1 - a0 > 5) R(c, X + a0 + 1.5, Y + yy + 1.5, 2.5, 0.5, '#8f7f68'); // a chipped face
+          if (n > 0.9 && a1 - a0 > 5) R(c, X + a0 + 3, Y + yy + 2, 2, 0.5, '#c4b59c');
+        }
         if (hash(x, yy + 55) > 0.62) {
-          const mx = X + hash(x, yy + 56) * 11;
-          R(c, mx, Y + yy, 4, 1, '#6f8a4f');
-          R(c, mx + 1, Y + yy + 1, 2, 1, '#557040');
+          const mx = X + Math.floor(hash(x, yy + 56) * 22) / 2;
+          R(c, mx, Y + yy, 4, 0.5, '#6f8a4f');
+          R(c, mx + 0.5, Y + yy + 0.5, 2.5, 0.5, '#557040');
+          R(c, mx + 1, Y + yy - 0.5, 1.5, 0.5, '#8fa86a');
         }
       }
       if (v.at(x, y - 1) === 'u') {
@@ -1481,12 +1693,19 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
       }
     } else {
       R(c, X, Y, U, U, '#9a8a72');
-      for (const [yy, off] of [[0, 0], [5, 8], [10, 4]] as const) {
-        R(c, X, Y + yy, U, 1, joint);
-        R(c, X + ((off + (x % 2) * 5) % 16), Y + yy + 1, 1, 4, joint);
-        if (hash(x, yy + 63) > 0.6) R(c, X + 2 + hash(x, yy + 64) * 8, Y + yy + 2, 5, 1, '#a89880');
+      for (let k = 0; k < 6; k++) {
+        const yy = k * 3;
+        R(c, X, Y + yy, U, 0.5, joint);
+        R(c, X, Y + yy + 0.5, U, 0.5, '#a89880');
+        for (let bx = ((k + 1) % 2) * 4; bx < U; bx += 8) {
+          R(c, X + bx, Y + yy + 0.5, 0.5, 2.5, joint);
+          const n = hash(x * 16 + bx, y * 3 + k + 63);
+          if (n > 0.7) R(c, X + bx + 1, Y + yy + 1, Math.min(7, U - bx - 1), 2, '#a3937b');
+          else if (n < 0.2) R(c, X + bx + 1, Y + yy + 1, Math.min(7, U - bx - 1), 2, '#8c7c66');
+        }
       }
-      dith(c, X, Y + 12, U, 4, joint);
+      R(c, X, Y + 9, U, 7, 'rgba(40,30,44,0.16)');
+      dithF(c, X, Y + 8, U, 1, 'rgba(40,30,44,0.16)');
     }
     for (const side of [-1, 1]) {
       if (sol(x + side, y)) continue;
@@ -1512,9 +1731,14 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
     R(c, X + 12, Y + 14, 3, 1, PAL.stoneShade);
     // three worn characters
     for (const dy of [5, 8, 11]) {
-      R(c, X + 5, Y + dy, 5, 1, PAL.stoneDark);
-      R(c, X + 7, Y + dy, 1, 2, PAL.stoneDark);
-      R(c, X + 5 + ((dy >> 1) & 1) * 4, Y + dy + 1, 1, 1, PAL.stoneDark);
+      const k = (dy >> 1) & 1;
+      R(c, X + 5, Y + dy, 5.5, 0.5, PAL.stoneDark);
+      R(c, X + 7.5, Y + dy, 0.5, 2.5, PAL.stoneDark);
+      R(c, X + 5.5 + k * 3, Y + dy + 1, 2, 0.5, PAL.stoneDark);
+      R(c, X + 5 + (1 - k) * 4.5, Y + dy + 1.5, 0.5, 1, PAL.stoneDark);
+      R(c, X + 6 + k * 2, Y + dy + 2, 2.5, 0.5, PAL.stoneDark);
+      R(c, X + 5.5, Y + dy + 0.5, 2, 0.5, '#e6dcc2'); // the cut's lit lower lip
+      R(c, X + 8, Y + dy + 0.5, 2.5, 0.5, '#e6dcc2');
     }
     R(c, X + 1, Y + 9, 1, 2, INK); // a chip
     R(c, X + 1, Y + 14, 4, 1, '#6f8a4f'); // moss at the foot
@@ -1643,9 +1867,9 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
     const X = x * U;
     const Y = y * U;
     // a great eave seen from the side: ribbed tile above, round tile ends, a painted beam below
-    for (let i = 0; i < U; i++) {
-      tileCol(c, X + i, Y + 1, Y + 6, X + i, NEAR_ROOF, Y - 4, 16);
-      eaveCol(c, X + i, Y + 10, X + i, NEAR_ROOF);
+    for (let i = 0; i < U; i += 0.5) {
+      tileCol(c, X + i, Y + 1, Y + 6, Math.round((X + i) * 2), NEAR_ROOF, Y - 4, 16);
+      eaveCol(c, X + i, Y + 10, Math.round((X + i) * 2), NEAR_ROOF);
     }
     R(c, X, Y, U, 1, INK);
     R(c, X, Y + 12, U, 3, PAL.red);
@@ -1686,10 +1910,10 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
     const depth = y - ty;
     const foot = y + 1 >= v.H - 2;
     // cool white marble: nothing else on the screen is this colour
-    const white = '#eeedea';
+    const white = '#f0f3f9';
     const hi = '#ffffff';
-    const sh = '#cfcfd4';
-    const dk = '#9c9ca6';
+    const sh = '#c9cedb';
+    const dk = '#9298aa';
     R(c, X, Y, U, U, white);
     // grey veins wandering across the block
     for (let n = 0; n < 2; n++) {
@@ -1699,26 +1923,28 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
       const dir = hash(x + n, y + 3) > 0.5 ? 1 : -1;
       for (let k = 0; k < 5 && vx < X + U - 2; k++) {
         const len = 2 + Math.floor(hash(x + k, y + 4 + n) * 3);
-        R(c, vx, vy, len, 1, n ? '#d6d6dc' : '#b6b6c0');
+        R(c, vx, vy, len, 0.5, n ? '#c6cbd8' : '#9aa1b6');
+        if (!n && k % 2 === 0) R(c, vx + 0.5, vy + 0.5, len - 1, 0.5, '#d2d7e2');
         vx += len;
         vy += dir;
       }
-      if (!n) R(c, vx - 4, vy - dir * 3, 1, 3, '#c4c4cc');
+      if (!n) R(c, vx - 4, vy - dir * 3, 0.5, 3, '#aab0c2');
     }
     const band = depth === 2 || (depth === 1 && foot);
     if (band) {
       // the carved frieze: cloud scrolls cut deep into a sunk panel — a dark recess, a white lit edge
       R(c, X, Y, U, 1, sh);
       R(c, X, Y + 1, U, 1, dk);
-      R(c, X, Y + 2, U, 12, '#d9d9de');
-      R(c, X, Y + 2, U, 2, '#c2c2ca');
+      R(c, X, Y + 2, U, 12, '#d6dae4');
+      R(c, X, Y + 2, U, 2, '#bcc1cf');
+      dithF(c, X, Y + 4, U, 0.5, '#bcc1cf');
       R(c, X, Y + 14, U, 1, hi);
       R(c, X, Y + 15, U, 1, sh);
       SCROLL.forEach((row, j) => {
         for (let i = 0; i < U; i++) if (row[i] === 'X') R(c, X + i, Y + 6 + j, 1, 1, hi);
       });
       SCROLL.forEach((row, j) => {
-        for (let i = 0; i < U; i++) if (row[i] === 'X') R(c, X + i, Y + 5 + j, 1, 1, '#7c7c8a');
+        for (let i = 0; i < U; i++) if (row[i] === 'X') R(c, X + i, Y + 5 + j, 1, 1, '#757b90');
       });
       if (left) {
         R(c, X + 1, Y + 1, 3, 14, white);
@@ -1731,7 +1957,10 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
     } else if (!top && !foot) {
       // a plain course with one fine joint
       R(c, X, Y + 15, U, 1, sh);
-      if ((x + y) % 2 === 0) R(c, X + 8, Y, 1, 15, '#dedee2');
+      if ((x + y) % 2 === 0) {
+        R(c, X + 8, Y, 0.5, 15, '#c9cedb');
+        R(c, X + 8.5, Y, 0.5, 15, '#ffffff');
+      }
     }
     if (left) {
       R(c, X + 1, Y, 2, U, hi);
@@ -1828,6 +2057,8 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
     R(c, X + 7, Y + 4, 2, 2, PAL.gold);
     if (left) R(c, X, Y, 1, 8, INK);
     if (right) R(c, X + U - 1, Y, 1, 8, INK);
+    const box = v.at(x, y - 1);
+    if (v.isBox(box)) sealTag(c, X + 4.5, Y + 1, box.charCodeAt(0) - 97); // the jar's own seal on the fascia
     // fretwork under the deck, a hanging lotus post at each end
     R(c, X, Y + 8, U, 1, PAL.redDark);
     R(c, X, Y + 11, U, 1, PAL.redDark);
@@ -1859,17 +2090,28 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
     const Y = y * U;
     const head = v.at(x, y - 1) !== 'l';
     const y0 = head ? Y - 3 : Y;
-    // two slim rails; between them only the rungs — whatever is behind shows through the gaps
-    for (const [px, inner] of [[X + 1, 2], [X + 11, 1]] as const) {
-      R(c, px, y0, 4, Y + U - y0, INK);
-      R(c, px + 1, y0 + (head ? 1 : 0), 2, Y + U - y0 - (head ? 1 : 0), PAL.wood);
-      R(c, px + inner, y0 + (head ? 1 : 0), 1, Y + U - y0 - (head ? 1 : 0), '#a8703e');
-      if (hash(x + px, y) > 0.5) R(c, px + 3 - inner, Y + 4 + Math.floor(hash(x, y + px) * 6), 1, 3, PAL.woodDark); // grain
+    // two slim rails; between them only the rungs, set well apart — whatever is behind shows through the gaps
+    const r0 = y0 + (head ? 0.5 : 0);
+    for (const px of [X + 1.5, X + 11.5]) {
+      R(c, px, y0, 3, Y + U - y0, INK);
+      R(c, px + 0.5, r0, 2, Y + U - r0, PAL.wood);
+      R(c, px + 0.5, r0, 0.5, Y + U - r0, '#c08a52');
+      R(c, px + 2, r0, 0.5, Y + U - r0, PAL.woodDark);
+      if (head) R(c, px + 0.5, r0, 2, 0.5, '#e0b47a');
+      if (hash(x + px, y) > 0.4) R(c, px + 1.5, Y + 3 + Math.floor(hash(x, y + px) * 8), 0.5, 4, PAL.woodDark); // grain
+      if (hash(x + px, y + 5) > 0.6) R(c, px + 1, Y + 1 + Math.floor(hash(x, y + px + 5) * 10), 0.5, 2.5, '#a8703e');
     }
-    for (const dy of [2, 7, 12]) {
-      R(c, X + 5, Y + dy, 6, 1, '#d6a468');
-      R(c, X + 5, Y + dy + 1, 6, 1, PAL.woodDark);
-      R(c, X + 5, Y + dy + 2, 6, 1, 'rgba(26,20,32,0.3)');
+    for (const dy of [2.5, 10.5]) {
+      R(c, X + 4.5, Y + dy + 2.5, 7, 1, 'rgba(26,20,32,0.22)'); // the rung's shadow on the wall behind
+      R(c, X + 4.5, Y + dy - 0.5, 7, 3, INK);
+      R(c, X + 4.5, Y + dy, 7, 0.5, '#e0b47a');
+      R(c, X + 4.5, Y + dy + 0.5, 7, 1, '#a8703e');
+      R(c, X + 4.5, Y + dy + 1.5, 7, 0.5, PAL.woodDark);
+      R(c, X + 6 + (dy > 5 ? 2 : 0), Y + dy + 0.5, 2, 0.5, '#8a5a30');
+      for (const px of [X + 2.5, X + 12.5]) {
+        R(c, px, Y + dy + 0.5, 1, 1, '#e0b47a'); // the peg that pins the rung
+        R(c, px + 0.5, Y + dy + 1, 0.5, 0.5, PAL.woodDark);
+      }
     }
   };
 
@@ -1906,6 +2148,7 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
       R(c, X + 1, Y + 1, 14, 1, PAL.goldDark);
       R(c, X + 1, Y + 2, 14, 1, 'rgba(10,8,20,0.35)'); // the hood's shadow
       R(c, X + 1, Y + 3, 14, 1, 'rgba(10,8,20,0.18)');
+      sealTag(c, X + 4.5, Y + 5, ch.toLowerCase().charCodeAt(0) - 97); // whose letter opens this door
     }
     if (y === Math.floor((t + b + 1) / 2)) {
       // one great ring knocker on a round plate across the seam
@@ -2122,7 +2365,6 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
       }
       // a mooring post on each bank of a ford
       if (v.isBridge(ch) && wet(x, y + 1)) {
-        if (sol(x - 1, y)) mooring(X - 8, Y);
         if (sol(x + 1, y)) mooring(X + U + 3, Y);
       }
     }
@@ -2143,131 +2385,385 @@ export const bakeTiles = (v: RoomView): HTMLCanvasElement => {
   }
   return cv;
 };
-/** Water, steam and wind: the parts of the room that move. */
-export const paintWater = (c: Ctx, v: RoomView, camPx: number, t: number, sx: number, sy: number) => {
-  const x0 = Math.floor(camPx / U) - 1;
-  for (let x = x0; x < x0 + 43; x++) {
+/* ---------- the parts of the room that move: water, steam, wind ---------- */
+
+type WaterCol = { top: number; hot: boolean; bankL: boolean; bankR: boolean };
+type Moving = { cols: Map<number, WaterCol>; vents: [number, number][]; poles: [number, number, number][] };
+let moving: Moving | null = null;
+let movingFor: RoomView | null = null;
+/** which way the headwind blows: learnt from the first wind cell painted, so a pennant can stream with it */
+let windDir = -1;
+
+const WATER_COOL = { upper: '#7fe6d6', body: '#46bfb8', low: '#34a0a4', deep: '#2a7f8c', dash: '#c8f6ee' };
+const WATER_HOT = { upper: '#a8f0e2', body: '#6cd6ca', low: '#4cb6b2', deep: '#3a9696', dash: '#dcfaf2' };
+const FOAM = '#f4fff6';
+
+/** Where the room's water lies, where steam vents open, where a wind pennant stands. Worked out once per room. */
+const surveyMoving = (v: RoomView): Moving => {
+  if (moving && movingFor === v) return moving;
+  let gate = v.W;
+  for (let x = 0; x < v.W; x++) for (let y = 0; y < v.H; y++) if (v.at(x, y) === 'A' && x < gate) gate = x;
+  const m: Moving = { cols: new Map(), vents: [], poles: [] };
+  for (let x = 0; x < v.W; x++) {
     for (let y = 0; y < v.H; y++) {
-      if (v.at(x, y) !== '^') continue;
-      const X = x * U - camPx + sx;
-      const Y = y * U + sy;
-      const hot = x > 80;
-      // the teal of the far hills, three bands from bright shallows to a dark bed
-      const upper = hot ? '#a4ecd8' : '#84dcc6';
-      const body = hot ? '#72d4c2' : '#56bfb0';
-      const low = hot ? '#52b4a8' : '#3f9f98';
-      const deep = hot ? '#3f958e' : '#2f8082';
-      const foam = '#f4fff6';
-      if (v.at(x, y - 1) !== '^') {
-        const wob = Math.round(Math.sin(t * 2.2 + x * 0.9) * 1.2);
-        R(c, X, Y, U, U, body);
-        R(c, X, Y, U, 6, upper);
-        for (let i = x & 1; i < U; i += 2) R(c, X + i, Y + 6, 1, 1, upper);
-        R(c, X, Y + 12, U, 4, low);
-        for (let i = (x + 1) & 1; i < U; i += 2) R(c, X + i, Y + 11, 1, 1, low);
-        R(c, X, Y, U, 1 + wob, body);
-        R(c, X, Y + 1 + wob, U, 1, foam); // the bright line of the surface
-        // rows of sparkle dashes, staggered, drifting at different speeds
-        for (let k = 0; k < 4; k++) {
-          const gx = (Math.floor(t * (4 - k) * 0.8) + x * (5 + k * 2) + k * 9) % 20;
-          const len = 3 + ((x + k * 3) % 4);
-          R(c, X + gx - 4, Y + 4 + k * 3, len, 1, k === 0 ? foam : k === 1 ? '#c8f6e6' : k === 2 ? upper : body);
-          if (k < 2 && (x + k) % 3 === 0) R(c, X + ((gx + 9) % 20) - 4, Y + 5 + k * 3, 2, 1, '#c8f6e6');
-        }
-        if (!hot && hash(x, 12) > 0.35) R(c, X + ((Math.floor(t * 3) + x * 11) % 20) - 2, Y + 8, 3, 1, '#ffe2a8'); // the sunset caught on a ripple
-        for (const side of [-1, 1]) {
-          if (v.at(x + side, y) !== '#') continue;
-          // under the bank: its dark reflection, and a line of foam where water meets earth
-          const bx = side < 0 ? X : X + U - 4;
-          R(c, bx, Y + 2 + wob, 4, U - 2 - wob, deep);
-          for (let j = 3; j < U; j += 2) R(c, side < 0 ? X + 4 : X + U - 5, Y + j, 1, 1, deep);
-          R(c, side < 0 ? X + 5 : X + U - 7, Y + 5, 2, 1, deep);
-          R(c, side < 0 ? X : X + U - 1, Y + 1 + wob, 1, U - 1 - wob, foam);
-          R(c, side < 0 ? X + 1 : X + U - 6, Y + 1 + wob, 5, 1, '#ffffff');
-          R(c, side < 0 ? X + 1 : X + U - 3, Y + 3 + wob, 2, 1, foam);
-        }
-        if (hot) {
-          // steam curling off the hot spring
-          for (let i = 0; i < 2; i++) {
-            const k = (t * 0.3 + hash(x, i) + i * 0.5) % 1;
-            const sway = Math.sin(t * 1.3 + x + i * 2 + k * 6);
-            const wx = X + hash(x, i + 3) * 12 + sway * 3;
-            const wy = Y - 3 - k * 44;
-            c.globalAlpha = 0.62 * Math.sin(k * Math.PI);
-            R(c, wx, wy, 2, 5, '#ffffff');
-            R(c, wx + (sway > 0 ? 2 : -2), wy - 4, 2, 5, '#ffffff');
-            R(c, wx + (sway > 0 ? 3 : -3), wy - 7, 1 + k * 3, 3, '#f4fffb');
-          }
-          c.globalAlpha = 1;
-        }
-      } else {
-        R(c, X, Y, U, U, low);
-        R(c, X, Y + 8, U, 8, deep);
-        for (let i = x & 1; i < U; i += 2) R(c, X + i, Y + 7, 1, 1, deep);
-        R(c, X + ((Math.floor(t * 2) + x * 7) % 14), Y + 3, 4, 1, body);
-        R(c, X + ((Math.floor(t * 3) + x * 3) % 12), Y + 11, 3, 1, low);
+      const ch = v.at(x, y);
+      if (ch === 'u' && v.at(x, y + 1) === '#') m.vents.push([x, y + 1]);
+      if (ch !== '^' || m.cols.has(x)) continue;
+      // under a bridge that is not yet there the water stands almost to the ground line
+      const raised = v.isBridge(v.at(x, y - 1));
+      const by = raised ? y - 1 : y;
+      m.cols.set(x, { top: y * U - (raised ? U - 4 : 0), hot: x > gate, bankL: v.at(x - 1, by) === '#', bankR: v.at(x + 1, by) === '#' });
+      if (raised && v.at(x - 1, by) === '#') {
+        let x1 = x;
+        while (v.isBridge(v.at(x1 + 1, by))) x1++;
+        m.poles.push([x * U - 11, by * U, 50], [Math.round(((x + x1 + 1) / 2) * U), by * U + 6, 64]);
       }
     }
   }
+  moving = m;
+  movingFor = v;
+  return m;
+};
+
+/** The still body of the water, baked under everything that moves on it: bands, dither, standing glints, the banks' dark reflection. */
+const bakeWaterBody = (c: Ctx, v: RoomView) => {
+  movingFor = null;
+  const m = surveyMoving(v);
+  for (const [x, wc] of m.cols) {
+    const X = x * U;
+    const p = wc.hot ? WATER_HOT : WATER_COOL;
+    const T = wc.top;
+    const D = VH - T;
+    if (T % U !== 0) {
+      // the stone lip of a sunk pool, above the water line
+      const cy = Math.floor(T / U) * U;
+      stoneWall(c, X, cy, U, T - cy, '#8a7c68', 91 + x, false);
+      R(c, X, cy, U, 1.5, SHADOW);
+    }
+    R(c, X, T, U, D, p.body);
+    R(c, X, T + 1.5, U, 5.5, p.upper);
+    dithF(c, X, T + 7, U, 1, p.upper);
+    if (D > 16) {
+      R(c, X, T + 16, U, D - 16, p.low);
+      dithF(c, X, T + 15, U, 1, p.low);
+    }
+    if (D > 24) {
+      R(c, X, T + 24, U, D - 24, p.deep);
+      dithF(c, X, T + 23, U, 1, p.deep);
+    }
+    // standing glints: staggered rows of dashes, white near the surface, paling with depth
+    for (let row = 0, dy = 3; dy < D - 1; row++, dy += 2.5 + (row % 2) * 0.5) {
+      for (let k = 0; k < 2; k++) {
+        const n = hash(x * 7 + k, row * 13 + 5);
+        if (n < 0.28) continue;
+        const dx = Math.floor(hash(x * 3 + k, row + 50) * 26) / 2;
+        const len = Math.min(U - dx, 2 + Math.floor(hash(x + k, row + 60) * 5));
+        if (len <= 0) continue;
+        R(c, X + dx, T + dy, len, 0.5, dy < 8 ? FOAM : dy < 15 ? p.dash : dy < 23 ? p.upper : p.body);
+        if (n > 0.7 && len > 2) R(c, X + dx + 1, T + dy + 0.5, len - 1.5, 0.5, dy < 8 ? p.body : dy < 15 ? p.low : p.deep); // the trough under a crest
+      }
+    }
+    for (const [on, bx, ex] of [[wc.bankL, X, X + 3], [wc.bankR, X + U - 3, X + U - 4]] as const) {
+      if (!on) continue;
+      R(c, bx, T + 1.5, 3, D - 1.5, p.deep);
+      dithF(c, ex, T + 1.5, 1, D - 1.5, p.deep);
+      R(c, bx === X ? X + 4.5 : X + U - 6.5, T + 5, 2, 0.5, p.deep);
+      R(c, bx === X ? X + 4 : X + U - 7, T + 11, 3, 0.5, p.deep);
+    }
+  }
+  // the poles of the wind pennants: plain weathered timber, set back, no outline
+  for (const [px, gy, hgt] of m.poles) {
+    R(c, px, gy - hgt, 2, hgt + 8, '#6b4a30');
+    R(c, px, gy - hgt, 0.5, hgt + 8, '#a07a52');
+    R(c, px + 1.5, gy - hgt, 0.5, hgt + 8, '#4a3020');
+    for (let yy = gy - hgt + 9; yy < gy; yy += 11) R(c, px, yy, 2, 0.5, '#4a3020');
+    R(c, px - 0.5, gy - hgt - 1.5, 3, 1.5, PAL.goldDark);
+    R(c, px, gy - hgt - 3, 2, 1.5, PAL.gold);
+    R(c, px + 0.5, gy - hgt - 3.5, 1, 0.5, '#fff0b0');
+    R(c, px - 0.5, gy - hgt + 1, 3, 0.5, PAL.goldDark); // the ring the cloth is tied to
+    R(c, px - 0.5, gy - hgt + 7, 3, 0.5, PAL.goldDark);
+  }
+};
+
+/**
+ * A thread of steam: a smooth S that sways as it climbs, thinning toward a curled head. a is its strength.
+ * White alone would vanish against pale stone, so the ribbon carries a cool shade down its right side.
+ */
+const wisp = (c: Ctx, x: number, yb: number, h: number, t: number, ph: number, a: number) => {
+  if (a <= 0.03) return;
+  const STEP = 1.5;
+  const n = Math.max(4, Math.ceil(h / STEP));
+  const SHADE = '#5f7c90';
+  let ox = 0;
+  for (let j = 0; j < n; j++) {
+    const f = j / n;
+    ox = Math.round(Math.sin(f * 5.4 + ph + t * 1.1) * (1 + f * 4.5) * 2) / 2;
+    const w = f < 0.3 ? 3 : f < 0.7 ? 2.5 : 2;
+    const k = a * (f < 0.1 ? 0.45 + f * 5.5 : 1.05 - f * 0.45);
+    const yy = yb - (j + 1) * STEP;
+    c.globalAlpha = k * 0.5;
+    R(c, x + ox + w, yy + 0.5, 1, STEP, SHADE);
+    c.globalAlpha = k;
+    R(c, x + ox, yy, w, STEP, '#ffffff');
+  }
+  // the head curls over like a hook
+  const dir = Math.cos(5.4 + ph + t * 1.1) >= 0 ? 1 : -1;
+  const hx = x + ox;
+  const hy = yb - n * STEP;
+  const blk = (dx: number, dy: number, w: number, hh: number, col: string) => R(c, dir > 0 ? hx + dx : hx + 2 - dx - w, hy + dy, w, hh, col);
+  c.globalAlpha = a * 0.3;
+  blk(1.5, -3.5, 4.5, 0.5, SHADE);
+  blk(6, -3, 1, 4, SHADE);
+  blk(3, 1, 3, 0.5, SHADE);
+  c.globalAlpha = a * 0.62;
+  blk(0, -3, 2, 3, '#ffffff');
+  blk(1, -4.5, 4, 2, '#ffffff');
+  blk(4, -3.5, 2, 3.5, '#ffffff');
+  blk(2.5, -0.5, 2.5, 1.5, '#ffffff');
+  c.globalAlpha = 1;
+};
+
+/** A long swallow-tailed streamer on a pole, snapping in the wind: it always shows which way the wind blows. */
+const pennant = (c: Ctx, x: number, y: number, dir: number, t: number, seed: number) => {
+  const N = 15;
+  const SEG = 2.5;
+  for (let j = 0; j < N; j++) {
+    const oy = Math.sin(j * 0.8 - t * 10 + seed) * (0.3 + j * 0.3) + j * 0.22;
+    const px = dir < 0 ? x - (j + 1) * SEG : x + 2 + j * SEG;
+    const hh = 8 - j * 0.24;
+    const lit = Math.sin(j * 0.8 - t * 10 + seed + 1.2) > 0.2;
+    if (j >= N - 3) {
+      // the forked tail
+      const g = (j - (N - 4)) * 0.8;
+      R(c, px, y + oy, SEG, hh / 2 - g * 0.5, PAL.jade);
+      R(c, px, y + oy, SEG, 0.5, '#7fd6c4');
+      R(c, px, y + oy + hh / 2 + g * 0.5, SEG, hh / 2 - g * 0.5, '#1f6f68');
+      continue;
+    }
+    R(c, px, y + oy - 0.5, SEG, 0.5, '#123f3c');
+    R(c, px, y + oy, SEG, hh, lit ? '#3aa596' : PAL.jade);
+    R(c, px, y + oy, SEG, 0.5, '#7fd6c4');
+    R(c, px, y + oy + hh - 1.5, SEG, 1.5, '#1f6f68');
+    R(c, px, y + oy + hh, SEG, 0.5, '#123f3c');
+    if (j === 1) R(c, px, y + oy + 0.5, SEG, hh - 1, PAL.gold);
+    else if (j === 2) R(c, px, y + oy + 0.5, 0.5, hh - 1, PAL.goldDark);
+    else if (j % 3 === 2) R(c, px + 0.5, y + oy + hh / 2 - 0.5, 1.5, 1, PAL.gold);
+  }
+};
+
+/** Water, steam and wind: the parts of the room that move. Only what moves is drawn here; the body is in the scenery bake. */
+export const paintWater = (c: Ctx, v: RoomView, camPx: number, t: number, sx: number, sy: number) => {
+  const m = surveyMoving(v);
+  const x0 = Math.floor(camPx / U) - 1;
+  for (let x = x0; x < x0 + 43; x++) {
+    const wc = m.cols.get(x);
+    if (!wc) continue;
+    const X = x * U - camPx + sx;
+    const Y = wc.top + sy;
+    const p = wc.hot ? WATER_HOT : WATER_COOL;
+    const wob = Math.round(Math.sin(t * 2.2 + x * 0.9) * 1.2) * 0.5;
+    // the bright line of the surface
+    R(c, X, Y + 0.5 + wob, U, 0.5, '#ffffff');
+    R(c, X, Y + 1 + wob, U, 0.5, p.dash);
+    // rows of sparkle dashes drifting at different speeds
+    for (let k = 0; k < 5; k++) {
+      const gx = ((t * (5 - k) * 1.6 + x * (5 + k * 2) + k * 9) % 22) - 4;
+      const len = Math.max(0, Math.min(2 + ((x + k * 3) % 4), U - gx, gx + 6));
+      const from = Math.max(0, gx);
+      if (len > 0 && from < U) R(c, X + from, Y + 3.5 + k * 3.5, Math.min(len, U - from), k < 2 ? 1 : 0.5, k === 0 ? '#ffffff' : k < 3 ? FOAM : k < 4 ? p.dash : p.upper);
+      if (k < 3 && (x + k) % 2 === 0) {
+        const g2 = (gx + 15) % 22;
+        if (g2 < U - 2) R(c, X + g2, Y + 5 + k * 3.5, 2, 0.5, p.dash);
+      }
+    }
+    if (!wc.hot && hash(x, 12) > 0.35) {
+      const g3 = (t * 3 + x * 11) % 20;
+      if (g3 < U - 3) R(c, X + g3, Y + 9, 3, 0.5, '#ffe2a8'); // the sunset caught on a ripple
+    }
+    // a line of foam where water meets the bank
+    if (wc.bankL) {
+      R(c, X, Y + 0.5 + wob, 5, 1, '#ffffff');
+      R(c, X, Y + 1.5 + wob, 0.5, 5, FOAM);
+      R(c, X + 1, Y + 3 + wob, 2, 0.5, FOAM);
+    }
+    if (wc.bankR) {
+      R(c, X + U - 5, Y + 0.5 + wob, 5, 1, '#ffffff');
+      R(c, X + U - 0.5, Y + 1.5 + wob, 0.5, 5, FOAM);
+      R(c, X + U - 3, Y + 3 + wob, 2, 0.5, FOAM);
+    }
+    if (wc.hot && x % 2 === 0) {
+      // steam curling off the hot spring: separate threads, each rising and fading in its own time
+      const k = (t * 0.2 + hash(x, 1)) % 1;
+      wisp(c, X + 3 + hash(x, 3) * 9, Y - k * 10, 18 + k * 26, t, x * 2.3, Math.min(1, Math.sin(k * Math.PI) * 1.25) * 0.92);
+    }
+  }
+  // a small plume over each steam vent, always: the column pulses, the vent never sleeps
+  for (const [vx, vy] of m.vents) {
+    const X = vx * U - camPx + sx;
+    if (X < -U || X > 660) continue;
+    const k = (t * 0.45 + hash(vx, 7)) % 1;
+    if (vx % 2 === 0) wisp(c, X + 5 + hash(vx, 8) * 6, vy * U + sy - 1 - k * 6, 12 + k * 16, t * 1.6, vx * 1.9, Math.min(1, Math.sin(k * Math.PI) * 1.3) * 0.9);
+  }
+  for (const [px, gy, hgt] of m.poles) {
+    const X = px - camPx + sx;
+    if (X < -40 || X > 680) continue;
+    pennant(c, X, gy - hgt + 1 + sy, windDir, t, px);
+  }
+};
+
+/* --- steam billows: baked once per size as small sprites, lit from above, a cool grey underside --- */
+
+const billows = new Map<number, HTMLCanvasElement>();
+const billow = (r: number): HTMLCanvasElement => {
+  const hit = billows.get(r);
+  if (hit) return hit;
+  const S = Math.ceil(r * 2.7) + 2;
+  const [cv, c] = canvasOf(S, S);
+  const o = S / 2;
+  const lobes: Disc[] = [[o, o - r * 0.1, r], [o - r * 0.64, o + r * 0.3, r * 0.6], [o + r * 0.62, o + r * 0.34, r * 0.56], [o + r * 0.25, o - r * 0.6, r * 0.52]];
+  for (let py = 0; py < S; py += 0.5) {
+    for (let px = 0; px < S; px += 0.5) {
+      const d = lobes[discAt(lobes, px + 0.25, py + 0.25)];
+      if (!d) continue;
+      const rim = discAt(lobes, px + 0.25, py + 0.75) < 0 || discAt(lobes, px + 0.75, py + 0.4) < 0;
+      const m = ((px - d[0]) * -0.3 + (py - d[1]) * 0.95) / d[2];
+      const odd = ((px * 2 + py * 2) & 1) === 0;
+      let col = m < -0.5 || (m < -0.36 && odd) ? '#ffffff' : m < 0.28 || (m < 0.42 && odd) ? '#fbf6ec' : m < 0.66 || (m < 0.8 && odd) ? '#dcdad9' : '#bcc0cb';
+      if (rim && m > 0.15) col = '#9da2b4';
+      R(c, px, py, 0.5, 0.5, col);
+    }
+  }
+  billows.set(r, cv);
+  return cv;
 };
 
 export const paintFlow = (c: Ctx, X: number, Y: number, fx: number, fy: number, seed: number, t: number, up: boolean) => {
   // main.ts passes seed = x * 31 + y * 17; the cell's own column and row come back out of it
   const cy = (((seed % 31) * 11) % 31 + 31) % 31;
   const cx = Math.round((seed - cy * 17) / 31);
+  const v = roomRef;
   if (up) {
-    // the steam column: a faint body, and round billows that swell as they climb
-    c.globalAlpha = 0.15;
-    R(c, X, Y, U, U, '#ffffff');
-    if ((cx + cy) % 2 === 0) {
-      const k = (t * 0.55 + hash(seed, 0)) % 1;
-      const a = Math.sin(k * Math.PI);
-      const r = Math.round(6 + k * 6 + hash(seed, 4) * 2);
-      const bx = Math.round(X + 8 + (hash(seed, 5) - 0.5) * 8 + Math.sin(t * 1.6 + seed) * 3);
-      const by = Math.round(Y + U - k * U * 2.5);
-      c.globalAlpha = 0.74 * a;
-      const w1 = Math.round(r * 0.55);
-      const w2 = Math.round(r * 0.9);
-      const q = Math.max(2, Math.round(r * 0.4));
-      R(c, bx - w1, by - r, w1 * 2, q, '#ffffff');
-      R(c, bx - w2, by - r + q, w2 * 2, q, '#ffffff');
-      R(c, bx - r, by - r + q * 2, r * 2, r * 2 - q * 4, '#fffaf0');
-      R(c, bx - w2, by + r - q * 2, w2 * 2, q, '#f2ebe2');
-      R(c, bx - w1, by + r - q, w1 * 2, q, '#e0d8d0'); // the shaded underside of a billow
-      // dithered rim
-      for (let j = 0; j < 4; j++) {
-        const yy = by - r + q + j * 2 + (seed & 1);
-        R(c, bx - r - 1 - (j & 1), yy, 1, 1, '#ffffff');
-        R(c, bx + r + (j & 1), yy + 1, 1, 1, '#ffffff');
-      }
-      R(c, bx - w1 - 2, by - r + 1, 1, 1, '#ffffff');
-      R(c, bx + w1 + 1, by - r + 1, 1, 1, '#ffffff');
-      c.globalAlpha = 0.4 * a;
-      R(c, bx + w2 - 2, by - r - 3, 3, 3, '#ffffff'); // a wisp breaking away
+    // The steam column. Each column of cells paints its share once, from its lowest cell: a pale core,
+    // billows that swell as they climb and spread toward the eave, thin streaks that show the lift.
+    if (v && v.at(cx, cy + 1) === 'u') return;
+    let top = cy;
+    let left = cx;
+    let right = cx;
+    if (v) {
+      while (v.at(cx, top - 1) === 'u') top--;
+      while (v.at(left - 1, cy) === 'u') left--;
+      while (v.at(right + 1, cy) === 'u') right++;
     }
-  } else if (cy % 2 === 1 && ((cx % 12) + 12) % 12 === (cy * 7) % 12) {
-    // wind: one long ribbon to a row, two pixels thick, thinning to a tail, a single curl at its head
+    const N = right - left + 1;
+    const ci = cx - left;
+    const W = N * U;
+    const CX = X - ci * U + W / 2;
+    const H = (cy - top + 1) * U;
+    const yB = Y + U;
+    // core: a soft shaft, widening upward; its right side a tone cooler
+    const STEPS = 8;
+    for (let s = 0; s < STEPS; s++) {
+      const k = (s + 0.5) / STEPS;
+      const cw = W * (0.3 + k * 0.22);
+      const sway = Math.sin(t * 1.3 + s * 0.9) * 1.5;
+      c.globalAlpha = 0.5 - k * 0.22;
+      R(c, CX - cw / 2 + (ci * cw) / N + sway, yB - (s + 1) * (H / STEPS), cw / N + 0.5, H / STEPS, ci === N - 1 ? '#d8d4d0' : '#fffaf0');
+    }
+    // lift streaks
+    for (let j = 0; j < 3; j++) {
+      const k = (t * 1.1 + hash(seed, 20 + j)) % 1;
+      const hw = W * (0.2 + k * 0.2);
+      c.globalAlpha = 0.75 * Math.sin(k * Math.PI);
+      R(c, CX + (((ci + hash(seed, 23 + j)) / N) * 2 - 1) * hw, yB - 6 - k * (H - 16), 0.5, 9, '#ffffff');
+    }
+    const M = 7;
+    for (let j = M - 1; j >= 0; j--) {
+      const h1 = hash(seed, j);
+      const k = (t * 0.4 + j / M + h1 * 0.12 + ci * 0.37) % 1;
+      const r = Math.min(12, 5 + Math.round(k * 7 + h1 * 1.4));
+      const hw = W * (0.2 + k * 0.24);
+      const u = ((ci + 0.5 + (hash(seed, j + 7) - 0.5) * 0.9) / N) * 2 - 1;
+      const bx = CX + u * hw + Math.sin(t * 1.7 + seed + j * 2.1) * 2 + Math.max(0, k - 0.84) * 40;
+      const by = yB - 5 - k * (H - 8);
+      const sp = billow(r);
+      c.globalAlpha = Math.min(1, k / 0.05) * Math.min(1, (1 - k) / 0.16) * 0.92;
+      c.drawImage(sp, Math.round((bx - sp.width / 2) * 2) / 2, Math.round((by - sp.height / 2) * 2) / 2);
+    }
+    if (ci === 0 || ci === N - 1) {
+      // wisps peeling away from the flanks
+      const side = ci === 0 ? -1 : 1;
+      for (let j = 0; j < 2; j++) {
+        const k = (t * 0.33 + hash(seed, 40 + j) + j * 0.5) % 1;
+        const sp = billow(4);
+        c.globalAlpha = 0.7 * Math.sin(k * Math.PI);
+        c.drawImage(sp, Math.round((CX + side * (W * 0.34 + k * 22) - sp.width / 2) * 2) / 2, Math.round((yB - H * (0.3 + j * 0.3) - k * 46 - sp.height / 2) * 2) / 2);
+      }
+    }
+    c.globalAlpha = 1;
+    return;
+  }
+  const dir = Math.sign(fx) || 1;
+  const here = v ? v.at(cx, cy) : 'w';
+  if (here === 'w') windDir = dir;
+  const edge = v ? v.at(cx - 1, cy) !== here || v.at(cx + 1, cy) !== here : false;
+  // wind: short streaks rushing one way through every cell, a light stroke over a dark one so that
+  // they show on pale stone and on sky alike; thicker where the zone begins and ends
+  for (let j = 0; j < (edge ? 2 : 1); j++) {
+    const h1 = hash(seed, 60 + j);
+    const k = (t * (0.9 + h1 * 0.6) + hash(seed, 62 + j)) % 1;
+    const a = Math.sin(k * Math.PI);
+    const len = 6 + h1 * 8;
+    const sxp = X + 8 + dir * (k - 0.5) * 44 - (dir > 0 ? len : 0);
+    const syp = Y + 1.5 + hash(seed, 64 + j) * 12;
+    c.globalAlpha = 0.5 * a;
+    R(c, sxp + dir * 1.5, syp + 1, len, 0.5, '#2f4c5a');
+    c.globalAlpha = 0.85 * a;
+    R(c, sxp, syp, len, 1, '#fffaf0');
+    R(c, dir > 0 ? sxp + len : sxp - 2, syp, 2, 0.5, '#ffffff');
+  }
+  if ((((cx * 5 + cy * 3) % 4) + 4) % 4 === 0) {
+    // a petal or a leaf carried along, tumbling
+    const k = (t * 0.75 + hash(seed, 70)) % 1;
+    const bx = X + 8 + dir * (k - 0.5) * 76;
+    const by = Y + 8 + Math.sin(k * 9 + seed) * 5;
+    const pink = hash(seed, 71) > 0.45;
+    const flip = Math.sin(t * 13 + seed) > 0;
+    c.globalAlpha = Math.min(1, Math.sin(k * Math.PI) * 1.6);
+    R(c, bx, by, flip ? 2 : 1.5, flip ? 1 : 1.5, pink ? '#f8c6d2' : '#8cc47c');
+    R(c, bx + (flip ? 0 : 1), by + (flip ? 1 : 0), flip ? 2 : 0.5, flip ? 0.5 : 1.5, pink ? '#c86a86' : '#3f7a4a');
+  }
+  if (cy % 2 === 1 && ((cx % 6) + 6) % 6 === (cy * 5) % 6) {
+    // a long ribbon of wind now and then, three pixels thick, thinning to a tail, a spiral curl at its head
     const k = (t * 0.3 + hash(seed, 1)) % 1;
     const a = Math.sin(k * Math.PI);
-    const dir = Math.sign(fx) || 1;
-    const head = Math.round(X + 8 + dir * (k - 0.35) * 110);
-    const y0 = Math.round(Y + 4 + hash(seed, 2) * 8);
-    const n = 10 + Math.floor(hash(seed, 3) * 5);
+    const head = X + 8 + dir * (k - 0.35) * 110;
+    const y0 = Y + 5 + hash(seed, 2) * 7;
+    const n = 9 + Math.floor(hash(seed, 3) * 4);
     for (let j = 0; j < n; j++) {
-      const wy = y0 + Math.round(Math.sin(j * 0.6 + t * 1.4 + seed) * 2.5);
-      const thick = j < n * 0.55;
-      c.globalAlpha = (thick ? 0.6 : 0.3) * a;
-      R(c, head - dir * (j * 8 + (dir > 0 ? 8 : 0)), wy, 8, thick ? 2 : 1, '#fffaf0');
+      const wy = y0 + Math.round(Math.sin(j * 0.6 + t * 1.4 + seed) * 5) / 2;
+      const th = j < n * 0.35 ? 2.5 : j < n * 0.7 ? 1.5 : 1;
+      const sx0 = head - dir * (j * 8 + (dir > 0 ? 8 : 0));
+      c.globalAlpha = (j < n * 0.7 ? 0.85 : 0.5) * a;
+      R(c, sx0, wy, 8, th, '#fffaf0');
+      c.globalAlpha = 0.4 * a;
+      R(c, sx0, wy + th, 8, 0.5, '#2f4c5a');
     }
-    c.globalAlpha = 0.6 * a;
-    const hy = y0 + Math.round(Math.sin(t * 1.4 + seed) * 2.5);
+    c.globalAlpha = 0.85 * a;
+    const hy = y0 + Math.round(Math.sin(t * 1.4 + seed) * 5) / 2;
     const hx = (d: number, w: number) => (dir > 0 ? head + d : head - d - w);
-    R(c, hx(0, 5), hy, 5, 2, '#fffaf0');
-    R(c, hx(5, 2), hy - 2, 2, 3, '#fffaf0');
-    R(c, hx(4, 2), hy - 5, 2, 3, '#fffaf0');
-    R(c, hx(0, 4), hy - 6, 4, 2, '#fffaf0');
-    R(c, hx(-2, 2), hy - 5, 2, 3, '#fffaf0');
-    R(c, hx(0, 2), hy - 3, 2, 1, '#fffaf0');
+    // the spiral: out along the bottom, up the front, back over the top, down inside
+    R(c, hx(0, 6), hy, 6, 2.5, '#fffaf0');
+    R(c, hx(6, 2.5), hy - 2, 2.5, 4, '#fffaf0');
+    R(c, hx(7, 2), hy - 6, 2, 4.5, '#fffaf0');
+    R(c, hx(5, 2.5), hy - 8, 2.5, 2.5, '#fffaf0');
+    R(c, hx(0, 5.5), hy - 9, 5.5, 2, '#fffaf0');
+    R(c, hx(-2, 2.5), hy - 8, 2.5, 3, '#fffaf0');
+    R(c, hx(-2.5, 2), hy - 5.5, 2, 2.5, '#fffaf0');
+    R(c, hx(-1, 3), hy - 4, 3, 1.5, '#fffaf0');
+    R(c, hx(2, 1.5), hy - 5, 1.5, 1.5, '#fffaf0');
+    c.globalAlpha = 0.4 * a;
+    R(c, hx(0, 8), hy + 2.5, 8, 0.5, '#2f4c5a');
+    R(c, hx(8.5, 0.5), hy - 6, 0.5, 8, '#2f4c5a');
   }
   c.globalAlpha = 1;
   void fy;
