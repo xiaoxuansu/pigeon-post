@@ -146,3 +146,9 @@ NEXT: critics' round 3; the owner's `devvit login` and a test subreddit; then `r
 - "比如太空是不是可以更难 宇航员漂浮之类的": space should be among the hardest; idea to send to judges: in orbit the courier himself floats (the throw point drifts), nothing falls, the jet is the only control.
 - "不要忘了我的文化元素 世界观": keep the world of docs/design/WORLD.md: every map is a real age and country (East and West alternating along a timeline), its architecture is the post tower, the courier wears its dress, the carrier is of its age, a true story unlocks.
 - References locked for the rescue screen (refs/locked/scene_*.png, courier_lagoon_poses.png, courier_moon_poses.png). Scene contract and specimen page: src/proto/scenes/types.ts, preview.ts, tools/build-scenes.mjs. Art workflow running: paint -> style critic -> fix, one builder per place.
+
+### 2026-12-03 (night) — Reddit side
+- Owner created the test subreddit: r/pigeonpost_dev (public). Devvit CLI logged in as u/xiaoxuansu1104; the account has no uploaded app yet.
+- devvit.json, src/client and src/server are still the old game (Second Guess). Next: walking skeleton (rename app, new post entry that loads the rescue page as a module, menu item and daily job texts), built locally, then ASK THE OWNER before the first upload (creates the app under the owner's account; the name is hard to change). App name not yet confirmed by the owner (Pigeon Post / Pigeon Mail / Par Avion).
+- Owner's Round 02 proposal: docs/design/PIGEON_POST_ROUND02.md; four judges' review: docs/reviews/play/round02-proposal-panel.json (6.2 / 5.8 / 5.5 / 5.3; Reddit first, one mechanism per map, drop the assist-ladder boards, map 02 name versus the Venetian art, facts to check for Chang'an).
+- Stamp reference candidates: refs/candidates/stamps_a1.png, stamps_a2.png (not locked).
