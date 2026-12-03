@@ -239,3 +239,12 @@ One entry per change: who (which agent/role), what, why.
   test from the start still feeds jars a and b, no page errors, 60 fps at
   4x CPU throttle in headless Chrome. Fixes not yet re-reviewed; only a
   STYLE critic ran (no MOTION, PERFORMANCE or PLAY critic).
+- [play] Lead played the art build start to finish by script with a
+  screenshot at every stage (user: "there are bugs, go and play it"). Found:
+  the foreground gate silhouettes hid the horse at the moment of the saddle
+  throw and the courier in the first court — removed all but the one at the
+  start. Sweep of every half cell, on foot and mounted: no stuck spots, route
+  to the exit intact. Jar d measured as a player meets it: 64 settings work,
+  the best in 7 of 12 moments of the steam cycle (hard, fair).
+- [tools] artcheck now also writes motion strips (run, jump, throw, gallop,
+  horse jump, climb) and the cost of one full redraw (0.28 ms here).

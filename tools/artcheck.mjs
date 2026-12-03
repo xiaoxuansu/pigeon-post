@@ -51,9 +51,29 @@ try {
     ['ui.png', "L.reset(); L.feed('a'); L.feed('b'); L.player.x=96; L.step(['right'],10); L.toast('A paper kite. Mail tied to it rides the wind.'); L.setAim(50); L.step(['throw'],22);"],
   ];
   for (const [name, js] of scenes) { await run(js); await shot(name, 1280, 704); }
+  // motion strips: consecutive moments of each action, cropped around the courier, 3x
+  const strip = (name, setup, keys, frames, every) => ev(`(()=>{const L=__ld;L.manual=true;${setup};const cv=document.getElementById('game');let s=document.getElementById('strip');if(!s){s=document.createElement('canvas');s.id='strip';document.body.appendChild(s);}const CW=112,CH=96;s.width=CW*${frames};s.height=CH;s.style.cssText='position:absolute;left:0;top:0;width:'+(CW*${frames}*2)+'px;height:'+(CH*2)+'px;image-rendering:pixelated;z-index:9';const x=s.getContext('2d');for(let i=0;i<${frames};i++){L.step(${JSON.stringify(keys)},${every});L.redraw();x.drawImage(cv,Math.max(0,Math.min(640-CW,Math.round(L.screenX()-CW/2))),Math.max(0,Math.min(352-CH,Math.round(L.player.y*16-CH+20))),CW,CH,i*CW,0,CW,CH);}})()`);
+  const motions = [
+    ['m-run.png', "L.reset(); L.player.x=40; L.step(['right'],30)", ['right'], 10, 3],
+    ['m-jump.png', "L.reset(); L.player.x=40; L.step(['right'],30); L.step(['right','jump'],1)", ['right', 'jump'], 10, 4],
+    ['m-throw.png', "L.reset(); L.player.x=40; L.step([],20); L.setAim(45)", ['throw'], 10, 3],
+    ['m-gallop.png', "L.reset(); let g=0; while(L.player.x<6.6&&g++<400)L.step(['right'],1); L.step([],12); L.step(['interact'],1); L.player.x=36; L.step(['right'],70)", ['right'], 10, 2],
+    ['m-horsejump.png', "L.reset(); let g2=0; while(L.player.x<6.6&&g2++<400)L.step(['right'],1); L.step([],12); L.step(['interact'],1); L.player.x=36; L.step(['right'],70); L.step(['right','jump'],1)", ['right', 'jump'], 10, 5],
+    ['m-climb.png', "L.skip(); let g3=0; while(L.player.x>133.6&&g3++<300)L.step(['left'],1); L.step(['down'],30)", ['up'], 10, 4],
+  ];
+  for (const [name, setup, keys, frames, every] of motions) {
+    await strip(name, setup, keys, frames, every);
+    await sleep(80);
+    const sh = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 112 * frames * 2 > 1920 ? 1920 : 112 * frames * 2, height: 192, scale: 1 } });
+    writeFileSync(join(out, name), Buffer.from(sh.data, 'base64'));
+  }
+  await ev("document.getElementById('strip')?.remove()");
+  // cost of one full redraw of a busy screen, averaged
+  const perf = await ev("(()=>{const L=__ld;L.manual=true;L.skip();L.step(['right'],30);const t=performance.now();for(let i=0;i<200;i++)L.redraw();return ((performance.now()-t)/200).toFixed(2)})()");
+  writeFileSync(join(out, 'perf.txt'), `one full redraw of the last screen: ${perf} ms on this machine (budget: 16.7 ms per frame on a phone several times slower)\n`);
   await run("L.skip(); L.feed('d'); L.player.x=156; L.step(['right'],60); L.manual=false;");
   await shot('win.png', 1280, 704, 1700);
-  console.log(`artcheck: wrote specimen.png s1-s4.png ui.png win.png to ${out}; page errors: ${errors.length ? errors.join(' | ') : 'none'}`);
+  console.log(`artcheck: wrote specimen.png s1-s4.png ui.png win.png m-*.png perf.txt (redraw ${perf} ms) to ${out}; page errors: ${errors.length ? errors.join(' | ') : 'none'}`);
 } finally {
   chrome.kill('SIGKILL');
 }

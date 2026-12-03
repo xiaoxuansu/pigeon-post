@@ -985,6 +985,8 @@ const bench = {
     useKite = on;
   },
   flying: () => flying !== null,
+  redraw: () => draw(),
+  screenX: () => px(player.x),
   specimen: (on: boolean) => {
     specimenOn = on;
   },

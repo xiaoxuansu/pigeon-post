@@ -631,7 +631,9 @@ const paintFore = (g: Ctx, W: number) => {
   const within = (zs: [number, number][], f: number, pad: number) => zs.some(([a, b]) => f + pad > a && f - pad < b);
   // gates stand only where nothing they could cover is in play: the left end of the road,
   // the empty wall before the first bracket, and the open court after the palace gate
-  const gates = [-4, 924, 1752].filter((cx) => !within(clear, cx, 81));
+  // only the gate at the very start: playing showed the others hid the horse at the
+  // moment of the saddle throw and the courier in the first court
+  const gates = [-4].filter((cx) => !within(clear, cx, 81));
   // frond clumps: three or four to a screen, tall only where the ground below them is all they cover
   const clumps: [number, number][] = [];
   for (let f = 96; f < W - 30; f += 150 + Math.floor(hash(f, 71) * 70)) {
