@@ -103,7 +103,11 @@ const player = {
   mounted: false,
   squash: 0, // animation only: >0 stretched tall, <0 squashed flat
   squashV: 0,
-  lean: 0,
+  lean: 0, // -1..1, sprung
+  leanV: 0,
+  runPhase: 0, // 0..1, advanced by distance covered, not by time
+  stepHalf: 0,
+  runIdle: 99,
 };
 const horse = { x: (horseAt?.x ?? -99) + 0.5, y: (horseAt?.y ?? 0) + 1, present: horseAt !== null };
 let safe = { x: player.x, y: player.y };
@@ -272,6 +276,88 @@ const elRide = document.getElementById('b-ride');
 const elClimb = document.getElementById('climb');
 const elSwap = document.getElementById('b-swap');
 
+/* ---------- effects: the reference game's dust, camera and impact ----------
+   Definitions and numbers follow its particle and camera tuning (px -> cells). */
+
+type Fx = { burst: number; angle: number; spread: number; speed: [number, number]; life: [number, number]; gravity: number; drag: number; size: number; colors: string[]; alpha: number };
+const FX: Record<string, Fx> = {
+  stepDust: { burst: 2, angle: -90, spread: 100, speed: [0.375, 1.375], life: [0.18, 0.35], gravity: 2.5, drag: 4, size: 1.6, colors: ['#a08a5c', '#6f5f3e'], alpha: 0.8 },
+  jumpDust: { burst: 5, angle: -90, spread: 150, speed: [0.875, 2.5], life: [0.2, 0.4], gravity: 3.75, drag: 4, size: 2, colors: ['#a8915f', '#77633f'], alpha: 0.85 },
+  landDust: { burst: 8, angle: -90, spread: 170, speed: [1.25, 3.75], life: [0.25, 0.5], gravity: 5, drag: 5, size: 2.4, colors: ['#b39a66', '#8a7448', '#5c4d30'], alpha: 0.9 },
+  // the relay horse raises the red dust of the post road
+  redDust: { burst: 4, angle: -110, spread: 110, speed: [0.8, 3], life: [0.3, 0.6], gravity: 3, drag: 4, size: 2.6, colors: ['#c9744a', '#a85a36', '#d99a6c'], alpha: 0.85 },
+  splash: { burst: 10, angle: -90, spread: 80, speed: [3.1, 9.4], life: [0.3, 0.6], gravity: 32.5, drag: 0, size: 2, colors: ['#cfe8dc', '#8fb8a8'], alpha: 0.9 },
+  spark: { burst: 14, angle: -90, spread: 200, speed: [1.1, 4.4], life: [0.35, 0.9], gravity: -1.9, drag: 2.5, size: 1.6, colors: ['#fff3c4', '#ffd27a', '#d98a3a'], alpha: 1 },
+};
+type Particle = { x: number; y: number; vx: number; vy: number; age: number; life: number; fx: Fx; color: string };
+const particles: Particle[] = [];
+let seed = 12345;
+const rnd = () => {
+  seed = (seed * 1664525 + 1013904223) >>> 0;
+  return seed / 4294967296;
+};
+const burst = (fx: Fx | undefined, x: number, y: number, count?: number) => {
+  if (!fx) return;
+  for (let i = 0; i < (count ?? fx.burst); i++) {
+    const ang = ((fx.angle + (rnd() - 0.5) * fx.spread) * Math.PI) / 180;
+    const sp = fx.speed[0] + rnd() * (fx.speed[1] - fx.speed[0]);
+    particles.push({
+      x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, age: 0,
+      life: fx.life[0] + rnd() * (fx.life[1] - fx.life[0]), fx,
+      color: fx.colors[Math.floor(rnd() * fx.colors.length)] ?? '#fff',
+    });
+  }
+  if (particles.length > 400) particles.splice(0, particles.length - 400);
+};
+const stepParticles = (dt: number) => {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const q = particles[i];
+    if (!q) continue;
+    q.age += dt;
+    if (q.age >= q.life) {
+      particles.splice(i, 1);
+      continue;
+    }
+    const k = Math.max(0, 1 - q.fx.drag * dt);
+    q.vx *= k;
+    q.vy = q.vy * k + q.fx.gravity * dt;
+    q.x += q.vx * dt;
+    q.y += q.vy * dt;
+  }
+};
+
+// camera: looks ahead of the run, flips sides only after a committed turn,
+// takes a small downward kick on a hard landing and rattles when hurt
+const cam = { lookX: 0, side: 1, runT: 0, runD: 0, kickY: 0, trauma: 0, t: 0, sx: 0, sy: 0 };
+let hitstop = 0;
+const stepCamera = (dt: number) => {
+  const lead = player.mounted ? 6 : 2.5;
+  const dir = Math.abs(player.vx) >= 3.75 ? Math.sign(player.vx) : 0;
+  if (dir !== 0 && dir !== cam.side) {
+    cam.runT += dt;
+    cam.runD += Math.abs(player.vx) * dt;
+    if (cam.runD >= 1.5 || cam.runT >= 0.3) {
+      cam.side = dir;
+      cam.runT = 0;
+      cam.runD = 0;
+    }
+  } else {
+    cam.runT = 0;
+    cam.runD = 0;
+  }
+  const goal = cam.side * lead;
+  const rest = Math.abs(goal - cam.lookX);
+  const full = (player.mounted ? 16 : 6.9) * dt;
+  cam.lookX = approach(cam.lookX, goal, rest >= 0.625 ? full : Math.max(full * 0.12, (full * rest) / 0.625));
+  const target = Math.max(0, Math.min(W - VIEW_W, player.x - VIEW_W / 2 + cam.lookX));
+  camX += (target - camX) * (1 - Math.exp(-24 * dt));
+  cam.kickY -= cam.kickY * Math.min(1, 14 * dt);
+  cam.t += dt;
+  cam.sx = 6 * cam.trauma * Math.sin(cam.t * 157);
+  cam.sy = 4 * cam.trauma * Math.sin(cam.t * 131 + 1.7);
+  cam.trauma = Math.max(0, cam.trauma - 2 * dt);
+};
+
 /* ---------- simulation ---------- */
 
 const handPos = (): Pt => ({
@@ -288,6 +374,9 @@ const bodyHits = (x: number, y: number, tall: number, half: number): boolean => 
 };
 
 const respawn = (why: string) => {
+  burst(FX.splash, player.x, player.y - 0.4, 14);
+  cam.trauma = Math.min(1, cam.trauma + 0.5);
+  hitstop = 8;
   player.x = safe.x;
   player.y = safe.y;
   player.vx = 0;
@@ -317,6 +406,11 @@ const resetRoom = () => {
   useKite = false;
   hasKite = false;
   camX = 0;
+  cam.lookX = 0;
+  cam.side = 1;
+  cam.trauma = 0;
+  cam.kickY = 0;
+  particles.length = 0;
   toast = { text: 'Back to the start of the road.', until: 2 };
   if (horseAt) {
     horse.x = horseAt.x + 0.5;
@@ -381,6 +475,9 @@ const throwNow = () => {
 
 const stepPlayer = (dt: number) => {
   const P = player.mounted ? RIDE : MOVE;
+  const prevVx = player.vx;
+  const prevX = player.x;
+  let justLanded = false;
   const tall = player.mounted ? 2.4 : 1.5;
   const half = player.mounted ? 0.75 : 0.3;
   const charging = aim.charging;
@@ -468,10 +565,12 @@ const stepPlayer = (dt: number) => {
       consume('jump');
       if (down('down') && !player.mounted && platformUnder()) {
         player.dropTimer = 0.15; // down + jump: drop through a platform
+        burst(FX.stepDust, player.x, player.y, 2);
       } else {
         player.vy = -P.jumpSpeed;
         player.canCut = true;
         kick(P.stretchJump);
+        burst(FX.jumpDust, player.x, player.y, player.mounted ? 9 : undefined);
       }
       player.coyote = 0;
       player.onGround = false;
@@ -530,7 +629,14 @@ const stepPlayer = (dt: number) => {
       player.vy = 0;
       player.onGround = true;
       player.onLadder = false;
-      if (!wasGround && fallSpeed > 4) kick(-(0.08 + (P.squashLand - 0.08) * Math.min(1, fallSpeed / P.maxFall)));
+      if (!wasGround && fallSpeed > 4) {
+        kick(-(0.08 + (P.squashLand - 0.08) * Math.min(1, fallSpeed / P.maxFall)));
+        burst(FX.landDust, player.x, player.y, Math.round((3 + (fallSpeed * 16) / 50) * (player.mounted ? 1.6 : 1)));
+        const hard = (fallSpeed - 0.8 * P.maxFall) / (0.2 * P.maxFall);
+        if (player.mounted) cam.kickY += 3;
+        else if (hard >= 0) cam.kickY += 2 + 2 * Math.min(1, hard);
+        justLanded = true;
+      }
     } else player.y = ny;
   } else if (bodyHits(player.x, ny, tall, half - 0.01)) {
     // bonked: slip past a corner if only the edge of the head caught it
@@ -549,11 +655,41 @@ const stepPlayer = (dt: number) => {
     if (!slipped) player.vy = 0;
   } else player.y = ny;
 
-  // weight lives in the animation: a damped spring for squash and stretch
+  // weight lives in the animation, on damped springs: stretch on the way up
+  // and down, squash on landing, a lean into speed and into acceleration
+  const airborne = !player.onGround && !player.onLadder;
   const w = Math.PI * 2 * 7;
-  player.squashV += (-w * w * player.squash - 2 * 0.35 * w * player.squashV) * dt;
+  const squashTarget = airborne ? 0.1 * Math.min(1, Math.abs(player.vy) / P.maxFall) : 0;
+  player.squashV += (w * w * (squashTarget - player.squash) - 2 * 0.35 * w * player.squashV) * dt;
   player.squash += player.squashV * dt;
-  player.lean = approach(player.lean, (player.vx / P.run) * 0.18, 2.4 * dt);
+  const accelN = Math.max(-1, Math.min(1, (player.vx - prevVx) / dt / P.accel));
+  const leanTarget = 0.6 * Math.max(-1.5, Math.min(1.5, player.vx / P.run)) + 0.4 * accelN;
+  const wl = Math.PI * 2 * 5;
+  player.leanV += (wl * wl * (leanTarget - player.lean) - 2 * 0.9 * wl * player.leanV) * dt;
+  player.lean += player.leanV * dt;
+
+  // the run cycle is driven by ground covered; each half-cycle is a footfall
+  if (player.onGround && !player.onLadder) {
+    const moved = player.x - prevX;
+    if (justLanded) {
+      player.runPhase = 0;
+      player.stepHalf = 0;
+      player.runIdle = 0;
+    }
+    if (moved !== 0) {
+      if (player.runIdle >= 6) {
+        player.runPhase = 0.28; // from rest: start on a push-off
+        player.stepHalf = 0;
+      }
+      player.runIdle = 0;
+      player.runPhase = (player.runPhase + Math.abs(moved) / (player.mounted ? 6 : 5)) % 1;
+      const halfNow = player.runPhase < 0.5 ? 0 : 1;
+      if (halfNow !== player.stepHalf) {
+        player.stepHalf = halfNow;
+        burst(player.mounted ? FX.redDust : FX.stepDust, player.x - player.facing * (player.mounted ? 0.7 : 0.1), player.y);
+      }
+    } else if (player.runIdle < 99) player.runIdle++;
+  } else player.runIdle = 99;
 
   if (player.onGround && solid(Math.floor(player.x), Math.floor(player.y))) {
     safe = { x: player.x, y: player.y };
@@ -622,13 +758,18 @@ const stepMailFlight = (dt: number) => {
       fed.add(c);
       chomp[c] = time;
       toast = { text: 'DELIVERED — it chews thoughtfully.', until: time + 2.4 };
+      burst(FX.spark, cx + 0.5, cy + 0.1);
+      hitstop = 4;
       flying = null;
       return;
     }
     return endFlight('HIT THE RIM');
   }
   if (cx < -2 || cx > W + 2 || cy < -40) return endFlight('LOST');
-  if (hazard(cx, cy)) return endFlight('SANK');
+  if (hazard(cx, cy)) {
+    burst(FX.splash, f.m.x, cy + 0.1, 6);
+    return endFlight('SANK');
+  }
   if (solid(cx, cy) || platform(cx, cy) || cy >= H) {
     const target = nearestBox(f.m.x);
     if (!target) return endFlight('RETURNED');
@@ -641,8 +782,8 @@ const stepMailFlight = (dt: number) => {
 
 /* ---------- drawing (placeholder look) ---------- */
 
-const px = (x: number) => Math.round((x - camX) * PX);
-const py = (y: number) => Math.round(y * PX);
+const px = (x: number) => Math.round((x - camX) * PX + cam.sx);
+const py = (y: number) => Math.round(y * PX + cam.sy + cam.kickY);
 const rect = (x: number, y: number, w: number, h: number, color: string) => {
   ctx.fillStyle = color;
   ctx.fillRect(px(x), py(y), Math.round(w * PX), Math.round(h * PX));
@@ -737,6 +878,14 @@ const draw = () => {
     }
   }
 
+  for (const q of particles) {
+    const k = q.age / q.life;
+    ctx.globalAlpha = q.fx.alpha * (1 - k);
+    ctx.fillStyle = q.color;
+    const sz = Math.max(1, Math.round((q.fx.size + (1 - q.fx.size) * k) * 2));
+    ctx.fillRect(px(q.x), py(q.y) - sz, sz, sz);
+  }
+  ctx.globalAlpha = 1;
   if (horse.present && !player.mounted) drawHorse(horse.x, horse.y, 0);
   if (player.mounted) drawHorse(player.x, player.y, Math.abs(player.vx));
   drawPigeon();
@@ -836,11 +985,13 @@ const draw = () => {
 };
 
 const drawHorse = (x: number, y: number, speed: number) => {
-  const bob = speed > 1 ? Math.sin(time * 18) * 0.08 : 0;
+  const gait = player.runPhase * Math.PI * 2;
+  const moving = speed > 1 && player.onGround;
+  const bob = moving ? Math.sin(gait * 2) * 0.08 : speed > 1 ? -0.06 : 0;
   rect(x - 0.9, y - 1.5 + bob, 1.8, 0.8, '#8a5a34');
   rect(x + 0.55, y - 2.2 + bob, 0.45, 0.9, '#8a5a34');
   rect(x + 0.6, y - 2.45 + bob, 0.7, 0.4, '#8a5a34');
-  const swing = speed > 1 ? Math.sin(time * 18) * 0.3 : 0;
+  const swing = moving ? Math.sin(gait) * 0.32 : speed > 1 ? 0.28 : 0;
   rect(x - 0.75 + swing, y - 0.75, 0.22, 0.75, '#6d4320');
   rect(x + 0.5 - swing, y - 0.75, 0.22, 0.75, '#6d4320');
   rect(x - 1.15, y - 1.45 + bob, 0.3, 0.6, '#4a2c14');
@@ -850,7 +1001,7 @@ const drawPigeon = () => {
   const base = player.y - (player.mounted ? 1.5 : 0);
   const sy = 1 + player.squash; // taller when stretched
   const sx = 1 - player.squash * 0.7; // and thinner
-  const lean = (aim.charging ? -player.facing * 0.12 : 0) + (player.mounted ? 0 : player.lean);
+  const lean = (aim.charging ? -player.facing * 0.12 : 0) + player.lean * (player.mounted ? 0.08 : 0.2);
   const bx = (o: number) => player.x + o * sx + lean;
   const by = (o: number) => base - o * sy;
   rect(bx(-0.32), by(1.15), 0.64 * sx, 0.95 * sy, '#7f8ea3');
@@ -859,7 +1010,7 @@ const drawPigeon = () => {
   rect(bx(player.facing * 0.1 - 0.04) + lean * 0.6, by(1.42), 0.08, 0.08, '#14161a');
   rect(bx(-0.34), by(0.95), 0.68 * sx, 0.1, '#c8371b');
   if (!player.mounted) {
-    const step = player.onGround && Math.abs(player.vx) > 0.5 ? Math.sin(time * 26) * 0.14 : 0;
+    const step = player.onGround && Math.abs(player.vx) > 0.5 ? Math.sin(player.runPhase * Math.PI * 2) * 0.16 : 0;
     const tuck = player.onGround ? 0 : 0.08;
     rect(player.x - 0.18 + step, base - 0.22 + tuck, 0.1, 0.22 - tuck, '#e8883a');
     rect(player.x + 0.08 - step, base - 0.22 + tuck, 0.1, 0.22 - tuck, '#e8883a');
@@ -870,12 +1021,19 @@ const drawPigeon = () => {
 
 const tick = () => {
   pollInput();
+  if (hitstop > 0) {
+    hitstop--; // a held beat on impact: the world freezes, the camera does not
+    stepCamera(STEP);
+    return;
+  }
   if (!won) {
     time += STEP;
     stepPlayer(STEP);
     stepMailFlight(STEP / 2);
     stepMailFlight(STEP / 2);
   }
+  stepParticles(STEP);
+  stepCamera(STEP);
 };
 // Test bench: lets a script play the real build step by step, with the same
 // input path the keyboard uses, instead of trusting the room checker alone.
@@ -918,8 +1076,6 @@ const frame = (now: number) => {
     if (!bench.manual) tick();
     acc -= STEP;
   }
-  const target = Math.max(0, Math.min(W - VIEW_W, player.x - VIEW_W / 2 + player.facing * 5));
-  camX += (target - camX) * 0.08;
   draw();
   requestAnimationFrame(frame);
 };

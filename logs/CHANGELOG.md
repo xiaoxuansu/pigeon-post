@@ -203,3 +203,11 @@ One entry per change: who (which agent/role), what, why.
   OPEN RISK for HACKATHON.md: whether the Reddit app lets a Devvit web view
   rotate to landscape has not been checked.
 - [rooms] Ladder added on the right side of the palace terrace (x=139): the user jumped down and could not get back. Checked in the real build: climb back works; jar d still kite-only.
+- [feel] Action effects ported from the reference (user: "imitate his action
+  effects too"): its particle definitions for footfall, jump, landing and
+  splash dust (px → cells); run cycle driven by ground covered with a
+  footfall every half cycle; squash spring with an air-stretch target; lean
+  on a second spring (speed + acceleration); camera look-ahead that flips
+  only after a committed turn; landing kick; trauma shake and hit-stop on a
+  soak; a short hit-stop and sparks on delivery. Ours: red dust under the
+  relay horse. Not ported: his rig (cloak, IK), lighting, sound.
