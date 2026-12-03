@@ -313,3 +313,16 @@ One entry per change: who (which agent/role), what, why.
   round trip, same verdict twice, and eight kinds of forged record rejected.
   Found on the way: the drum had been acting as bellows in the wind field;
   fixed.
+- [par-avion] First prototype of the locked direction. `src/game/golf.ts`
+  (rules, no browser): places with their own physics — Tang air (drag, kite),
+  the sea (buoyancy: a bottle rises, a stone sinks; currents), the Moon (one
+  sixth gravity, no air) — surfaces (stone, sand, ice), jars with the mouth up
+  or hanging mouth down, a deterministic flight, a referee that replays a
+  round, and a breadth-first solver that finds par. `src/proto/golf.ts` +
+  `tools/build-golf.mjs`: portrait page, pull back and let go, the courier
+  goes to where the mail lies, throws against par, a line on the letter, the
+  day's story on delivery, round record. `tools/golf-check.mjs`: four holes
+  solved (par 1, 1, 2, 2) and each answer accepted by the referee; in the
+  page, a simulated finger throw works and the solver's answers deliver on
+  all four holes. Arm strength raised to 40 cells/s so a throw can cross the
+  screen. Story facts are from memory and NOT yet verified.
