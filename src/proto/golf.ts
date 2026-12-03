@@ -21,7 +21,7 @@ const b: Ctx = unitContext(bgCanvas, VW, VH);
 
 /* ---------- state ---------- */
 
-let hole: Hole = HOLES[0] ?? { id: '', place: 'tang', name: '', rows: [], zones: [], start: { x: 1, y: 1 }, story: '' };
+let hole: Hole = HOLES[0] ?? { id: '', place: 'tang', name: '', rows: [], zones: [], start: { x: 1, y: 1 }, twist: '', story: '' };
 let par = 0;
 let at = { x: 0, y: 0, hang: false };
 let seen = { x: 0, y: 0 }; // where the courier is drawn (he travels to the mail)
@@ -33,6 +33,16 @@ let time = 0;
 let note = { text: '', until: 0 };
 let flight: { trail: Trail; i: number; out: Outcome; c: Carrier } | null = null;
 let lastTrail: Trail = [];
+let wonAt = 0;
+// a lost letter gets a short scene of its own: losing should be worth watching
+let gag: { kind: 'goose' | 'fish' | 'star' | 'pit'; x: number; y: number; t0: number } | null = null;
+const GAG = 1.5;
+const GAG_LINES: Record<string, string[]> = {
+  goose: ['A goose took it. Geese cannot read.', 'Over the wall. Somebody is wrapping dumplings in it now.'],
+  fish: ['A fish ate it. It did not reply.', 'Swallowed. The fish looks better informed.'],
+  star: ['It left the Moon. Nothing up here ever stops.', 'A new star. It will not be coming back down.'],
+  pit: ['Down the rille. It is still falling, slowly.', 'Into the dark. The dark kept it.'],
+};
 const drag = { on: false, sx: 0, sy: 0, x: 0, y: 0 };
 
 const place = () => PLACES[hole.place] ?? PLACES.tang;
@@ -51,6 +61,7 @@ const load = (i: number) => {
   carrier = 0;
   won = false;
   flight = null;
+  gag = null;
   lastTrail = [];
   bake();
   const share = document.getElementById('g-share');
@@ -83,13 +94,21 @@ const land = (f: NonNullable<typeof flight>) => {
   lastTrail = f.trail;
   if (f.out.end === 'in') {
     won = true;
+    wonAt = time;
     finish();
-  } else if (f.out.end === 'rest') {
-    at = { x: f.out.x, y: f.out.y, hang: f.out.hang };
-  } else {
-    lost++;
-    say('Lost. It counts as a throw; the courier tries again from the same spot.');
+    return;
   }
+  if (f.out.end === 'rest') at = { x: f.out.x, y: f.out.y, hang: f.out.hang };
+  else {
+    lost++;
+    const pit = cell(hole, Math.floor(f.out.x), Math.floor(f.out.y)) === 'x' || f.out.y > H;
+    const kind = pit ? 'pit' : hole.place === 'sea' ? 'fish' : hole.place === 'moon' ? 'star' : 'goose';
+    gag = { kind, x: Math.max(1.5, Math.min(W - 1.5, f.out.x)), y: Math.max(4, Math.min(H - 1.5, f.out.y)), t0: time };
+    const lines = GAG_LINES[kind] ?? [];
+    say(`${lines[(lost - 1) % Math.max(1, lines.length)] ?? 'Lost.'} That counts as a throw.`);
+  }
+  // struggling? the hole gives up its one secret
+  if (par && strokes.length === par + 2 && hole.twist) say(`Hint: ${hole.twist}`, 8);
 };
 
 const letterText = (): string => {
@@ -122,7 +141,15 @@ const toUnits = (e: PointerEvent) => {
   return { x: ((e.clientX - r.left) / r.width) * VW, y: ((e.clientY - r.top) / r.height) * VH };
 };
 canvas.addEventListener('pointerdown', (e) => {
-  if (won || flight) return;
+  if (won) {
+    // one tap plays the hole again: no button to find
+    if (time - wonAt > 0.7) load(HOLES.indexOf(hole));
+    return;
+  }
+  if (flight) {
+    flight.i = flight.trail.length; // a tap during a flight skips to where it lands
+    return;
+  }
   e.preventDefault();
   canvas.setPointerCapture(e.pointerId);
   const q = toUnits(e);
@@ -300,6 +327,67 @@ const drawMail = (px: number, py: number, cr: Carrier, spin: number) => {
   } else paintLetter(c, px, py, spin);
 };
 
+const drawGag = (g: NonNullable<typeof gag>) => {
+  const k = (time - g.t0) / GAG;
+  if (k >= 1) {
+    gag = null;
+    return;
+  }
+  const dir = g.x > W / 2 ? -1 : 1;
+  const flap = Math.sin(time * 26) > 0;
+  let px = X(g.x);
+  let py = Y(g.y);
+  let word = '';
+  if (g.kind === 'goose') {
+    px += dir * (k * 150 - 20);
+    py -= k * 46 + Math.sin(k * 9) * 3;
+    R(c, px - 7, py - 3, 14, 6, '#fbf6ea');
+    R(c, px - 7 * dir - (dir > 0 ? 3 : 0), py - 2, 3, 3, '#e8e0cf');
+    R(c, px + 6 * dir - (dir > 0 ? 0 : 3), py - 8, 3, 7, '#fbf6ea');
+    R(c, px + 6 * dir - (dir > 0 ? 0 : 4), py - 10, 4, 3, '#fbf6ea');
+    R(c, px + 9 * dir - (dir > 0 ? 0 : 3), py - 9, 3, 1.5, '#e98a2b');
+    R(c, px + 7 * dir, py - 9.5, 1, 1, PAL.ink);
+    R(c, px - 4, flap ? py - 9 : py + 2, 9, 6, '#e8e0cf');
+    R(c, px + 11 * dir - (dir > 0 ? 0 : 5), py - 8, 5, 4, PAL.paper);
+    R(c, px + 13 * dir - (dir > 0 ? 0 : 1), py - 7, 1, 1, PAL.red);
+    word = 'HONK';
+  } else if (g.kind === 'fish') {
+    px += dir * (k * 130 - 30);
+    py += Math.sin(k * 8) * 4;
+    R(c, px - 9, py - 5, 18, 10, '#e9a23b');
+    R(c, px - 6, py - 7, 12, 2, '#e9a23b');
+    R(c, px - 6, py + 5, 12, 2, '#c97f22');
+    R(c, px - 13 * dir - (dir > 0 ? 0 : -9), py - 6 + (flap ? 1 : 0), 4, 12, '#c97f22');
+    R(c, px + 4 * dir - 1, py - 3, 2.5, 2.5, '#ffffff');
+    R(c, px + 4 * dir, py - 2, 1.5, 1.5, PAL.ink);
+    R(c, px - 2, py - 5, 2, 10, '#fbf6ea');
+    for (let i = 0; i < 5; i++) {
+      c.globalAlpha = 1 - k;
+      R(c, X(g.x) + Math.sin(i * 2.1 + time * 3) * 6, Y(g.y) - k * (40 + i * 14), 2 + (i % 2), 2 + (i % 2), '#dff6ff');
+    }
+    c.globalAlpha = 1;
+    word = 'GULP';
+  } else if (g.kind === 'star') {
+    px += dir * -k * 10;
+    py -= k * 14;
+    const r = (1 - k) * 7 * (flap ? 1 : 0.6) + 1;
+    R(c, px - r, py - 0.75, r * 2, 1.5, '#ffffff');
+    R(c, px - 0.75, py - r, 1.5, r * 2, '#ffffff');
+    R(c, px - 1.5, py - 1.5, 3, 3, '#fff3c4');
+    word = k > 0.25 ? 'BYE' : '';
+  } else {
+    for (let i = 0; i < 7; i++) {
+      c.globalAlpha = (1 - k) * 0.8;
+      R(c, px + (hash(i, 4) - 0.5) * 30 * (0.4 + k), py - k * (10 + hash(i, 8) * 30), 3 + (i % 3), 3 + (i % 3), hole.place === 'moon' ? '#c4c7ce' : '#dff6ff');
+    }
+    c.globalAlpha = 1;
+    word = k > 0.3 ? '. . .' : '';
+  }
+  if (word) text(c, word, Math.max(24, Math.min(VW - 24, px)), py - 20 - k * 6, hole.place === 'tang' ? PAL.line : '#ffffff', 2, 'center');
+  // the courier takes it personally
+  text(c, '?!', X(seen.x) + 12, Y(seen.y) - 34 - Math.sin(k * Math.PI) * 4, PAL.red, 2, 'center');
+};
+
 const draw = () => {
   c.drawImage(bgCanvas, 0, 0);
   drawZones();
@@ -347,6 +435,7 @@ const draw = () => {
     const q = flight.trail[Math.min(flight.trail.length - 1, Math.floor(flight.i))];
     if (q) drawMail(X(q.x), Y(q.y), flight.c, flight.i * 0.5);
   }
+  if (gag) drawGag(gag);
   // the pull: a band from the hand, and only the first breath of the flight
   const p = drag.on ? pull() : null;
   const cr = carriers()[carrier];
@@ -378,7 +467,7 @@ const draw = () => {
     R(c, 30, 318, VW - 60, 2, PAL.red);
     text(c, 'DELIVERED', VW / 2, 262, PAL.red, 3, 'center');
     text(c, `${strokes.length} THROW${strokes.length === 1 ? '' : 'S'}  ·  ${scoreWord(strokes.length)}`, VW / 2, 290, PAL.line, 2, 'center');
-    text(c, 'R: PLAY IT AGAIN', VW / 2, 308, '#8a7a60', 1, 'center');
+    text(c, 'TAP TO PLAY IT AGAIN', VW / 2, 308, '#8a7a60', 1, 'center');
   }
 };
 const wrap = (s: string, n: number): string[] => {
@@ -399,7 +488,8 @@ const wrap = (s: string, n: number): string[] => {
 const tick = (dt: number) => {
   time += dt;
   if (flight) {
-    flight.i += 40 * dt; // the trail holds 40 points a second: this plays it back in real time
+    // the trail holds 40 points a second: real time for three seconds, then faster and faster
+    flight.i += 40 * dt * (1 + Math.max(0, flight.i / 40 - 3) * 0.9);
     if (flight.i >= flight.trail.length) {
       const f = flight;
       flight = null;

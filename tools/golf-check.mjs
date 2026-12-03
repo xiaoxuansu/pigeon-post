@@ -5,6 +5,7 @@ import { ARM, ENGINE, HOLES, PLACES, fly, hand, judge, solve } from '../src/game
 let bad = 0;
 for (const h of HOLES) {
   const t0 = Date.now();
+  if (!h.twist) { console.log(`${h.id.padEnd(8)} HAS NO TWIST: every hole needs one thing that goes against instinct`); bad++; }
   const s = solve(h, 4);
   if (!s) { console.log(`${h.id.padEnd(8)} NO SOLUTION within 4 throws`); bad++; continue; }
   const v = judge({ v: ENGINE, hole: h.id, strokes: s.way, says: '' });

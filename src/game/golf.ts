@@ -59,6 +59,8 @@ export type Hole = {
   rows: string[];
   zones: Zone[];
   start: { x: number; y: number };
+  /** the one thing here that goes against instinct: every hole must have one (shown as the hint) */
+  twist: string;
   story: string;
 };
 
@@ -82,6 +84,7 @@ export const HOLES: Hole[] = [
     rows: build([[0, 38, W, 2, '#'], [10, 35, 5, 3, '#'], [12, 34, 1, 1, 'a']]),
     zones: [],
     start: { x: 4.5, y: 38 },
+    twist: 'A full pull sails over the wall. The jar wants a soft, high lob.',
     story: 'Chang\'an under the Tang was the largest city on Earth, a million people inside its walls. Its post stations stood a day\'s ride apart, and an urgent letter could cross the empire by relay in days.',
   },
   {
@@ -89,6 +92,7 @@ export const HOLES: Hole[] = [
     rows: build([[0, 38, W, 2, '#'], [14, 13, 7, 25, '#'], [12, 5, 10, 1, '#'], [17, 12, 1, 1, 'a']]),
     zones: [{ x: 6, y: 9, w: 3, h: 29, fx: 0, fy: -33 }, { x: 4, y: 7, w: 14, h: 4, fx: 15, fy: 0 }],
     start: { x: 3.5, y: 38 },
+    twist: 'Do not aim at the jar. Give the kite to the hot air over the brazier and let the wind under the eave finish it.',
     story: 'In 549 the besieged city of Jiankang is said to have sent a kite over the enemy lines to call for help. Paper kites carried messages in China long before they were toys.',
   },
   {
@@ -96,6 +100,7 @@ export const HOLES: Hole[] = [
     rows: build([[0, 38, W, 2, 's'], [9, 18, 13, 2, '#'], [9, 20, 1, 6, '#'], [16, 20, 1, 1, 'v'], [0, 30, 4, 8, '#']]),
     zones: [{ x: 4, y: 26, w: 18, h: 4, fx: -9, fy: 0 }],
     start: { x: 6.5, y: 38 },
+    twist: 'The jar hangs mouth down, so the way in is from below: a corked bottle falls upward.',
     story: 'Around 1500 Leonardo da Vinci, working for Venice, sketched a diving apparatus of leather and cane so that men might walk the lagoon floor. He kept the full design to himself, writing that men would use it for murder at the bottom of the sea.',
   },
   {
@@ -103,6 +108,7 @@ export const HOLES: Hole[] = [
     rows: build([[0, 36, 7, 4, 's'], [7, 39, 9, 1, 'x'], [16, 34, 6, 6, 's'], [19, 33, 1, 1, 'a'], [10, 0, 2, 22, '#']]),
     zones: [],
     start: { x: 3.5, y: 36 },
+    twist: 'Nothing slows down up here. Throw far more gently than feels right, and mind the wall overhead.',
     story: 'In 1971 Alan Shepard hit two golf balls on the Moon with a club head fixed to a sampling tool. He said the second went "miles and miles"; later measurements put it at about forty yards. With no air and one sixth the pull, even that was a one-handed swing in a stiff suit.',
   },
 ];

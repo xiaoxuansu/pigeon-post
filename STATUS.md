@@ -88,3 +88,9 @@ Fixed by research: the Reddit webview is locked to portrait; thirty seconds to f
 Kept and reused: code-drawn art kit (src/proto/art/), mail physics, deterministic records + referee idea (src/game/delivery.ts), solver idea.
 Shelved, not deleted: the landscape Huaqing room (src/proto/main.ts), the tower tool-placing sample (src/proto/tower.ts).
 Blocked on the user: `devvit login`, a test subreddit.
+
+### 2026-12-03 — three lessons from the top browser games, built into Par Avion
+- Retry without a button: a tap during a flight skips to the landing; long flights speed up after 3 s; after delivery one tap plays the hole again.
+- Losing is a scene: goose (Tang), fish (sea), new star (Moon), dust down the rille; a line per loss; the courier reacts.
+- RULE: every hole has a `twist` (one thing against instinct). `tools/golf-check.mjs` fails a hole without one. It is shown as the hint at par + 2 throws.
+- Played by script at phone width: all four loss scenes, skip, hint, win and tap-to-replay; no page errors. Not yet played by a person.
