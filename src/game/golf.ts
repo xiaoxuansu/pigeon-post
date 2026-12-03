@@ -4,12 +4,14 @@
 // The page plays with this file, the solver finds par with it, and the server
 // can re-run any record with it.
 
-export const ENGINE = 4;
+export const ENGINE = 6;
 export const W = 22;
 export const H = 40;
 export const ARM = 40; // cells per second at full pull, unless the place says otherwise
 /** How a pull becomes a throw: `full` art units of finger travel is the whole arm, and strength is (travel / full) ^ ease. */
 export const PULL = { full: 140, ease: 1.3 };
+/** The rules run at this many steps a second. A tap is kept as the step of its flight it came on. */
+export const HZ = 240;
 
 export type Carrier = {
   id: string;
@@ -20,6 +22,10 @@ export type Carrier = {
   buoy: number;
   /** how lively it is off a surface (multiplies the surface's bounce) */
   bounce: number;
+  /** how hard a surface holds it once it is down (multiplies the surface's friction): without it, 1. Paper clings to ice; a sled does not */
+  grip?: number;
+  /** how much harder the medium grips it up and down than sideways: without it, 1. A paper plane keeps its speed and hardly sinks */
+  sink?: number;
 };
 
 export type Place = {
@@ -45,19 +51,45 @@ export const PLACES: Record<string, Place> = {
   },
   sea: {
     id: 'sea', name: 'The drowned lagoon', gravity: 56.25, drag: 2.6, lift: 0.86,
-    carriers: [{ id: 'bottle', name: 'Bottle', drag: 1, buoy: 1.45, bounce: 0.4 }, { id: 'stone', name: 'Stone', drag: 0.7, buoy: 0.45, bounce: 0.3 }],
-    blurb: 'Water holds everything back. A corked bottle rises; a letter tied to a stone sinks. Currents carry both.',
+    carriers: [
+      { id: 'anchor', name: 'Bottle on a stone', drag: 0.7, buoy: 0.45, bounce: 0.3 },
+      { id: 'bottle', name: 'Corked bottle', drag: 1, buoy: 1.9, bounce: 0.4 },
+      { id: 'flooded', name: 'Flooded bottle', drag: 0.7, buoy: 0.45, bounce: 0.3 },
+    ],
+    blurb: 'Water holds everything back. A corked bottle falls upward; one that is tied to a stone, or full of water, sinks.',
   },
   moon: {
     id: 'moon', name: 'Mare Tranquillitatis, 2150', gravity: 9.3, drag: 0, lift: 0,
-    carriers: [plain(1), { id: 'capsule', name: 'Capsule', drag: 1, buoy: 1, bounce: 3 }],
-    blurb: 'One sixth the pull and no air at all. Nothing slows down, and the gentlest throw goes a long way.',
+    carriers: [{ id: 'capsule', name: 'Capsule', drag: 1, buoy: 1, bounce: 3 }, { id: 'retro', name: 'Capsule, braked', drag: 1, buoy: 1, bounce: 3 }],
+    blurb: 'One sixth the pull and no air at all. Nothing slows down unless it fires its own jet.',
     arm: 16,
+  },
+  ice: {
+    id: 'ice', name: 'Norton Sound, 1925', gravity: 56.25, drag: 0.48, lift: 0,
+    carriers: [
+      { id: 'letter', name: 'Letter', drag: 2.4, buoy: 1, bounce: 0.2, grip: 30 },
+      { id: 'sled', name: 'Sled', drag: 0.5, buoy: 1, bounce: 2, grip: 0.4 },
+    ],
+    blurb: 'Sea ice. Paper lies where it falls; anything on runners never stops sliding.',
+  },
+  desert: {
+    id: 'desert', name: 'Cape Juby, 1927', gravity: 56.25, drag: 0.4, lift: 0,
+    carriers: [plain(1), { id: 'plane', name: 'Paper plane', drag: 0.3, buoy: 1, bounce: 0.2, sink: 70 }],
+    blurb: 'Hot, thin air over sand. A folded letter drops like a stone; with wings it keeps its speed and hardly sinks.',
   },
 };
 export const armOf = (p: Place): number => p.arm ?? ARM;
 
 export type Zone = { x: number; y: number; w: number; h: number; fx: number; fy: number };
+/** The one tap of a flight: the mail becomes another thing, and the place takes hold of it. */
+export type Tap = {
+  /** the carrier it becomes */
+  to: string;
+  /** the word shouted when it happens */
+  word: string;
+  /** how much of its sideways and its up-and-down speed it keeps at that instant (a jet that brakes): without it, all */
+  keep?: { x: number; y: number };
+};
 export type Hole = {
   id: string;
   place: string;
@@ -65,28 +97,28 @@ export type Hole = {
   rows: string[];
   zones: Zone[];
   start: { x: number; y: number };
-  /** the one thing here that goes against instinct: every hole must have one (shown as the hint) */
+  /** what is thrown here: one of the place's carriers */
+  mail: string;
+  /** what one tap in flight does to it. A hole without it is a plain throw. */
+  tap?: Tap;
+  /** the tap in a sentence, for the first days: what to do, not when */
+  how: string;
+  /** the trick of the hole, given only when asked for */
   twist: string;
   /** the question the hole asks when it opens: it must not give the answer away */
   ask: string;
   /** the first, small hint: where to look, not what to do */
   nudge: string;
   story: string;
-  /** which of the place's carriers this hole offers; without it, all of them */
-  offers?: string[];
-  /** how many of each carrier the courier is given; without it, as many as needed */
-  hand?: Record<string, number>;
-  /** the fewest throws there are, as the solver found it (tools/golf-check.mjs proves it) */
-  best: number;
-  /** par: what a good thumb makes of it. Never below `best`; golf-check holds it against a noisy thumb */
+  /** par: what a decent thumb makes of it (tools/golf-check.mjs holds it against one). One throw is always possible: that is the ace */
   par: number;
   /** stamps: optional things to pick up on the way, by flying the mail through them */
   stamps?: { x: number; y: number }[];
 };
 
-// Tiles: '#' stone, 's' sand or dust (no bounce), 'i' ice (slides), 'c' hanging cloth (stops mail dead, and it drops),
-// 'x' lost (water in air, a chasm), 'a' jar with its mouth up, 'v' jar hanging mouth down, '.' open.
-const SURF: Record<string, { e: number; mu: number }> = { '#': { e: 0.32, mu: 0.9 }, s: { e: 0, mu: 3 }, i: { e: 0.15, mu: 0.03 }, c: { e: 0, mu: 3 } };
+// Tiles: '#' stone, 's' sand or dust (no bounce), 'i' ice or glass (slides), 'c' hanging cloth (stops mail dead, and it drops),
+// 'x' lost (a chasm), 'a' jar with its mouth up, 'v' jar hanging mouth down, '.' open.
+const SURF: Record<string, { e: number; mu: number }> = { '#': { e: 0.32, mu: 0.9 }, s: { e: 0, mu: 3 }, i: { e: 0.15, mu: 0.08 }, c: { e: 0, mu: 3 } };
 
 type Box = [x: number, y: number, w: number, h: number, ch: string];
 const build = (boxes: Box[]): string[] => {
@@ -100,69 +132,95 @@ const build = (boxes: Box[]): string[] => {
 
 export const HOLES: Hole[] = [
   {
-    id: 'tang-1', place: 'tang', name: 'The balcony',
-    rows: build([[0, 38, W, 2, '#'], [0, 22, 1, 16, '#'], [14, 20, 8, 18, '#'], [13, 21, 1, 16, 'c'], [12, 37, 1, 1, 'a']]),
+    id: 'tang-1', place: 'tang', name: 'The balcony', mail: 'letter',
+    rows: build([[0, 38, 17, 2, '#'], [17, 39, 5, 1, 'x'], [0, 22, 1, 16, '#'], [14, 28, 3, 10, '#'], [13, 29, 1, 8, 'c'], [12, 37, 1, 1, 'a']]),
     zones: [],
     start: { x: 6.5, y: 38 },
-    offers: ['letter'],
     stamps: [{ x: 10.5, y: 28.5 }],
-    twist: 'Do not aim at the jar. Aim past it: the silk banner stops a letter dead and it drops straight in.',
+    how: 'Pull back, let go.',
+    twist: 'Do not aim at the jar. Aim past it: the silk banner stops a letter dead and it drops straight in. For the stamp, throw high, but not over the wall: the canal is behind it.',
     ask: 'Pull back, let go. Feed the jar.',
     nudge: 'Pull further back, and let go. A throw that is too hard is caught by the banner behind the jar.',
     story: 'Chang\'an under the Tang was the largest city on Earth, a million people inside its walls. Its post stations stood a day\'s ride apart, and an urgent letter could cross the empire by relay in days.',
-    best: 1, par: 1,
+    par: 2,
   },
   {
-    id: 'tang-2', place: 'tang', name: 'Under the eave',
-    rows: build([[0, 38, W, 2, '#'], [12, 13, 8, 15, '#'], [12, 30, 8, 8, '#'], [9, 30, 3, 1, '#'], [10, 5, 12, 1, '#'], [21, 6, 1, 32, '#'], [20, 37, 1, 1, 'a']]),
-    zones: [{ x: 6, y: 9, w: 3, h: 29, fx: 0, fy: -33 }, { x: 4, y: 7, w: 11, h: 4, fx: 15, fy: 0 }],
-    start: { x: 4.5, y: 38 },
-    hand: { letter: 2, kite: 2 },
-    stamps: [{ x: 19.5, y: 9.5 }],
-    twist: 'No arm can throw over the tower. A kite given to the hot air over the brazier is carried up and blown onto the roof, and a letter dropped from there falls to the jar. Or throw a letter hard and steep onto the ledge, and then flat through the window.',
-    ask: 'The jar is behind the tower. What goes up by itself?',
-    nudge: 'Something is burning at the foot of the tower. Watch the air above it.',
+    id: 'tang-2', place: 'tang', name: 'The chimney pot', mail: 'letter', tap: { to: 'kite', word: 'KITE!' },
+    rows: build([[0, 38, W, 2, '#'], [0, 0, 1, 38, '#'], [13, 18, 9, 20, '#'], [21, 4, 1, 14, '#'], [20, 18, 1, 1, 'a']]),
+    zones: [{ x: 9, y: 10, w: 4, h: 28, fx: 0, fy: -30 }, { x: 6, y: 6, w: 15, h: 12, fx: 18, fy: 0 }],
+    start: { x: 3.5, y: 38 },
+    stamps: [{ x: 6.5, y: 28.5 }],
+    how: 'Tap while it flies: the letter opens into a kite, and a kite goes where the air goes.',
+    twist: 'No arm can throw onto the roof. Open the kite in the hot air over the brazier: the heat lifts it, the wind takes it across the roof, and it slides into the pot. For the stamp, open it at the near edge of the heat.',
+    ask: 'The jar is up on the roof. Tap once while the letter is in the air.',
+    nudge: 'Something is burning at the foot of the tower. Open the kite above it.',
     story: 'In 549 the besieged city of Jiankang is said to have sent a kite over the enemy lines to call for help. Paper kites carried messages in China long before they were toys.',
-    best: 2, par: 2,
+    par: 2,
   },
   {
-    id: 'sea-1', place: 'sea', name: 'The bell',
-    rows: build([[0, 38, W, 2, 's'], [0, 0, W, 2, '#'], [9, 18, 13, 2, '#'], [9, 20, 1, 6, '#'], [16, 20, 1, 1, 'v'], [0, 30, 4, 8, '#']]),
-    zones: [{ x: 4, y: 26, w: 18, h: 4, fx: -9, fy: 0 }],
-    start: { x: 6.5, y: 38 },
-    hand: { bottle: 2, stone: 2 },
-    stamps: [{ x: 12.5, y: 24 }],
-    twist: 'The jar hangs mouth down, so the way in is from below. A corked bottle falls upward, and a stone walks you along the floor to stand under it.',
-    ask: 'The jar hangs mouth down. How do you get in from below?',
-    nudge: 'Throw one of each and watch which way it falls.',
+    id: 'sea-1', place: 'sea', name: 'The bell', mail: 'anchor', tap: { to: 'bottle', word: 'CUT!' },
+    rows: build([[0, 38, W, 2, 's'], [0, 0, W, 2, '#'], [0, 2, 1, 36, '#'], [21, 2, 1, 36, '#'], [1, 18, 9, 2, '#'], [10, 18, 11, 2, 'i'], [20, 19, 1, 1, 'v']]),
+    zones: [{ x: 10, y: 20, w: 11, h: 4, fx: 9, fy: 0 }],
+    start: { x: 3.5, y: 38 },
+    stamps: [{ x: 17.5, y: 34.5 }],
+    how: 'Tap while it sinks: the stone is cut loose, and a corked bottle falls upward.',
+    twist: 'The jar hangs mouth down, so the way in is from below. Let the stone carry the bottle out under the smooth part of the ledge, then cut: it rises, and the current slides it along to the jar. For the stamp, let it sink almost to the sand first.',
+    ask: 'The jar hangs mouth down. Tap once to cut the stone loose.',
+    nudge: 'Watch the water under the pale part of the ledge: it is moving toward the jar.',
     story: 'Around 1500 Leonardo da Vinci, working for Venice, sketched a diving apparatus of leather and cane so that men might walk the lagoon floor. He kept the full design to himself, writing that men would use it for murder at the bottom of the sea.',
-    best: 2, par: 2,
+    par: 2,
   },
   {
-    id: 'moon-1', place: 'moon', name: 'The rille',
-    rows: build([[0, 30, 7, 2, 's'], [0, 30, 1, 10, 's'], [1, 38, 6, 2, '#'], [1, 32, 1, 1, 'v'], [7, 39, 6, 1, 'x'], [13, 36, 9, 4, 's'], [21, 22, 1, 14, 's']]),
+    id: 'moon-1', place: 'moon', name: 'The crater', mail: 'capsule', tap: { to: 'retro', word: 'BRAKE!', keep: { x: 0.25, y: 0.3 } },
+    rows: build([[0, 28, 6, 12, 's'], [0, 0, 1, 28, 's'], [6, 31, 8, 9, 's'], [14, 35, 8, 5, 's'], [17, 35, 1, 1, 'a'], [18, 19, 4, 21, '#']]),
     zones: [],
-    start: { x: 5, y: 30 },
-    hand: { letter: 3, capsule: 2 },
-    stamps: [{ x: 7.5, y: 35.5 }],
-    twist: 'Dust swallows a throw and bare rock gives it back, but only to a capsule. From the far side, bounce a capsule off the cave floor up into the jar. Or throw anything into the cave and finish from under the jar.',
-    ask: 'The jar hangs under your own ledge. Nothing floats on the Moon.',
-    nudge: 'You cannot reach the cave from up here. Get across first, then look back: the cave floor is bare rock, not dust.',
+    start: { x: 3.5, y: 28 },
+    stamps: [{ x: 9.5, y: 24 }],
+    how: 'Tap while it flies: the capsule fires its jet, loses nearly all its speed, and drops.',
+    twist: 'With no air, nothing slows down by itself, and the rock wall throws a capsule straight back. Throw so that it passes over the crater, and brake above the jar: it drops in. For the stamp, throw high.',
+    ask: 'The jar is down in the crater, under the rock wall. Tap once to brake.',
+    nudge: 'A capsule keeps its sideways speed for ever, unless it brakes. Brake over the crater.',
     story: 'In 1971 Alan Shepard hit two golf balls on the Moon with a club head fixed to a sampling tool. He said the second went "miles and miles". Later measurements put it at about forty yards. With no air and one sixth the pull, even that was a one-handed swing in a stiff suit.',
-    best: 2, par: 2,
+    par: 2,
   },
   {
-    id: 'sea-2', place: 'sea', name: 'The wreck',
-    rows: build([[0, 38, W, 2, 's'], [0, 0, W, 2, '#'], [0, 8, 8, 1, '#'], [0, 9, 1, 29, '#'], [8, 24, 11, 2, '#'], [6, 33, 2, 5, 's'], [18, 26, 1, 10, '#'], [20, 24, 2, 12, '#'], [14, 11, 8, 1, '#'], [19, 12, 1, 1, 'v'], [21, 12, 1, 12, '#'], [17, 12, 1, 9, '#']]),
-    zones: [{ x: 9, y: 14, w: 8, h: 6, fx: -4, fy: 0 }, { x: 8, y: 26, w: 10, h: 12, fx: -8, fy: 0 }],
-    start: { x: 2.5, y: 38 },
-    hand: { bottle: 3, stone: 2 },
-    stamps: [{ x: 11.5, y: 22 }],
-    twist: 'Each thing does one job. A bottle takes you up, a stone takes you across, and a current pushes back whatever passes through it. There are two ways in: over the deck, or along the floor and up the chimney under the jar.',
-    ask: 'Three bottles, two stones. The jar is up in the wreck.',
-    nudge: 'You cannot reach the jar from here. Where can a bottle take you? Where can a stone?',
+    id: 'tang-3', place: 'tang', name: 'The arcade', mail: 'letter', tap: { to: 'kite', word: 'KITE!' },
+    rows: build([[0, 38, W, 2, '#'], [0, 0, 1, 38, '#'], [1, 38, 14, 2, 's'], [15, 0, 7, 35, '#'], [15, 35, 1, 1, 'c'], [21, 35, 1, 3, '#'], [19, 38, 1, 1, 'a']]),
+    zones: [{ x: 14, y: 33, w: 7, h: 5, fx: 16, fy: 0 }, { x: 1, y: 8, w: 14, h: 26, fx: -22, fy: 0 }],
+    start: { x: 3.5, y: 38 },
+    stamps: [{ x: 9.5, y: 30 }],
+    how: 'Tap while it flies: the letter opens into a kite, and a kite goes where the air goes.',
+    twist: 'Two winds. The high one blows an open kite back; the low one sweeps it under the arcade and into the jar. So open the kite late and low. For the stamp, throw the letter high and still open it low.',
+    ask: 'The jar is at the back of the arcade. Two winds blow here.',
+    nudge: 'Look at which way each wind goes. An open kite goes with it; a folded letter hardly cares.',
+    story: 'Tang couriers carried a paper pass stamped at every station, and were flogged for each day they came late. The fastest grade of post was held to some three hundred li, about a hundred miles, in a day.',
+    par: 2,
+  },
+  {
+    id: 'sea-2', place: 'sea', name: 'The wreck', mail: 'bottle', tap: { to: 'flooded', word: 'FLOOD!' },
+    rows: build([[0, 38, W, 2, 's'], [0, 0, W, 2, '#'], [0, 2, 1, 36, '#'], [21, 2, 1, 36, '#'], [9, 28, 2, 10, '#'], [18, 38, 2, 1, 'i'], [20, 38, 1, 1, 'a']]),
+    zones: [{ x: 18, y: 34, w: 3, h: 4, fx: 8, fy: 0 }, { x: 1, y: 12, w: 20, h: 14, fx: 5, fy: 0 }],
+    start: { x: 3.5, y: 38 },
+    stamps: [{ x: 6.5, y: 20.5 }],
+    how: 'Today the bottle floats. Tap while it rises: the cork comes out, it fills, and it sinks.',
+    twist: 'A corked bottle falls upward, so it clears the hull by itself. Pull the cork once it is past the hull: it sinks onto the smooth deck and the current slides it to the jar. For the stamp, flood it the moment it is over.',
+    ask: 'The jar is behind the hull. Today the bottle floats: tap once to sink it.',
+    nudge: 'Let it rise over the hull before you pull the cork.',
     story: 'Messages in bottles were once science. From 1846 the US Coast Survey threw bottles overboard to chart the Gulf Stream, each with a note asking the finder to write back with where it washed up.',
-    best: 3, par: 3,
+    par: 2,
+  },
+  {
+    id: 'moon-2', place: 'moon', name: 'Under your own ledge', mail: 'capsule', tap: { to: 'retro', word: 'BRAKE!', keep: { x: 0.25, y: 0.3 } },
+    rows: build([[0, 0, 2, 40, 's'], [0, 0, 2, 22, '#'], [2, 22, 7, 3, 's'], [2, 22, 7, 1, 'i'], [0, 36, W, 4, 's'], [2, 36, 8, 1, 'i'], [4, 36, 1, 1, 'a'], [15, 0, 7, 40, '#']]),
+    zones: [],
+    start: { x: 5.5, y: 22 },
+    stamps: [{ x: 8.5, y: 13.5 }],
+    how: 'Tap while it flies: the capsule fires its jet, loses nearly all its speed, and drops.',
+    twist: 'The jar is under your feet, so throw away from it: the rock wall gives a capsule back, and it comes home under the ledge. Brake once it is under there: it drops onto the glass and slides to the jar. For the stamp, throw high.',
+    ask: 'The jar is right under your feet. Dust swallows a capsule; bare rock gives it back.',
+    nudge: 'You cannot throw down through your own ledge. What is on the far side that would send a capsule back?',
+    story: 'On the Moon a dropped thing falls as slowly as in a dream: Apollo 15\'s David Scott let go a hammer and a falcon feather together, and with no air they reached the dust at the same instant.',
+    par: 2,
   },
 ];
 
@@ -177,8 +235,12 @@ export const flow = (h: Hole, x: number, y: number) => {
   }
   return { x: fx, y: fy };
 };
-/** The carriers a hole offers, in the order of the place. */
-export const offered = (h: Hole): Carrier[] => (PLACES[h.place]?.carriers ?? []).filter((c) => !h.offers || h.offers.includes(c.id));
+const NONE: Carrier = { id: '', name: '', drag: 1, buoy: 1, bounce: 1 };
+const carrierOf = (h: Hole, id: string): Carrier => PLACES[h.place]?.carriers.find((c) => c.id === id) ?? NONE;
+/** What is thrown on a hole. */
+export const mailOf = (h: Hole): Carrier => carrierOf(h, h.mail);
+/** What it becomes at the tap, or null on a hole with no tap. */
+export const tappedOf = (h: Hole): Carrier | null => (h.tap ? carrierOf(h, h.tap.to) : null);
 
 /** A jar's mouth: the middle of its rim, and which way it opens. Mail is caught a little to either side of the cell, as by a funnel. */
 export type Mouth = { x: number; y: number; up: boolean };
@@ -200,64 +262,105 @@ export const mouths = (h: Hole): Mouth[] => {
 };
 
 export type Ball = { x: number; y: number; vx: number; vy: number };
-export type Outcome = { end: 'in' | 'rest' | 'lost'; x: number; y: number; hang: boolean; steps: number; got: number[] };
+export type Outcome = {
+  end: 'in' | 'rest' | 'lost';
+  x: number;
+  y: number;
+  hang: boolean;
+  steps: number;
+  got: number[];
+  /** true when the tap came while the mail was still in the air (a tap after the landing is no tap) */
+  tapped: boolean;
+  /** the closest the mail came to a jar's mouth, in cells */
+  near: number;
+};
 export type Trail = { x: number; y: number }[];
 export type Spot = { x: number; y: number; hang: boolean };
 
-const DT = 1 / 240;
+const DT = 1 / HZ;
+/** A flight is over after this many steps whatever happens: nothing in these holes stays in the air so long. */
+export const MAX_STEPS = HZ * 20;
 /**
  * Flies the mail until it goes in, comes to rest, or is lost. Deterministic.
+ * `tap` is the step at which the one tap of the flight comes (from 1), or anything below 1 for none.
  * `hang` is true when it came to rest pressed up under something (a bottle under a ledge).
+ * The trail gets a point every 6 steps: 40 a second.
  */
-export const fly = (h: Hole, carrier: Carrier, from: Ball, trail: Trail | null): Outcome => {
+export const fly = (h: Hole, from: Ball, trail: Trail | null, tap = 0): Outcome => {
   const p = PLACES[h.place];
   const got: number[] = [];
-  if (!p) return { end: 'lost', x: from.x, y: from.y, hang: false, steps: 0, got };
+  if (!p) return { end: 'lost', x: from.x, y: from.y, hang: false, steps: 0, got, tapped: false, near: 99 };
   const b = { ...from };
-  const k = p.drag * carrier.drag;
-  const g = p.gravity * (1 - p.lift * carrier.buoy);
+  let carrier = mailOf(h);
+  let k = p.drag * carrier.drag;
+  let ky = k * (carrier.sink ?? 1);
+  let grip = carrier.grip ?? 1;
+  let g = p.gravity * (1 - p.lift * carrier.buoy);
   const jars = mouths(h);
   let still = 0;
-  for (let i = 0; i < 240 * 30; i++) {
-    if (h.stamps && i % 4 === 0) h.stamps.forEach((s, n) => {
-      if (!got.includes(n) && Math.hypot(s.x - b.x, s.y - b.y) < 0.9) got.push(n);
-    });
+  let tapped = false;
+  let near = 99;
+  const done = (end: Outcome['end'], steps: number, hang = false, y = b.y): Outcome => ({ end, x: b.x, y, hang, steps, got, tapped, near: end === 'in' ? 0 : near });
+  for (let i = 0; i < MAX_STEPS; i++) {
+    if (i === tap && i > 0 && h.tap) {
+      carrier = carrierOf(h, h.tap.to);
+      k = p.drag * carrier.drag;
+      ky = k * (carrier.sink ?? 1);
+      grip = carrier.grip ?? 1;
+      g = p.gravity * (1 - p.lift * carrier.buoy);
+      if (h.tap.keep) {
+        b.vx *= h.tap.keep.x;
+        b.vy *= h.tap.keep.y;
+      }
+      tapped = true;
+    }
+    if (i % 4 === 0) {
+      if (h.stamps) h.stamps.forEach((s, n) => {
+        if (!got.includes(n) && Math.hypot(s.x - b.x, s.y - b.y) < 0.9) got.push(n);
+      });
+      for (const m of jars) near = Math.min(near, Math.hypot(m.x - b.x, m.y - b.y));
+    }
     // the funnel: mail moving into a mouth, a little to either side of it, is in
     for (const m of jars) {
       if (Math.abs(b.x - m.x) >= CATCH) continue;
-      if (m.up ? b.vy > 0 && b.y > m.y - REACH && b.y < m.y + 0.15 : b.vy < 0 && b.y < m.y + REACH && b.y > m.y - 0.15) return { end: 'in', x: b.x, y: b.y, hang: false, steps: i, got };
+      if (m.up ? b.vy > 0 && b.y > m.y - REACH && b.y < m.y + 0.15 : b.vy < 0 && b.y < m.y + REACH && b.y > m.y - 0.15) return done('in', i);
     }
     const f = flow(h, b.x, b.y);
     b.vx += k * (f.x - b.vx) * DT;
-    b.vy += (g + k * (f.y - b.vy)) * DT;
+    b.vy += (g + ky * (f.y - b.vy)) * DT;
     const prevY = b.y;
     // sideways
     const nx = b.x + b.vx * DT;
     const cxn = cell(h, Math.floor(nx), Math.floor(b.y));
-    if (hard(cxn) || cxn === 'a' || cxn === 'v') b.vx = -b.vx * (SURF[cxn]?.e ?? 0.3) * carrier.bounce;
+    const blocked = hard(cxn) || cxn === 'a' || cxn === 'v';
+    if (blocked) b.vx = -b.vx * (SURF[cxn]?.e ?? 0.3) * carrier.bounce;
     else b.x = nx;
     // up and down
     const ny = b.y + b.vy * DT;
     const cy = Math.floor(ny);
     const c = cell(h, Math.floor(b.x), cy);
-    if (c === 'a' && b.vy > 0 && prevY < cy + 0.35) return { end: 'in', x: b.x, y: ny, hang: false, steps: i, got };
-    if (c === 'v' && b.vy < 0 && prevY > cy + 0.65) return { end: 'in', x: b.x, y: ny, hang: false, steps: i, got };
+    if (c === 'a' && b.vy > 0 && prevY < cy + 0.35) return done('in', i, false, ny);
+    if (c === 'v' && b.vy < 0 && prevY > cy + 0.65) return done('in', i, false, ny);
     if (hard(c) || c === 'a' || c === 'v') {
-      const s = SURF[c] ?? { e: 0.3, mu: 0.9 };
+      const s0 = SURF[c] ?? { e: 0.3, mu: 0.9 };
+      const s = grip === 1 ? s0 : { e: s0.e, mu: s0.mu * grip };
       const into = Math.abs(b.vy);
       const e = Math.min(0.9, s.e * carrier.bounce);
-      const pressing = g * Math.sign(b.vy) > 0; // weight (or lift) holds it against this surface
+      // what holds it against this surface once it has stopped: its weight or lift, and any air or water moving up or down
+      const push = g + ky * f.y;
+      const pressing = push * Math.sign(b.vy) > 0;
       if (into * e > 1.6) {
         b.vy = -b.vy * e;
         b.vx *= 1 - Math.min(0.9, s.mu * 0.35);
       } else {
         b.vy = 0;
         if (pressing) {
-          const slow = s.mu * Math.abs(g) * DT;
+          const slow = s.mu * Math.abs(push) * DT;
           b.vx = Math.abs(b.vx) <= slow ? 0 : b.vx - Math.sign(b.vx) * slow;
-          if (Math.abs(b.vx) < 0.05 && Math.hypot(f.x, f.y) * k < Math.abs(g) * s.mu) still++;
+          // at rest: no longer sliding, and either the air or water here is too weak to move it or it is holding it against a wall
+          if (Math.abs(b.vx) < 0.05 && (blocked || Math.abs(f.x) * k < Math.abs(push) * s.mu)) still++;
           else still = 0;
-          if (still > 24) return { end: 'rest', x: b.x, y: b.y, hang: g < 0, steps: i, got };
+          if (still > 24) return done('rest', i, push < 0);
         }
       }
     } else {
@@ -267,102 +370,133 @@ export const fly = (h: Hole, carrier: Carrier, from: Ball, trail: Trail | null):
     if (trail && i % 6 === 0) trail.push({ x: b.x, y: b.y });
     const here = cell(h, Math.floor(b.x), Math.floor(b.y));
     // gone: into a chasm, off a side, or out of the top with nothing to bring it back (anything that rises is gone at once)
-    if (here === 'x' || b.x < -1 || b.x > W + 1 || b.y > H + 1 || b.y < (g < 0 ? -1 : -12)) return { end: 'lost', x: b.x, y: b.y, hang: false, steps: i, got };
+    if (here === 'x' || b.x < -1 || b.x > W + 1 || b.y > H + 1 || b.y < (g < 0 ? -1 : -12)) return done('lost', i);
   }
-  return { end: 'lost', x: b.x, y: b.y, hang: false, steps: 240 * 30, got };
+  return done('lost', MAX_STEPS);
 };
 
 /** Where the hand is when the courier stands (or hangs) at a resting place. */
 export const hand = (at: { x: number; y: number; hang: boolean }): { x: number; y: number } => ({ x: at.x, y: at.hang ? at.y + 0.6 : at.y - 1.2 });
 
-export type Stroke = { c: string; vx: number; vy: number };
+/** One throw: what was thrown, how, and (when there was one) the step of the flight the tap came on. */
+export type Stroke = { c: string; vx: number; vy: number; tap?: number };
 export type Round = { v: number; hole: string; strokes: Stroke[]; says: string };
-export type Verdict = { ok: true; throws: number; lost: number; stamps: number } | { ok: false; why: string };
+export type Verdict = { ok: true; throws: number; lost: number; stamps: number; taps: number; steps: number } | { ok: false; why: string };
 
-/** The referee: replays a round stroke by stroke and says whether it really ends in the jar. */
+/** A throw from a resting place, flown by the rules. */
+export const flyStroke = (h: Hole, at: Spot, s: Stroke, trail: Trail | null = null): Outcome => {
+  const from = hand(at);
+  return fly(h, { x: from.x, y: from.y, vx: s.vx, vy: s.vy }, trail, s.tap ?? 0);
+};
+/** What is wrong with a throw as a record, or '' when it is one an arm could have made here. */
+export const strokeFault = (h: Hole, s: Stroke | undefined): string => {
+  const p = PLACES[h.place];
+  if (!s || !p || s.c !== h.mail) return 'mail this hole does not give';
+  if (!Number.isFinite(s.vx) || !Number.isFinite(s.vy) || Math.hypot(s.vx, s.vy) > armOf(p) + 0.01) return 'thrown harder than an arm can throw';
+  if (s.tap !== undefined && (!h.tap || !Number.isInteger(s.tap) || s.tap < 1 || s.tap >= MAX_STEPS)) return 'a tap this hole does not have';
+  return '';
+};
+
+/** The referee: replays a round stroke by stroke, taps and all, and says whether it really ends in the jar. */
 export const judge = (r: Round): Verdict => {
   if (r.v !== ENGINE) return { ok: false, why: 'made under other flight rules' };
   const h = HOLES.find((x) => x.id === r.hole);
-  const p = h ? PLACES[h.place] : undefined;
-  if (!h || !p) return { ok: false, why: 'no such hole' };
+  if (!h) return { ok: false, why: 'no such hole' };
   if (r.strokes.length === 0 || r.strokes.length > 60) return { ok: false, why: 'no throws, or far too many' };
   let at: Spot = { x: h.start.x, y: h.start.y, hang: false };
   let lost = 0;
-  const used: Record<string, number> = {};
+  let taps = 0;
+  let steps = 0;
   const stamps = new Set<number>();
   for (let i = 0; i < r.strokes.length; i++) {
     const s = r.strokes[i];
-    const carrier = offered(h).find((c) => c.id === s?.c);
-    if (!s || !carrier) return { ok: false, why: 'a carrier this hole does not offer' };
-    if (!Number.isFinite(s.vx) || !Number.isFinite(s.vy) || Math.hypot(s.vx, s.vy) > armOf(p) + 0.01) return { ok: false, why: 'thrown harder than an arm can throw' };
-    used[carrier.id] = (used[carrier.id] ?? 0) + 1;
-    if (h.hand && (used[carrier.id] ?? 0) > (h.hand[carrier.id] ?? 0)) return { ok: false, why: 'more mail than the courier was given' };
-    const from = hand(at);
-    const out = fly(h, carrier, { x: from.x, y: from.y, vx: s.vx, vy: s.vy }, null);
+    const fault = strokeFault(h, s);
+    if (!s || fault) return { ok: false, why: fault };
+    const out = flyStroke(h, at, s);
+    if (s.tap !== undefined && !out.tapped) return { ok: false, why: 'a tap recorded after the mail had landed' };
     out.got.forEach((n) => stamps.add(n));
-    if (out.end === 'in') return i === r.strokes.length - 1 ? { ok: true, throws: r.strokes.length, lost, stamps: stamps.size } : { ok: false, why: 'throws recorded after it was already in' };
+    steps += out.steps;
+    if (out.tapped) taps++;
+    if (out.end === 'in') return i === r.strokes.length - 1 ? { ok: true, throws: r.strokes.length, lost, stamps: stamps.size, taps, steps } : { ok: false, why: 'throws recorded after it was already in' };
     if (out.end === 'lost') lost++;
     else at = { x: out.x, y: out.y, hang: out.hang };
   }
   return { ok: false, why: 'the mail never reaches the jar' };
 };
 
-export type Found = { par: number; way: Stroke[]; tried: number; spots: Spot[] };
-/** Where a search starts when it is not the tee: a resting place, what is left in the bag, the stamps already taken. */
-export type Lie = { at: Spot; left: Record<string, number> | null; got: number[] };
-const POWERS = [0.12, 0.2, 0.3, 0.42, 0.55, 0.7, 0.85, 1];
 /**
- * The fewest throws by search: breadth-first over resting places, trying every carrier at a spread of
- * angles and strengths. Returns the number found and one way to do it. With `from` it answers
- * "can it still be done from here with what is left", which is how the page knows a dead end.
+ * Where a tap would deliver: for one throw, the spans of tap steps (multiples of `every`) after which the
+ * mail ends in the jar. The page shows them; golf-check measures them.
  */
-export const solve = (h: Hole, maxDepth = 4, withStamps = false, from?: Lie, step = 5): Found | null => {
-  const run = search(h, maxDepth, withStamps, from, step);
-  for (;;) {
-    const r = run.next();
-    if (r.done) return r.value;
+export type Spans = { plain: Outcome; spans: [number, number][] };
+export const tapSpans = (h: Hole, from: Ball, every = 6): Spans => {
+  const plainOut = fly(h, from, null, 0);
+  const spans: [number, number][] = [];
+  if (!h.tap) return { plain: plainOut, spans };
+  let open = -1;
+  let last = -1;
+  for (let t = every; t < plainOut.steps; t += every) {
+    if (fly(h, from, null, t).end === 'in') {
+      if (open < 0) open = t;
+      last = t;
+    } else if (open >= 0) {
+      spans.push([open, last]);
+      open = -1;
+    }
   }
+  if (open >= 0) spans.push([open, last]);
+  return { plain: plainOut, spans };
 };
+
+export type Found = { par: number; way: Stroke[]; tried: number; spots: Spot[] };
+/** Where a search starts when it is not the tee: a resting place, and the stamps already taken. */
+export type Lie = { at: Spot; got: number[] };
+const POWERS = [0.12, 0.2, 0.3, 0.42, 0.55, 0.7, 0.85, 1];
+const TAP_EVERY = 36; // the solver tries a tap every 0.15 s of a flight
 /**
- * The same search, a slice at a time: it yields every `every` flights so a page can spread it over
- * frames and never hold one up. The value it returns at the end is what `solve` returns.
+ * The fewest throws by search: breadth-first over resting places, trying a spread of angles and strengths,
+ * each with no tap and with a tap at a spread of moments. Returns the number found and one way to do it.
+ * With `from` it answers "can it still be done from here".
  */
-export function* search(h: Hole, maxDepth = 4, withStamps = false, from?: Lie, step = 5, every = 40): Generator<number, Found | null, void> {
+export const solve = (h: Hole, maxDepth = 3, withStamps = false, from?: Lie, step = 5): Found | null => {
   const want = withStamps ? (h.stamps?.length ?? 0) : 0;
   const p = PLACES[h.place];
   if (!p) return null;
   const arm = armOf(p);
-  const cs = offered(h);
-  type Node = { at: Spot; way: Stroke[]; got: number[]; left: Record<string, number> | null; spots: Spot[] };
-  const bag0 = from ? from.left : h.hand ? { ...h.hand } : null;
-  let frontier: Node[] = [{ at: from?.at ?? { x: h.start.x, y: h.start.y, hang: false }, way: [], got: from?.got ?? [], left: bag0, spots: [] }];
+  type Node = { at: Spot; way: Stroke[]; got: number[]; spots: Spot[] };
+  let frontier: Node[] = [{ at: from?.at ?? { x: h.start.x, y: h.start.y, hang: false }, way: [], got: from?.got ?? [], spots: [] }];
   const seen = new Set<string>();
   let tried = 0;
   for (let depth = 1; depth <= maxDepth; depth++) {
     const next: Node[] = [];
     for (const n of frontier) {
       const o = hand(n.at);
-      for (const c of cs) if (!n.left || (n.left[c.id] ?? 0) > 0) for (let deg = 0; deg < 360; deg += step) for (const pw of POWERS) {
-        tried++;
-        if (tried % every === 0) yield tried;
+      for (let deg = 0; deg < 360; deg += step) for (const pw of POWERS) {
         const a = (deg * Math.PI) / 180;
-        const s: Stroke = { c: c.id, vx: Math.cos(a) * arm * pw, vy: -Math.sin(a) * arm * pw };
-        const out = fly(h, c, { x: o.x, y: o.y, vx: s.vx, vy: s.vy }, null);
-        const got = [...new Set([...n.got, ...out.got])].sort();
-        if (out.end === 'in') {
-          if (got.length >= want) return { par: depth, way: [...n.way, s], tried, spots: n.spots };
-          continue;
+        const vx = Math.cos(a) * arm * pw;
+        const vy = -Math.sin(a) * arm * pw;
+        const ball = { x: o.x, y: o.y, vx, vy };
+        const first = fly(h, ball, null, 0);
+        const last = h.tap ? first.steps : 0;
+        for (let t = 0; t <= last; t += TAP_EVERY) {
+          tried++;
+          const out = t === 0 ? first : fly(h, ball, null, t);
+          const s: Stroke = t > 0 && out.tapped ? { c: h.mail, vx, vy, tap: t } : { c: h.mail, vx, vy };
+          const got = [...new Set([...n.got, ...out.got])].sort();
+          if (out.end === 'in') {
+            if (got.length >= want) return { par: depth, way: [...n.way, s], tried, spots: n.spots };
+            continue;
+          }
+          if (out.end !== 'rest') continue;
+          const key = `${Math.round(out.x * 2)},${Math.round(out.y * 2)},${out.hang ? 1 : 0}${want ? ',s' + got.join('') : ''}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const at = { x: out.x, y: out.y, hang: out.hang };
+          next.push({ at, way: [...n.way, s], got, spots: [...n.spots, at] });
         }
-        if (out.end !== 'rest') continue;
-        const left = n.left ? { ...n.left, [c.id]: (n.left[c.id] ?? 0) - 1 } : null;
-        const key = `${Math.round(out.x * 2)},${Math.round(out.y * 2)},${out.hang ? 1 : 0}${left ? ',' + cs.map((k) => left[k.id] ?? 0).join('') : ''}${want ? ',s' + got.join('') : ''}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        const at = { x: out.x, y: out.y, hang: out.hang };
-        next.push({ at, way: [...n.way, s], got, left, spots: [...n.spots, at] });
       }
     }
-    frontier = next.slice(0, 400);
+    frontier = next.slice(0, 120);
   }
   return null;
-}
+};

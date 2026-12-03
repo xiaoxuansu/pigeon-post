@@ -3,7 +3,7 @@
 // and the comment (the result as text). Plain DOM built by hand, with text set as
 // text: a line a player wrote on a letter is never read as markup.
 import { HOLES, PLACES } from '../../game/golf';
-import { tiles } from '../../game/record';
+import { airTime, tiles } from '../../game/record';
 import type { Entry, Profile } from './store';
 
 type Tag = 'div' | 'p' | 'h2' | 'h3' | 'span' | 'button' | 'pre' | 'ol' | 'li';
@@ -56,7 +56,8 @@ export const boardSheet = (root: HTMLElement, a: BoardAsk): void => {
     if (e.sample) top.append(el('span', 'chip', 'Sample'));
     if (e.mine) top.append(el('span', 'chip you', 'You'));
     top.append(squares(e));
-    const score = e.t.delivered ? `${e.t.throws}${e.t.throws <= a.par ? (e.t.throws < a.par ? ' under' : ' par') : ` +${e.t.throws - a.par}`}` : 'out of mail';
+    // one throw is an ace; ties are parted by time in the air, which the referee counts
+    const score = e.t.delivered ? `${e.t.throws === 1 ? 'ACE' : e.t.throws === a.par ? `${e.t.throws} par` : `${e.t.throws}`} · ${airTime(e.t.steps)}s` : 'gave up';
     top.append(el('span', 'row-score', score));
     if (a.stampsOnHole) top.append(el('span', e.t.stamps >= a.stampsOnHole ? 'stamp got' : 'stamp', ''));
     const go = el('button', 'row-play', 'Replay');

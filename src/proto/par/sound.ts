@@ -16,6 +16,7 @@ export const isMuted = (): boolean => muted;
 export const setMuted = (m: boolean): void => {
   muted = m;
   if (out && ac) out.gain.setTargetAtTime(m ? 0 : 0.9, ac.currentTime, 0.02);
+  if (!m) startBed();
   try {
     localStorage.setItem(KEY, m ? '1' : '0');
   } catch {
@@ -41,10 +42,81 @@ export const unlock = (): void => {
         d[i] = (s / 2147483647) * 2 - 1;
       }
     }
-    if (ac.state === 'suspended') void ac.resume();
+    // an iPhone leaves the context suspended (or 'interrupted') until resume() is called from inside a touch: ask every time
+    if (ac.state !== 'running') void ac.resume();
+    startBed();
   } catch {
     ac = null; // no audio on this device: the game is the same without it
   }
+};
+
+export type PlaceId = 'tang' | 'sea' | 'moon';
+/** The quiet bed under each place: wind in Chang'an, the weight of water in the lagoon, suit hiss and a low hum on the Moon. */
+type Bed = { place: PlaceId; src: AudioBufferSourceNode; gain: GainNode; extra: OscillatorNode[] };
+let bed: Bed | null = null;
+let wanted: PlaceId | null = null;
+const stopBed = (): void => {
+  const b = bed;
+  bed = null;
+  if (!b || !ac) return;
+  const t = ac.currentTime;
+  b.gain.gain.setTargetAtTime(0.0001, t, 0.15);
+  try {
+    b.src.stop(t + 0.6);
+    b.extra.forEach((o) => o.stop(t + 0.6));
+  } catch {
+    // already stopped
+  }
+};
+function startBed(): void {
+  if (!ac || !out || !hiss || !wanted || muted) return;
+  if (bed && bed.place === wanted) return;
+  stopBed();
+  const place = wanted;
+  const t = ac.currentTime;
+  const src = ac.createBufferSource();
+  src.buffer = hiss;
+  src.loop = true;
+  const f = ac.createBiquadFilter();
+  const gain = ac.createGain();
+  const level = place === 'tang' ? 0.03 : place === 'sea' ? 0.07 : 0.006;
+  f.type = place === 'tang' ? 'bandpass' : place === 'sea' ? 'lowpass' : 'highpass';
+  f.frequency.value = place === 'tang' ? 520 : place === 'sea' ? 190 : 3600;
+  f.Q.value = place === 'tang' ? 0.5 : 0.8;
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(level, t + 1.2);
+  src.connect(f);
+  f.connect(gain);
+  gain.connect(out);
+  const extra: OscillatorNode[] = [];
+  // a slow swell, so the bed breathes: gusts, the surge of water, the suit's pump
+  const lfo = ac.createOscillator();
+  const depth = ac.createGain();
+  lfo.frequency.value = place === 'tang' ? 0.13 : place === 'sea' ? 0.21 : 0.5;
+  depth.gain.value = level * 0.6;
+  lfo.connect(depth);
+  depth.connect(gain.gain);
+  lfo.start(t);
+  extra.push(lfo);
+  if (place === 'moon') {
+    const hum = ac.createOscillator();
+    const hg = ac.createGain();
+    hum.type = 'sine';
+    hum.frequency.value = 62;
+    hg.gain.value = 0.012;
+    hum.connect(hg);
+    hg.connect(gain);
+    hum.start(t);
+    extra.push(hum);
+  }
+  src.start(t);
+  bed = { place, src, gain, extra };
+}
+/** Which place the bed should be: it starts with the first touch, and changes when the hole does. */
+export const setAmbient = (place: PlaceId | null): void => {
+  wanted = place;
+  if (!place) stopBed();
+  else startBed();
 };
 /** How many sounds have been started since the page opened (for the test hooks). */
 let played = 0;
@@ -102,7 +174,6 @@ const buzz = (ms: number | number[]): void => {
   }
 };
 
-export type PlaceId = 'tang' | 'sea' | 'moon';
 export type Ground = 'rock' | 'soft' | 'cloth' | 'under';
 
 export const sfx = {
@@ -161,6 +232,34 @@ export const sfx = {
     tone('sine', 1760, 1760, 0.4, 0.14, 0.09);
     tone('triangle', 2637, 2637, 0.3, 0.05, 0.16);
     buzz([10, 30, 10]);
+  },
+  /** the one tap of a flight: the loudest small thing in the game, in the voice of the place */
+  tapMail: (place: PlaceId): void => {
+    if (place === 'tang') {
+      // paper snapping open, and the air taking it
+      rush('highpass', 2600, 900, 0.14, 0.2);
+      tone('triangle', 520, 1040, 0.16, 0.16);
+      tone('triangle', 780, 1560, 0.22, 0.1, 0.05);
+      rush('bandpass', 700, 1800, 0.5, 0.1, 0.08, 0.7);
+    } else if (place === 'sea') {
+      // a string cut or a cork out: a knock, then a run of bubbles going the other way
+      tone('square', 260, 110, 0.08, 0.12);
+      tone('sine', 180, 520, 0.3, 0.2, 0.04);
+      for (let i = 0; i < 6; i++) tone('sine', 460 + i * 110, 880 + i * 140, 0.05, 0.07, 0.08 + i * 0.045);
+    } else {
+      // the jet: the only loud thing on the Moon, heard through the suit
+      rush('lowpass', 900, 260, 0.34, 0.3);
+      tone('sawtooth', 130, 60, 0.3, 0.12);
+      tone('sine', 1760, 880, 0.12, 0.06);
+    }
+    buzz([14, 30, 22]);
+  },
+  /** it went past the mouth and not in: the held breath let out, and a knock on the rim */
+  miss: (): void => {
+    tone('sine', 880, 330, 0.18, 0.09);
+    tone('triangle', 1480, 1320, 0.07, 0.08, 0.02);
+    rush('highpass', 2400, 1200, 0.05, 0.05, 0.02);
+    buzz(10);
   },
   /** the mail is about to go in: a held breath that rises */
   near: (): void => {
