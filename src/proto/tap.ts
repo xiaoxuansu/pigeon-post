@@ -107,7 +107,8 @@ const meet = (h: Hole, m: Mail, px: number, py: number): { end: End; top?: numbe
 let ac: AudioContext | null = null;
 let muted = false;
 const wake = () => {
-  if (ac || typeof AudioContext === 'undefined') return;
+  // a test browser with no window must stay silent: it would play through the owner's speakers
+  if (ac || typeof AudioContext === 'undefined' || /HeadlessChrome/.test(navigator.userAgent)) return;
   try {
     ac = new AudioContext();
   } catch {
