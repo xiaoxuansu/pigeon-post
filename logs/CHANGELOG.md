@@ -37,3 +37,11 @@ One entry per change: who (which agent/role), what, why.
   by the user ("从古代到现代到未来") before any reference was locked.
 - [design] REFERENCE_PLAN stage 1 and cast sheets updated to match; prompt.md
   gains the era sentence.
+- [design] WORLD.md v1.1: every era has its own launcher — shepherd's sling
+  (1300 BCE), the arm (1852), Hawaiian sling (1965), coil thrower (2069),
+  tether sling (2150). Home Round moved from 1840 to 1852 (first pillar
+  boxes) so the mailbox is not an anachronism. Backgrounds show how the rest
+  of the mail moved in each age. Requested by the user.
+- [reference] Stage 0: two more main-reference candidates from
+  `refs/prompts/main_c.txt` (1965 abyss with the Hawaiian sling, riveted
+  habitat, supply submersible): `main_c1`, `main_c2`.

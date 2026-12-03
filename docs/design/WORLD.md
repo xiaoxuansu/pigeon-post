@@ -13,8 +13,9 @@ anyone remembers why.
 
 Its Remote Routes Division delivers **one letter a day** to a place mail was
 never meant to reach. Regulation 1 has never been amended in three thousand
-years: _the last mile is travelled by hand._ No engines, no teleporters. Just
-a throwing arm and whatever the local laws of physics happen to be.
+years: _the last mile is thrown by the courier himself, with the best tool
+of the age._ No engines, no teleporters. Just a sling, an arm or a spring,
+and whatever the local laws of physics happen to be.
 
 The joke of the world is that nothing is a joke: gravity, drag, buoyancy and
 orbits behave exactly as they really do, and the Post Office treats them as
@@ -27,18 +28,30 @@ places, so the addresses get more absurd and the physics gets stranger. The
 game travels **from antiquity to the far future**, and every route is
 stamped with its year.
 
-| Postmark | Route | Place | What physics does here | Carrier |
-|---|---|---|---|---|
-| **1300 BCE** | **The Dune Circuit** | the Nile's edge and the open desert, pyramids still under scaffolding | plain gravity first; then thermals, gusts, and sand that swallows every bounce | papyrus scroll in a clay tube |
-| **1840** | **The Home Round** | a harbour village in the year of the first postage stamp | g = 9.81 m/s², air drag, a steady sea breeze | sealed envelope, wax seal |
-| **1965** | **The Abyssal Route** | a sea-floor habitat in the age of the first undersea stations | buoyancy lifts the bottle; water drag ~850× air; slow currents; darkness lit by bioluminescence | corked bottle |
-| **2069** | **The Lunar Round** | an outpost in Mare Tranquillitatis, a century after the first landing | g = 1.62 m/s², no air: perfect parabolas, six-fold hang time | sealed tin |
-| **2150** | **The Orbit Line** | depots and stations around a small moon | no "down": inverse-square gravity, slingshots; miss and it never comes back | canister |
+| Postmark | Route | Place | What physics does here | Launcher of the age | Carrier |
+|---|---|---|---|---|---|
+| **1300 BCE** | **The Dune Circuit** | the Nile's edge and the open desert, pyramids still under scaffolding | plain gravity first; then thermals, gusts, and sand that swallows every bounce | **shepherd's sling** — whirled, released along the tangent | papyrus scroll in a clay tube |
+| **1852** | **The Home Round** | a harbour village in the year the first pillar boxes were set up | g = 9.81 m/s², air drag, a steady sea breeze | **the arm** — a plain overarm throw | sealed envelope, wax seal |
+| **1965** | **The Abyssal Route** | a sea-floor habitat in the age of the first undersea stations | buoyancy lifts the bottle; water drag ~850× air; slow currents; darkness lit by bioluminescence | **Hawaiian sling** — the divers' rubber-band launcher of the 1960s | corked bottle |
+| **2069** | **The Lunar Round** | an outpost in Mare Tranquillitatis, a century after the first landing | g = 1.62 m/s², no air: perfect parabolas, six-fold hang time | **coil thrower** — a hand-held electromagnetic launcher | sealed tin |
+| **2150** | **The Orbit Line** | depots and stations around a small moon | no "down": inverse-square gravity, slingshots; miss and it never comes back | **tether sling** — whirled on a line in free fall; the ancient sling returns | canister |
 
 Each era brings its own period detail — what people write on, what a
-mailbox is made of, what the courier wears — and its own true background
-note in the Daily Dispatch (the first stamp, the Penny Black, was issued in
-1840; the first undersea habitats were lived in during the 1960s).
+mailbox is made of, what the courier wears and throws with — and its own
+true background note in the Daily Dispatch (slings were buried with
+Tutankhamun; the first stamp was twelve years old in 1852; people first
+lived in undersea habitats in the 1960s).
+
+**The launcher is gameplay, not costume.** The input never changes — pull
+back, release — but each tool has its own top speed, steadiness and feel,
+and the history bends back on itself: the first tool and the last are both
+slings.
+
+**The world behind the courier shows how the rest of the mail moved in that
+age**, as true scenery: runners, river boats and a pigeon loft by the Nile;
+a mail coach and a packet steamer in 1852; a supply submersible and
+pneumatic message tubes at the habitat; a cargo lander on the Moon; freight
+tugs in orbit.
 
 Backlog postmarks: **1911 — The Storm Shift** (the first airmail flight;
 inside a thunderhead: updraft columns, lightning), **2240 — The Red Route**
@@ -53,7 +66,7 @@ Every delivery carries a one-line **manifest** — sender, recipient, contents
 
 - _1300 BCE. From: the quarry scribe. To: the foreman, third course of the
   pyramid. Contents: a complaint about the beer ration._
-- _1840. From: Nana Okafor. To: the lighthouse keeper. Contents: a recipe,
+- _1852. From: Nana Okafor. To: the lighthouse keeper. Contents: a recipe,
   slightly buttery._
 - _2069. From: Class 3B. To: the only person on the Moon. Contents: 27
   drawings of the Moon._
@@ -68,7 +81,7 @@ physics is simply what stands between two people.
   always been carried by an orange cat with the best arm in the service: a
   folded left ear, half-shut unimpressed eyes, and one lavender sock. The
   sock is hereditary. Each era dresses him differently — a linen headcloth
-  and collar by the Nile, a blue postal cap and satchel in 1840, a glass
+  and collar by the Nile, a blue postal cap and satchel in 1852, a glass
   diving dome on a brass collar in 1965, the same fishbowl dome on the Moon
   and in orbit —
   but the ear, the eyes and the sock never change. Silent. Claims he never
@@ -99,7 +112,7 @@ the routes run in chronological order.
 4. The Caravan in the dust storm — strong gusts with calm windows.
 5. The Star-watcher's roof at night — cold air sinks: a downdraft.
 
-**1840 — The Home Round** — _air drag and wind_
+**1852 — The Home Round** — _air drag and wind_
 1. The Harbour Master's window — air slows what gravity alone would not.
 2. The Lighthouse gallery — a long high arc through moving air.
 3. The Ferry deck — a steady headwind eats your range.
@@ -153,7 +166,7 @@ should work as a rubber stamp.
 - Low-resolution pixel scenes, upscaled crisp. One darkest outline colour on
   every prop; banded, dithered light — no smooth gradients.
 - **Light is the star.** Each era has one key light and a mood: white desert
-  sun and torchlight by the Nile; lighthouse beam and dawn in 1840;
+  sun and torchlight by the Nile; lighthouse beam and dawn in 1852;
   jellyfish glow and one amber porthole in the Abyss; hard sun and black
   shadow on the Moon; a planet's terminator in orbit. Lights are real: they
   move, cast shadows, and travel with the letter.

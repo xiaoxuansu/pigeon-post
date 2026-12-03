@@ -52,11 +52,11 @@ obstacle between). Final names in `refs/locked/`:
 
 | File | Prompt core (after the style block, "same world, same cat, same pixel style as the input") |
 |---|---|
-| `r1_dune_circuit_1300bce.png` | 1300 BCE, the edge of the Nile valley at late afternoon: a tall dune crest, a half-built pyramid under wooden scaffolding in the distance, a scribe's reed stall by an oasis palm; the mailbox is a big clay jar with two sleepy eyes. The cat wears a linen headcloth and a broad collar and carries a clay scroll tube; no helmet. White-gold sun, violet shadows, heat shimmer, torches not yet lit. |
-| `r2_home_round_1840.png` | 1840, dawn on a small harbour village: cobbled quay, a striped lighthouse with a turning beam, an old oak, bunting moving in a sea breeze; the mailbox is a red pillar box with sleepy eyes on the harbour master's wall. The cat wears a blue postal cap and a leather satchel. Warm low sun, long shadows, gulls. |
-| `r3_abyssal_route_1965.png` | 1965, the sea floor at four thousand metres: a riveted steel habitat on stilts with one amber porthole, a kelp farm, a hydrothermal vent pluming, a rock overhang with a barnacled mailbox bolted upside-down beneath it, a shipwreck behind. The cat wears a glass diving dome on a brass collar. Jellyfish and anglerfish light only. |
-| `r4_lunar_round_2069.png` | 2069, Mare Tranquillitatis: grey regolith, a crater rim, a small pressurised outpost with a foil-wrapped mailbox by the door, black sky, Earth low on the horizon, one hard white sun casting razor-edged black shadows. The cat wears the glass fishbowl dome and a slim suit, still one lavender sock over the boot. |
-| `r5_orbit_line_2150.png` | 2150, low orbit of a small moon: the cat tethered to an asteroid depot at left, a cratered moonlet in the middle with a bright day side and a black night side, a spindly station at right whose hatch mailbox has little solar panels. Stars, no ground. |
+| `r1_dune_circuit_1300bce.png` | 1300 BCE, the edge of the Nile valley at late afternoon: a tall dune crest, a half-built pyramid under wooden scaffolding in the distance, a scribe's reed stall by an oasis palm; the mailbox is a big clay jar with two sleepy eyes. The cat wears a linen headcloth and a broad collar and whirls a leather shepherd's sling loaded with a clay scroll tube; no helmet. Behind him a pigeon loft, a runner on the dune and river boats on the Nile. White-gold sun, violet shadows, heat shimmer, torches not yet lit. |
+| `r2_home_round_1852.png` | 1852, dawn on a small harbour village: cobbled quay, a striped lighthouse with a turning beam, an old oak, bunting moving in a sea breeze; the mailbox is a red pillar box with sleepy eyes on the harbour master's wall. The cat wears a blue postal cap and a leather satchel and throws overarm. A mail coach waits on the quay and a packet steamer smokes in the harbour mouth. Warm low sun, long shadows, gulls. |
+| `r3_abyssal_route_1965.png` | 1965, the sea floor at four thousand metres: a riveted steel habitat on stilts with one amber porthole, a kelp farm, a hydrothermal vent pluming, a rock overhang with a barnacled mailbox bolted upside-down beneath it, a shipwreck behind. The cat wears a glass diving dome on a brass collar and draws back a Hawaiian sling (a hand-held rubber-band launcher) loaded with a corked bottle. A small supply submersible is docked at the habitat. Jellyfish and anglerfish light only. |
+| `r4_lunar_round_2069.png` | 2069, Mare Tranquillitatis: grey regolith, a crater rim, a small pressurised outpost with a foil-wrapped mailbox by the door, black sky, Earth low on the horizon, one hard white sun casting razor-edged black shadows. The cat wears the glass fishbowl dome and a slim suit, still one lavender sock over the boot, aiming a compact hand-held coil launcher loaded with a sealed tin. A cargo lander stands beyond the outpost. |
+| `r5_orbit_line_2150.png` | 2150, low orbit of a small moon: the cat tethered to an asteroid depot at left, whirling a canister on a long tether sling, a cratered moonlet in the middle with a bright day side and a black night side, a spindly station at right whose hatch mailbox has little solar panels. Stars, no ground. |
 
 ## Stage 2 — the cast (from locked route pictures)
 
@@ -66,9 +66,12 @@ Input: main reference + the locked route it belongs to.
   front, side and back; palette swatches along the bottom; the three marks
   that never change (folded left ear, lidded eyes, lavender sock).
 - `herring_eras.png` — the same cat in each era's dress, side view in a
-  row: linen headcloth and collar (1300 BCE), postal cap and satchel (1840),
-  glass diving dome on a brass collar (1965), fishbowl dome and slim suit
-  (2069), tethered orbital rig (2150).
+  row: linen headcloth and collar with a leather sling (1300 BCE), postal cap and satchel (1852),
+  glass diving dome on a brass collar with a Hawaiian sling (1965), fishbowl
+  dome and slim suit with a coil thrower (2069), tethered orbital rig with a
+  tether sling (2150).
+- `launchers_sheet.png` — the five launchers as clean cut-outs, each at
+  rest, drawn back, and released.
 - `herring_poses.png` — key-pose sheet, side view: idle, sniff the wind,
   wind-up (three stages), release, follow-through, watch the flight, small
   fist-pump, slump after a miss, tip of the cap.
