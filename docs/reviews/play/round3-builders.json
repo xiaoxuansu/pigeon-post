@@ -1,0 +1,203 @@
+[
+ {
+  "fixed": [
+   {
+    "finding": "Clarity blocker: Day 1 too narrow for a first throw (needed 70%+ power; copying the demo won 39%)",
+    "change": "ENGINE 4. Day 1 rebuilt: tee 6 cells from the jar, and a new tile 'c' (hanging silk, stops mail dead) forms a tall banner behind the jar, so any throw that reaches the banner drops in. Pull easing softened to (pull/140)^1.3 and shared with golf-check as PULL in src/game/golf.ts. The demo finger now loops in the middle of the picture.",
+    "proof": "golf-check, new beginner test (400 noisy pulls each): copies the demo 95%, full yank 100%, aims flat at the jar 75%, timid half pull 26% (it lands short, then the page says 'Short. Pull further back before you let go.'). Rules sweep: every pull of 45%+ power between 35 and 50 degrees goes in. By finger in headless Chrome on a cleared browser: 110-unit pull at 45 degrees won in 1; 200-unit yank at 35 degrees won in 1. Screenshots d1-ghost.png, d1-drag.png."
+   },
+   {
+    "finding": "Clarity blocker: dragging toward the jar silently wasted a throw",
+    "change": "On Day 1, until the first delivery, a pull that would throw away from the jar or steeply into the floor is not thrown and not counted: an error sound, the note 'Other way round. Pull BACK, away from the jar, like a catapult. That one did not count.', and the demo finger replays.",
+    "proof": "Finger drag from the pigeon toward the jar: throws stayed 0 and that note appeared (b.mjs output; d1-wrong-drag.png, d1-wrong-after.png)."
+   },
+   {
+    "finding": "Carriers could not be told apart or understood before one was spent",
+    "change": "Bag tiles are 60x30 with the carrier drawn at 2x, the count in redrawn digits and a small looping picture of what it does (arrow rising, arrow sinking, wave, bounce, arc). The chosen carrier's name and trait are written by the bag ('BOTTLE \u00b7 FLOATS UP', 'STONE \u00b7 SINKS FAST', 'KITE \u00b7 RIDES THE AIR', 'CAPSULE \u00b7 BOUNCES ON ROCK'). The aim preview is longer per medium and ends in an arrowhead: 1.5 s under the sea, the whole arc to first contact on the Moon. 'TAP A TILE TO CHOOSE' shows for 4 s on each bagged hole.",
+    "proof": "Same 44% pull on Day 3: the bottle preview hooks upward, the stone preview bends down into the sand (d3-bottle-drag.png, d3-stone-drag.png). Kite preview turns up into the hot air (d2-kite-drag.png). Tile tap by touch switched carrier with throws still 0."
+   },
+   {
+    "finding": "Courier hidden under the HUD and the note at a ceiling",
+    "change": "Sea ceilings are two rows thick so the slip sits on rock. The note moves to the foot of the picture whenever the courier (or the jar, after a win) is in the top 170 units. Bag words are written beside the tiles when the ground above them is open, so they never cover the courier.",
+    "proof": "Day 3 bottle straight up: courier hangs at y 2 to 3.9, state noteLow true, fully visible below the slip (d3-ceiling.png). Day 5 empty-bag state with the courier under the ledge: note at the foot (d5-empty.png)."
+   },
+   {
+    "finding": "Stamp and its HUD slot did not explain themselves; pickup acknowledged only at landing",
+    "change": "World stamp is larger with a pulsing ring and the word BONUS until the first throw; a spark flies from it to the slip once per load; the empty slot is a dashed outline with the motif in grey. The stamp is taken at the point of the trail where the mail touches it (gold burst, chime, slot pops). A near miss makes the stamp wink.",
+    "proof": "Day 2 lob: state reported stamps 1 while flying was still true, and d2-stamp-moment.png shows the slot filled with the letter still in the air. Screenshots h2-load.png (BONUS, spark, dashed slot)."
+   },
+   {
+    "finding": "Bag below the fold on shorter webviews",
+    "change": "The stage is sized by height as well: width min(100%, (100dvh - 54px) x 9/16). Smoothing is used when the bitmap is scaled down. Page bottom padding trimmed; the share text and record are folded into a closed details element.",
+    "proof": "390x700: canvas 360x640, bag ends at y 685. 360x640: canvas 330x586, bag ends at 631. 390x664: canvas 343x610, bag ends at 655. No horizontal scroll at any size; tile tap and a finger throw worked at each; NEXT DAY button bottom at 634 / 584 / 606. Document height after a win at 390x844 is 844 (was 1009). At 700 and 640 the letter input and footer are still below the fold (doc 859 / 824)."
+   },
+   {
+    "finding": "Moon chasm invisible; lost band between 80 and 84 px; rille loss scene weakest",
+    "change": "Chasm columns darken downward, both lips are lit white, the floor carries red marks, dust falls into it. Tee moved to x 5. The rille loss shows the letter tumbling and shrinking with the word GONE.",
+    "proof": "Flat finger pulls of 40 / 60 / 76 / 80 / 84 / 90 / 110 / 140 units: lands on the ledge, LOST, then x 14.9 / 15.7 / 16.5 / 17.7 / 21.0 / 20.9. One lost band, no gap inside the landing range. Screenshots d4-load.png, d4-flat-drag.png, d4-pit-a.png."
+   },
+   {
+    "finding": "Digits misread (9 as 3, 0 as D); decorative sea columns read as obstacles; small touch targets",
+    "change": "New src/proto/par/type.ts draws seven-segment-style digits over the kit alphabet (art module untouched); throw and par numbers are scale 3. Sea columns removed and kelp faded. RETRY hit area is 64x45, mute 30x44, tiles 64x42. A roof is no longer drawn inside the tang-2 window.",
+    "proof": "Slip reads 'THROWS 2 PAR 2' in every screenshot; power label reads '72%'. RETRY hit area from state: w 64, h 45; RETRY by touch reset throws to 0."
+   },
+   {
+    "finding": "Fun: stamps were a tax (par with the stamp impossible on 3 of 4 holes)",
+    "change": "Every stamp moved onto a cleverer line within par: Day 1 a steep high throw; tang-2 a lob from the roof through the stamp above the slot; sea-1 a first bottle routed through it before hanging under the shelf; moon-1 a low flat capsule across the rille mouth; sea-2 a stone landed short on the deck, then a long bottle. golf-check now fails a hole whose stamp costs a throw over par or whose stamp line has a throw a thumb repeats under 50%, and reports whether the plain line takes it.",
+    "proof": "golf-check 'with every stamp': 1 / 2 / 2 / 2 / 3 throws against par 1 / 2 / 2 / 2 / 3; thumb rates 87% | 100%, 94% | 93%, 96% | 100%, 63% | 99%, 90%, 100%; 'the steady line takes 0 of 1 stamps' on all five. All five stamp lines played in the page: won at par with stamps 1, referee confirmed (i.mjs)."
+   },
+   {
+    "finding": "Fun: two holes had one solution; the wreck died on one wasted bottle; dead rounds announced late",
+    "change": "tang-2: a ledge and a window through the tower give a letter-letter route; the jar slot is one cell so anything dropped into it goes in. sea-2: a chimney under the jar, a dune and a tide under the hull give a stone-stone-bottle floor route; left side walled; 3 bottles; the tide carries a bottle wasted under the deck back to the ledge. sea-1 bag is 2+2. The look-ahead runs after every throw from a bag, as a generator (new export `search`) in 4 ms slices. golf-check fails a bagged hole with a single carrier order within par + 1 and reports the second route's thumb.",
+    "proof": "golf-check carrier orders within par: tang-2 3, sea-1 2, moon-1 2, sea-2 2; sea-2 second route stone-stone-bottle thumb 95/95/96%. By finger: tang-2 window route won in 2; sea-2 deck route and chimney route each won in 3. First throws lost on sea-2: 0.0% (was 20%). A bottle thrown flat on sea-2 ended under the ledge, dead false. Both stones wasted: dead true within 0.7-0.8 s with the note and flashing RETRY."
+   },
+   {
+    "finding": "Fun: Moon birdie thinner than a thumb; Day 1 twist not needed; leftovers meaningless; full answer pushed at the player",
+    "change": "Moon jar moved against the cave wall so a bounced capsule that reaches the wall rises into it; par is now 2 (the cave route is 3); 3 letters; ask and nudge point across the rille. Day 1's twist is the banner. The card lists what is left in the bag and the share text carries it; par plus all stamps shows PERFECT. The twist is never shown unasked: the nudge comes at par + 2 or on an empty bag, and a TRICK? button appears after par + 4 throws or an empty bag.",
+    "proof": "golf-check moon-1: steady line letter 0deg 70% then capsule 135deg 73%, thumb 100%, 93% (was 78%, 66%). By finger: capsule bounce won in 2 (d4-capsule-drag.png, d4-win-a.png). Empty bag on sea-2 showed only the nudge plus START AGAIN and THE TRICK?; the twist appeared only after touching it. Screenshots d3-win-card.png (PERFECT, LEFT IN THE BAG), hint-trick.png."
+   },
+   {
+    "finding": "Feel: no sound or haptics",
+    "change": "New src/proto/par/sound.ts, all Web Audio oscillators and filtered noise, no files: band ticks rising with power and a click at 100%, release snap, flight sound per medium (air rush, underwater rumble with bubbles, a radio click on the Moon), landing per surface, bounce ping, stamp chime, rising tone as mail nears the jar, a delivery tune per place, loss sounds for goose, fish, star and rille, UI taps, wing flaps. Starts on first touch. Speaker button on the picture and key M; choice kept in localStorage. navigator.vibrate on release, landing, stamp, delivery and loss.",
+    "proof": "State after a first touch: audio context 'running'; 34 sounds started over a short Day 1 round. Muted: 0 sounds during a winning throw, and muted true after a reload; unmuted: 15 sounds on the next throw. The built page has 0 URLs and no fetch. I could not listen to it: headless Chrome only proves the sounds are scheduled without errors."
+   },
+   {
+    "finding": "Feel: delivery too small; card hid the scene; landings had no impact",
+    "change": "A flight that will go in slows to 0.42x for its last quarter second with a closing ring on the mouth. On entry: 3-unit shake, 66 particles in the place's colours, two expanding rings, jar bulge, the score word rising at the jar, wings up, confetti on a perfect round. The card arrives at 0.9 s with its buttons, sized 130 or 152 units and placed away from the jar and courier, with AGAIN, COPY and NEXT DAY on it; the story note takes the other end. Landings: the mail flattens for 0.16 s, a low dust ring plus grains, a small shake for stone, capsule and rock.",
+    "proof": "Screenshots d1-win-b.png, d4-win-a.png (burst, 'PAR' at the jar), d3-win-card.png, d5-a-win.png, d2-win.png: jar, courier and last trail visible beside the card on every hole. Stray tap after a win: still won; NEXT DAY and COPY by touch worked. Impact was checked in stills only, not frame by frame."
+   },
+   {
+    "finding": "Feel: courier slid through walls and stood frozen; slow rises rewatched; look-ahead froze slow phones",
+    "change": "The courier follows the path the mail took, wings beating, or walks short hops with the kit's walk cycle. Idle: slow float on the Moon, sway under the sea, hop, glance back, the mail tossed in his hand. Flights speed up from 0.5 s and TAP TO SKIP shows on every long flight.",
+    "proof": "d2-trip-a.png: courier mid-air in the hot-air column on the kite's path, not in the tower. Moon idle: 23 distinct courier frames in 24 samples over 4 s (was 2 in 6 s). Look-ahead at 6x CPU throttle: longest frame gap 17 ms over 86 frames (was 383-583 ms). Sea-2 first bottle from release to courier settled: about 3.9 s before the speed change; not re-measured after."
+   }
+  ],
+  "skipped": [
+   {
+    "finding": "STATUS.md update",
+    "why": "Not in my list of editable files. It should record: ENGINE 4; new tile 'c' (cloth); PULL constants; `search` generator; new layouts for all five holes; moon-1 par 2; stamps within par; src/proto/par/sound.ts and type.ts; golf-check's new rules (routes, stamp within par, beginner test, optional hole-id argument)."
+   },
+   {
+    "finding": "Sound quality",
+    "why": "Nobody has heard it. I verified only that the audio context runs, sounds are scheduled, mute works and persists, and no errors are thrown. Volumes and timbres need a person with a phone."
+   },
+   {
+    "finding": "Shift the pull origin when the finger starts near an edge",
+    "why": "Not done. A ring at full-pull radius is drawn round the touch point instead, and the band now stretches about half the finger's travel and trembles at 100%. The ring is faint on the pale Tang sky."
+   },
+   {
+    "finding": "Hints by what went wrong, beyond Day 1",
+    "why": "Only Day 1 has a cause-specific hint ('Short. Pull further back'). Other holes keep the generic nudge at par + 2."
+   },
+   {
+    "finding": "Letter line on the card, comment posting, daily binding, streak, album",
+    "why": "Outside my scope (community and daily layer). I only added COPY to the card and folded the share text and record into a closed details element; the letter input is still under the picture."
+   },
+   {
+    "finding": "Page still scrolls on short webviews",
+    "why": "At 390x700 and 360x640 the picture and bag fit, but the letter input and footer sit below the fold (document 859 and 824 px after a win). Removing them belongs with the community work."
+   },
+   {
+    "finding": "Moon keeps a 'risky birdie against safe par'",
+    "why": "Widening the bounce made it repeatable 93% of the time, so honest par became 2 and the cave route is now one over. The risk moved to the stamp line (63% thumb). golf-check now fails a hole where under-par is nearly free."
+   },
+   {
+    "finding": "Day 1 as a hole with a real decision",
+    "why": "Kept as a near-certain first success. Its only decision is the optional stamp (steep high throw, 87% thumb). A timid half pull still wins only 26% of the time on the first throw; it lands short and gets the 'Short' hint."
+   },
+   {
+    "finding": "Double speed for a throw repeated on the same hole; a way to take back a throw",
+    "why": "Not done. Flights accelerate sooner and skip is always labelled; dead rounds are caught by the look-ahead and RETRY rather than an undo."
+   },
+   {
+    "finding": "Things not verified",
+    "why": "No person has played it; all play was scripted touch input in headless desktop Chrome. The look-ahead gives up silently above 90,000 searched throws, so a dead round with 3+ items left may go unannounced. iOS audio unlock is asked for on pointerdown, pointerup and touchend but untested on a device."
+   }
+  ],
+  "checks": "TYPE-CHECK\n- `npx tsc --noEmit -p .`: exit 0 (this config does not cover src/proto or src/game).\n- Direct strict check (`npx tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes --noImplicitOverride --noUnusedLocals --noUnusedParameters --target es2022 --module esnext --moduleResolution bundler --lib es2022,dom,dom.iterable --skipLibCheck src/proto/golf.ts`, TypeScript 6.0.3): 0 errors in src/proto/golf.ts, src/proto/par/sound.ts, src/proto/par/type.ts and src/game/golf.ts. The same 2 unused-variable errors as before in the frozen src/proto/art/cast.ts (lines 101, 907), untouched. No type casts added.\n\nGOLF-CHECK (`node tools/run-ts.mjs tools/golf-check.mjs`): exit 0, ends \"all holes pass\". Full output saved at /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/builder-a-r2/golf-check.txt\n- tang-1: fewest 1, par 1. First throw in 10.6%, lost 0.0%. Steady thumb 95%. Stamp at 1 throw (letter 75deg 88%), thumb 87%. Beginner: demo 95%, timid 26%, yank 100%, flat 75%.\n- tang-2: fewest 2, par 2. First throw in 0.0% / 0.0%; lost letter 24.5%, kite 3.8%. Steady kite then letter 100%, 100%. Three carrier orders within par. Stamp at 2 throws, thumb 100%, 94%.\n- sea-1: fewest 2, par 2. Lost 0.0% / 0.2%. Steady 98%, 96%. Second route stone then bottle 100%, 85%. Stamp at 2 throws, thumb 93%, 96%.\n- moon-1: fewest 2, par 2. Lost 27.2% each carrier. Steady 100%, 93%. Stamp at 2 throws, thumb 100%, 63%.\n- sea-2: fewest 3, par 3. Lost 0.0% / 0.0%. Steady bottle-stone-bottle 99%, 100%, 99%. Second route stone-stone-bottle 95%, 95%, 96%. Stamp at 3 throws, thumb 99%, 90%, 100%.\n- No single throw goes in on any bagged hole (2-degree x 2% grid; separately 0 of 34,200 per carrier on a 1-degree x 1% grid for tang-2 and sea-2).\n- golf-check was rewritten: par is held against the steadiest route within par, not only the solver's first answer.\n\nBUILD: `node tools/build-golf.mjs /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/builder-a-r2/par-avion.html` wrote 82 KB; 0 URLs, no fetch.\n\nPLAYTHROUGH (headless Chrome, port 9261, own user-data-dir, CDP touch events; page errors: none in any run)\n- Every hole played by finger at 390x844: Day 1 (wrong-way drag, timid pull, demo pull, yank, stamp line), Day 2 (tile tap, kite ride to the roof, stamp lob won in 2, window route won in 2, goose loss), Day 3 (cancelled pulls with each carrier, bottle to the ceiling, stamp line won in 2), Day 4 (eight flat pulls, rille and star losses, capsule bounce won in 2), Day 5 (deck route won in 3, chimney route won in 3, dead end, empty bag, TRICK and START AGAIN by touch).\n- Solver's answer played in the page on all five holes: won at 1 / 2 / 2 / 2 / 3, referee 'confirmed' each time. All five stamp lines: won at par with stamps 1, referee confirmed.\n- Viewports 390x700, 360x640, 390x664: bag on screen, tile tap and finger throw work, card buttons on screen.\n- Mute persists across reload; look-ahead under 6x CPU throttle: longest frame gap 17 ms.\n\nFILES\n- Changed: /Users/xiaoxuansu/second-guess/src/game/golf.ts, /Users/xiaoxuansu/second-guess/src/proto/golf.ts, /Users/xiaoxuansu/second-guess/tools/build-golf.mjs, /Users/xiaoxuansu/second-guess/tools/golf-check.mjs\n- New: /Users/xiaoxuansu/second-guess/src/proto/par/sound.ts, /Users/xiaoxuansu/second-guess/src/proto/par/type.ts\n- Temporary tools/tmp-builder-a-*.mjs deleted; Chrome on 9261 stopped; nothing committed; .env.local not read. No other builder touched these files while I worked (checked modification times).\n- Drivers (lib.mjs, a.mjs to i.mjs), screenshots and backups of the four original files: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/builder-a-r2"
+ },
+ {
+  "fixed": [
+   {
+    "finding": "No 'today': five open days, no streak, no album",
+    "change": "The page now opens on today's hole, counted from a fixed start (2026-12-01 UTC; today is Day 3, The bell). The 1-5 day buttons are gone; the header shows the day, the streak and an ALBUM button. The album (one tap, any time) lists every day by place with its stamp slot, best score, the streak and longest streak; earlier days can be played or their board reopened; later days are locked with the place named and the time to opening. `?day=N` pins the calendar for testing. A first-timer is given Day 1 as a warm-up before today's hole.",
+    "proof": "Fresh browser: state day 3, hole sea-1, cover true; first touch gave warm true, hole tang-1; first delivery 3.2 s after the first touch (scripted finger, with one wrong-way pull first). After winning Day 3: streak 1, album text '1 DAY STREAK | 2/5 DELIVERED | 1/5 STAMPS', Day 4 'Not yet open | Opens in 3h 48m', Day 5 'Opens in 2 days'. Reload kept streak 1 and both deliveries. `?day=4` then a win: streak 2. `?day=7`: streak 0. Screenshots today-album.png, album-fresh.png, day7-album.png."
+   },
+   {
+    "finding": "The feed-facing first picture undersells the game",
+    "change": "A cover state over today's live hole: PAR AVION, 'One throw. New physics every day.', day and date, place name, a one-line physics tagline, the day's question, a pulsing TAP TO PLAY, and a silent loop that throws each of the day's carriers once from the tee (a plain half-arm throw, not a solution). Returning players see their streak and whether today is delivered.",
+    "proof": "covers.png: all five days' covers at 360x640, title plate clear of jar and courier on each. v700-d3-cover.png shows the bottle demo rising with 'STREAK 3 \u00b7 DELIVERED TODAY'."
+   },
+   {
+    "finding": "The letter line is invisible in the game and never seen by others",
+    "change": "The line is asked for on the delivery card (a real text field laid on the card, 16 px so phones do not zoom). As it is typed the jar shows it in a speech bubble. It appears on the board under each player's row, in the result text, at the jar when a round is replayed, and the EVERYONE view cycles through all lines at the jar with the writer named.",
+    "proof": "Touched the field, typed by CDP key input: state says '\u201cHello from the balcony\u201d', the share text gained the line, the board row for You carried it (warm-line.png, warm-board.png). Typed '<b>Who knew</b>': the row's innerHTML is '&lt;b&gt;Who knew&lt;/b&gt;', so it stays text. A touch on the picture blurred the field."
+   },
+   {
+    "finding": "No shared landing spots; no board",
+    "change": "After a delivery three tabs sit along the foot: RESULT, EVERYONE, BOARD. EVERYONE clears the card and draws a dot for every throw that came to rest and a cross for every one lost, with a legend. BOARD ranks rounds (delivered, fewer throws, more stamps, fewer lost) with a row of coloured squares, score, stamp, line and a Replay button each. Because there is no server, the board is seeded with 35 sample rounds (7 per hole) in src/game/samples.ts, each produced by a scripted thumb playing under the rules, including 4 real losses. They are marked Sample on the board, in replays, in the jar's speech and in the legend, and the board opens with a notice that nobody else is here.",
+    "proof": "golf-check re-flies all 35: per hole '7 rounds re-flown, 6 delivered and accepted by the referee, 1 real losses' (tang-1: 7 delivered), with 3 to 6 different scores per hole. In the page on Day 3: 23 marks, board 'You2,Heron2,Magpie2,Plover2,Wren2,Swift2,Crane3,Rookx'. Screenshots e-today-board.png, e-spots.png, today-spots.png. The dots are small and sparse on holes where most sample throws go in; I did not enlarge them further."
+   },
+   {
+    "finding": "Nothing reaches the comment section; everyone who solves posts the same score",
+    "change": "COPY COMMENT on the card copies the result and opens a sheet showing the exact text and the referee's confirmation. The text is one square per throw (in the jar, came down nearer, came down further off, lost), throws against par, PERFECT, stamp, items left in the bag, streak and the letter line. It names no carrier and no direction. Lines end with two spaces so Reddit's markdown keeps the line breaks.",
+    "proof": "Day 3 text: 'Par Avion #3 \u00b7 The drowned lagoon \u00b7 The bell / \ud83d\udfe8\ud83d\udfe9  2 throws \u00b7 par 2 \u00b7 PERFECT / \ud83d\udcee stamp \u00b7 \ud83c\udf92 2 left / \u201c\u2026\u201d' (e-share.png). golf-check fails any sample whose result text contains a carrier name, an arrow, 'deg' or '%': none did. Real posting needs the server; the button only copies here and says so."
+   },
+   {
+    "finding": "Replay of your own round and of a sample round",
+    "change": "Replay on any board row re-throws the round from the tee at normal pace with BACK and AGAIN on the slip. Nothing in a replay counts or is saved. BACK restores the player's own finished round and returns to the board.",
+    "proof": "By touch: replayed Rook's losing round on Day 3 (4 throws, bag 0/0, won false, note 'Replay \u00b7 Rook, a sample player \u00b7 did not deliver'), then BACK gave won true, throws 2, sheet board; replayed my own round (won, 2 throws), AGAIN restarted it. Streak stayed 1 throughout. Screenshots e-replay-rook-b.png, warm-replay-b.png, e-replay-mine.png."
+   },
+   {
+    "finding": "Win state hides the scene and overflows the webview",
+    "change": "Everything under the picture (input, details, footer) is removed; the page is header plus picture and cannot scroll. The card is placed by measuring the note and choosing the spot clear of it and furthest from jar and courier. EVERYONE shows the whole scene with no card.",
+    "proof": "All five holes won by finger at 390x844, 390x700 and 360x640 (15 runs): document height equals window height every time (844, 700, 640), no horizontal scroll, lowest button bottom at 679 of 700 and 626 of 640, letter field inside the window. Screenshots v640-d4-card.png, v640-d2-card.png, v844-d5-card.png. The card is now 160 to 198 units tall of 640, so the result view still covers about a quarter of the picture."
+   },
+   {
+    "finding": "Everything behind one small interface, with a local implementation",
+    "change": "New src/proto/par/store.ts: the Store type (today, profile, saveRound, writeLine, board, spots, letters, post) and localStore(). The page reaches storage, the calendar and the clipboard only through it. saveRound re-flies the round before accepting it. New src/game/record.ts (no DOM) holds retrace, tiles, shareText, rank, pack and unpack for page and server alike. Throws are rounded to 0.001 before flying, so a stored round is exactly the round played. New src/proto/par/sheets.ts builds the three sheets.",
+    "proof": "With localStorage made to throw: Day 1 won in 1, board 8 rows including mine, no page errors. golf-check checks every sample survives pack and unpack with an identical retrace."
+   },
+   {
+    "finding": "Launch readiness: SERVER.md and STATUS.md",
+    "change": "Wrote docs/design/SERVER.md: the Store interface, each call as a Devvit route with its Redis keys, the save-round steps with the referee on the server, the daily post job, the comment on finish, the splash and game entries, and what is not knowable from here. Appended a dated section to STATUS.md recording both builders' work, ENGINE 4, the new rules, what is proven and how, and what no person has played.",
+    "proof": "Files exist at /Users/xiaoxuansu/second-guess/docs/design/SERVER.md and /Users/xiaoxuansu/second-guess/STATUS.md. SERVER.md is a plan: no request has gone to Reddit or Redis."
+   }
+  ],
+  "skipped": [
+   {
+    "finding": "Par Avion does not run on Reddit",
+    "why": "Blocked on the owner's devvit login and a test subreddit, and outside the allowed files. devvit.json, src/server and src/client are untouched. SERVER.md describes the step."
+   },
+   {
+    "finding": "One-tap post to comments",
+    "why": "Needs the server. The button copies the text and the sheet says that on Reddit it would post in one tap."
+   },
+   {
+    "finding": "Real other players",
+    "why": "None exist without a server. The board holds only the player and labelled sample rounds."
+   },
+   {
+    "finding": "Other players' lines shown on the hole before you finish; yesterday's top line as the post title",
+    "why": "Lines are shown only after a delivery (board, EVERYONE view, replays). The post-title idea is written into SERVER.md, not built."
+   },
+   {
+    "finding": "Player-made holes",
+    "why": "Not attempted; the round-2 critic also advised against it in the time left."
+   },
+   {
+    "finding": "Old best scores",
+    "why": "Bests now come from the store (key par-avion.store.v1). Scores saved earlier under par-avion.best.v4 are not carried over."
+   },
+   {
+    "finding": "Story note still sits on the picture in the RESULT view",
+    "why": "Kept as builder A left it; the card now avoids it and EVERYONE shows the scene clear. Folding the story into the card was not done."
+   },
+   {
+    "finding": "Things not verified",
+    "why": "No person has played it; all play was scripted touch in headless desktop Chrome. Clipboard on a real phone, the on-screen keyboard's effect on layout, and the day rolling over while the page is open are untested. I did not re-measure frame cost or sound after my changes. Builder A's driver scripts call __golf.load(i), which still works and skips the cover, but any script that expects the page to open on Day 1 will now find the cover on Day 3."
+   }
+  ],
+  "checks": "TYPE-CHECK\n- `npx tsc --noEmit -p .`: exit 0 (this config does not cover src/proto or src/game).\n- Direct strict check of src/proto/golf.ts and everything it imports (the round1-builder flags: --strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes --noImplicitOverride --noUnusedLocals --noUnusedParameters, es2022, bundler resolution): 0 errors in src/proto/golf.ts, src/proto/par/store.ts, src/proto/par/sheets.ts, src/game/record.ts, src/game/samples.ts, src/game/golf.ts. The only errors are the same 2 unused variables in the frozen src/proto/art/cast.ts (lines 101, 907). No type casts added.\n\nGOLF-CHECK (`node tools/run-ts.mjs tools/golf-check.mjs`): exit 0, ends \"all holes pass\". Output: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/builder-b-r2/golf-check.txt\n- Hole results unchanged from builder A (fewest 1/2/2/2/3, stamps within par). ENGINE stays 4: I changed no physics and no hole.\n- New sample lines: tang-1 7 delivered, 0 losses; tang-2, sea-1, moon-1, sea-2 each 6 delivered and accepted by the referee, 1 real loss.\n\nBUILD: `node tools/build-golf.mjs /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/builder-b-r2/par-avion.html` wrote 110 KB (was 82 KB); 0 URLs and 0 fetch calls in the page.\n\nPLAYTHROUGH (headless Chrome, port 9262, own user-data-dir, CDP touch events; page errors: none in any run)\n- d.mjs: all five holes won by finger from the cover at 390x844, 390x700, 360x640; document height equals window height in all 15.\n- e.mjs: cover, warm-up with a wrong-way pull (not counted), first delivery, stray tap after the win, empty bag with TRICK and START AGAIN, tap to skip, Day 3 won, letter line typed, board, replay of a losing sample and of my own round, comment sheet, EVERYONE view, then the no-storage run.\n- c.mjs: reload memory, album, album to board, streak across ?day=4, ?day=5, ?day=7.\n- Screenshots looked at: cover-2, covers (all five), album-fresh, today-album, warm-card, warm-line, warm-spots, warm-board, warm-replay-b, today-card, today-spots, day4-card, v640-d4-card, v640-d2-card, v700-d3-cover, v844-d5-card, e-today-board, e-replay-rook-b, e-spots, e-share.\n\nFILES\n- Changed: /Users/xiaoxuansu/second-guess/src/proto/golf.ts, /Users/xiaoxuansu/second-guess/tools/build-golf.mjs, /Users/xiaoxuansu/second-guess/tools/golf-check.mjs, /Users/xiaoxuansu/second-guess/STATUS.md\n- New: /Users/xiaoxuansu/second-guess/src/game/record.ts, /Users/xiaoxuansu/second-guess/src/game/samples.ts, /Users/xiaoxuansu/second-guess/src/proto/par/store.ts, /Users/xiaoxuansu/second-guess/src/proto/par/sheets.ts, /Users/xiaoxuansu/second-guess/docs/design/SERVER.md\n- Not touched: src/game/golf.ts, src/proto/par/sound.ts, src/proto/par/type.ts, the art modules, devvit.json, src/server, src/client.\n- Temporary tools/tmp-builder-b-samples.mjs deleted; Chrome on 9262 stopped; nothing committed; .env.local not read.\n- Drivers (lib.mjs, a.mjs to f.mjs, start.sh), screenshots and backups of the files as builder A left them: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/builder-b-r2 (backups in its backup folder)."
+ }
+]
