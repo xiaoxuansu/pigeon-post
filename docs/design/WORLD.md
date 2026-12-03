@@ -1,4 +1,4 @@
-# THE LONG DELIVERY — World Bible (v2, awaiting lock)
+# THE LONG DELIVERY — World Bible (v3, awaiting lock)
 
 _Working title (was "Par Avion"). 暂名《一封信的一万年》._
 
@@ -35,10 +35,14 @@ clothes are how you know when and where you are:
 | Shenzhen, 2035 | rider's windbreaker and helmet, phone on the wrist |
 | Orbit, 2150 | slim pressure suit, clear helmet |
 
+**The courier is a carrier pigeon** (decided by the user, 2026-12-02; locked
+reference to come from `char_b1`): a small upright grey bird with orange
+legs and a serious face. Pigeons carried the post in almost every one of
+these ages, so a pigeon who walks is the oldest courier there is.
+
 Two things never change, so the silhouette is always recognisable: the
 **red strap of the mail satchel**, and the **painted pebble** hanging from
-it. (Who the courier is — a person, an animal, something else — is decided
-by the character candidates, not by this page.)
+it.
 
 ## Letterboxes are alive
 
@@ -50,8 +54,8 @@ fully see — a lit window, a waving hand — who then does something for you.
 
 ## The ages (regions), their places, and their physics
 
-The map is a timeline that also crosses the world, walked left to right,
-with the Sorting Office as the hub outside time. 8 regions, about 45 rooms.
+The map is a timeline that also crosses the world, climbed from the bottom
+up, with the Sorting Office at the foot of it. 8 regions, about 45 rooms.
 Every tool and every background detail is taken from that country's real
 history of sending messages.
 
@@ -59,7 +63,7 @@ history of sending messages.
 |---|---|---|---|---|---|---|
 | 1 | Stone Age, 12,000 BCE | Ice Age Eurasia | **The Ice Valley** | a glacial valley, mammoth herds, cave fires | ice with almost no friction; a cold wind falling off the glacier | **spear-thrower** — one of the oldest machines |
 | 2 | 500 BCE | Persia | **The Royal Road** | desert relay stations of the first postal empire | sand that swallows every bounce; thermals; dust gusts | **sling** |
-| 3 | 750 | Tang China | **The Lychee Road** (荔枝道) | relay stations (驿站), cliff-side plank roads (栈道), a frontier beacon tower (烽火台) | mountain wind that rises up the cliffs; narrow planks; fragile cargo | **paper kite** (纸鸢) — rides the wind and carries a message up |
+| 3 | 750 | Tang China | **The Lychee Road** (荔枝道) | the capital Chang'an at its height, relay stations (驿站), cliff-side plank roads (栈道), a beacon tower (烽火台), and Huaqing Palace on Mount Li | mountain wind that rises up the cliffs; narrow planks; fragile cargo | **paper kite** (纸鸢) — rides the wind and carries a message up |
 | 4 | 1500 | The Inca Empire (Peru) | **The Rope Bridges** | the royal road through the Andes: stairways, way-stations, woven-grass bridges | thin air at four thousand metres; long drops; swinging bridges | **cord and bolas** — a thrown line that wraps and holds |
 | 5 | 1720 | England | **The Drowned Harbour** | a packet port and what lies under its water | tides, currents, buoyancy; water drag hundreds of times air's | **diving bell helmet** |
 | 6 | 1929 | France → the Sahara → the Andes | **The Airmail Line** | desert airstrips, beacon fires, mountain passes in cloud | lift, updrafts, stalls; energy is height plus speed | **glider wings** |
@@ -89,17 +93,21 @@ African talking drums, Paris's balloon post of 1870, the Pony Express.
 
 ### The map
 
-The room graph is data: `docs/design/world.json` (46 rooms with positions and
-sizes in screens, 51 doors of which 21 need a tool, 8 return routes).
-`node tools/worldcheck.mjs --svg` proves there are no overlaps, that every
-door sits on a wall the two rooms share, and that the whole map can be
-walked from the Sorting Office picking the tools up in order; it draws
-`docs/design/map.svg`. Complexity target taken from the reference game:
-46 rooms.
+The room graph is data: `docs/design/world.json`. `node tools/worldcheck.mjs`
+proves there are no overlaps, that every door sits on a wall the two rooms
+share, and that the whole map can be walked from the Sorting Office picking
+the tools up in order. `node tools/worldpage.mjs <out.html>` builds the
+preview page (published: https://claude.ai/artifact/WHRyddjyzG6G5Rn5LZGUmL).
 
-The timeline folds back under itself: ages 1–5 run left to right along the
-top, ages 6–8 return beneath them, and the Last Address lies directly under
-Long Road II — the final door opens upward into the old road.
+**The map is a cross-section through time.** The oldest age lies at the
+bottom and the future at the top: to go forward in history you climb. Ages
+interlock like strata that have shifted against each other, so each one
+touches three or four others, and doors opened by later tools ("seams") join
+ages that are not neighbours in time.
+
+Complexity target taken from the reference game (46 rooms, 7 regions):
+46 rooms, 8 ages, 69 doors of which 33 need a tool, 8 seams, 24 independent
+loops, a 16 × 16-screen block.
 
 ### Rooms
 
@@ -109,22 +117,23 @@ Long Road II — the final door opens upward into the old road.
 2. **The Royal Road** — Station of a Hundred Horses · The Dune Sea · The
    Scribe's Oasis · Caravan Bridge · Tower of Messages. _Special Delivery:
    the caravan that will not stop._
-3. **The Lychee Road** — The Capital Station (都亭驿) · The Plank Road (栈道) ·
-   The Beacon Tower (烽火台) · Kite Ridge · The Pass (关). _Special Delivery:
-   the lychees that must arrive fresh._
+3. **The Lychee Road** — The Capital Station (都亭驿, Chang'an) · The Plank
+   Road (栈道) · The Beacon Tower (烽火台) · Kite Ridge · Huaqing Palace (华清宫).
+   _Special Delivery: the lychees that must arrive fresh — carried up Mount
+   Li as the palace's thousand gates open one after another (山顶千门次第开)._
 4. **The Rope Bridges** — The Way-station (tambo) · The Thousand Steps · The
    Grass Bridge · The Knot-keeper's House · Cloud Terrace. _Special
    Delivery: the runner you must hand off to._
 5. **The Drowned Harbour** — Packet Quay · The Rigging · Lighthouse Stair ·
-   The Sunken Hold · The Kelp Gardens. _Special Delivery: the packet that
+   The Sunken Hold · The Kelp Gardens · The Trench. _Special Delivery: the packet that
    has already sailed._
-6. **The Airmail Line** — Hangar No. 3 · The Beacon Chain · The Dune Strip ·
-   Canyon Run · The Cloud Pass. _Special Delivery: the night mail._
+6. **The Airmail Line** — Hangar No. 3 · The Beacon Chain · Canyon Run · The
+   Cloud Pass. _Special Delivery: the night mail._
 7. **The Vertical City** — Parcel Atrium · The Handshake Alley (握手楼) ·
-   Rooftop Farms · The Locker Wall · The Bay Lab. _Special Delivery: the
+   Rooftop Farms · The Locker Wall · Wind Canyon · The Bay Lab. _Special Delivery: the
    typhoon signal._
-8. **The Orbit Line** — Depot Asteroid · The Moonlet · The Tether Yard ·
-   Dark-Side Relay · **The Last Address**, where the pebble is delivered.
+8. **The Orbit Line** — Depot Asteroid · The Moonlet · Dark-Side Relay ·
+   **The Last Address**, where the pebble is delivered.
 
 Hub: **The Sorting Office** and five short stretches of the **Long Road**
 joining the ages.
@@ -157,6 +166,13 @@ stakes: each letter has a one-line manifest in the voice of its century.
 
 - Pixel world rendered by code, lit by the engine. One darkest outline;
   banded, dithered light; dark silhouette foregrounds; deep parallax.
+- **Lavish, not humble.** Every age is shown at the height of its splendour
+  — its greatest buildings, its richest materials, its most lights — never a
+  quiet corner of it. For Tang China that means the palaces of the High
+  Tang: halls on tall stone terraces with white balustrades, thick vermilion
+  columns and white walls, very large bracket sets (斗拱) under deep, gently
+  sloping eaves, grey-black tiled roofs with owl-tail ridge ornaments (鸱尾),
+  straight-barred windows, gate-towers (阙) joined by flying galleries.
 - **Each age must be recognisable in one glance** from its materials and
   its light: ice-blue and firelight; white sun and violet sand-shadow;
   lantern-red and green mountain mist; high thin Andean sun on stone and

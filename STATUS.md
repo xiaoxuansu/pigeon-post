@@ -21,8 +21,8 @@ tools → builder/critic rounds.
 |---|---|
 | Prompt | done — `prompt.md` |
 | Research | round 1 done — `docs/research/RESEARCH.md` |
-| World in writing | v2 "The Long Delivery" + `docs/design/GAMEPLAY.md` v3 (platformer form), **awaiting user lock** |
-| Main reference | not chosen. Exploration candidates in `refs/candidates/`: `explore_stoneage_a1`, `explore_tang_a1`, `explore_inca_a1`, `explore_shenzhen_a1`, `explore_orbit_a1` (`explore_1870_a1` now backlog); courier line-ups `char_a1` (human), `char_b1` (pigeon), `char_c1` (cat). Old `main_*` superseded. **Awaiting user: direction, courier, main reference** |
+| World in writing | v3: `docs/design/WORLD.md`, `GAMEPLAY.md` v3, map data `world.json` (validated). Courier = carrier pigeon (locked by user). Visual canon = lavish. **Still to do before lock: verify historical claims** |
+| Main reference | not chosen yet. Strongest candidates: `tang_palace_a1` (Huaqing Palace), `tang_palace_b1` (Hanyuan Hall). Earlier explorations (`explore_*`) predate the lavish canon and the pigeon |
 | Reference generation | unblocked — fal reached through its REST queue with `tools/fal/gen.mjs` (key in git-ignored `.env.local`); stage 1 starts once the main reference is locked |
 | Engine & tools | not started (by design: references come first) |
 | Build rounds | not started |
@@ -61,3 +61,4 @@ None yet. `refs/locked/` is empty.
 - 2026-12-02 (evening) — User rejected v1 (scene too small, controls too simple, timeline weak, not necessarily a cat) and suggested the reference game's form. Rewrote gameplay (v3) and world (v2). Generated six exploration candidates. REFERENCE_PLAN.md is now stale (still describes the 5-route throw game) and must be rewritten once the direction is locked.
 - 2026-12-02 (night) — Ages re-mapped across countries at the user's request (China twice: Tang Lychee Road, Shenzhen 2035; Inca Andes added). Three more exploration candidates. Historical claims still need a verification pass (research round 2) before the world is locked.
 - 2026-12-02 (late) — Map designed at the reference's complexity: 46 rooms, 51 doors (21 gated), folded two-layer layout, validated by worldcheck. Movement fixed to the reference's 2D form. Still awaiting the user on direction, courier and main reference.
+- 2026-12-02 (night, later) — Pigeon locked as courier. Strata map validated and published as a preview page. Lavish canon adopted; four High Tang palace candidates generated image-to-image from the pigeon sheet. Awaiting the user's pick of the main reference.

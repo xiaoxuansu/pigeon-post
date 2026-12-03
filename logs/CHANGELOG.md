@@ -82,3 +82,18 @@ One entry per change: who (which agent/role), what, why.
   reference form (user request); feel numbers still to be measured.
 - [tools] `tools/clipsheet/frame.html` + `frames.mjs`: single full-resolution
   frames from a clip (used to read the reference world map and blockout).
+- [design] **Courier locked: a carrier pigeon** (user). Candidate `char_b1`
+  is the input picture for character consistency from now on.
+- [design] Map rebuilt to really match the reference's complexity (user asked
+  for a preview "that matches his"): time as strata, oldest at the bottom;
+  16 x 16 screens, 46 rooms, 69 doors (33 gated), 8 seams, 24 loops, each age
+  touching 3.5 others on average. `tools/worldpage.mjs` builds the preview
+  page; published at https://claude.ai/artifact/WHRyddjyzG6G5Rn5LZGUmL.
+- [design] Visual canon: lavish — each age at the height of its splendour
+  (user: "画面华丽一些 比如唐朝 体现出盛唐代宫殿的特点"). Tang region's
+  Special Delivery moved to Huaqing Palace on Mount Li; High Tang palace
+  features written into the canon.
+- [reference] First image-to-image generations (`google/nano-banana-2.1/edit`,
+  input `char_b1`, 2K): `tang_palace_a1/a2` (Huaqing Palace at dusk),
+  `tang_palace_b1/b2` (Hanyuan Hall, Lantern Festival night). Style block
+  `refs/prompts/_style3.txt`.
