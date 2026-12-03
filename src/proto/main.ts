@@ -285,7 +285,17 @@ bindHold('b-up', 'up');
 bindHold('b-down', 'down');
 bindHold('b-jump', 'jump');
 bindHold('b-ride', 'interact');
-bindHold('b-swap', 'swap');
+// letter or kite: two choices side by side, the one in use lit — tapping a
+// choice selects it (a single button that showed the current mode was read
+// as "tap to use the kite" and did the opposite)
+for (const [id, kite] of [['b-letter', false], ['b-kite', true]] as const) {
+  document.getElementById(id)?.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (!hasKite) return;
+    useKite = kite;
+    toast = { text: kite ? 'Kite: the next throw rides the wind.' : 'Plain letter: the next throw flies straight.', until: time + 2.5 };
+  });
+}
 document.getElementById('b-reset')?.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   resetRoom();
@@ -296,7 +306,9 @@ document.getElementById('b-skip')?.addEventListener('pointerdown', (e) => {
 });
 const elRide = document.getElementById('b-ride');
 const elClimb = document.getElementById('climb');
-const elSwap = document.getElementById('b-swap');
+const elSwap = document.getElementById('mail');
+const elLetter = document.getElementById('b-letter');
+const elKite = document.getElementById('b-kite');
 
 /* ---------- effects: the reference game's dust, camera and impact ----------
    Definitions and numbers follow its particle and camera tuning (px -> cells). */
@@ -511,12 +523,15 @@ const stepPlayer = (dt: number) => {
     useKite = true;
     toast = {
       text: TOUCH
-        ? 'A paper kite. Mail tied to it rides the wind. Tap Kite to switch back to a plain letter.'
-        : 'A paper kite. Mail tied to it rides the wind. C switches between kite and plain letter.',
+        ? 'A paper kite, now in use: mail tied to it rides the wind. Choose Letter or Kite at the lower right.'
+        : 'A paper kite, now in use: mail tied to it rides the wind. C switches between kite and plain letter.',
       until: time + 7,
     };
   }
-  if (pressed('swap') && hasKite) useKite = !useKite;
+  if (pressed('swap') && hasKite) {
+    useKite = !useKite;
+    toast = { text: useKite ? 'Kite: the next throw rides the wind.' : 'Plain letter: the next throw flies straight.', until: time + 2.5 };
+  }
 
   // throw: hold to wind up, release to let go (the reference game's charged action)
   if (pressed('throw') && !flying && !won) {
@@ -732,7 +747,8 @@ const stepPlayer = (dt: number) => {
   if (elClimb) elClimb.hidden = ladderX === null;
   if (elSwap) {
     elSwap.hidden = !hasKite;
-    elSwap.textContent = useKite ? 'Kite' : 'Letter';
+    elLetter?.classList.toggle('sel', !useKite);
+    elKite?.classList.toggle('sel', useKite);
   }
 };
 

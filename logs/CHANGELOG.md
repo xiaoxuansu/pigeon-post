@@ -248,3 +248,4 @@ One entry per change: who (which agent/role), what, why.
   the best in 7 of 12 moments of the steam cycle (hard, fair).
 - [tools] artcheck now also writes motion strips (run, jump, throw, gallop,
   horse jump, climb) and the cost of one full redraw (0.28 ms here).
+- [proto] Bug from the user's play: the single Letter/Kite button showed the mode in use, so tapping "Kite" switched back to a plain letter and the kite "disappeared". Now two choices side by side, the one in use lit; a short banner confirms each switch. Tested with emulated touch.

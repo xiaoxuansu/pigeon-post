@@ -127,6 +127,9 @@ kbd { font: 12px var(--mono); border: 1px solid var(--rule); border-radius: 4px;
 .refs figure { margin: 0 }
 .refs img { width: 100%; height: auto; display: block; border-radius: 6px; border: 1px solid var(--rule) }
 .refs figcaption { font-size: 12.5px; color: var(--dim); padding-top: 4px }
+.pad .seg { display: flex; gap: 4px }
+.pad .seg .act { min-width: 58px; opacity: 0.6 }
+.pad .seg .act.sel { opacity: 1; background: #c8371b; border-color: #f2c14e; color: #ffe2a8; box-shadow: 0 0 0 2px #f2c14e }
 </style>
 <div class="wrap">
   <div class="head"><h1>The Long Delivery · playtest <small>— Huaqing Palace, first art pass</small></h1><span class="tools"><button id="b-skip" class="reset" type="button">Skip to kite</button><button id="b-reset" class="reset" type="button">Reset</button></span></div>
@@ -140,7 +143,7 @@ kbd { font: 12px var(--mono); border: 1px solid var(--rule); border-radius: 4px;
       <div id="climb" class="col" hidden><button id="b-up" class="sm" type="button" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15l8-8 8 8"/></svg></button><button id="b-down" class="sm" type="button" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l8 8 8-8"/></svg></button></div>
     </div>
     <div class="grp">
-      <div class="col"><button id="b-ride" class="act" type="button" hidden>Mount</button><button id="b-swap" class="act" type="button" aria-label="Switch letter and kite" hidden>Letter</button></div>
+      <div class="col"><button id="b-ride" class="act" type="button" hidden>Mount</button><div id="mail" class="seg" role="group" aria-label="What to throw" hidden><button id="b-letter" class="act" type="button">Letter</button><button id="b-kite" class="act" type="button">Kite</button></div></div>
       <button id="b-jump" class="jump" type="button">Jump</button>
     </div>
   </div>
