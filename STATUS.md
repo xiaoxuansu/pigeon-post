@@ -22,7 +22,7 @@ tools → builder/critic rounds.
 | Prompt | done — `prompt.md` |
 | Research | round 1 done — `docs/research/RESEARCH.md` |
 | World in writing | v3: `docs/design/WORLD.md`, `GAMEPLAY.md` v3, map data `world.json` (validated). Courier = carrier pigeon (locked by user). Visual canon = lavish. **Still to do before lock: verify historical claims** |
-| Main reference | not chosen yet. Strongest candidates: `tang_palace_a1` (Huaqing Palace), `tang_palace_b1` (Hanyuan Hall). Earlier explorations (`explore_*`) predate the lavish canon and the pigeon |
+| Main reference | not chosen yet. Only the flat candidates qualify: `flat_tang_a1`, `flat_venice_a1`, `flat_persepolis_a1`, `flat_inca_a1` (style block `_style4.txt`). Everything earlier is rejected for perspective |
 | Reference generation | unblocked — fal reached through its REST queue with `tools/fal/gen.mjs` (key in git-ignored `.env.local`); stage 1 starts once the main reference is locked |
 | Engine & tools | not started (by design: references come first) |
 | Build rounds | not started |
@@ -62,3 +62,4 @@ None yet. `refs/locked/` is empty.
 - 2026-12-02 (night) — Ages re-mapped across countries at the user's request (China twice: Tang Lychee Road, Shenzhen 2035; Inca Andes added). Three more exploration candidates. Historical claims still need a verification pass (research round 2) before the world is locked.
 - 2026-12-02 (late) — Map designed at the reference's complexity: 46 rooms, 51 doors (21 gated), folded two-layer layout, validated by worldcheck. Movement fixed to the reference's 2D form. Still awaiting the user on direction, courier and main reference.
 - 2026-12-02 (night, later) — Pigeon locked as courier. Strata map validated and published as a preview page. Lavish canon adopted; four High Tang palace candidates generated image-to-image from the pigeon sheet. Awaiting the user's pick of the main reference.
+- 2026-12-02 (night, last) — Golden-age remap (Venice 1500 replaces England 1720). User rejected the palace pictures for perspective; flat-2D-only became a hard rule and four flat candidates were generated. Map preview republished. Awaiting the main-reference pick; then: verify history, rewrite REFERENCE_PLAN.md for 8 ages, generate the region set.

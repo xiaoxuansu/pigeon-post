@@ -97,3 +97,17 @@ One entry per change: who (which agent/role), what, why.
   input `char_b1`, 2K): `tang_palace_a1/a2` (Huaqing Palace at dusk),
   `tang_palace_b1/b2` (Hanyuan Hall, Lantern Festival night). Style block
   `refs/prompts/_style3.txt`.
+- [design] Golden ages, East and West in turn (user: "不同时期辉煌的东西方文化"):
+  England 1720 replaced by Renaissance Venice 1500 (the Drowned Lagoon; rooms
+  renamed), Inca moved to 1450, Persia anchored on Persepolis, the airmail
+  age on Art Deco Paris. Backlog gains Rome, Abbasid Baghdad, Song Kaifeng,
+  Mughal Agra.
+- [design] **Hard rule: strictly flat 2D, no perspective** (user, twice:
+  "我不要有透视的", "都是没有透视扁平的 只有不同层次远近的深度"). Written into
+  the visual canon and the critics' rules. Style block
+  `refs/prompts/_style4.txt`.
+- [reference] REJECTED for perspective (three-quarter view): `tang_palace_a1/a2/b1/b2`,
+  `gold_persepolis_a1`, `gold_venice_a1`, `gold_inca_a1`, and all earlier
+  `explore_*`. Kept as content ideas only.
+- [reference] Flat candidates (image-to-image from `char_b1`, 2K):
+  `flat_tang_a1`, `flat_persepolis_a1`, `flat_venice_a1`, `flat_inca_a1`.

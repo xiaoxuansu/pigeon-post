@@ -29,9 +29,9 @@ clothes are how you know when and where you are:
 | Stone Age, the Ice Age steppe | fur wrap, hide leggings, bone toggles, a woven carrying net |
 | Persia, 500 BCE | belted riding tunic and trousers, soft felt cap with ear flaps |
 | Tang China, 750 | round-collar robe (圆领袍), black futou cap (幞头), boots, a bamboo document tube |
-| The Inca road, 1500 | short tunic, feathered headband, sandals, a conch horn (pututu) |
-| England, 1720 | tricorn, oilskin coat, sea boots |
-| The Airmail Line, 1929 | leather flying helmet, goggles, sheepskin jacket |
+| The Inca road, 1450 | short tunic, feathered headband, sandals, a conch horn (pututu) |
+| Venice, 1500 | doublet and hose, short cloak, soft cap, a carnival half-mask at the belt |
+| Paris and the Airmail Line, 1929 | leather flying helmet, goggles, sheepskin jacket, a silk scarf |
 | Shenzhen, 2035 | rider's windbreaker and helmet, phone on the wrist |
 | Orbit, 2150 | slim pressure suit, clear helmet |
 
@@ -54,6 +54,12 @@ fully see — a lit window, a waving hand — who then does something for you.
 
 ## The ages (regions), their places, and their physics
 
+**Each age is a civilization at its golden hour, East and West in turn**
+(user direction): Persepolis, Chang'an of the High Tang, Inca Cusco,
+Renaissance Venice, Art Deco Paris, Shenzhen. The culture is not backdrop:
+its architecture is the level, its craft is the ornament, its way of
+sending messages is the tool you learn.
+
 The map is a timeline that also crosses the world, climbed from the bottom
 up, with the Sorting Office at the foot of it. 8 regions, about 45 rooms.
 Every tool and every background detail is taken from that country's real
@@ -62,11 +68,11 @@ history of sending messages.
 | # | Age | Country | Region | The place | What the world does to you and to the mail | Tool learned |
 |---|---|---|---|---|---|---|
 | 1 | Stone Age, 12,000 BCE | Ice Age Eurasia | **The Ice Valley** | a glacial valley, mammoth herds, cave fires | ice with almost no friction; a cold wind falling off the glacier | **spear-thrower** — one of the oldest machines |
-| 2 | 500 BCE | Persia | **The Royal Road** | desert relay stations of the first postal empire | sand that swallows every bounce; thermals; dust gusts | **sling** |
+| 2 | 500 BCE | Achaemenid Persia | **The Royal Road** | Persepolis in its glory — the Apadana's columns, the Gate of All Nations — and the desert relay stations of the first postal empire | sand that swallows every bounce; thermals; dust gusts | **sling** |
 | 3 | 750 | Tang China | **The Lychee Road** (荔枝道) | the capital Chang'an at its height, relay stations (驿站), cliff-side plank roads (栈道), a beacon tower (烽火台), and Huaqing Palace on Mount Li | mountain wind that rises up the cliffs; narrow planks; fragile cargo | **paper kite** (纸鸢) — rides the wind and carries a message up |
-| 4 | 1500 | The Inca Empire (Peru) | **The Rope Bridges** | the royal road through the Andes: stairways, way-stations, woven-grass bridges | thin air at four thousand metres; long drops; swinging bridges | **cord and bolas** — a thrown line that wraps and holds |
-| 5 | 1720 | England | **The Drowned Harbour** | a packet port and what lies under its water | tides, currents, buoyancy; water drag hundreds of times air's | **diving bell helmet** |
-| 6 | 1929 | France → the Sahara → the Andes | **The Airmail Line** | desert airstrips, beacon fires, mountain passes in cloud | lift, updrafts, stalls; energy is height plus speed | **glider wings** |
+| 4 | 1450 | The Inca Empire (Peru) | **The Rope Bridges** | the royal road through the Andes at the empire's height: Cusco's gold-sheathed temple, stairways, way-stations, woven-grass bridges | thin air at four thousand metres; long drops; swinging bridges | **cord and bolas** — a thrown line that wraps and holds |
+| 5 | 1500 | Renaissance Venice | **The Drowned Lagoon** | St Mark's and the Doge's Palace, the Arsenal shipyard, canals, and what lies under the lagoon | tides, currents, buoyancy; water drag hundreds of times air's | **diving bell helmet** |
+| 6 | 1929 | Art Deco Paris → the Sahara | **The Airmail Line** | a glittering Art Deco aerodrome, desert airstrips, beacon fires, mountain passes in cloud | lift, updrafts, stalls; energy is height plus speed | **glider wings** |
 | 7 | 2035 | China (Shenzhen) | **The Vertical City** | tower canyons, urban-village rooftops, drone lanes, a bay-side lab under water | gusts funnelled between towers; a hanging parcel swings | **courier drone** |
 | 8 | 2150 | no country | **The Orbit Line** | depots and stations around a small moon | no "down"; inverse-square gravity; a miss never comes back | **thruster pack and tether** |
 
@@ -81,13 +87,15 @@ True background each age carries in its notices and conversations:
 - Inca relay runners (chasqui) carried knotted-cord records (quipu) and
   announced themselves with a conch horn; the road crossed gorges on bridges
   of woven grass that are still rebuilt every year.
-- Edmond Halley was sending men to the sea floor in a diving bell by the
-  1690s.
+- Leonardo da Vinci drew a diving apparatus while he was in Venice around
+  1500; the Arsenal there could launch a galley a day.
 - The airmail pilots of the 1920s flew the Sahara and crossed the Andes at
   night, following beacon fires.
 - Shenzhen has had routine drone deliveries since the 2020s.
 
-More countries are waiting in the backlog as extra regions: Edo Japan
+More golden ages are waiting in the backlog as extra regions: Rome and its
+state post (cursus publicus), Abbasid Baghdad, Song-dynasty Kaifeng, Mughal
+Agra, Edo Japan
 (hikyaku runners on the Tōkaidō, arrow-letters 矢文), the Mongol Yam, West
 African talking drums, Paris's balloon post of 1870, the Pony Express.
 
@@ -124,9 +132,9 @@ loops, a 16 × 16-screen block.
 4. **The Rope Bridges** — The Way-station (tambo) · The Thousand Steps · The
    Grass Bridge · The Knot-keeper's House · Cloud Terrace. _Special
    Delivery: the runner you must hand off to._
-5. **The Drowned Harbour** — Packet Quay · The Rigging · Lighthouse Stair ·
-   The Sunken Hold · The Kelp Gardens · The Trench. _Special Delivery: the packet that
-   has already sailed._
+5. **The Drowned Lagoon** — The Arsenal Quay · The Rigging · The Campanile ·
+   The Flooded Crypt · The Lagoon Gardens · The Deep Lagoon. _Special
+   Delivery: the galley that has already sailed._
 6. **The Airmail Line** — Hangar No. 3 · The Beacon Chain · Canyon Run · The
    Cloud Pass. _Special Delivery: the night mail._
 7. **The Vertical City** — Parcel Atrium · The Handshake Alley (握手楼) ·
@@ -149,8 +157,8 @@ joining the ages.
   route).
 - Cord and bolas → rope bridges and ziplines across gaps (the Grass Bridge;
   back on the Royal Road, the broken Caravan Bridge).
-- Diving bell helmet → every drowned passage (the Sunken Hold; the Bay Lab
-  in the Vertical City).
+- Diving bell helmet → every drowned passage (the Flooded Crypt; the Bay
+  Lab in the Vertical City).
 - Glider wings → the long crossings (Canyon Run; the Dune Sea's far side).
 - Courier drone → places too small or too dangerous to enter (the Locker
   Wall; the sealed archive at the Capital Station).
@@ -164,6 +172,13 @@ stakes: each letter has a one-line manifest in the voice of its century.
 
 ## Visual canon
 
+- **Strictly flat 2D — no perspective, ever** (user rule, matching the
+  reference game). Pure side elevation: buildings are flat facades, floors
+  and terraces are horizontal bands seen edge-on, stairs are side-view
+  steps. No top surfaces, no ground plane, no receding diagonals, no
+  vanishing points, no isometric or three-quarter views. Depth exists only
+  as flat parallel layers: silhouette foreground, the playable layer, pale
+  background layers.
 - Pixel world rendered by code, lit by the engine. One darkest outline;
   banded, dithered light; dark silhouette foregrounds; deep parallax.
 - **Lavish, not humble.** Every age is shown at the height of its splendour
@@ -190,3 +205,5 @@ stakes: each letter has a one-line manifest in the voice of its century.
 5. The era and the country are true: dress, buildings, tools and customs
    are researched, not guessed, and shown with respect.
 6. Nothing is fought; nothing is destroyed.
+7. Flat side view only: a critic rejects any picture or room with
+   perspective in it.
