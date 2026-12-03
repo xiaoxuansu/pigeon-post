@@ -112,6 +112,7 @@ const press = (k: string) => {
 };
 const KEYS: Record<string, string> = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'jump', KeyZ: 'jump' };
 window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement) return; // he is writing the letter
   const k = KEYS[e.code];
   if (k) {
     e.preventDefault();
@@ -284,6 +285,70 @@ function reset() {
   refreshBar();
 }
 const hand = () => ({ x: p.x + p.facing * 0.3, y: p.y - 1.3 });
+
+/* A delivery is a small record, not a recording: where the tools stand, how the mail left the
+   hand, what the letter says, and which version of the flight rules it was thrown under. Anyone
+   with the record sees exactly the same flight. If the rules ever change, ENGINE goes up and old
+   records keep replaying under the rules they were made with. */
+const ENGINE = 1;
+type Delivery = { v: number; t: [string, number, number, number][]; m: [number, number, number, number, number, number, number]; s: string };
+let lastThrow: Delivery['m'] | null = null;
+let replaying = false;
+const letterText = (): string => {
+  const el = document.getElementById('t-msg');
+  return el instanceof HTMLInputElement ? el.value.trim().slice(0, 60) : '';
+};
+const encode = (d: Delivery): string => btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+const decode = (code: string): Delivery | null => {
+  try {
+    const d: unknown = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+    if (typeof d !== 'object' || d === null || !('v' in d) || !('t' in d) || !('m' in d)) return null;
+    const { v, t, m } = d;
+    const said = 's' in d && typeof d.s === 'string' ? d.s : '';
+    if (typeof v !== 'number' || !Array.isArray(t) || !Array.isArray(m) || m.length !== 7 || t.length > MAX_TOOLS) return null;
+    const ts: Delivery['t'] = [];
+    for (const row of t) {
+      if (!Array.isArray(row)) return null;
+      const [k, x, y, dir] = row;
+      if ((k !== 'brazier' && k !== 'bellows' && k !== 'drum') || typeof x !== 'number' || typeof y !== 'number' || typeof dir !== 'number') return null;
+      ts.push([k, x, y, dir]);
+    }
+    const nums: number[] = [];
+    for (const n of m) {
+      if (typeof n !== 'number' || !Number.isFinite(n)) return null;
+      nums.push(n);
+    }
+    const [a = 0, b = 0, c2 = 0, d2 = 0, e2 = 0, f2 = 0, g2 = 0] = nums;
+    return { v, t: ts, m: [a, b, c2, d2, e2, f2, g2], s: said.slice(0, 60) };
+  } catch {
+    return null;
+  }
+};
+const currentDelivery = (): Delivery | null =>
+  lastThrow ? { v: ENGINE, t: tools.map((t) => [t.kind, t.x, t.y, t.dir]), m: lastThrow, s: letterText() } : null;
+const play = (d: Delivery) => {
+  if (d.v !== ENGINE) return say('That delivery was made under older flight rules.');
+  tools = d.t.map(([kind, x, y, dir]) => ({ kind: kind === 'brazier' ? 'brazier' : kind === 'drum' ? 'drum' : 'bellows', x, y, dir }));
+  const [hx, hy, vx, vy, kite, px, py] = d.m;
+  useKite = kite === 1;
+  p.x = px;
+  p.y = py;
+  p.vx = 0;
+  p.vy = 0;
+  p.ladder = false;
+  p.facing = vx >= 0 ? 1 : -1;
+  won = false;
+  errand = null;
+  armed = null;
+  const trail: { x: number; y: number }[] = [];
+  const carrier = useKite ? KITE : LETTER;
+  const result = fly(tools, { x: hx, y: hy, vx, vy }, carrier, trail);
+  flight = { m: { x: hx, y: hy, vx, vy }, carrier, trail, i: 0, result };
+  replaying = true;
+  shownText = d.s;
+  refreshBar();
+};
+let shownText = '';
 const throwNow = () => {
   const charge = Math.min(1, (time - aim.since) / THROW.windUp);
   const power = THROW.minPower + (1 - THROW.minPower) * charge;
@@ -295,6 +360,9 @@ const throwNow = () => {
   dy /= len;
   p.facing = dx >= 0 ? 1 : -1;
   const m: Mail = { x: h.x, y: h.y, vx: dx * LAUNCH.arm * power + p.vx, vy: dy * LAUNCH.arm * power + p.vy };
+  lastThrow = [m.x, m.y, m.vx, m.vy, useKite ? 1 : 0, p.x, p.y];
+  replaying = false;
+  shownText = letterText();
   const trail: { x: number; y: number }[] = [];
   const carrier = useKite ? KITE : LETTER;
   const result = fly(tools, { ...m }, carrier, trail);
@@ -389,7 +457,30 @@ tap('t-drum', () => arm('drum'));
 tap('t-kite', toggleKite);
 tap('t-undo', undo);
 tap('t-reset', reset);
-const shareLine = () => `The Long Delivery · Day 1 · The Wild Goose Tower\n🧰 ${tools.map((t) => ({ brazier: '🔥', bellows: '💨', drum: '🥁' })[t.kind]).join('') || 'no tools'} · ✉️ ${throws} throw${throws === 1 ? '' : 's'}${useKite ? ' · kite' : ''}`;
+const shareLine = () => `${shownText ? `\u201c${shownText}\u201d\n` : ''}The Long Delivery · Day 1 · The Wild Goose Tower\n🧰 ${tools.map((t) => ({ brazier: '🔥', bellows: '💨', drum: '🥁' })[t.kind]).join('') || 'no tools'} · ✉️ ${throws} throw${throws === 1 ? '' : 's'}${useKite ? ' · kite' : ''}`;
+tap('t-again', () => {
+  const code = document.getElementById('t-code');
+  const d = code instanceof HTMLInputElement ? decode(code.value) : null;
+  if (d) play(d);
+});
+tap('t-load', () => {
+  const box = document.getElementById('t-paste');
+  const d = box instanceof HTMLInputElement ? decode(box.value) : null;
+  if (!d) return say('That is not a delivery code.');
+  throws = 0;
+  play(d);
+});
+tap('t-copycode', () => {
+  const code = document.getElementById('t-code');
+  if (!(code instanceof HTMLInputElement)) return;
+  try {
+    void navigator.clipboard.writeText(code.value);
+    const b = document.getElementById('t-copycode');
+    if (b) b.textContent = 'Copied';
+  } catch {
+    code.select();
+  }
+});
 tap('t-copy', () => {
   try {
     void navigator.clipboard.writeText(shareLine());
@@ -574,7 +665,14 @@ const draw = () => {
     R(c, 30, 250, VW - 60, 2, PAL.red);
     R(c, 30, 334, VW - 60, 2, PAL.red);
     text(c, 'DELIVERED', VW / 2, 262, PAL.red, 3, 'center');
-    text(c, `${tools.length} TOOL${tools.length === 1 ? '' : 'S'}  ·  ${throws} THROW${throws === 1 ? '' : 'S'}`, VW / 2, 290, PAL.line, 2, 'center');
+    if (shownText) {
+      c.fillStyle = PAL.redDark;
+      c.font = 'italic 11px Georgia, serif';
+      c.textAlign = 'center';
+      c.fillText(`\u201c${shownText}\u201d`, VW / 2, 246);
+      c.textAlign = 'left';
+    }
+    text(c, replaying ? `${tools.length} TOOL${tools.length === 1 ? '' : 'S'}  ·  A REPLAY` : `${tools.length} TOOL${tools.length === 1 ? '' : 'S'}  ·  ${throws} THROW${throws === 1 ? '' : 'S'}`, VW / 2, 290, PAL.line, 2, 'center');
     text(c, 'FEWER TOOLS BEATS FEWER THROWS', VW / 2, 310, '#8a7a60', 1, 'center');
     text(c, 'R: TRY ANOTHER WAY', VW / 2, 322, '#8a7a60', 1, 'center');
   }
@@ -607,9 +705,13 @@ const tick = () => {
         fedAt = time;
         const s = document.getElementById('t-share');
         const st = document.getElementById('t-share-text');
-        if (st) st.textContent = shareLine();
+        if (st && !replaying) st.textContent = shareLine();
+        if (st && replaying) st.textContent = `${shownText ? `\u201c${shownText}\u201d\n` : ''}A replay of someone's delivery. Reset to make your own.`;
+        const code = document.getElementById('t-code');
+        const d = currentDelivery();
+        if (code instanceof HTMLInputElement && d && !replaying) code.value = encode(d);
         if (s) s.hidden = false;
-      } else say('Not this time. Move a tool, change the throw, or try the kite.', 3);
+      } else say(replaying ? 'That delivery does not arrive here.' : 'Not this time. Move a tool, change the throw, or try the kite.', 3);
       flight = null;
     }
   }
@@ -700,6 +802,15 @@ Object.assign(window, {
       p.vy = 0;
     },
     kite: toggleKite,
+    code: () => {
+      const d = currentDelivery();
+      return d ? encode(d) : '';
+    },
+    load: (code: string) => {
+      const d = decode(code);
+      if (d) play(d);
+      return d !== null;
+    },
     throwAt: (x: number, y: number, holdSteps: number) => {
       aim.on = true;
       aim.x = x;

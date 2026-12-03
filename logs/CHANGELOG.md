@@ -299,3 +299,9 @@ One entry per change: who (which agent/role), what, why.
   down himself; tap bellows to turn them; ladders can be taken downward from
   a deck. Tested by script: four errands up and down the scaffold, then a
   delivery with five tools on the scene.
+- [tower] A delivery is now a record: tool places + how the mail left the
+  hand + the letter's words + ENGINE version, encoded as a short code. Win
+  shows the code; "Watch again" replays it; pasting a code on a fresh page
+  replays the same flight (tested: solved with 3 tools in one page, loaded in
+  a new page, arrives; malformed and unknown-tool codes rejected). Players
+  can write what the letter says; it heads the result and the win card.
