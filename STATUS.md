@@ -140,3 +140,9 @@ NEXT: critics' round 3; the owner's `devvit login` and a test subreddit; then `r
 - RULE: difficulty rises level by level (and letter by letter inside a round); early levels anyone clears.
 - Reference step done for the new portrait screen: candidates `refs/candidates/rescue_{changan,lagoon,moon}_a{1,2}.png` (prompts `refs/prompts/rescue_*.txt`). The rack of five pigeonholes is a building of the place: a five-storey Tang post tower, a drowned Venetian bell tower with five arched windows, a lunar post tower with five hatches. The pigeon wears the place's dress. Waiting for the owner to lock one per place.
 - Next, in workflow order: lock references -> art builder draws them in code (flat 2D, no image files) -> style critic judges against the locked pictures from screenshots -> rounds until it passes. Play critics on prototype B are running in parallel.
+
+### 2026-12-03 (evening, cont.) — owner's rules for levels and world
+- "每个地图就一个关卡": ONE level per map. Difficulty rises from map to map (and letter by letter inside the level). So the ladder is a ladder of places.
+- "比如太空是不是可以更难 宇航员漂浮之类的": space should be among the hardest; idea to send to judges: in orbit the courier himself floats (the throw point drifts), nothing falls, the jet is the only control.
+- "不要忘了我的文化元素 世界观": keep the world of docs/design/WORLD.md: every map is a real age and country (East and West alternating along a timeline), its architecture is the post tower, the courier wears its dress, the carrier is of its age, a true story unlocks.
+- References locked for the rescue screen (refs/locked/scene_*.png, courier_lagoon_poses.png, courier_moon_poses.png). Scene contract and specimen page: src/proto/scenes/types.ts, preview.ts, tools/build-scenes.mjs. Art workflow running: paint -> style critic -> fix, one builder per place.
