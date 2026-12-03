@@ -151,3 +151,7 @@ One entry per change: who (which agent/role), what, why.
 - [proto] `src/proto/main.ts` + `tools/build-proto.mjs`: a grey-box playtest
   of the room in one HTML page, same physics as the checker, keyboard, mouse
   and touch. Smoke-tested by simulated keys: no errors.
+- [rooms] Kite beat fixed by sweep (240 layouts, 11 solvable, all kite-only):
+  beam raised to leave a narrow slot under the eave, cross-wind to x=148,
+  jar at (149,9). Jar d now: kite only, 2.5% → hard, 4 of 145 cells. A lobbed
+  letter can no longer replace the kite. All four jars hard, none bypassable.
