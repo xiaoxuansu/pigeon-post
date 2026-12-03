@@ -168,6 +168,10 @@ const pollInput = () => {
 
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'KeyK' && !e.repeat) {
+    skipToKite();
+    return;
+  }
   if (e.code === 'KeyR' && !e.repeat) {
     resetRoom();
     return;
@@ -260,6 +264,10 @@ document.getElementById('b-reset')?.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   resetRoom();
 });
+document.getElementById('b-skip')?.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  skipToKite();
+});
 const elRide = document.getElementById('b-ride');
 const elClimb = document.getElementById('climb');
 const elSwap = document.getElementById('b-swap');
@@ -315,6 +323,20 @@ const resetRoom = () => {
     horse.y = horseAt.y + 1;
   }
   safe = { x: player.x, y: player.y };
+};
+
+// playtest shortcut: the first three jars count as fed, and the courier
+// stands on the palace terrace beside the kite
+const skipToKite = () => {
+  if (!kiteAt) return;
+  resetRoom();
+  for (const id of ['a', 'b', 'c']) if (boxes[id]) fed.add(id);
+  player.x = kiteAt.x + 2.5;
+  player.y = kiteAt.y + 1;
+  player.facing = -1;
+  safe = { x: player.x, y: player.y };
+  camX = Math.max(0, Math.min(W - VIEW_W, player.x - VIEW_W / 2));
+  toast = { text: 'Skipped ahead: the kite is just to your left.', until: 5 };
 };
 
 const approach = (v: number, target: number, step: number) =>

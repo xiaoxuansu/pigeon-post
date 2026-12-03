@@ -178,3 +178,4 @@ One entry per change: who (which agent/role), what, why.
   (the only way forward, so it cannot be missed). Picking it up shows what it
   does and how to switch; the Letter/Kite button and C stay hidden/inactive
   until then. Roomcheck unchanged: all four jars hard.
+- [proto] Playtest shortcut: "Skip to kite" button / K key feeds jars a–c and puts the courier on the palace terrace. Playtest only; not for the shipped game.

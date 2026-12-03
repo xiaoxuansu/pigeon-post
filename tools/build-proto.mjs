@@ -56,6 +56,8 @@ canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; 
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px }
 .reset { background: none; border: 1px solid var(--rule); border-radius: 8px; color: var(--dim); font: 600 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 5px 10px; cursor: pointer }
 .reset:hover { color: var(--ink) }
+.tools { display: flex; gap: 8px; flex: none }
+.reset { white-space: nowrap }
 .pad button.on, .pad button:active { transform: translateY(3px); border-bottom-width: 1px; background: var(--rule) }
 .pad .jump.on, .pad .jump:active { background: #5a4216 }
 .pad button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px }
@@ -74,7 +76,7 @@ td:first-child { font-family: var(--mono); color: var(--hot) }
 kbd { font: 12px var(--mono); border: 1px solid var(--rule); border-radius: 4px; padding: 1px 5px; color: var(--ink) }
 </style>
 <div class="wrap">
-  <div class="head"><h1>The Long Delivery · playtest <small>— Huaqing Palace, grey-box</small></h1><button id="b-reset" class="reset" type="button">Reset</button></div>
+  <div class="head"><h1>The Long Delivery · playtest <small>— Huaqing Palace, grey-box</small></h1><span class="tools"><button id="b-skip" class="reset" type="button">Skip to kite</button><button id="b-reset" class="reset" type="button">Reset</button></span></div>
   <canvas id="game" width="640" height="352" aria-label="Playable room"></canvas>
   <div class="pad">
     <div class="grp">
@@ -88,7 +90,7 @@ kbd { font: 12px var(--mono); border: 1px solid var(--rule); border-radius: 4px;
     </div>
   </div>
   <p><b>Throw:</b> press and hold on the scene to wind up, point where you want it to go, release. There is no trajectory preview. The letter keeps your own speed, so a throw from a galloping horse flies far ahead of where you let go. Jars only take mail that drops in from above.</p>
-  <p class="keys"><b>Keys:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> move · <kbd>Z</kbd> or <kbd>Space</kbd> jump (let go early for a short hop; <kbd>↓</kbd> + jump drops through a platform) · <kbd>↑</kbd> <kbd>↓</kbd> ladder · hold <kbd>X</kbd> to wind up, <kbd>↑</kbd> <kbd>↓</kbd> to aim, release to throw · <kbd>E</kbd> mount or dismount · <kbd>C</kbd> switch letter and kite (once you have found the kite) · <kbd>R</kbd> start the room again.</p>
+  <p class="keys"><b>Keys:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> move · <kbd>Z</kbd> or <kbd>Space</kbd> jump (let go early for a short hop; <kbd>↓</kbd> + jump drops through a platform) · <kbd>↑</kbd> <kbd>↓</kbd> ladder · hold <kbd>X</kbd> to wind up, <kbd>↑</kbd> <kbd>↓</kbd> to aim, release to throw · <kbd>E</kbd> mount or dismount · <kbd>C</kbd> switch letter and kite (once you have found the kite) · <kbd>R</kbd> start the room again · <kbd>K</kbd> skip to the kite.</p>
   <p><b>The little brown pots with eyes</b> are the letterboxes: each one waits for a letter (an envelope floats over it until it is fed), and feeding one opens the gate or bridge ahead.</p>
   <p>The horse cannot pass the palace gate, and the steam vent rests every few seconds.</p>
   <p>This build exists to judge feel and difficulty. The look is a placeholder: the lit pixel world is drawn after the reference pictures are locked.</p>
