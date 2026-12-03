@@ -228,3 +228,14 @@ One entry per change: who (which agent/role), what, why.
   colour, square jar).
   Not yet like the reference: lighting is one overlay, not his eleven
   passes; no motion-reference clips; no sound; no separate critic agents.
+- [art] Round 1 with builders and critics (user authorised a workflow): the
+  renderer was split by subject (`src/proto/art/{base,world,backdrop,cast,
+  ui}.ts`), `tools/artcheck.mjs` + a specimen sheet photograph every drawn
+  thing; three builders redrew cast, world, and backdrop/light/interface
+  against refs/locked/; three fresh critics scored from screenshots — cast
+  5.5, world 7, frame 6.5, all "fail" — and the builders fixed the listed
+  issues. Drawing code went from ~1,000 to ~4,800 lines. Reviews in
+  docs/reviews/art/round1/REVIEW.md. Verified after: type-check clean, play
+  test from the start still feeds jars a and b, no page errors, 60 fps at
+  4x CPU throttle in headless Chrome. Fixes not yet re-reviewed; only a
+  STYLE critic ran (no MOTION, PERFORMANCE or PLAY critic).
