@@ -73,3 +73,18 @@ None yet. `refs/locked/` is empty.
 - 2026-12-03 — Lesson: roomcheck alone is not proof. The user's question exposed that the published room could not be finished (jar c impossible, jar a ~impossible). New rule, in tools/playbench/README.md: a room is accepted only when every jar is also fed in the real build by a scripted player, intended technique, timing window ≥ 6 frames. Room and controller fixed accordingly; playtest v7 published. TODO: make roomcheck use the real controller code instead of its own model.
 - 2026-12-03 (art) — User: "build the final UI, I want to see it", then "follow his workflow exactly, every step, he generates many images". Did the reference round for this room (15 candidates, 10 locked, refs/locked/LOCKED.md), then the first code-drawn art pass (src/proto/art.ts) with two critique rounds; playtest v10 shows the game and the locked pictures on one page. Gameplay tests still pass. NEXT: user vetoes/approves locks; critic round 3 (compare screen by screen with the locked room pictures); motion references for gallop and throw; sound; verify history; Devvit shell. Open risk: landscape inside the Reddit app.
 - 2026-12-03 (art round 1) — Workflow run: 3 builders → 3 style critics (5.5 / 7 / 6.5, all fail) → 3 fix passes; playtest v11 published. NEXT options: round 2 with all four critic kinds looping until pass (user to decide); check foreground gate silhouettes do not hide play; then daily shell + Devvit.
+
+## DIRECTION LOCKED 2026-12-03 (user: "这些都可以") — read this first
+
+After three changes of form in a day and a study of eleven past winners (docs/research/RESEARCH.md), the user went back to the ORIGINAL idea — delivery by throwing under real physics, to absurd and varied places, along a timeline — with seven agreed adjustments:
+1. No platforming. The pigeon stands and throws.
+2. Portrait, one screen per hole, golf scoring: the mail lies where it lands, next throw from there, fewest throws wins (the first name, Par Avion).
+3. The star of each day is a place with DIFFERENT PHYSICS (deep sea: buoyancy, drag, currents; Moon: one-sixth gravity, no air; orbit; desert; ice; Tang palace: wind, heat, kite). The puzzle is understanding how things fly here. The user wants "figure it out" puzzles, with physics.
+4. One gesture: pull back and let go.
+5. Each place offers the transport of its age as an optional carrier.
+6. Timeline and a true story per day stay.
+7. Community the way winners do it: same hole for all, everyone's landing spots, replayable record, a line written on the letter, result as a comment.
+Fixed by research: the Reddit webview is locked to portrait; thirty seconds to first success; do not look like AI slop; do not chase feature count (see Hookline).
+Kept and reused: code-drawn art kit (src/proto/art/), mail physics, deterministic records + referee idea (src/game/delivery.ts), solver idea.
+Shelved, not deleted: the landscape Huaqing room (src/proto/main.ts), the tower tool-placing sample (src/proto/tower.ts).
+Blocked on the user: `devvit login`, a test subreddit.
