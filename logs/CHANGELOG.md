@@ -30,3 +30,10 @@ One entry per change: who (which agent/role), what, why.
   `google/nano-banana-2.1` at 16:9 / 1K from `refs/prompts/main_a.txt`
   (abyss ×3) and `refs/prompts/main_b.txt` (harbour ×2). Not locked — the
   main reference is the user's choice.
+- [design] WORLD.md v1: time is the map. Routes became eras in chronological
+  order — 1300 BCE Dune Circuit, 1840 Home Round, 1965 Abyssal Route, 2069
+  Lunar Round, 2150 Orbit Line. Herring is now a lineage (ear, eyes and sock
+  never change; dress does). Stamps and manifests carry the year. Requested
+  by the user ("从古代到现代到未来") before any reference was locked.
+- [design] REFERENCE_PLAN stage 1 and cast sheets updated to match; prompt.md
+  gains the era sentence.

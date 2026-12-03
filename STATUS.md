@@ -21,7 +21,7 @@ tools → builder/critic rounds.
 |---|---|
 | Prompt | done — `prompt.md` |
 | Research | round 1 done — `docs/research/RESEARCH.md` |
-| World in writing | v0 drafted, **awaiting user lock** — `docs/design/WORLD.md` (5 routes, 25 addresses) |
+| World in writing | v1 (eras added), **awaiting user lock** — `docs/design/WORLD.md` (5 postmarks 1300 BCE→2150, 25 addresses) |
 | Main reference | 5 candidates in `refs/candidates/` (`main_a1..a3` abyss, `main_b1..b2` harbour) — **awaiting user pick** |
 | Reference generation | unblocked — fal reached through its REST queue with `tools/fal/gen.mjs` (key in git-ignored `.env.local`); stage 1 starts once the main reference is locked |
 | Engine & tools | not started (by design: references come first) |
