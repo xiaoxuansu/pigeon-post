@@ -403,7 +403,6 @@ const stepPlayer = (dt: number) => {
   if (pressed('throw') && !flying && !won) {
     aim.charging = true;
     aim.since = time;
-    if (!aim.pointer) aim.angle = Math.PI / 4;
   }
   if (aim.charging && !aim.pointer) {
     aim.angle += ((down('up') ? 1 : 0) - (down('down') ? 1 : 0)) * 1.7 * dt;
@@ -453,7 +452,7 @@ const stepPlayer = (dt: number) => {
   } else {
     // run: instant to answer, quicker still to turn
     const mult = player.onGround ? 1 : P.airMult;
-    const want = charging && player.onGround && !player.mounted ? mx * P.run * 0.5 : mx * P.run;
+    const want = mx * P.run;
     if (mx === 0) player.vx = approach(player.vx, 0, P.decel * mult * dt);
     else if (player.vx !== 0 && Math.sign(player.vx) !== mx) {
       player.vx = approach(player.vx, want, (player.onGround ? P.turn : P.accel * mult) * dt);
@@ -869,20 +868,54 @@ const drawPigeon = () => {
 
 /* ---------- loop ---------- */
 
-Object.assign(window, { __ld: { player, horse, kite: () => hasKite, reset: () => resetRoom() } });
+const tick = () => {
+  pollInput();
+  if (!won) {
+    time += STEP;
+    stepPlayer(STEP);
+    stepMailFlight(STEP / 2);
+    stepMailFlight(STEP / 2);
+  }
+};
+// Test bench: lets a script play the real build step by step, with the same
+// input path the keyboard uses, instead of trusting the room checker alone.
+const bench = {
+  manual: false,
+  player,
+  horse,
+  kite: () => hasKite,
+  reset: () => resetRoom(),
+  skip: () => skipToKite(),
+  feed: (id: string) => fed.add(id),
+  fed: () => [...fed].sort().join(''),
+  time: () => time,
+  setTime: (t: number) => {
+    time = t;
+  },
+  setAim: (deg: number) => {
+    aim.angle = (deg * Math.PI) / 180;
+  },
+  giveKite: (on: boolean) => {
+    hasKite = on;
+    useKite = on;
+  },
+  flying: () => flying !== null,
+  soaked: () => soaked,
+  lastMark: () => marks[marks.length - 1]?.text ?? '',
+  /** hold exactly these actions for n steps */
+  step: (actions: Action[], n: number) => {
+    for (const a of ACTIONS) held[a] = actions.includes(a) ? 1 : 0;
+    for (let i = 0; i < n; i++) tick();
+  },
+};
+Object.assign(window, { __ld: bench });
 let last = performance.now();
 let acc = 0;
 const frame = (now: number) => {
   acc += Math.min(0.1, (now - last) / 1000);
   last = now;
   while (acc >= STEP) {
-    pollInput();
-    if (!won) {
-      time += STEP;
-      stepPlayer(STEP);
-      stepMailFlight(STEP / 2);
-      stepMailFlight(STEP / 2);
-    }
+    if (!bench.manual) tick();
     acc -= STEP;
   }
   const target = Math.max(0, Math.min(W - VIEW_W, player.x - VIEW_W / 2 + player.facing * 5));

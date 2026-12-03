@@ -179,3 +179,20 @@ One entry per change: who (which agent/role), what, why.
   does and how to switch; the Letter/Kite button and C stay hidden/inactive
   until then. Roomcheck unchanged: all four jars hard.
 - [proto] Playtest shortcut: "Skip to kite" button / K key feeds jars a–c and puts the courier on the palace terrace. Playtest only; not for the shipped game.
+- [test] The user asked whether the build had been played. It had not, end to
+  end. Added a step-by-step test bench to the playtest (`window.__ld`) and
+  `tools/playbench/`, which plays the real build through the keyboard's own
+  input path. Findings before fixes: jar a 0.06% and only with a frame-exact
+  short hop; jar c impossible (0 of 9,180); b 1.8%; d kite 0.27%, letter 0.
+  Roomcheck had called all four "hard" — its model was wrong in three ways:
+  the horse had to be on the ground at full gallop right after a jump; a
+  wind-up halved the run speed, killing run-up throws; the aim reset to 45°
+  on every throw so a steep angle forced a long wind-up.
+- [feel] Wind-up no longer slows the run; the aim angle persists between
+  throws.
+- [rooms] Milestone moved ahead of the ford (x=16); jar a to (64,14).
+  Played results now: a from the saddle — 36 angle/power settings work, best
+  timing window 10 frames; b 0.5% of all position×angle×power trials, 11
+  spots; c standing 0, run-up 1.0%; d kite 0.18%, plain letter 0. A full
+  run from the start with real inputs feeds a and b with no teleport.
+  Known: jar a can also be fed standing after dismounting (checker: 1.3%).

@@ -90,13 +90,13 @@ kbd { font: 12px var(--mono); border: 1px solid var(--rule); border-radius: 4px;
     </div>
   </div>
   <p><b>Throw:</b> press and hold on the scene to wind up, point where you want it to go, release. There is no trajectory preview. The letter keeps your own speed, so a throw from a galloping horse flies far ahead of where you let go. Jars only take mail that drops in from above.</p>
-  <p class="keys"><b>Keys:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> move · <kbd>Z</kbd> or <kbd>Space</kbd> jump (let go early for a short hop; <kbd>↓</kbd> + jump drops through a platform) · <kbd>↑</kbd> <kbd>↓</kbd> ladder · hold <kbd>X</kbd> to wind up, <kbd>↑</kbd> <kbd>↓</kbd> to aim, release to throw · <kbd>E</kbd> mount or dismount · <kbd>C</kbd> switch letter and kite (once you have found the kite) · <kbd>R</kbd> start the room again · <kbd>K</kbd> skip to the kite.</p>
+  <p class="keys"><b>Keys:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> move · <kbd>Z</kbd> or <kbd>Space</kbd> jump (let go early for a short hop; <kbd>↓</kbd> + jump drops through a platform) · <kbd>↑</kbd> <kbd>↓</kbd> ladder · hold <kbd>X</kbd> to wind up, <kbd>↑</kbd> <kbd>↓</kbd> to aim (the angle stays where you leave it), release to throw · <kbd>E</kbd> mount or dismount · <kbd>C</kbd> switch letter and kite (once you have found the kite) · <kbd>R</kbd> start the room again · <kbd>K</kbd> skip to the kite.</p>
   <p><b>The little brown pots with eyes</b> are the letterboxes: each one waits for a letter (an envelope floats over it until it is fed), and feeding one opens the gate or bridge ahead.</p>
   <p>The horse cannot pass the palace gate, and the steam vent rests every few seconds.</p>
   <p>This build exists to judge feel and difficulty. The look is a placeholder: the lit pixel world is drawn after the reference pictures are locked.</p>
   <h2>Measured difficulty of this room</h2>
   <div class="tbl"><table><thead><tr><th>Jar</th><th>Easiest way that works</th><th>Standing cells it works from</th><th>Throws that go in</th><th>Grade</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
-  <p>"Throws that go in" is the share of all angle and power combinations that succeed from the kindest cell, found by a checker that plays the room with the game's own physics. Under 3% is graded hard.</p>
+  <p>"Throws that go in" comes from a checker that searches the room with the game's physics. It is a simplified model, so each jar is also played in this exact build by a script using the real controls: all four can be fed, the saddle throw has a timing window of about a sixth of a second, and the last jar only takes the kite.</p>
 </div>
 <script>${js}</script>
 `;
