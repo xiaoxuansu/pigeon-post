@@ -1,0 +1,506 @@
+[
+ {
+  "scores": [
+   {
+    "metric": "Seconds to first reaction and first delivery",
+    "score": 8,
+    "evidence": "Fresh load at 390x844, real touch: first throw 0.74 s after load with the TAP! ring on the letter at once; untouched, the letter loops every ~2.6 s (throws at 0.74, 3.35, 5.96 s) and nothing counts. A first tap 0.47 s into a flight delivered 1.61 s later (IN!, 100 points). An instant tapper has a first delivery about 3 s after load. No menu, no cover, no text needed."
+   },
+   {
+    "metric": "Is 'about to miss, one tap saves it' understood",
+    "score": 6.5,
+    "evidence": "Screenshots first-1_4.png and first-2_5.png: dotted path, red X on the ground, pulsing ring and TAP! are all present. But the X is 10 px and sits against the rack foot; the path dots are 2.5 px at 45% opacity; TAP! is still showing at t=1.75 s when no tap can save the letter (rescue-check: Chang'an taps from 1.6 s on all end on the ground); and a touch in the thumb zone below the canvas (y=770 at 390x844) did nothing (phase stayed attract, tapped false)."
+   },
+   {
+    "metric": "Why this hole and not another (cause and effect of the tap)",
+    "score": 4,
+    "evidence": "After the tap there is no preview of where the chute/bubble/jet will carry the letter (tap1-050/800.png: only the trail behind it); the answer arrives 1.0-1.6 s later (rules run: tap 0.3 s -> hole 3 after 1.39 s, 0.6 s -> hole 1 after 1.17 s). On Chang'an the map from tap time to hole is not monotonic (rescue-check row: .5544333222211111111122223334455), so 'later = lower' is false for the first half. A player repeating one timing delivers 2-3 of 10 in every world (rules run), and my touch run did exactly that: in, in, then eight misses."
+   },
+   {
+    "metric": "Shut holes, bounce, rack reopening",
+    "score": 4.5,
+    "evidence": "Shut door (paper with a red barred circle) reads as closed: good. But a letter that meets a shut door on Chang'an is blown back onto it five times in 0.7 s and then vanishes with the word HONK (door-3.png, door-7.png, door-after3.png; rules trace: bounces at 1.83, 2.02, 2.19, 2.37, 2.54 s -> miss 'away'). With 2 holes shut, 33% of tap moments on Chang'an, 22% in the lagoon and 49% on the Moon end this way, with a wait of up to 2.3 / 5.1 / 4.5 s. The full-rack reopening has no word: w-earth-after5.png shows a flash, all doors gone, PERFECT!, and the score jumping 1450 -> 2600 with no '+500' or 'RACK CLEARED'."
+   },
+   {
+    "metric": "Ten pips, combo, end card",
+    "score": 5,
+    "evidence": "Pips read well (green/red/gold-current, 13x9 px). Combo in the slip is 7 px tall. The end card never says what a postmark costs (4 / 7 / 10 in), so three empty rings under RETURN TO SENDER (naive-done-1300.png) give no goal. The header and the card show different scores on the same screen: 7700 vs 7250 (w-earth-done.png), reproduced in 3 of 3 further Chang'an rounds (7550/7250, 7700/7400, 7700/7250); the card also said PERFECT 5 after more PERFECT! shouts than that."
+   },
+   {
+    "metric": "Text readable at phone size (measured)",
+    "score": 5,
+    "evidence": "Canvas unit = 1.000 CSS px at 390 wide, 0.917 at 360 wide. Scale-2 lettering (place name, score, TAP!, 'TAP TO OPEN THE PARACHUTE', 'n OF 10 IN', TAP TO GO AGAIN) = 14 px / 12.8 px cap height: fine. Scale-1 lettering = 7 px / 6.4 px: 'THE LETTER IS ABOUT TO MISS. SAVE IT.', COMBO in the slip, the whole stats line and the points line of the card (also low-contrast #8a7a60 on paper). Chang'an shout words are red or near-black on a dark edge: CHUTE!, IN! are muddy and HONK is an unreadable black blob (tap1-050.png, tap1-result.png, door-after3.png). Lagoon/Moon white words read well."
+   },
+   {
+    "metric": "Fits 390x700 and 360x640 without scrolling",
+    "score": 6,
+    "evidence": "Measured: 390x844 document 844 (fits). 390x700 document 777 (77 px scroll; canvas ends at y=686, the caption paragraph is below the fold). 360x640 document 723 (83 px scroll; canvas 330x587 ends at y=633). The whole playfield is visible in both, but the page can scroll and the header wraps ('SOUND ON' on two lines at 390; 'PIGEON POST' on two lines at 360). These are prototype-page chrome, not the game."
+   }
+  ],
+  "overall": 5.5,
+  "wouldPlayAgain": "A second round: probably yes. The first tap almost cannot fail on Chang'an (any tap between 0.05 and 1.5 s lands with the rack empty), the reward comes within 3 s of load, a round is 26-34 s and the retry is one tap. A third round: not yet. From the third letter on, the game punishes the timing it has just rewarded, and nothing on screen tells the player why. A random-timing player averages 3.6-5.8 of 10 and gets zero postmarks in 9-49% of rounds depending on the world; a same-timing player gets 2-3 of 10 and RETURN TO SENDER, with no hint of what to do differently. The form is right; what is missing is making the tap's consequence and the rack's rules visible. Sound was not heard (headless, muted); from the code, pitch does rise with combo and each place has its own tap sound.",
+  "findings": [
+   {
+    "title": "After the tap, nothing shows where the letter will go, so 'why that hole' is never learned",
+    "severity": "blocker",
+    "evidence": "Confusion 3 in the order a new player meets them. Screenshots tap1-050.png / tap1-800.png: after CHUTE! only the trail behind the letter is drawn. The result comes 1.0-1.6 s later. On Chang'an the tap-time-to-hole map goes 5,4,3,2,1 and then 1,2,3,4,5 (rescue-check), so the same hole is reached by two unrelated timings. Rules run: one fixed timing delivers 2-3 of 10 in every world; real-touch run with one timing: in, in, then eight misses and RETURN TO SENDER.",
+    "fix": "Before the tap, draw a second dotted line from the letter: 'if you tap NOW it lands here', and light the door of the hole it ends in (gold if open, red if shut or a shelf edge). It is the same look-ahead the page already runs for the no-tap ghost, done on a copy of the mail with tap() applied. Keep it for at least letters 1-3 of a player's first rounds, or always but fainter. The play stays one tap; the player now watches the lit hole sweep down the rack and taps when it is on an open one.",
+    "cost": "medium"
+   },
+   {
+    "title": "A shut door makes the letter rattle five times and vanish with 'HONK'",
+    "severity": "major",
+    "evidence": "Confusion 4. door-3.png, door-7.png, door-after3.png: the parachute letter is blown back onto the shut door at 1.83, 2.02, 2.19, 2.37, 2.54 s and is then removed as a miss labelled HONK (the goose is not in this build). With two holes shut this is the fate of 33% of tap moments on Chang'an, 22% in the lagoon and 49% on the Moon, and the wait before the next letter is up to 2.3 / 5.1 / 4.5 s. This is the moment the 'holes shut' rule should be taught, and it reads as a glitch.",
+    "fix": "On the first knock against a shut door, shout SHUT! at the door and shake that door. End the flight after the second knock on the same door (or after about 1 s of knocking) with the letter dropping visibly to the ground, so the next throw comes sooner. Use HONK/GULP/BYE only when the goose, fish or space scene is actually drawn.",
+    "cost": "small"
+   },
+   {
+    "title": "The rack reopening is a white flash with no word, and +500 is silent",
+    "severity": "major",
+    "evidence": "Confusion 6. w-earth-after4.png -> w-earth-after5.png: four doors shut, then a flash, all five open, PERFECT! in the middle, score 1450 -> 2600. The fifth door is never seen shut (the rack is reset in the same frame) and the 0.5 alpha full-screen flash hides the doors opening. Nothing names what happened.",
+    "fix": "Let the fifth door shut and hold for about 0.3 s, then open the doors one after another top to bottom with the existing rising notes, and shout 'RACK FULL! +500' at the rack. Lower the flash to about 0.2 so the doors are seen.",
+    "cost": "small"
+   },
+   {
+    "title": "The end card gives no goal and no advice; zero postmarks on a first round is common",
+    "severity": "major",
+    "evidence": "Confusion 8. naive-done-1300.png: RETURN TO SENDER, three empty rings, '2 OF 10 IN'. The thresholds (4, 7, 10) are nowhere on screen. Rules run, random timing: zero postmarks in 9% (Chang'an), 10% (lagoon), 35% (Moon) of rounds with taps in the first 1.5 s, and 44-49% on Chang'an and the Moon with taps anywhere in the flight; three postmarks in 0%.",
+    "fix": "Under each ring print its price (4, 7, 10) and fill the next ring partly ('2 MORE FOR A POSTMARK'). After a round with fewer than 4 in, add one line of advice at scale 2: 'A FULL HOLE IS SHUT. TAP EARLIER OR LATER TO REACH ANOTHER.' Consider 3 / 6 / 9 or giving the first postmark at 3 so a first round nearly always earns one.",
+    "cost": "small"
+   },
+   {
+    "title": "Two different scores on one screen, and the card's PERFECT count is lower than what was shouted",
+    "severity": "major",
+    "evidence": "w-earth-done.png: header 7700, card '7250 POINTS', PERFECT 5. Reproduced 3 of 3 more Chang'an rounds by touch: 7550 vs 7250, 7700 vs 7400, 7700 vs 7250. Cause found at rules level: the page stores the tap as a step count k and applies it after exactly k steps; flight() in /Users/xiaoxuansu/second-guess/src/game/rescue.ts taps at the first step where the summed time m.t >= k*STEP, which is one step late for 329 of 401 step counts because of floating-point sums. On Chang'an, over 720 tap steps with the rack open, the referee differed from the page in in/miss 4 times, in the hole 20 times and in the PERFECT flag 34 times. A different hole means a different shut door, so honest rounds can end as 'REFEREE DISAGREES' or be rejected by the server.",
+    "fix": "Count steps as integers in flight() and tap when the step index equals the stored tap step (pass steps, not seconds). Then show one score only: the card should print the same number as the header, and 'agree' should compare points, perfects and holes, not just the delivered count.",
+    "cost": "small"
+   },
+   {
+    "title": "'TAP!' still invites a tap when it is already too late",
+    "severity": "minor",
+    "evidence": "Confusion 2. first-2_5.png and untapped-late.png: ring and (for the first two letters) TAP! on the letter at about 1.75 s, just above the ground. rescue-check: on Chang'an every tap from 1.6 s on ends on the ground; the untapped flight lasts 1.82-1.95 s. A new player who taps then sees the parachute open and the letter still lose.",
+    "fix": "Use the same look-ahead: when a tap now would not reach any open hole, turn the ring grey and thin and hide TAP!; when it would, keep it pulsing. In the attract loop, make the last-chance moment the loudest (ring grows, 'NOW!').",
+    "cost": "small"
+   },
+   {
+    "title": "Small lettering is 7 px (6.4 px at 360 wide) and Chang'an shout words are muddy",
+    "severity": "minor",
+    "evidence": "Measured canvas unit 1.000 px at 390 wide and 0.917 px at 360 wide; text7 at scale 1 is 7 units tall. Affected: 'THE LETTER IS ABOUT TO MISS. SAVE IT.', COMBO xN in the slip, 'BEST COMBO / PERFECT / LUCKY' and the points line on the card (the last in #8a7a60 on paper). zoom-360-card.png shows they are crisp when magnified, so the issue is size, not rendering. On Chang'an, CHUTE! and IN! are red on a dark edge over an orange sky and HONK/SPLAT are near-black on a dark edge (tap1-050.png, tap1-result.png, door-after3.png).",
+    "fix": "Nothing a player must read below scale 2 (14 px). Slip: move COMBO xN to scale 2 beside the pips or shout it at the rack only. Card: put best combo, perfect and lucky on three short scale-2 lines or as three small icons with numbers; points at scale 2 in the ink colour. Shout words on Chang'an: white or gold fill with the dark edge, as the lagoon and Moon already do.",
+    "cost": "small"
+   },
+   {
+    "title": "Touches outside the picture do nothing; the page scrolls at 390x700 and 360x640",
+    "severity": "minor",
+    "evidence": "Confusion 1 for a thumb player. A touch at y=770 on 390x844 (below the canvas, where a thumb rests) left phase 'attract' and tapped false. Document height 777 at 390x700 and 723 at 360x640 (77 and 83 px of scroll); header buttons wrap ('SOUND ON' on two lines at 390, title on two lines at 360). The banner says only 'TAP TO OPEN THE PARACHUTE', not that anywhere will do; my first naive tap was aimed at the rack.",
+    "fix": "In the Devvit page, make the whole webview the touch target (listen on the document, not the canvas), size the canvas to fit the window height with no text under it, and move the place switcher and sound into the picture. Add 'ANYWHERE' to the banner ('TAP ANYWHERE: PARACHUTE').",
+    "cost": "small"
+   },
+   {
+    "title": "The miss mark and the rescue path are too faint to carry 'about to miss' alone",
+    "severity": "minor",
+    "evidence": "first-1_4.png: the red X is 10 px and lands against the rack's foot, 2.5 px path dots at 45% opacity in dark ink over the orange sky and teal hills; on the Moon (w-moon-untapped-a.png) the open-hole gold edge is almost invisible and the rack is dark grey on black. The only sentence that states the premise is the 7 px line.",
+    "fix": "X at scale 3 with a small puff or pulsing ring on the ground; path dots 3 px at 70%. On the lagoon and Moon give the open holes a lit interior (warm lamp colour) instead of a 2 px edge, so open versus shut is a brightness difference. Put the premise in the picture: in the attract loop let the untouched letter actually hit the ground with SPLAT before it loops.",
+    "cost": "small"
+   },
+   {
+    "title": "The last holes on Chang'an have windows under a tenth of a second",
+    "severity": "minor",
+    "evidence": "Planner at rules level (widest clean window per letter with the rack filling): holes 1-2 0.36-0.53 s, hole 3 0.11 s, holes 4 and 5 0.075-0.092 s. Lagoon and Moon holes are all 0.23-0.32 s. So clearing the rack on the first place a player sees depends on a 9-frame... in fact 5-frame window or a lucky bounce, which a new player reads as random.",
+    "fix": "Keep the form; retune Chang'an (weaker wind lift or a taller fall after the chute opens) until every hole has at least about 0.2 s, and add that as a rule to tools/rescue-check.mjs (it currently only asks for 0.1 s on three holes).",
+    "cost": "medium"
+   }
+  ],
+  "keep": [
+   "The start: no menu, the pigeon throws 0.74 s after load, the untouched first letter loops without counting, and the first tap starts the round. First delivery about 3 s after load.",
+   "The first tap on Chang'an almost cannot fail: with the rack empty any tap between 0.05 and 1.5 s lands. Keep the first place this forgiving.",
+   "The dotted no-tap path ending in a red X plus the pulsing ring on the letter: the right idea for 'about to miss', it only needs to be louder.",
+   "Shut doors as paper doors with a red barred circle: read as closed at a glance in all three places.",
+   "The ten pips in the slip (green in, red missed, gold current): understood without words.",
+   "The tap word and the picture of the rescue per place (CHUTE! with a striped canopy, BUBBLE! with a bubble, JET!) and the short freeze and shake on the tap.",
+   "Round length 26-34 s and a one-tap retry after 0.9 s; an early touch on the card (0.3 s) is correctly ignored, so the card is not skipped by accident.",
+   "Scale-2 lettering in the new 5x7 face (14 px at 390 wide) is clear and has character; the end card title and '8 OF 10 IN' read well at 360 wide.",
+   "The playfield itself fits 390x700 and 360x640 completely; no page errors in any run."
+  ],
+  "summary": "Overall 5.5 for first-thirty-seconds clarity: the start is strong, but the first round falls apart at letter three because the tap's consequence and the rack's rules are not shown. All findings come from playing the built page by real touch in headless Chrome at 390x844, 390x700 and 360x640, plus rules-level runs; sound was judged from code only.\n\n**What works:** the first throw comes 0.74 s after load, the first tap nearly always lands on Chang'an, and the first delivery arrives about 3 s after load. A round takes 26-34 s and retry is one tap.\n\n**Confusions in the order a new player meets them:**\n1. Touches below the picture do nothing, and the banner does not say \"anywhere\".\n2. TAP! still shows when a tap can no longer save the letter (from 1.6 s on Chang'an).\n3. After the tap nothing shows where the letter will go. One repeated timing delivers 2-3 of 10; my touch run went in, in, then eight misses.\n4. A letter meeting a shut door rattles against it five times and vanishes with \"HONK\", which reads as a glitch.\n5. LUCKY and PERFECT are shouted but never explained; Chang'an shout words are muddy.\n6. The rack reopening is a white flash with a silent +500.\n7. Combo is in 7 px type.\n8. The end card shows no postmark prices (4 / 7 / 10) and gives no advice after a bad round.\n\n**A bug beyond clarity:** the header and the end card show different scores (7700 vs 7250, reproduced in 3 of 3 further Chang'an rounds). The referee in `/Users/xiaoxuansu/second-guess/src/game/rescue.ts` replays most taps one step late because of floating-point time sums. On Chang'an that changed the hole in 20 of 720 tap steps, which would make a server reject honest rounds.\n\n**Highest-value fix that keeps the form:** draw a \"tap now lands here\" line before the tap and light the hole it ends in, so the player watches the target sweep the rack and taps when it is on an open hole.\n\nMy temporary script in `tools` is deleted and Chrome is stopped. Screenshots and drivers are in `/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/rescuecritic-first30`."
+ },
+ {
+  "scores": [
+   {
+    "metric": "The single tap (moment-to-moment fun)",
+    "score": 6.5,
+    "evidence": "Played by touch in headless Chrome (11 rounds, no page errors, referee agreed every time). Screenshots show a readable loop: ghost path ending in a red X, pulsing ring + TAP!, CHUTE!/BUBBLE!/JET! word, door shutting with a postmark, PERFECT flash, combo counter. Rounds are 28 s (Chang'an), 33 s (Moon), 43 s (Lagoon) wall-clock. Sound judged from code only (I cannot hear it): combo pitch climbs a pentatonic scale over 11 steps, separate tap sound per world, flush arpeggio - the design is right. Holding it under 7: before the tap nothing shows where the tapped letter will go, so the first rounds are trial and error."
+   },
+   {
+    "metric": "Curve inside a round",
+    "score": 5,
+    "evidence": "400-round sims. Thumb sd 0.10 s aiming at the top open hole, P(in) by letter - Chang'an: 1.00 1.00 .88 .81 .65 | .85 .87 .91 .83 .82 (a real squeeze and a real relief). Moon: .90 .93 .90 .86 .89 .94 .91 .93 .89 .91 and Lagoon: .91 .84 .90 .90 .87 .85 .90 .88 .87 .86 - flat. On Moon and Lagoon every hole has the same ~0.30 s window, so the rack shutting changes nothing for anyone who aims; it only bites the random tapper (Moon .53 -> .20). Easy start is right on Chang'an (random tap lands letter 1 79% of the time) but not on Moon (53%; a tap 0.25-0.45 s after the throw lands letter 1 0% of the time)."
+   },
+   {
+    "metric": "Three worlds, three judgements",
+    "score": 5,
+    "evidence": "Window maps with all holes open. Chang'an is its own thing: late tap = high hole, then bounces walk back down (5 4 3 2 1 2L 3L 4L 5L), hole 1 is 0.46 s wide, hole 5 is 0.08 s direct or a late bounce. Lagoon and Moon are the same map: holes 1 2 3 4 5 in order, each ~0.30 s wide with ~0.05 s gaps, only the start offset differs (Moon launch 1: 0.54-2.28 s; Lagoon launch 1: 0.11-1.69 s). The only real difference is that the Lagoon adds a second pass of bounce windows. So two judgements, not three."
+   },
+   {
+    "metric": "Skill that grows over a week",
+    "score": 3.5,
+    "evidence": "Launches are a fixed cycle of four with no randomness, so every round in a world is identical. A memorised list of ten times scored 7850 then 8000 on the Moon in the real page; 8000 is the computed maximum (beam search: 8000 Chang'an, 9000 Lagoon, 8000 Moon). Planning adds little: same thumb (sd 0.10), aim-top vs best look-ahead plan = 8.61 vs 9.05 letters (Chang'an), 9.12 vs 9.42 (Moon). A thumb of sd 0.06 s is already flawless in 58% / 77% / 91% of rounds. The game is learned in a day and capped in two."
+   },
+   {
+    "metric": "Something to chase after a good round",
+    "score": 3,
+    "evidence": "Done card (screenshots earthA-last1-done.png, moonList2-done.png): title, three postmarks, '9 OF 10 IN', points in small grey type, TAP TO GO AGAIN. No best score, no 'new best', no 'one short', nothing stored (no storage calls in src/proto/rescue.ts). Points do spread among flawless rounds (Moon 6800-8000, Lagoon 7300-8850 over 1500 sims) but the page never tells the player that."
+   },
+   {
+    "metric": "Fairness and trust",
+    "score": 4.5,
+    "evidence": "Two states cannot be saved by any tap: Chang'an launch 2 (letters 2, 6, 10) with only the top hole open, and Moon launch 4 (letters 4, 8) with only the top hole open (0 scoring steps out of 480). Confirmed in the page: nine in a row filling from the bottom, then letter 10 tapped at 0.2 s, 1.0 s, 1.4 s - miss each time, 9 OF 10. Two more states need a tap sooner than a person reacts: Moon launch 2 into hole 1 (window 0.00-0.30 s; this is letter 10's only window in my Moon run) and Moon launch 4 into hole 2 (0.00-0.24 s). tools/rescue-check.mjs only tests with all five holes open, so it reports 'all throws fair'."
+   },
+   {
+    "metric": "Retry friction and round length",
+    "score": 7.5,
+    "evidence": "Measured in the page: finger on the card to next letter in the air 0.73 s, after a 0.9 s lock on the card. Rounds 28-43 s. Nothing counts before the first tap (left untouched 6 s: still 'attract', 0 marks). Taps between letters are dropped, not carried over (checked)."
+   }
+  ],
+  "overall": 5,
+  "wouldPlayAgain": "A second and third round today: yes. A round is half a minute, the retry takes about 1.6 s, the first round ends on two postmarks for almost anyone (random tapping gets 4.9 / 5.8 / 3.4 letters; a rough thumb gets 7.5-9), and there are three places to try. A second day: no, not as built. Every round in a place is the same ten throws, nothing is remembered, the page never names a best to beat, and a decent thumb is flawless by the fifth or sixth round. The owner's \"this is fun\" is true for the first ten minutes; what is missing is a reason for minute eleven and for tomorrow.",
+  "findings": [
+   {
+    "title": "The last letter of a flawless run can be impossible",
+    "severity": "blocker",
+    "evidence": "Rules: Chang'an launch 2 never reaches the top hole (0 of 480 tap steps score when only hole 1 is open); it is the throw used for letters 2, 6 and 10. Moon launch 4 (letters 4, 8) likewise. Page: nine in a row from the bottom up, then letter 10 with tap at 0.2 / 1.0 / 1.4 s = miss, '9 OF 10 IN', three times. Also Moon letter 10 into hole 1 must be tapped within 0.30 s of the throw, and Moon launch 4 into hole 2 within 0.24 s. A player one letter from FLAWLESS who loses to this will not trust the game again.",
+    "fix": "Extend tools/rescue-check.mjs to all 31 open sets per launch and fail any with under 0.25 s of scoring time after t = 0.30 s. Then retune: Chang'an launch 2 (vx 130, vy -600) needs more height; Moon launch 4 (vx 100, vy -95) and launch 2 need a later first window (lower vy or a smaller jet kick). Alternative that needs no retuning: when one hole is left, choose the throw from those that can reach it.",
+    "cost": "small"
+   },
+   {
+    "title": "Every round is the same ten throws, and the score has a ceiling everyone will share",
+    "severity": "major",
+    "evidence": "launchOf uses n % 4 over a fixed list; no seed. A memorised list scored 7850 and then 8000 on the Moon in the page; computed maximum is 8000 / 9000 / 8000. With sd 0.06 s a thumb is flawless in 58-91% of rounds. A daily board would fill with ties at the maximum within a day or two.",
+    "fix": "Seed the ten throws from the day number (the referee already replays from taps, so add the seed to Round). I drew 400 random throws inside each world's current range: 400/400 pass the fairness test on Chang'an and Lagoon, 377/400 on the Moon, so reject-and-redraw is enough. Order them easy to hard within the round. That gives 'today's ten letters', a fresh thing to learn each day, and a board that does not saturate.",
+    "cost": "small"
+   },
+   {
+    "title": "Nothing to chase after the first good round",
+    "severity": "major",
+    "evidence": "Done card shows no best, no gap to the next postmark, no record; points are in the smallest, greyest type on the card. Nothing is stored. Points do separate equal rounds (flawless Moon rounds range 6800-8000 in sims) but the player is never told.",
+    "fix": "On the card: BEST for this place and NEW BEST when beaten; one line naming the nearest miss ('ONE LETTER FROM FLAWLESS', '2 PERFECTS FROM GOLD'); make points the big number. Add a fourth, rarer mark above three postmarks for ten PERFECTs (sd 0.03 thumb averages 9.3 perfects on the Moon, sd 0.10 averages 4.1 - a real ladder). All of it goes through the Store interface already built.",
+    "cost": "small"
+   },
+   {
+    "title": "The rack shutting does not raise the tension on Moon or Lagoon",
+    "severity": "major",
+    "evidence": "P(in) by letter for an aiming thumb is flat on Moon and Lagoon (.86-.94 and .84-.91) because every hole is the same 0.30 s window. Only Chang'an has a curve (.65 on letter 5, .85 after the reopening). Average scoring time with 1 hole open is still 0.72 s on the Lagoon thanks to bounce windows.",
+    "fix": "Make holes unequal on purpose, per place: e.g. top and bottom holes narrower or set back, middle ones generous, so the easy holes go first and the hard ones are left for last by the player's own choices. Pair with a small speed-up of the throw rhythm after the first reopening so letters 6-10 feel faster than 1-5. Keep the check from finding 1 passing.",
+    "cost": "medium"
+   },
+   {
+    "title": "Lagoon: LUCKY is not luck, and the best line is the slowest one",
+    "severity": "major",
+    "evidence": "A player who picks the widest window on the Lagoon gets 8.6-9.3 LUCKY per round and their rounds last 40-43 s against 27 s for direct shots; the maximum score (9000) is ten deliberate bounces. 48% of all scoring tap time on the Lagoon is a bounce (29% Chang'an, 0% Moon). The word LUCKY ten times a round stops meaning anything, and waiting for the bottle to sink before each tap is the dull way to play.",
+    "fix": "Count LUCKY only when the knock came off a door the letter was aimed past by a small margin (or cap it at the first bounce per rack), and take the +100 off it; pay a small speed bonus for time left in the flight instead, so the quick direct shot is the valuable one. Rename the deliberate bounce BANK SHOT if it stays.",
+    "cost": "small"
+   },
+   {
+    "title": "The player cannot see what the tap will do before tapping",
+    "severity": "major",
+    "evidence": "Screenshots before the tap show only the untapped ghost and its red X. The time-to-hole map is not guessable: on Chang'an a later tap goes higher and then lower again; on Moon and Lagoon a later tap goes lower. Random tapping still lands 4.9 / 5.8 / 3.4 letters, so early success teaches nothing, and a tap 0.25-0.45 s after the throw lands 0% on Moon letter 1 (it flies over).",
+    "fix": "For the first three letters of a player's first round in each place, draw a second faint ghost: where the letter goes if tapped right now, ending on the hole it would enter (that hole lights up). After that, keep only the hole light for one more round, then nothing. This also makes 'which hole am I choosing' visible, which every later idea (bonus points, special mailboxes) depends on. Put the Moon's first throw on launch 2-style timing only if its window opens after 0.5 s.",
+    "cost": "medium"
+   },
+   {
+    "title": "Lagoon and Moon ask for the same judgement",
+    "severity": "major",
+    "evidence": "Both maps are 1 2 3 4 5 in tap order, ~0.30 s each, ~0.05 s gaps; only the offset differs. Chang'an alone has its own shape.",
+    "fix": "Give each place one rule the others lack, inside the one-tap form. Moon: the jet is a kick, so let a HELD tap burn longer (tap length chooses height) - or simpler, no drag means the letter can skip off the top of the rack. Lagoon: the bubble pops after about 1.2 s and the bottle sinks again, so an early bubble falls short and timing has two edges. Either is a few numbers in WORLDS plus a re-run of the check.",
+    "cost": "medium"
+   },
+   {
+    "title": "Owner's ideas, ranked by gain for cost",
+    "severity": "minor",
+    "evidence": "Bonus points on the path: I placed a pickup (radius 14) at three spots on Chang'an launch 1. Each is collected only from a 0.06-0.12 s band of tap times, and each band lands in one specific hole (3; 5 or 4; 2). So a pickup turns 'any open hole' into 'that hole, now, exactly' - a voluntary harder shot that also forces the fill order. Mailboxes with personality: planning ahead is worth only 0.1-0.5 letters a round today, so a hole that matters would give order a point. Springs/vents: with no obstacles at all, 2 of 124 states per world were already impossible and the check missed them. Chain reactions: the reopening of the full rack already is one.",
+    "fix": "Do first: bonus points on the path (one per letter, position from the daily seed, counted by the referee; feeds the 'what to chase' problem directly). Do second, smallest version: one gold pigeonhole per rack worth double, moving after each reopening. Hold: springs and vents until after submission - each one multiplies the states the check must cover. Avoid: chain reactions that fill or shut holes by themselves; they take taps away from the player and break 'predictable physics', which the proposal lists as P0. A showier reopening (doors popping in sequence, pitch rising) gives the same thrill for free.",
+    "cost": "medium"
+   }
+  ],
+  "keep": [
+   "The form itself: the pigeon throws, one tap rescues, ten letters, a rack of five that shuts and reopens. The owner called it fun and the numbers back the reason: a first-timer tapping at random still lands 5 of 10 on Chang'an and sees a postmark.",
+   "Nothing counts until the first tap; the first letter keeps flying. Left alone for 6 s the page was still waiting with 0 marks.",
+   "Fast retry: about 1.6 s from the card to the next letter in the air, and the 0.9 s lock stops a mashed tap from skipping the card.",
+   "Round length of 28-43 s: right for a Reddit post.",
+   "The referee: a round is ten tap steps, replayed by judge(); it agreed with the page in all 11 rounds I played.",
+   "Chang'an's shape: wide top hole, tight bottom hole, bounces that walk back down. It is the one place with a real squeeze (letter 5 at 65%) and a real relief (letter 6 at 85%). Use it as the model for the others.",
+   "The untapped ghost with the red X: it makes 'this letter is about to miss' true at a glance.",
+   "Per-place tap words and miss words (CHUTE!, BUBBLE!, JET!, HONK, GULP, SO CLOSE) and the combo pitch ladder in the sound code.",
+   "Ten letters = exactly two racks, so a clean run ends on the last open hole. Keep that climax once the impossible states are gone."
+  ],
+  "summary": "Lens: fun and replay. Overall 5 of 10 (7 = holds its own among past winners). Evidence: about 20,000 simulated rounds at rules level plus 11 rounds played by touch in headless Chrome with screenshots; sound judged from code only.\n\nLetters per round (of 10) and postmark split 0/1/2/3, 400 rounds each:\n\n| Player | Chang'an | Lagoon | Moon |\n|---|---|---|---|\n| Random moment | 4.87 (12/71/17/0%) | 5.76 (6/58/36/0%) | 3.36 (57/42/1/0%) |\n| Aims top open hole, sd 0.15 s | 7.48 (0/22/75/3%) | 7.50 (0/25/68/8%) | 7.89 (0/14/75/10%) |\n| Same, sd 0.10 s | 8.62 (0/5/80/15%) | 8.78 (0/4/67/30%) | 9.05 (0/1/64/35%) |\n| Same, sd 0.06 s | 9.54 (0/0/42/58%) | 9.73 (0/0/24/77%) | 9.90 (0/0/10/91%) |\n| Has learned the place, sd 0.10 s | 8.82 (0/3/72/25%) | 9.37 (0/0/48/52%) | 9.03 (0/0/64/37%) |\n| Has learned the place, sd 0.03 s | 9.98 (98% flawless) | 10.00 | 10.00 |\n\nWhat this says: the floor is right (nobody goes home with nothing, which is why it feels good), but the ceiling is low and arrives fast. The round is the same ten throws every time, a memorised list hit the maximum 8000 on the Moon in the real page on its second go, and the page remembers and shows nothing to beat. The in-round squeeze and relief exist only on Chang'an; Moon and Lagoon are flat because every hole is the same 0.30 s window, and those two places ask for the same judgement.\n\nOne thing must be fixed before anyone else plays: two states cannot be saved by any tap (Chang'an letter 10 and Moon letters 4/8 when only the top hole is left), confirmed in the page as nine in a row followed by an unavoidable miss. The existing check passes because it only tests with all holes open.\n\nHighest return, in order: (1) fix the impossible states and widen the check; (2) seed the ten throws by day; (3) best score, nearest-miss line and a fourth mark for ten PERFECTs on the card; (4) bonus points on the flight path, which my test shows turn 'any hole' into 'that hole, now'; (5) unequal holes so the rack really tightens. Hold springs and vents; avoid chain reactions that deliver by themselves.\n\nLeft behind in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/rescuecritic-fun: sim.txt, sim2.txt (raw numbers), play.mjs (driver), rescue.html, screenshots. My temporary script in tools/ is deleted; nothing under src or tools was changed; Chrome on port 9391 is stopped."
+ },
+ {
+  "scores": [
+   {
+    "metric": "Tap moment (hit-stop, burst, word, sprite change)",
+    "score": 6,
+    "evidence": "Frame-by-frame at 60 fps (sheet-earth-L0-tap.png, sheet-sea-L0-tap.png, sheet-moon-L0-tap.png): the response lands on the first frame after the touch, with a 4-frame hit-stop, a 14-bit burst and a place-specific word. But the word is drawn at scale 3 directly on top of the letter for about 6 frames, so on Chang'an the parachute canopy is hidden behind \"CHUTE!\" until +7 frames, and the chute, bubble and jet all appear fully formed with no opening animation."
+   },
+   {
+    "metric": "Delivery into a hole (slow motion, door, postmark, burst, shake)",
+    "score": 6,
+    "evidence": "sheet-earth-L1-end.png: about 0.47 s of slow motion, then flash, 30-bit burst, the door slides shut over about 10 frames and the postmark appears. It reads clearly. Weak points: the letter vanishes at the mouth instead of sliding in; \"PERFECT!\" at scale 4 is about 190 px wide and covers the door and postmark; the full-screen cream flash fires on every delivery. Perfect was 10 of 10 for a bot aiming mid-window on Lagoon and Moon, and is 32-36% of all delivering tap moments, so it is the default result."
+   },
+   {
+    "metric": "Miss and knock feedback",
+    "score": 4.5,
+    "evidence": "sheet-earth-L3-end.png and sheet-moon-L3-end.png: a miss is 8 small bits and a small word (\"SPLAT\" is dark on teal, low contrast). The pigeon does not react and the COMBO x3 label disappears with no break effect. The knock off a shut door (sheet-earth-L2-end.png) is 6 bits and a 4 px shake. Slow motion also triggers for a letter falling into the dust beside the rack foot (Moon untapped: 32 slow steps)."
+   },
+   {
+    "metric": "Full-rack flush and end card",
+    "score": 4,
+    "evidence": "sheet-earth-L5-end.png: on the frame the fifth letter resolves, all five doors are already open and dark. The fifth door never shuts, the full rack is never seen, and there is no word for the +500, only a whiteout. sheet-earth-card.png: the card appears at +0 ms on top of the last letter's celebration, the postmarks pop in with no impact, and the HUD reads 4350 while the card reads 4200 POINTS."
+   },
+   {
+    "metric": "Pacing (seconds per letter and round, dead time, retry)",
+    "score": 5.5,
+    "evidence": "Real-time play with touch: clean rounds take 27.4 s (Chang'an), 32.8 s (Lagoon), 33.1 s (Moon); 2.5-4.0 s per letter; a fixed 0.50 s from landing to the next throw. Retry is quick: 0.9 s lock plus 0.75 s to the next letter in the air. That is one tap every 3 s with about 1.3-2.5 s of pure watching after each. A doomed letter is worse: a Lagoon knock floated for 7.53 s before missing, a Moon knock for 5.60 s. Nothing speeds up or escalates within a round."
+   },
+   {
+    "metric": "Does the pigeon feel alive",
+    "score": 4,
+    "evidence": "sheet-earth-windup1.png: the letter appears in hand, there is about 0.3 s of barely visible coil, then 3 lean frames on release. During the 2-3 s flight the pigeon is a still sprite; on a miss it does nothing; on a delivery it hops 5 px for 0.3 s. Code: paintPigeon counts one tick per paint because the rescue page never calls seeClock, so the wind-up plays at double speed on a 120 Hz phone and half speed at 30 fps."
+   },
+   {
+    "metric": "Sound (judged from code only; I could not hear it)",
+    "score": 5,
+    "evidence": "The combo ladder is a major pentatonic from G4 with an added fifth, and an octave on a perfect; that is musical, and the flush is a G-major arpeggio. Missing: an ambient bed per place, a slow-motion cue, a combo-break sound, a last-letter cue, a result fanfare, any pigeon voice, and miss sounds that match HONK/GULP/BYE. Bugs: hiss() takes no delay, so all three stamp hisses fire at once while the thuds are staggered, and the stamp sounds start 0.3 s before the stamps appear. Audio is unlocked on pointerdown, which is unproven on iOS; the page switches sound off in headless Chrome, so no script has ever exercised it."
+   },
+   {
+    "metric": "Timing integrity (frame rate, referee)",
+    "score": 3,
+    "evidence": "Frame rate is fine: with a virtual clock, rounds ran within 0.2-2.6% of true speed from 144 down to 24 fps, slowing only below 20 fps (x1.37 at 15 fps) because of the 50 ms cap. The referee is not fine: in the real page a Lagoon round showed HUD 4100 vs referee 3350 (best combo 6 vs 4) with agree=true, and Chang'an rounds showed 4350 vs 4200 and 7850 vs 7700. Over 3000 random rounds per place, points differ in 47% / 42% / 23% and the delivered count in 11% / 16% / 7%."
+   }
+  ],
+  "overall": 5,
+  "wouldPlayAgain": "A second round, yes. The retry costs 1.6 s, the tap answers on the next frame, and a 9-of-10 card with one empty postmark is a real pull. A third round, probably not yet. Every round is the same four throws in the same order at the same tempo, PERFECT is what you get by default, the biggest moment (the full rack) is a whiteout, and a single mistake can cost 5-7 seconds of watching a doomed letter. The form is right; the moments that should bring a player back are not paid off yet.",
+  "findings": [
+   {
+    "title": "The referee disagrees with the page, and the 'agree' check does not notice",
+    "severity": "blocker",
+    "evidence": "The page records the tap as a whole step count. flight() replays it with `m.t >= tapAt` on an accumulated float, which lands one step late for 435 of 601 step values. In the real page: Lagoon HUD 4100 vs referee 3350 with different letters delivered, Chang'an 4350 vs 4200 (both visible on the end card screenshot, sheet-earth-card.png). Over 3000 random rounds per place, points differ in 47% (Chang'an), 42% (Lagoon), 23% (Moon), up to 5450 points; the delivered count differs in 7-16%. `agree` only compares the delivered count, so it stayed true every time. The server will recompute scores with this referee.",
+    "fix": "In flight(), count steps as integers and tap when the loop index equals the recorded step; pass judge() the step number, not seconds. Compare points, perfect, lucky and the per-letter marks in `agree`. Add a check in rescue-check that replays a few thousand random rounds page-style against judge and fails on any difference. Show one points number, the referee's, on both HUD and card.",
+    "cost": "small"
+   },
+   {
+    "title": "The full-rack flush, the biggest moment of a round, has no picture",
+    "severity": "major",
+    "evidence": "sheet-earth-L5-end.png: on the resolve frame all five holes are already dark and open. The fifth door never closes, five postmarked doors are never on screen together, and no word announces the +500. There is only a 0.5-alpha whiteout that also washes out the PERFECT.",
+    "fix": "Keep the rules as they are (the reset stays instant for the referee) but stage it on the page: shut the fifth door, hold the full rack about 0.35 s, pulse the five postmarks top to bottom in time with the seven arpeggio notes, then swing all doors open with a paper burst from each. Shout \"FULL RACK +500\", make the pigeon do a bigger move, and hold the next throw until it is over. Drop the whiteout to a short tint.",
+    "cost": "medium"
+   },
+   {
+    "title": "A doomed letter makes the player watch for up to 7.5 seconds",
+    "severity": "major",
+    "evidence": "Stepped play: a Lagoon letter knocked off a shut door floated for 7.53 s before going over the top; a Moon knock took 5.60 s to reach the dust; Lagoon lucky bounces run 4-6.7 s. The player has no input for any of it. Slow motion (0.45x) also applies to letters falling past the rack foot into the ground.",
+    "fix": "Once a tapped letter can no longer reach an open hole (the page already runs a look-ahead for the dotted path), play the rest at 2.5-3x with a falling whistle, or end it at once with a quick comic exit. Cap any flight at about 4 s. Only apply slow motion when the letter is level with the rack and heading for a hole or an edge.",
+    "cost": "small"
+   },
+   {
+    "title": "Flat tempo: one tap every 3 seconds, the same from letter 1 to letter 10",
+    "severity": "major",
+    "evidence": "Real-time rounds: 2.5-4.0 s per letter and a fixed 0.50 s landing-to-throw gap on all nine gaps, in all three places. After each tap there is 1.3-2.5 s of watching. Every letter gets about 0.5 s of slow motion (27 steps on Chang'an, up to 56 on Lagoon), so slow motion is routine, not special. The throw order is the same four launches every round.",
+    "fix": "Let the combo drive the tempo. Shrink the gap from 0.42 s toward 0.15 s as the combo grows, and from combo 3 let the pigeon throw the next letter while the tapped one is still gliding in (only one untapped letter at a time, so it stays one tap). Reserve full slow motion for the last open hole, the tenth letter and edge-grazing approaches; use a light 0.8x otherwise. Shuffle the launch order per day from a seed the referee shares.",
+    "cost": "medium"
+   },
+   {
+    "title": "Chang'an's tenth letter can be impossible after nine clean deliveries",
+    "severity": "major",
+    "evidence": "Rules run: with only the top hole open, letters 2, 6 and 10 on Chang'an have zero delivering tap moments (that launch cannot reach hole 1). After a flush at letter 5 and four more deliveries, the tenth letter needs exactly the last open hole. If that is the top one, FLAWLESS is lost through no fault of the player. The same holds for Moon letters 4 and 8.",
+    "fix": "Retune those two launches so every hole has at least a 0.15 s window, and extend rescue-check to test every letter against every single-open-hole rack, not only the all-open rack.",
+    "cost": "small"
+   },
+   {
+    "title": "The tap's own label hides what the tap did",
+    "severity": "major",
+    "evidence": "sheet-earth-L0-tap.png: \"CHUTE!\" at scale 3 sits exactly over the letter and canopy for frames +1 to +6; the parachute is first readable at +7. The chute, bubble and jet flame appear fully formed in a single frame (all three tap sheets).",
+    "fix": "Move the word about 50 px up and to the side opposite the direction of travel, and animate the prop over 4-5 frames: canopy snaps from a thin line to oversize and settles while the letter jerks up 2 px; the bubble inflates with a wobble; the jet gives a recoil dip and a flame that tapers over the whole burn. Add a ring that expands from the tap point.",
+    "cost": "small"
+   },
+   {
+    "title": "PERFECT is the default and the flash is constant",
+    "severity": "minor",
+    "evidence": "A bot aiming at the middle of each window got 10 of 10 perfect on Lagoon and on Moon. Perfect covers 32-36% of all delivering tap moments, and the window is 13 steps of about 37 for most holes. Every delivery flashes the whole screen cream (alpha 0.16, 0.35 on a perfect).",
+    "fix": "Narrow perfect to about +/-3.5 px so it is roughly one delivery in six. Remove the full-screen flash from ordinary deliveries (keep a glow at the hole) and keep the flash for perfect and the flush. Move the word left of the rack so the door and postmark stay visible.",
+    "cost": "small"
+   },
+   {
+    "title": "The end card cuts off the last letter and does not sell the result",
+    "severity": "major",
+    "evidence": "sheet-earth-card.png: the card is on screen at +0 ms, over the tenth letter's word, burst and door. The stamps appear at 0.3 / 0.58 / 0.86 s with no scale, shake or ink; the stamp sounds are scheduled from 0 s, so they lead the picture by 0.3 s, and all three hisses play at once. There is no best score, no \"one more for FLAWLESS\", and no different treatment for 0 or 3 postmarks beyond the title.",
+    "fix": "Hold the card back 0.6 s so the last delivery plays out. Slam each stamp in (start at 1.6x scale, settle, 3 px shake, ink specks) with its sound on the same frame; give hiss() a delay parameter. Add a short rising fanfare for 3 postmarks and a soft low note for 0. Under the stamps show what was missed (\"1 MORE FOR FLAWLESS\") and the personal best. Keep the 0.9 s lock.",
+    "cost": "small"
+   },
+   {
+    "title": "The pigeon is a statue between throws, and its animation speed depends on the screen",
+    "severity": "major",
+    "evidence": "sheet-earth-windup1.png and the miss sheets: no movement during the flight, no reaction to a miss, a 5 px hop on a delivery. The wind-up is about 0.3 s and almost invisible on a 20 px sprite. paintPigeon advances one tick per paint because seeClock is never called from this page, so the coil takes 27 frames: 0.45 s at 60 Hz, 0.22 s at 120 Hz, 0.9 s at 30 fps.",
+    "fix": "Feed the pigeon the game clock (call the cast's clock with `time` each frame). Give it four cheap reactions using poses the painter already has: head and lean follow the letter; a crouch-and-jump on a delivery that grows with the combo; a slump or facepalm on a miss; a nervous bounce while the letter is in slow motion. Add a wind-up sound (a short rising coo) so the throw is telegraphed by ear.",
+    "cost": "medium"
+   },
+   {
+    "title": "Miss, knock and combo-break are under-played",
+    "severity": "minor",
+    "evidence": "Miss sheets: 8 small bits and a small word, \"SPLAT\" dark on teal; the COMBO label just disappears. One miss sound serves all three places although the words differ. The knock is a 4 px shake and 6 bits.",
+    "fix": "On a miss: edge the word in white, add a place-specific sound (a honk, a gulp, a fading radio blip), and when a combo of 3 or more breaks, drop the combo label off the HUD with a cracking sound. On a knock: rattle the door that was hit for 6 frames and flash its postmark, so the player sees which door refused the letter.",
+    "cost": "small"
+   },
+   {
+    "title": "Sound has no bed, and its unlock is unproven on a phone",
+    "severity": "minor",
+    "evidence": "Code reading only (the page disables audio in headless Chrome, so I could not hear it and no script has run it). There is no ambient loop (wind, water, radio hum), no slow-motion cue and no last-letter cue. The AudioContext is created and resumed inside pointerdown, which older iOS WebKit does not treat as an unlocking gesture. Mute is not remembered.",
+    "fix": "Add a quiet looping bed per place from filtered noise, a pitch drop on the bed during slow motion, and a tick on the tenth letter's throw. Also call wake() on pointerup and touchend. Test on one real iPhone inside the Reddit app before building more sound.",
+    "cost": "small"
+   },
+   {
+    "title": "Taps below the picture are ignored",
+    "severity": "minor",
+    "evidence": "real-layout.png at 390x844: the canvas ends at y=686; a real touch at y=800, where a thumb rests, did not register (tapped stayed false). Taps during the 0.5 s gap between letters are also dropped.",
+    "fix": "Listen for pointerdown on the whole document (excluding the buttons) and, in the Devvit layout, let the canvas fill the height.",
+    "cost": "small"
+   }
+  ],
+  "keep": [
+   "The response to a tap arrives on the very next frame, with a 4-frame hit-stop. This is why it feels good; do not add anything that delays it.",
+   "Fast retry: 0.9 s lock on the card, then 0.7 s to the next letter in the air. Do not put anything between the card and the next round.",
+   "Round length of 27-33 s and the ten pips on the slip: a round is short enough to say 'one more'.",
+   "The shut door with a red postmark reads instantly, and open holes breathe with a gold edge.",
+   "The dotted path ending in a red cross shows why to tap without any text.",
+   "The attract loop costs nothing: the first letter keeps flying until the first tap, and nothing counts before it.",
+   "The rising pentatonic combo ladder with an octave on a perfect.",
+   "The simulation runs on a fixed 1/120 s step with an accumulator and holds true speed from 24 to 144 fps.",
+   "Three places whose taps feel different (drift, lift, kick) under the same rules, and LUCKY bounces off a shut door into another hole.",
+   "Three postmarks with thresholds at 4, 7 and 10: an empty third ring at 9 of 10 is the strongest reason to replay."
+  ],
+  "summary": "From the feel lens, prototype B scores 5 out of 10: the core tap is right, but the referee disagrees with the page and the big moments are not paid off. I played it in headless Chrome with real touch events, in real time and frame by frame on a virtual clock at 10 to 144 fps, and ran rules-level experiments. Sound is judged from the code only.\n\nWhat works: the tap answers on the next frame with a hit-stop, deliveries read clearly, retry takes 1.6 s, rounds last 27-33 s, and the simulation holds true speed from 24 fps up.\n\nWhat is wrong, in order of how much it matters for a second and third round:\n\n- **Referee (blocker):** the referee replays taps one step late about 72% of the time. In the real page I saw HUD 4100 against referee 3350 with the agree flag still true. It is a one-line fix and must land before any leaderboard.\n- **Full rack:** all five doors reopen on the same frame the fifth letter lands, so the +500 moment is only a whiteout.\n- **Doomed letters:** a letter that can no longer score makes the player watch for up to 7.5 s.\n- **Tempo:** one tap every 3 s with a fixed 0.5 s gap from the first letter to the tenth, and slow motion on every letter.\n- **Impossible tenth letter:** on Chang'an, if the top hole is the last one open, the tenth letter cannot be delivered.\n- **Tap label:** the word \"CHUTE!\" covers the parachute it announces for the first 6 frames.\n- **Pigeon:** it stands still during flights and misses, and its animation runs at double speed on a 120 Hz phone.\n- **End card:** it covers the last delivery and stamps the postmarks without impact.\n\nEvery fix keeps the form the owner approved. My temporary scripts are deleted and Chrome is stopped; the screenshots and frame sheets are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/rescuecritic-feel."
+ },
+ {
+  "scores": [
+   {
+    "metric": "Hook (first 60 seconds)",
+    "score": 6.5,
+    "evidence": "Attract screen at 390x844 (a-attract-1.png): the letter is already in the air with a pulsing ring, TAP!, a dotted path ending in a red X, and one line of instruction. Nothing counts until the first tap, and after 4 s idle the page is still in attract with the letter re-flying. One tap gives CHUTE! plus a burst (a-earth-naive-tap0.png). A judge understands it in under 5 s. What holds it back: a first-timer tapping at random delivers about 4 of 10 (3,000 simulated rounds per place: mode is 4, Moon averages under 4; my real-touch naive rounds scored 4, 4, 7), and nothing shows where a tap now would send the letter."
+   },
+   {
+    "metric": "Delightful UX (criterion 1)",
+    "score": 6,
+    "evidence": "Played 12 full rounds by real touch with no page errors. Door shuts with a postmark, combo counter, PERFECT flash, rack flush and the stamp card all fire (a-earth-naive-res1.png, b-earth-skilled-res4.png, b-sea-skilled-done.png). Retry is one tap after 0.9 s. Against it: a lagoon round takes 49.5-53.4 s versus 26-35 s in Chang'an; the big PERFECT! word runs over the rack to the screen edge; a missed letter gets only a word (SPLAT) with no goose, fish or fly-off. Sound exists only in code (rising pentatonic scale per combo, per-place tap sounds, haptics); I could not hear it."
+   },
+   {
+    "metric": "Polish (criterion 2)",
+    "score": 5,
+    "evidence": "Chang'an has a sun, hills and wind streaks; the lagoon is flat bands with dots and the Moon is stars plus an Earth disc (a-sea-naive-pre.png, a-moon-naive-tap4.png). The pigeon is about 20 px tall and has no outfit; the rack is the same box in all three places. The page is a prototype shell: header buttons and a paragraph around a fixed 360x640 canvas, and the document scrolls at 360x640 (723 px tall), 390x700 (777) and 320x568 (652). The header showed 1100 points while the end card showed 700 (a-earth-naive-done.png)."
+   },
+   {
+    "metric": "Reddit-like and community-minded (criterion 3)",
+    "score": 2,
+    "evidence": "The prototype has no day, no board, no comment text, no other players and no Reddit call. src/proto/par/store.ts and docs/design/SERVER.md exist but are typed for golf rounds (hole, strokes) and have never talked to Reddit or Redis. The referee that would make a server board trustworthy disagrees with the page (see first finding). The score is for what a judge would see today."
+   },
+   {
+    "metric": "Fresh recurring content (criterion 4)",
+    "score": 3,
+    "evidence": "Each place has four fixed throws repeated in order, one fixed rack and no wind change, so every round in a place is identical. I replayed a fixed list of ten tap times by real touch and got 10 of 10 in all three places: 7,700 in Chang'an (rules maximum 8,000), 8,000 on the Moon (the maximum) and 9,000 in the lagoon (the maximum). Three places exist; nothing varies by day."
+   },
+   {
+    "metric": "Daily retention",
+    "score": 3,
+    "evidence": "No streak, no album, no tomorrow teaser in this prototype. With identical rounds and a reachable score ceiling, there is nothing new on day 2. The form does suit a daily: a round is 26-53 s and fully described by ten integers."
+   },
+   {
+    "metric": "Originality versus Knife Hit, aa and Hookline",
+    "score": 6.5,
+    "evidence": "In play it does not read as a pin-the-wheel game: nothing rotates, the target is a column of holes that close, and the tap changes the physics of a flight already under way, differently in each place (chute drifts with the wind, bubble rises, jet kicks). Against Hookline it shares only the one-button input; the fantasy (rescue a doomed letter), the three-physics rule and the ten-letter round are different. It loses points because the three places look like reskins until the different tap timing is felt, and because Hookline ships ghosts, endless mode and community levels while this has one mode."
+   },
+   {
+    "metric": "Fit for a portrait webview",
+    "score": 6.5,
+    "evidence": "Single canvas, one-thumb tap anywhere, touch-action none, 5x7 lettering legible at 390 wide, synthesized sound with no files, 40 KB bundle. At 390x844 the document equals the window. It scrolls at the three smaller sizes because of the prototype shell around the canvas."
+   }
+  ],
+  "overall": 4.8,
+  "wouldPlayAgain": "Yes for a second round, not yet for a third day. After a 4-of-10 first round, TAP TO GO AGAIN is one tap away and the same throws come back, so I improve immediately; rising combo pitch and the rack flush are a real pull. But by round five or six I would have the ten tap times memorised: a fixed list of them scored the rules maximum by real touch in the lagoon (9,000) and on the Moon (8,000), and 7,700 of 8,000 in Chang'an. Once rounds are identical and the ceiling is reachable, nothing brings me back tomorrow. The daily variation and the community layer are what turn \"a second time\" into \"every day\".",
+  "findings": [
+   {
+    "title": "The referee disagrees with the page, and the page's check hides it",
+    "severity": "blocker",
+    "evidence": "In a real-touch Chang'an round the header showed 1100 points and four deliveries in a row, while the end card (from judge) showed 700 points and best combo x2 (a-earth-naive-done.png). In a Moon round the page had 1950 and the referee 1800. Cause: the page records the tap as a step count, but flight() compares accumulated float time (m.t >= tapAt), so the referee taps one step late at 632 of 916 Chang'an tap moments (925 of 1209 lagoon, 961 of 1245 Moon). Over 2,000 random rounds per place the points differed in 865 (Chang'an), 743 (lagoon) and 550 (Moon); the delivered count, the only thing `agree` compares, differed in only 208, 231 and 177. A server board built on this would show players a different score from the one they saw.",
+    "fix": "Give Mail an integer step counter and have flight() tap when that counter equals the recorded step, never by comparing float seconds. Make the page compute its live score through the same function the referee uses. Change `agree` to compare points and the full in/miss list, and add a check to tools/rescue-check.mjs that plays 2,000 random rounds page-style and fails on any difference.",
+    "cost": "small"
+   },
+   {
+    "title": "Every round is identical and the score ceiling is reachable",
+    "severity": "blocker",
+    "evidence": "Throws are launches[n % 4] with a fixed rack and no wind change. A fixed list of ten tap times, replayed by real touch, gave 10 of 10 in all three places: 9,000 in the lagoon and 8,000 on the Moon (both the rules maximum from an exhaustive search), 7,700 of 8,000 in Chang'an. On a shared board the top would be a wall of tied maximum scores within a day.",
+    "fix": "Seed each day from the day number: place, the order and strength of the ten throws (drawn from a range, each still passing rescue-check's fairness test), wind or current strength, and one rack twist (for example one hole starts shut, a narrow hole worth double, or the rack one hole higher). The same seed for everyone on a day keeps the board fair. Raise the ceiling with a time tie-break or an endless \"overtime\" after the ten letters, so the board does not tie.",
+    "cost": "medium"
+   },
+   {
+    "title": "No daily or community layer is attached, and the existing Store is typed for golf",
+    "severity": "blocker",
+    "evidence": "The prototype has no today(), streak, board, letter line or comment text. Store.saveRound takes a golf Round { v, hole, strokes, says }; spots() and retrace() are about throws landing. SERVER.md says no request has ever reached Reddit or Redis. On the criterion \"Reddit-like and community-minded\" a judge sees nothing today.",
+    "fix": "Keep the Store interface and change its payload. Round becomes { v: ENGINE, day, world, taps: number[10], says }. saveRound re-runs judge(taps) with the day's seed and stores the best by points: ZADD par:board:{d} with negative points as the score, HSET par:rounds:{d} for the taps. today() returns { day, world, seed, next world, opensNext }. profile.days[d] becomes { points, postmarks }; the streak counts days with at least one postmark, and the album shows the best postmarks per place. spots() becomes \"which hole each of everyone's ten letters reached\", drawn as a heat strip beside the rack. board() replays any entry from its ten taps. writeLine and post stay as they are.",
+    "cost": "large"
+   },
+   {
+    "title": "The result is not yet something worth posting as a comment",
+    "severity": "major",
+    "evidence": "The end card shows \"4 OF 10 IN, BEST COMBO x2, PERFECT 0, LUCKY 2, 700 POINTS\" (a-earth-naive-done.png). There is no compact shareable form, no letter line, and no comparison with anyone.",
+    "fix": "Have the server build one comment from the stored round: \"Pigeon Post #12 \u00b7 The Lagoon\", then ten squares in order (green in, gold perfect, blue lucky, red lost), then \"8/10 \u00b7 combo x6 \u00b7 2 postmarks \u00b7 streak 4\", then the player's 60-character line in quotes. Ten squares tell the story of the round (where the run broke) without spoiling timing. Add a daily superlative for the next day's post title: longest combo, most lucky bounces, and the best line by upvotes.",
+    "cost": "medium"
+   },
+   {
+    "title": "A first-timer cannot see where a tap will send the letter",
+    "severity": "major",
+    "evidence": "The dotted preview shows only the untapped path to the red X (a-sea-naive-pre.png). Random taps deliver a mode of 4 of 10 in all three places, and on the Moon 34% of random rounds get zero postmarks (1,005 of 3,000). My three naive real-touch rounds scored 4, 4 and 7. The owner's proposal asks for predictable physics and successes in a row.",
+    "fix": "For the first two or three letters of a player's first round, light the hole a tap right now would reach (a gold edge that moves down the rack as the letter flies), then fade the aid out; keep it permanently as a faint marker only on the first letter of each day. Also widen the first throw of every round so nearly any tap in the middle second scores, to guarantee an early success.",
+    "cost": "small"
+   },
+   {
+    "title": "The lagoon round is twice as long and its scoring rewards the bounce",
+    "severity": "major",
+    "evidence": "Lagoon rounds took 49.5 s (skilled) and 53.4 s (naive) against 25.9-34.9 s in Chang'an and 32.8-37.1 s on the Moon. The maximum lagoon round is 10 PERFECT and 10 LUCKY at once (b-sea-skilled-done.png, 9,000 points), so the best line is to bounce off a door every time; LUCKY stops meaning luck, and the lagoon's ceiling is 1,000 above the other places.",
+    "fix": "Speed up the lagoon's rise and current (or end the flight sooner after a tap) to bring the round near 35 s. Make LUCKY and PERFECT exclusive, or pay LUCKY only when the first contact was a shut door, so a bounce is a save and not the plan.",
+    "cost": "small"
+   },
+   {
+    "title": "Places look like reskins and the stage is bare next to a polished rival",
+    "severity": "major",
+    "evidence": "The lagoon is flat colour bands with dots, the Moon is stars and an Earth disc; the rack, perch and pigeon are the same shapes recoloured (a-sea-naive-pre.png, a-moon-naive-tap4.png). The pigeon is about 20 px tall with no place outfit. A missed letter gets one word and a small puff. The big PERFECT! word overlaps the rack and touches the screen edge (b-earth-skilled-res4.png).",
+    "fix": "After Reddit works: bring over the miss scenes from the main build (goose, fish, fly-off the Moon), one distinct rack and backdrop feature per place, the four outfits, and a delivery dance on the end card. Clamp the shout by the word's real width. Make the game own the whole webview (no header buttons or paragraph; place comes from the day).",
+    "cost": "medium"
+   },
+   {
+    "title": "Nothing outside the round gives a reason to return tomorrow",
+    "severity": "major",
+    "evidence": "The end card offers only TAP TO GO AGAIN. No streak, no album, no \"tomorrow: the Moon, opens in 6 h\", no personal best shown.",
+    "fix": "Reuse the main build's cover, streak, album and TOMORROW line as they are. On the end card show today's best and rank (\"your best 3,250 \u00b7 14th of 212\") and one line naming what would move the player up (\"two more in a row beats u/\u2026\").",
+    "cost": "medium"
+   },
+   {
+    "title": "Page scrolls on smaller phones",
+    "severity": "minor",
+    "evidence": "Document height 723 at 360x640, 777 at 390x700, 652 at 320x568; equal to the window only at 390x844.",
+    "fix": "Size the canvas to the smaller of width and height (letterbox with the place's sky colour) and drop the surrounding shell, as the main build already does.",
+    "cost": "small"
+   }
+  ],
+  "keep": [
+   "The form itself: the pigeon throws, the letter is visibly doomed (dotted path to a red X), and one tap anywhere rescues it. A judge understands it in under five seconds.",
+   "Nothing counts until the first tap: the first letter re-flies in the attract state, so there is no way to fail before understanding.",
+   "One tap with three different physics (chute drifts on the wind, bubble rises with the current, jet kicks). This is what separates it from Knife Hit, aa and Hookline; do not add aiming or a second input.",
+   "The rack that shuts hole by hole and reopens when full: it makes each letter harder than the last without new rules and gives a clear mid-round peak.",
+   "A round is ten integers and the rules have no DOM, so the server can re-fly it once the step-count fix is in.",
+   "One-tap retry after 0.9 s on the end card.",
+   "Rising pitch per combo, per-place tap sounds and haptics, all synthesized with no files (judged from code only; I could not hear it).",
+   "Slow motion in the last 34 units before the rack, and the door closing with a postmark on it.",
+   "The 5x7 lettering and the paper slip with ten pips: readable at 390 wide and in keeping with the post theme."
+  ],
+  "summary": "Overall 4.8 against a bar of 7: the form is right and should stay, but what a judge would see today is a 60-second toy with no Reddit, no daily and no community. I played 12 full rounds by real touch in headless Chrome at 390x844 (no page errors) and ran rules-level experiments; sound was judged from code only.\n\n**Scores by this year's four criteria** (as reported by third parties, not checked against the official page):\n- **Delightful UX:** 6\n- **Polish:** 5\n- **Reddit-like and community-minded:** 2\n- **Fresh recurring content:** 3\n\nHook is 6.5, originality 6.5, portrait fit 6.5, daily retention 3.\n\n**Three blockers**\n1. **The referee is wrong.** It compares float time where the page counts steps, so it taps one step late. Points differed from the page in 550 to 865 of 2,000 random rounds per place, and on screen the header said 1100 while the end card said 700. The page's `agree` check only compares the delivered count, which hides this. It is a small fix and must land before any server work.\n2. **Every round is identical.** A fixed list of ten tap times, replayed by touch, scored the maximum in the lagoon (9,000) and on the Moon (8,000), and 7,700 of 8,000 in Chang'an. A shared board would tie at the top within a day.\n3. **The daily and community layer is not attached.** The existing Store is typed for golf rounds and has never talked to Reddit.\n\n**How the round plugs into the Store**\n- Round becomes `{ v, day, world, taps[10], says }`.\n- `saveRound` re-runs `judge` with the day's seed and keeps the best by points.\n- The board is per day, and any entry replays from its ten taps.\n- `spots` becomes a heat strip of which hole everyone's letters reached.\n- Streak counts days with at least one postmark; the album shows best postmarks per place.\n\n**Comment-worthy result:** \"Pigeon Post #12 \u00b7 The Lagoon\", ten coloured squares (in, perfect, lucky, lost), \"8/10 \u00b7 combo x6 \u00b7 2 postmarks \u00b7 streak 4\", and the player's line. The next day's post title carries yesterday's top-voted line.\n\n**Daily variation:** one seed per day sets the place, the ten throws (order and strength, each passing the fairness check), wind or current strength, and one rack twist. Everyone gets the same seed.\n\n**Against Hookline:** it stands apart on fantasy and on one tap with three physics. It cannot win on volume of modes or polish, so it has to win on the comment section and the daily place.\n\n**Order for the four days left**\n- **Day 1 (12-04):** fix the referee and add the 2,000-round check. Get the test subreddit from the owner. Put the bare prototype in a Devvit post with `today`, `saveRound` and the board working against Redis.\n- **Day 2 (12-05):** daily seed, the scheduled daily post, streak, album and tomorrow line, and the server-built comment. Add the first-round \"where a tap lands\" aid and the lagoon speed and LUCKY fix.\n- **Day 3 (12-06):** miss scenes, per-place backdrop and rack, outfits, delivery dance, full-webview layout, inline feed cover. Playtest on a real phone with sound.\n- **Day 4 (12-07):** fresh critics, fixes only, the video and the write-up organised under the four criteria.\n- **12-08:** buffer and submit well before 18:00 PT.\n\nFiles are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/rescuecritic-judge (screenshots a-*.png, b-*.png, small-*.png; drivers play.mjs, diag.mjs, small.mjs). My temporary rules script under tools/ is deleted, and nothing under src or the existing tools was changed."
+ }
+]
