@@ -1,4 +1,6 @@
 import { reddit, redis } from '@devvit/web/server';
+import { WORLDS } from '../../game/rescue';
+import { dayOf, worldOfDay } from '../../game/rescueRecord';
 import {
   dayKeyFor,
   dayNumberFor,
@@ -15,6 +17,6 @@ export const createDailyPost = async (nowMs: number = Date.now()) => {
 
   const meta = LEVEL_META[levelId];
   return await reddit.submitCustomPost({
-    title: `Second Guess #${dayNumber + 1} — ${meta.title}`,
+    title: `Pigeon Post · Day ${dayOf(nowMs) + 1} · ${WORLDS[worldOfDay(dayOf(nowMs))].name}: ten letters, one tap each`,
   });
 };

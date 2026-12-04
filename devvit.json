@@ -1,15 +1,15 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "second-guess",
+  "name": "pigeon-post",
   "post": {
     "dir": "dist/client",
     "entrypoints": {
       "default": {
-        "inline": true,
-        "entry": "splash.html"
+        "entry": "pigeon.html",
+        "height": "tall"
       },
       "game": {
-        "entry": "game.html"
+        "entry": "pigeon.html"
       }
     }
   },
@@ -20,8 +20,8 @@
   "menu": {
     "items": [
       {
-        "label": "Create today's Second Guess post",
-        "description": "Second Guess — a tiny daily puzzle with a twist",
+        "label": "Create today's Pigeon Post",
+        "description": "Pigeon Post: a new place every day, ten letters to save with one tap",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
