@@ -26,7 +26,7 @@ if (inFeed()) {
     window.removeEventListener('pointerdown', hold, { capture: true });
     window.removeEventListener('click', open, { capture: true });
     document.documentElement.classList.remove('in-feed');
-    window.dispatchEvent(new Event('resize'));
+    window.dispatchEvent(new Event('pigeon:play-here')); // the game starts over as an opened post (first visit: Chang'an)
   };
   const open = (e: MouseEvent): void => {
     e.stopPropagation();
@@ -35,6 +35,10 @@ if (inFeed()) {
     asked = performance.now();
     try {
       requestExpandedMode(e, 'game');
+      // when the post does open full size this small window loses the focus; if it still has it, nothing opened
+      window.setTimeout(() => {
+        if (document.documentElement.classList.contains('in-feed') && document.hasFocus()) playHere();
+      }, 900);
     } catch (err) {
       console.error('pigeon post: could not open full size, playing in the post', err);
       playHere();

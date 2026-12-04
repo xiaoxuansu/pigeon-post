@@ -2011,6 +2011,15 @@ void Promise.all([store.today(), store.profile()]).then(([td, pf]) => {
   requestAnimationFrame(frame);
 });
 
+// The small card of a post can turn into the game itself, when Reddit does not open the post full size
+// (src/client/pigeon.ts sends this). The card showed today's place; a first visit still starts on Chang'an.
+window.addEventListener('pigeon:play-here', () => {
+  const fresh = Object.keys(profile.maps).length === 0 && Object.keys(profile.days).length === 0;
+  firstDay = fresh ? lastDayOf('earth', today.day) : -1;
+  fit();
+  begin(firstDay >= 0 ? firstDay : today.day, true);
+});
+
 Object.assign(window, {
   __rescue: {
     state: () => ({
