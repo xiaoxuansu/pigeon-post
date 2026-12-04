@@ -1,0 +1,254 @@
+[
+ {
+  "lens": "play",
+  "directionScore": 8.5,
+  "allBeforeDeadlineScore": 1.5,
+  "maps": [
+   {
+    "map": "Atlantis (Mon)",
+    "build": "Build the chosen scallop drop and nothing more. The pigeon sits on a diving bell that sinks slowly. The five scallops swim as a file along the sea bed, scattered at three depths (two high, two mid, one low) instead of in a line. One tap drops the bottle straight down. The file's position is a pure function of (letter n, step s), with a fixed phase per letter, like RING_PHASE. A fed scallop is shut. The open mask picks scallops by identity (file order), never by screen position. The needed lead grows from 0 to about 20+ units over ten letters, as the fun judge asked. Start y is a function of n (the bell sinks a little each letter). This costs nothing extra because startOf(id,n) already exists, but it must go into the throw design from the start, not be retuned later. Keep the band above the file open for the drop, and keep the gold line on letters 1-2 as the lesson.",
+    "needs": "New rules (a drop-and-moving-file mode in step(), swimming scallops, a lead rule in the fairness test) plus about 3 h of new painting (scallop sprites, bell perch). The scene is already painted; the bell tower at the right becomes background.",
+    "hours": 12,
+    "verdict": "BEFORE THE DEADLINE, first. This is the only map with a new judgement that is already designed, judged and painted. It also gives the owner's 'targets below the pigeon' and 'moving launch point'. Step: build variant C as designed in atlantis-design.json and atlantis-judges.json, with the bell as the perch.",
+    "referenceBrief": "No new reference. Touch up the painted plate: remove or dim anything that reads as a target on the tower, and paint a bell-shaped perch under the pigeon. The pigeon is at top-left, high. The five targets are scallops on the sea bed, at the lower 40% of the frame, on a rising reef that steps down to the right. The temple, statues and shells are scenery. The letter's band is the whole water column between the pigeon and the bed, kept clear of detail."
+   },
+   {
+    "map": "Chang'an (Tue)",
+    "build": "Keep the built umbrella-and-wind map. The owner's layered-roofs idea needs five targets on different roofs reached by wind arcs, which is a new target layout, new painting and a retune of all ten letters. The current column of windows stays.",
+    "needs": "Both new painting and new rules if done fully; nothing for the cheap step.",
+    "hours": 0,
+    "verdict": "AFTER THE CONTEST. Do not rebuild. It is the first-visit map, tuned, fair and judged. The cheap step now (about 1 h, no physics change): in the store text and the video, show the wind and the umbrella arc, so it reads as 'borrow the wind', not as 'throw at windows'.",
+    "referenceBrief": "For later: the pigeon is on an upturned eave at the left. Five roofs of different heights step down to the right, each with a lantern as the target. A gust band runs across the picture above them. The open band is the sky above the lowest roof ridge."
+   },
+   {
+    "map": "Steam City (Wed)",
+    "build": "Pneumatic switch (a rail machine). The letter enters a brass tube line at a fixed point and rolls at a constant speed. Two or three forks have flaps that flip on a fixed cycle (half-period at least 0.4 s, phase set per letter). One tap fires a steam puff that flips the next flap the letter has not yet passed, right now. The flap states at each step are a function of (n, s). The letter's route is a path on rails, so the outcome is a finite table of (tap step) to (leaf). A delivering run equals a flap's half-period, which is proven by arithmetic rather than by search. Five leaves are five mailboxes in the machine, some above and some below the entry. Readable in two letters: 'tap before the fork you want to change'. Pistons or conveyors are scenery only; nothing moves a target while a letter is on the rails.",
+    "needs": "Both. New rules (about 8 h: rail paths, flap cycles, fairness by exhaustive tap step over 32 masks, referee already replays tap steps). New painting (about 14 h). The current reference, a clock tower with five windows, cannot be used at all.",
+    "hours": 22,
+    "verdict": "AFTER THE CONTEST. It is a good one-tap idea but the most expensive new map to prove and paint. Cheap step now (about 20 min of image time): re-roll the reference with the brief below. Do not build rules or paint.",
+    "referenceBrief": "The whole frame is one machine seen from the front. The pigeon rides a small train car at the top-left, which moves slowly on a gantry rail. A tube line leaves the car and splits at two forks with visible brass flaps. Five brass mailboxes sit at different places: one high right, one mid left of centre, one low right, one in a pit under the pigeon, one far right. Gears and pistons are behind, in muted tones. Steam vents sit by the forks. The open band is the clear space under the tube line between car and forks. No tower and no column of lit windows."
+   },
+   {
+    "map": "Beat City (Thu)",
+    "build": "A music pinball. The pigeon is on a skateboard that goes to and fro on a half-pipe. Its position is a function of n and gives the throw position. The letter is thrown into the machine. Two or three speaker bumpers snap it to a fixed outgoing velocity (an assigned vector, never a physical reflection), and each hit plays a note. One tap is a bass kick that gives a fixed vertical impulse. Five targets are drums or records at different heights. Snap-bounce keeps the outcome piecewise constant in the tap step. A true reflecting pinball would make outcomes chaotic in the tap step, and the delivering run would drop below FAIR_RUN=18, so it could never pass the fairness gate. Limit to at most 2 bounces per letter.",
+    "needs": "Both. New rules (about 8-10 h: bumpers, snap vectors, a per-letter bounce table, tuning ten letters so each passes isFair) and new painting (about 14 h). The current graffiti tower reference is unusable. Audio on Reddit also needs a user gesture; the first tap is one.",
+    "hours": 24,
+    "verdict": "AFTER THE CONTEST. Cheap step now (about 3 h, any map, no physics change): each delivery plays a note in a pentatonic scale chosen by the hole, so a round plays a small tune. This feeds the chain celebration already queued and gives the 'make music by delivering' idea to every map.",
+    "referenceBrief": "The frame is a giant arcade cabinet interior. The pigeon on a skateboard is at the top-left on a curved ramp. Two big speaker cones and a record disc hang mid-frame as bumpers, with clear gaps. Five targets are a snare, a kick drum, a cymbal, a boombox and a vinyl crate, spread across the right half at three heights, one low and under the ramp lip. Graffiti stays on the far wall. The open band is the arc between the ramp lip and the first bumper."
+   },
+   {
+    "map": "The Moon (Fri)",
+    "build": "Keep the built jet-and-magnet docking-ring map. The owner's horizontal base (pods in a row, letter falls from above) is the same judgement as the Atlantis drop in other clothes (a drop onto a row). It would add nothing new to a rotation that already has Atlantis, and it needs a full repaint.",
+    "needs": "New painting and a full retune. Do not start.",
+    "hours": 0,
+    "verdict": "AFTER THE CONTEST, and arguably never as a rebuild. If the owner wants a lunar-landing feel later, make it the second use of the Atlantis engine and give it a different tap (thrust, not drop). Cheap step now: none.",
+    "referenceBrief": "For later: the pigeon is on a hovering rover at the top-left. Five pods sit in a row along the surface at the bottom, in craters of different depth. A thin jet-plume arc is the open band."
+   },
+   {
+    "map": "Galactic City / Star Ring (Sat)",
+    "build": "Keep the wheel, which is already a moving dock and the best match to the owner's note. The cheap step is a re-skin: the courier floats in a saucer, which startOf(orbit,n) already moves with n. Tag the night-market elements as scenery only. A second counter-rotating ring or a UFO target would change the judgement from 'tap when a hatch is on your line' to a two-ring choice and force a full retune, so it is not for now.",
+    "needs": "Art only for the cheap step: a saucer sprite and perch. Nothing in the rules.",
+    "hours": 2,
+    "verdict": "CHEAP PARTIAL STEP NOW: the saucer courier (2 h, no rule or throw change, fairness test unchanged). Anything beyond it is after the contest.",
+    "referenceBrief": "For later: the pigeon is in a small saucer at the left, which drifts. Two concentric rings of hatches turn in opposite directions, the outer one slower. A UFO crosses the lower third as a target on a fixed timetable. The open band is the empty ring-free gap between saucer and outer ring."
+   },
+   {
+    "map": "Wormhole Post Office (Sun)",
+    "build": "Portal flight. The pigeon stands on a floating stone, and its position is a function of n. The letter flies a low-gravity arc. Two linked mouths do a pure teleport. A letter that enters mouth A at height y leaves mouth B with its velocity kept and its position shifted by a fixed offset. A screen edge wrap (x < 0 appears at the right; y above the top appears at the bottom) is also a rule. The tap is the pigeon's jet impulse, which is the proven Moon tap. The five targets are five doors of different ages at the right and in the upper and lower areas. Two of them are reachable only through a mouth. A black hole draws only as scenery, with no force, so nothing bends the path. A mouth's entry test is one comparison per step, so every letter is still a deterministic function of (n, tap step, open mask) and the existing exhaustive isFair covers it. The one new risk is the mouth edge, where a half-step gives a different exit. Make mouths at least 36 units tall so the delivering run clears FAIR_RUN=18, and have the test refuse any throw whose run ends on a mouth edge.",
+    "needs": "Both. New rules (about 6 h: portal pairs, wrap, door row, ten tuned throws) and new painting (about 10 h). The ring reference is unusable (it is also cropped at the right edge, and the Star Ring is already a ring).",
+    "hours": 16,
+    "verdict": "STRETCH BEFORE THE DEADLINE, decided by Saturday noon. Do it only if the queue ahead of it is clear. It is the best-value new map for the judge: it looks nothing like the others (dark, no tower), the 'the letter reappears' moment works in a 15-second video, and the rules are the cheapest of the three new ones. If not, after the contest. Cheap step now: re-roll the reference with the brief below (20 min).",
+    "referenceBrief": "The pigeon is at the left on a floating stone, mid-height. There is no ring and no tower. Two glowing wormhole mouths hang in empty space: one at centre-left, one at upper right, each a clearly bordered oval about 40 px wide. A small dark black hole sits low at the centre as scenery. Five doors of different ages (a temple, a gate, a brick arch, a neon door, a hatch) are spread: three at the right edge at different heights, one at the top, one at the bottom-left under the pigeon. Debris floats in the background. The open band is the arc between the stone and the first mouth."
+   }
+  ],
+  "order": [
+   "Finish round-4 blockers and the community page wiring that is already running. This is the biggest score gap (6.6 to 7), and every map benefits.",
+   "Atlantis scallop drop (12 h). It is the only new judgement that is already designed, judged and painted.",
+   "Cheap steps in parallel: the saucer courier on the Star Ring (2 h), a note per delivery on every map (3 h), and re-rolling the references for Steam, Beat and Wormhole with the new briefs (about 1 h of image time).",
+   "The queued Rescue My Letter, chain celebration and pigeon reactions, level opening, and submission text and video. The video should show two maps that look nothing alike: Atlantis and Chang'an.",
+   "Wormhole portal map (16 h) only if Saturday noon is clear.",
+   "Steam City (rail switch) and Beat City (snap pinball), after the contest. Moon landing and layered Chang'an are not planned."
+  ],
+  "doNotRebuild": "Do not rebuild Chang'an, the Moon or the Star Ring before the deadline (the Lagoon is out of the rotation, so leave it too). Each is painted, tuned, fair and judged, and each took about a day. A recomposition is not a retouch. It restarts the painting, the ten throws, the daily-seed bands and the referee tests, and it would need new critic rounds. Round 4 scored 6.6/6.8/6.8/6.5 against a bar of 7, so the most valuable hours go to the shell, the community page and the opening, which are scored on every map. The Moon's horizontal base is also the same drop-onto-a-row judgement as Atlantis. Rebuilding Chang'an as layered roofs only moves the five windows onto five roofs and is the same lesson. The owner's 'S-shaped drift' and 'borrowing the wind' are already in the physics, in the tide, the gusts and the umbrella. Only the target layout is unchanged.",
+  "risks": [
+   "Time. About 84 hours remain, and the fixed queue (community, Rescue My Letter, chain celebration and reactions about 15 h, opening about 8 h, submission and video) is roughly 45 h before any map. Seven maps are not reachable. Two new mechanics (Atlantis, then Wormhole) are the ceiling.",
+   "Seven days with five maps. A week of seven maps is a promise in the submission text. If only five exist, say so plainly in the README and use a 'coming' stamp on the empty days. Another way is to repeat maps with a different daily seed (dailyThrow exists) and put the Lagoon back in as a filler; that overrides the owner's easter-egg decision, so it is the owner's call.",
+   "Chaos in bouncing. A reflecting pinball makes the delivering run shorter than FAIR_RUN=18 and fails the fairness gate. Use snap bounces with assigned vectors only, with at most 2 per letter. Do the same for conveyors: the belt's position is a function of (n, s) with phase fixed per letter, as in RING_PHASE. Anything that depends on earlier letters or on the player's tap history multiplies the states the test must cover and breaks 'a referee can replay it'. The only state the open mask may touch is which targets accept mail.",
+   "Teleport edges. A mouth boundary is a discontinuity, so a one-step shift changes the exit. Keep mouths wide and have the test reject any throw whose delivering run ends on a mouth edge.",
+   "A moving launch point is only free when it is a function of n alone, as startOf already is. If it also depends on the tap step or on a free-running platform, the throw's start moves between players and the test has to cover it. Apply it first to Atlantis (bell sinking per letter) and the Star Ring (saucer), where it is already built in. Do not retune Chang'an or the Moon for it.",
+   "Sameness of tap. Every built map is 'tap once to change the flight in the air', and Atlantis adds 'drop'. A third family needs a different tap (the rail switch or the portal jet). Adding a new family costs a first-time read: keep the gold-line demo on letters 1 and 2 and verify with a thumb simulation before shipping.",
+   "Re-rolled references are still only references. If the owner locks a composition and the build slips, the reference is wasted. Lock a new reference only for the map actually being built that day.",
+   "Reference candidates that carry a window column or a ring, such as the current steam and beat candidates, must not be used even as a fallback, since they would reintroduce the sameness the owner called out."
+  ],
+  "summary": "The owner is right: the five painted maps differ in age and force, not in space. Chang'an, the Moon and the Lagoon are all pigeon-left, tower-right, and the Star Ring is only a wheel instead of a column. Direction scores 8.5. Doing all seven before 2026-12-08 scores 1.5, because each new map costs about 12 to 24 h of rules plus painting and proving, and about 45 h of other must-do work is already queued. My plan is to build one new judgement properly (the Atlantis scallop drop, a lead on a moving file, 12 h), attempt the Wormhole portal map only if Saturday noon is clear (16 h), and take cheap steps on the rest: a saucer courier on the Star Ring, a note per delivery on every map, and re-rolled reference briefs for Steam, Beat and Wormhole. Rebuilding the painted maps would trade proven polish for sameness-fixing. A fairness test that enumerates tap step and open mask stays tractable only if every flight is a pure function of (n, step, mask): fixed per-letter phases, snap bounces rather than reflections, no state carried between letters. A rail switch (Steam) makes that proof analytic, because the delivering run equals a flap's half-period. Pinball (Beat) is feasible only with snap vectors. The Moon horizontal base repeats the Atlantis drop, so I would not build it. I did not run any scripts; I read the owner's note, STATUS.md, the week plan, the rules summary, rescue.ts and two of the reference images (Steam and Wormhole), but not the other candidates or rescue-round4.json."
+ },
+ {
+  "lens": "judge",
+  "directionScore": 8.5,
+  "allBeforeDeadlineScore": 1.5,
+  "summary": "The owner is right, and a judge would feel it. One minute of play and a video under a minute both end up showing \"a pigeon left, a column right\" on three of the four built maps. The proposal is a strong direction (8.5/10). It is also the right answer to the Daily Content criterion, which asks for intrigue and fresh content and not only different skins. Attempting all seven before 18:00 PT on 8 December is not realistic (1.5/10). A new map has taken about a day each, three of the seven need new painting and new rules, and the queue is already full: the round-4 blockers, community wiring, README, submission text and video, chain celebration and reactions (~15 h), and the opening (~8 h). Only about 40 to 50 builder hours are left, and rescue.ts and the page are serial bottlenecks.\n\nMy recommendation is to make one composition change for real, which is Atlantis, and to make the other changes visible as a promise. Atlantis is already painted, its mechanism is chosen, and it needs no repaint. It breaks the column by itself: moving scallops along the sea bed, the pigeon on a sinking bell. Together with the Star Ring's turning wheel, that gives a judge three structurally different maps (a column, a wheel, a moving file) and a pigeon that does not stand on a fixed perch in two of them (the Star Ring courier already floats; the Atlantis bell sinks). Then add a \"coming this week\" strip in the album with reissued reference art that shows the new compositions, clearly labelled as coming. That covers the \"intrigue\" part of Daily Content for about 2 h. Do not build a half-version of Steam, Beat or Wormhole. A rushed half-mechanism that the judge can reach is a Polish loss, which weighs as much as the gain.\n\nWhy composition helps less than it seems. Judges mostly play one post, and the demo post is Chang'an on Tuesday 8 December. The first map a judge sees is therefore the column. Variety only counts if the judge can reach it in that minute, so the MAPS entry with one-step play (already queued) matters more than any single new composition. The same goes for the video: a montage of three differently built maps is what shows \"seven different levels\" in 45 seconds.\n\nWhy fairness is not the blocker. Every map has exactly one input, the tap step, and a fixed 1/120 s step. Fairness over every letter and every set of open targets is therefore a finite enumeration of a few hundred tap steps per letter, whatever the composition (pinball bounces, portals and orbits included). The referee replays ten tap steps in the same code. What costs hours is tuning, painting and the page, not proof. This is also what makes the post-contest maps safe to build later.\n\nSingle change that shows best in a one-minute video: the Atlantis scallops, because moving targets and a drop with its lead drawn read instantly without sound or text. The best post-contest candidate is Beat City, because a note per bounce also gives sound for video, but at 25+ h and with no painting yet it must wait.\n\nWhat must be true of the map live on Tuesday 8 December (Chang'an):\n- The geometry and rules stay frozen from now on: the same column, the same mouths, the same referee. Only the oil-paper umbrella skin, the chain celebration, the pigeon reactions and the small opening may touch it.\n- The first card must not read RETURN TO SENDER, and a first-ever tap must not cost a letter.\n- Letters 3 and 4 must repeat the taught throws with no hazard (round 4, major finding), so that a one-minute player gets a first postmark.\n- The page must show the crowd and the board, the comment button must really post, and it must fit the inline box (~936x684) with no test buttons.\n- The MAPS entry must be one tap away and must offer Atlantis and the Star Ring.\n- The demo subreddit must be public or have devvit-dev-bot installed, and the README must exist.\n- For 9 to 16 December (judging), the daily rotation must never land on an unbuilt map. Wednesday to Sunday fall back to the built maps (Atlantis, the Moon, the Star Ring, the Lagoon as an easter egg) with different throws, and the unbuilt ones appear only in the \"coming\" strip. The post must still work when no one has touched it for a week.",
+  "maps": [
+   {
+    "map": "Atlantis (Mon)",
+    "build": "Scattered ruins in the painted scene, chosen mechanism: tap DROPS the bottle onto five scallops swimming at different depths and speeds along and below the ruins (two lie below the pigeon). The pigeon sits on a slowly sinking diving bell (rule: sinks 1 step-based px per 4 steps, resets each letter, so it is drift, not difficulty). Bottle sinks with a gentle S-drift by current. Tap = the bottle is released at that instant, and a scallop is a target only while its shell is open and nothing has fed it.",
+    "needs": "New rules (moving targets as functions of letter and step, drop launch, current) on shared code, plus small art (scallop sprites and open/shut frames, a bell for the pigeon). No repaint of the scene: the bell tower stays as backdrop.",
+    "hours": 12,
+    "verdict": "BEFORE THE DEADLINE: the one real composition change. Gate it: grey-box in 4 h, owner plays, then dress. If the grey-box is not fun by Saturday evening 5 Dec, fall back to variant A (clam stair) and say so. Fairness: enumerate the drop step per letter against the scallop file; require a roomiest stretch of at least 0.3 s on letters 1 to 2, first open window before 2 s.",
+    "referenceBrief": "Already painted. Keep: bell tower at right as backdrop only. Confirm that the lower third has an open band along the sea bed and that the temple arches, shell and statue give depth lanes at three heights; the pigeon is on a bell at upper left. Do not redraw targets in the picture: they are sprites."
+   },
+   {
+    "map": "Chang'an (Tue)",
+    "build": "Keep the built column of five windows with umbrella, gusts, brazier and shutters. Do NOT rebuild it into layered roofs now. Cheap partial step: skin only, the oil-paper umbrella and, if time allows, a different perch art (eave) via the existing START position, with no rule change.",
+    "needs": "For the full owner design (layered roofs, borrow the wind over eaves): new rules (obstacle arcs, wind lanes, target geometry per roof) and new painting. Now: skin only.",
+    "hours": 0,
+    "verdict": "CHEAP PARTIAL STEP NOW: umbrella skin only (already queued, about 2 h). Full layered roofs AFTER THE CONTEST (about 22 h), because this is the map the judges will open first and its rules, fairness check and referee are the most proven.",
+    "referenceBrief": "For the later build: pigeon on an eave at the left or on a drifting kite; five courtyards or lantern baskets on four roof heights at middle and right, with an upturned eave as a visible obstacle that a flat throw clips; hanging lanterns mark gust lanes; the middle band of the screen stays open for the letter and the umbrella arc."
+   },
+   {
+    "map": "Steam City (Wed)",
+    "build": "A giant mechanism. Letter rides a belt through gear housings on its own route (a fixed function of the step); tap opens a steam valve under it, which kicks it ballistically off the belt, and five mailboxes ride two belt loops at different speeds so the landing is a timing catch. Steam vents flash a cycle; shut ones knock back.",
+    "needs": "New rules (belt route, kick, moving mailboxes) and new painting: the referenced picture (a brick clock tower with five windows) is the column the owner rejected, so the scene must be redrawn.",
+    "hours": 30,
+    "verdict": "AFTER THE CONTEST. Partial step now (about 1 h): reissue the reference with the new composition and show it only as a labelled 'coming Wednesday' tile in the album. Do not ship any playable Steam City.",
+    "referenceBrief": "No tower. A cutaway factory interior in a wide frame: pigeon on a moving steam train or gantry car at the top left; a belt running diagonally down through the middle with gear housings; five brass mailboxes on two belt loops at the right and bottom, at clearly different heights; two or three steam pipes marked with a vent; the diagonal middle band is left open and uncluttered for the letter; no five-in-a-column anywhere."
+   },
+   {
+    "map": "Beat City (Thu)",
+    "build": "A music pinball machine: tap fires a speaker pulse that shoves the falling letter once; the letter bounces on fixed speakers and records on a fixed path (a deterministic function of the pulse step), each bounce plays a note, and five record slots at the bottom are the targets. The skate pigeon rides back and forth along a ramp on a clear period.",
+    "needs": "New rules (bounce physics, pulse, note events) and new painting.",
+    "hours": 28,
+    "verdict": "AFTER THE CONTEST, and the best candidate to build first then (sound plus notes also make the best video). Partial step now: reissue the reference (as for Steam City), shown only as 'coming Thursday'. Fairness is a finite enumeration of the pulse step, so the proof is easy, but tuning bounces to give every letter a stretch of at least 0.15 s will take two rounds.",
+    "referenceBrief": "The whole frame is the arcade cabinet interior: skate half-pipe at the top left with the pigeon on a board; speakers, a big record and two bumpers scattered at different heights and sides across the middle; five record slots with neon labels along the bottom at different widths; a clear diagonal band for the letter; no building facade, no windows."
+   },
+   {
+    "map": "The Moon (Fri)",
+    "build": "Horizontal base: five pods in a row along the surface. The letter comes from the pigeon on a rover or hover pad at the upper left in a high parabola; tap fires the jet (existing kick, 26/-130) and the magnetised pod pulls it. Landing in a pod is delivery, ground between pods is the loss.",
+    "needs": "Rules adapted (mouths as x-intervals on the ground, existing jet, gravity and magnet reused) and new painting of the surface and pods.",
+    "hours": 16,
+    "verdict": "AFTER THE CONTEST. The Moon is already painted, tuned, fair and playable, and the vertical docking rings are different enough physically (jet, no air). Partial step now: none; do not touch.",
+    "referenceBrief": "Wide low horizon: five separate pods in a row along the surface, spaced unevenly with different roof markings; pigeon on a rover or hover pad at top left; a high open arc from top left to the pods; earth in the sky; no tower."
+   },
+   {
+    "map": "Star Ring / Galactic City (Sat)",
+    "build": "Keep the turning wheel (it already works as a moving dock with a floating courier). Later: concentric rings of different radius and direction, plus a passing UFO as a bonus target.",
+    "needs": "For the owner's design: new rules (several rings, UFO) and new painting. The built wheel needs nothing now.",
+    "hours": 0,
+    "verdict": "Built wheel stays as is for the deadline; it is the second real composition difference. Concentric rings, UFO and the night market are AFTER THE CONTEST (about 14 h). Do not repaint. Cheap step now: none.",
+    "referenceBrief": "For the later build: the pigeon in a small saucer at the left, drifting; two or three rings of different radius, with hatches turning in opposite directions; a UFO crossing the open band; the wide middle left clear for the capsule's path."
+   },
+   {
+    "map": "Wormhole Post Office (Sun)",
+    "build": "Discontinuous space: two linked portals; letter leaves the left edge and reappears from the top or the right; tap switches on a black hole's pull that bends it into one of five fragments of different ages.",
+    "needs": "New rules (portals, edge wrap, gravity bend, fragments as targets) and new painting.",
+    "hours": 30,
+    "verdict": "AFTER THE CONTEST. Partial step now: re-brief the reference with the composition below; the present reference (a ring cropped at the right, five doors) is both clipped and still a ring. Show only as 'coming Sunday'.",
+    "referenceBrief": "No ring. Pigeon on a drifting stone step at the top left. Two or three small wormhole mouths in separate corners of the frame, with a black hole at the lower middle; five civilisation fragments (a temple, a gatehouse, a brick arch, a neon door, a hatch) scattered in separate depths; every one fully inside the frame, uncropped; the middle band stays open for the letter."
+   }
+  ],
+  "order": [
+   "1. Round-4 blockers that a judge meets in one minute (crowd and board on the page, working comment button, first card, first tap) plus community wiring with the MAPS entry and one-step play. This goes first because variety only counts if reachable.",
+   "2. Atlantis scallops grey-box in 4 h, on parallel builders: the page part of the chain celebration and pigeon reactions run on the other builder. Owner plays the grey-box before dressing.",
+   "3. Chain celebration and pigeon reactions cut to what shows in a video (about 8 h, not 15), small opening (stamp under a second, drawn finger, ghost demo; about 4 h), umbrella skin.",
+   "4. Atlantis dressing and the fairness check; rotation fallback for 9 to 16 December; the 'coming this week' strip with reissued references for Steam, Beat and Wormhole (about 3 h).",
+   "5. README, submission text, video (reserve Monday night and Tuesday morning; freeze Tuesday noon PT, not 18:00). Video: Atlantis scallops, Chang'an umbrella, Star Ring wheel, 15 s each.",
+   "6. Rescue My Letter and the double letter only if time remains; the double letter is already last at the owner's request.",
+   "After the contest: Beat City, Steam City, Moon horizontal base, Chang'an roofs, Star Ring concentric rings, Wormhole."
+  ],
+  "doNotRebuild": "Chang'an, the Moon and the Star Ring must NOT be re-composed before the deadline. They are painted, tuned, fair, referee-tested, and the critics' bar of 7 is not yet reached on the play side (6.6, 6.8, 6.8, 6.5); each recomposition costs about a day, reopens the fairness check and the referee, and brings new bugs into the maps judges will actually play. Chang'an is the demo post on Tuesday 8 December, so its geometry must stay frozen. The Moon and the Star Ring already differ physically from Chang'an (jet with no air; a turning wheel with a magnet), and the wheel is already a different composition. The Lagoon stays an easter egg and is not touched. Do not repaint Steam City, Beat City or the Wormhole as rushed playables either: they have no mechanism, and a half-built map in the post costs Polish.",
+  "risks": [
+   "Time: 40 to 50 builder hours against about 55 to 70 hours of queued work. The cut list is the opening (small version only), reactions (video-visible only) and Rescue My Letter.",
+   "Atlantis grey-box may be less fun than hoped (fun judge picked it, clarity judge did not). Gate it at 4 h with a named fallback (clam stair) and a hard stop on Saturday evening so that the deadline is not eaten.",
+   "Polish loss from a visible mismatch: the owner wants seven different maps, yet the judge sees four, three of them columns. The 'coming this week' strip and honest labels reduce the mismatch; never show unbuilt maps as playable.",
+   "Rotation between 9 and 16 December: if the app picks Wednesday's Steam City and none exists, the post breaks. Fall back to built maps and test it by setting the date by hand.",
+   "Parallel edits to rescue.ts and the page: only one builder on rescue.ts at a time (Atlantis), and the others on page-only changes.",
+   "Referee drift: a new world with moving targets must run the same step function in the page and the server, with a test over every letter and every tap step before it is enabled in the rotation.",
+   "Reference pictures re-issued for Steam, Beat and the Wormhole must not be locked as final art; they are teasers and briefs, and the owner's pick (1 or 2, 3 or 4, 5 or 6) from the earlier message is now moot for composition.",
+   "Moving launch points: for the contest only the ones that already exist (Star Ring courier, Atlantis bell). A moving perch on Chang'an would change throws, and so every proven stretch."
+  ]
+ },
+ {
+  "lens": "craft",
+  "directionScore": 8,
+  "allBeforeDeadlineScore": 2,
+  "maps": [
+   {
+    "map": "Atlantis (Mon)",
+    "build": "Already chosen: the pigeon sits on a slowly bobbing diving bell high at the left; the tap drops the bottle onto a file of five scallops swimming along the sea bed BELOW him (S-shaped drift: the file snakes, so two scallops sit at different depths). Scattered feel: paint the bell tower as ruins, windows shut. One tap, rule readable in two letters: tap when a scallop is under the bottle. Targets are pure functions of (letter, step), so the referee replays it and the existing fairness sweep over every tap step and every open set proves it.",
+    "needs": "Both, but mostly rules plus targets. Rules: a new stepSea function (sink with drag, entry by crossing a scallop's mouth from above) next to stepOrbit, same End type and open[] so score, board and referee do not change. Page: a generic free-target scene type (RingScene's hatch(x,y,open) already paints a target at any position; copy it minus the ring, about 3 h, shared by every later map). Painting: five scallop sprites and the bell perch; the tower's five openings painted shut.",
+    "hours": 13,
+    "verdict": "BEFORE THE DEADLINE, first slot. It is the only map where a new composition is already designed and judged. Cheap extras inside it: the bell as the perch (startOf(id,n) already lets the start differ per letter, and the pigeon throws by himself, so a moving perch costs 2 h and no fairness risk as long as the start is a function of the letter number).",
+    "referenceBrief": "Existing painted Atlantis; nothing to regenerate."
+   },
+   {
+    "map": "Chang'an (Tue)",
+    "build": "Layered roofs with the wind: a stepped group of roofs of different heights, the umbrella borrows the gust over eaves; pigeon on an eave or kite.",
+    "needs": "Both. The five windows are one rack by construction (RACK x 296, five holes by pitch 46; step() tests the crossing of x = RACK.x). Roof groups need a free-target scene and a new step; the 1454-line scene is a single tower tuned around it.",
+    "hours": 14,
+    "verdict": "AFTER THE CONTEST. It is built, tuned, fair, and is the first-visit map (the one every judge sees). Rebuilding it spends a day on the map that already scores best. Cheap partial now: none that is safe, because moving the start invalidates the tuned throws and the first-day bound. The umbrella repaint is already queued and stays.",
+    "referenceBrief": "Not needed now. After the contest: pigeon on an eave at lower left; five targets are courtyards and lantern hooks on three roofs at heights 200, 300 and 400, the nearest the lowest; the wind arrows rise over the ridge; open band: the diagonal between ridge tops."
+   },
+   {
+    "map": "Steam City (Wed)",
+    "build": "A machine cutaway: two conveyor belts at different heights run opposite ways carrying five brass mailboxes, one rides a gear arm. The pigeon throws a high arc from a steam train on a viaduct at the lower left (the train shuttles by a rule: its place is a function of the letter number). TAP: a steam vent blast kicks the letter up and forward (the Moon's jet rule: kick plus gravity, reused). A box is a target only while on a belt, so timing is what matters. Targets are periodic functions of (letter, step).",
+    "needs": "Both, heavy on painting. Rules: the Moon's ballistic step plus moving mouths (the same moving-target code as Atlantis, which is why Atlantis should be built generically). Painting: a whole new factory scene, belts, gears, pistons, steam puffs, plus the dressed courier; about 1400 lines in the Chang'an pattern.",
+    "hours": 19,
+    "verdict": "AFTER THE CONTEST. Cheap partial now (about 1 h): regenerate its reference with the brief below, label it as concept art for the next week in README and the video.",
+    "referenceBrief": "Portrait 360x640. Inside a giant factory, cutaway. Pigeon in red postman coat on a steam train roof at lower left, the viaduct along the bottom. Two brass conveyor belts cross the right half at about y 250 and y 380, five small brass mailboxes with lit slots riding them (three on the upper belt, two on the lower), one box on a swinging gear arm at the top right. Pistons and a gear train only at the far edges and at the top. The central band from the train to the belts, roughly x 70-300, y 150-420, is clear air with only thin pipes. No clock tower, no column of windows."
+   },
+   {
+    "map": "Beat City (Thu)",
+    "build": "A music pinball cabinet. The pigeon rides a skateboard that rolls back and forth on a half-pipe at the left (position is a function of the letter number). TAP: a bass hit, a vertical kick. Five targets: two speaker cones, a record, an amp, a boombox, spread over the upper and middle right, with three round bumper speakers in the middle that bounce the letter once; every hit sounds a note.",
+    "needs": "Both and new rules in the most painful way: bounces off round bumpers make the fairness sweep jagged, and each letter's outcome must still be provably deliverable at 0.25 s of tap time. Needs a bumper collision step, an audio hook, a bounce-aware preview. Painting a whole new scene.",
+    "hours": 22,
+    "verdict": "AFTER THE CONTEST, the most expensive map. The owner can already count the notes on the existing single-bounce knock-back in the video if wanted, but no partial worth spending hours on. Cheap partial now: concept art with the brief below.",
+    "referenceBrief": "Portrait 360x640, the inside of an arcade pinball cabinet. Pigeon in orange hoodie on a skateboard on a small half-pipe at lower left. Three round speaker bumpers in the middle (x 150-230, y 260-380). Five targets: a big speaker cone at upper right, a spinning record at mid right, an amp stack at far right low, a boombox at top centre, a neon drum pad at lower right, each separate and different, not in a column. Clear band: the arc from the pigeon up and right over the bumpers, about y 150-330. No graffiti tower, no windows."
+   },
+   {
+    "map": "Moon (Fri)",
+    "build": "Horizontal base: five separate pods along the lunar surface at the right two thirds, the pigeon on a rover or hovering low at upper left, the letter thrown on a parabola from above, tap fires the jet to shift where it lands; the lit pod's magnet pulls in turn (rules already exist). Entry becomes crossing y = pod top within the pod's x range, a transposition of the present x = RACK.x test.",
+    "needs": "Mostly painting plus a transposed entry test. The existing Moon has jet, gravity 110, magnet turns and tightening all reusable; moonTower.ts (674 lines) is replaced by five pod sprites (paintHatch is reusable per pod), sky, terrain, rover and dish remain.",
+    "hours": 13,
+    "verdict": "AFTER THE CONTEST, but it is the best candidate if there is slack after day 2: it reuses most rules and art. Do it only after Atlantis and the chain celebration are in, and only if it passes the fairness sweep unchanged first. Do not let it displace the video.",
+    "referenceBrief": "Portrait 360x640. Lunar surface across the bottom, five separate pods of different shapes along it from x 130 to 330 with lit hatches on top, a gap of surface between each. The pigeon in a spacesuit on a rover at upper left on a ledge, Earth in the sky. Clear band: all the sky above the pods, y 100-430. Not a tower, no stack on the right wall."
+   },
+   {
+    "map": "Star Ring / Galactic City (Sat)",
+    "build": "Concentric orbits: an outer ring of three hatches and an inner ring of two turning the opposite way at another rate, plus a passing UFO as a sixth hatch late on; the pigeon in a small saucer.",
+    "needs": "Both. stepOrbit assumes one ring, one rate, one line to the hub; two rings mean the draw-in crosses an inner ring and every phase table (RING_PHASE) must be re-measured.",
+    "hours": 10,
+    "verdict": "AFTER THE CONTEST. A turning wheel is already a different composition from a column, so the owner's critique mostly does not apply to this map. Cheap partial now (about 2 h, no rule change): paint the pigeon on a saucer only if the start stays at START and the tuned throws stay bit-identical.",
+    "referenceBrief": "Not needed now. Later: two concentric rings, outer centre (236,292) radius 100 with three hatches, inner radius 58 with two, a UFO at the top right, the pigeon in a saucer at lower left; clear band: the left half."
+   },
+   {
+    "map": "Wormhole Post Office (Sun)",
+    "build": "Three linked wormhole mouths and a black hole. The pigeon stands on a floating stone step at the lower left. Nothing falls; TAP flips the black hole from pull to push for the rest of the flight (one tap, readable). A letter entering a mouth leaves another mouth with the same speed turned by a known angle. Five doors on floating fragments scattered across the picture, one only reachable by teleport.",
+    "needs": "Both and the largest. A new step with portals (discontinuous path, which the fairness sweep handles but the preview must draw broken), a gravity well, a new scene with fragments and portal painting; no reuse beyond the End type and the sweep.",
+    "hours": 22,
+    "verdict": "AFTER THE CONTEST. Cheap partial now (about 1 h): regenerate the reference with the ring wholly inside the picture, as concept art for Sunday.",
+    "referenceBrief": "Portrait 360x640. Pigeon in a dark long coat on a floating stone step at lower left. A black hole with accretion ring at upper centre (x 190, y 200, small). A wormhole mouth at left middle (x 40, y 330) and its twin at upper right (x 300, y 120). Five different floating fragments carrying doors: a Greek pediment, a Tang gate, a brick arch, a neon door, a space hatch, scattered at (300,330), (250,460), (110,130), (310,230), (160,470). Clear band: the arc from the pigeon past the black hole to the two mouths, y 180-400. The ring is not drawn; nothing is cut off at the right edge."
+   }
+  ],
+  "order": [
+   "1. Finish what is running: community page wiring and the round-4 blockers (the crowd must show on the page). About 4 h left.",
+   "2. Atlantis scallops with the generic free-target scene type, the bell perch and the fairness sweep. 13 h, Dec 5. Build it generic: the same moving-target code serves Steam and the Moon base later.",
+   "3. Chain celebration only (about 8 h); pigeon reactions trimmed to the existing poses; Dec 5-6. Skip the full 15 h.",
+   "4. Opening, the small version (stamp, drawn finger, ghost demo): about 5 h, Dec 6.",
+   "5. Rescue My Letter, small: about 4 h, Dec 6 night.",
+   "6. README (required), video under one minute, submission text, the standard checks, and a rotation fix so days without a built map still play a built one: Dec 7, about 8 h.",
+   "7. Dec 7 evening decision point: only if everything above is green, start the Moon base transposition (13 h, finishing Dec 8 morning); otherwise none. Dec 8 is for bug fixes and Reddit installs only.",
+   "8. After the contest: Steam, Moon base, Beat, Wormhole, Star Ring orbits, Chang'an roofs, in that order of cost over reuse."
+  ],
+  "doNotRebuild": "Chang'an and the Star Ring: both are painted, tuned and fair; Chang'an is what every judge plays first. Changing either one's start point or targets invalidates the tuned throws, the first-day bounds and the phase tables, which means re-measuring fairness and re-judging by four critics, a day each, on the maps that already work. Both are also less guilty than the critique says: the Star Ring is already a wheel (a different space), and Chang'an has real eaves and wind. The Lagoon stays untouched as the easter egg. The Moon is the only built map worth rebuilding, and only after the contest or on the stretch slot.",
+  "risks": [
+   "Atlantis and a horizontal Moon are the same space logic (drop from above onto a row near the bottom). Doing both before differentiating them repeats the owner's critique. If Atlantis is built, give the Moon landing pads separate heights and a rover start that moves, or keep the Moon horizontal for later.",
+   "The game's architecture is one rack of five holes (RACK, mouthOf, step crossing x = RACK.x) plus one ring variant. Every new composition needs its own step function and scene type; without the generic free-target scene built once, each new map costs 3 extra hours.",
+   "Moving launch points are cheap in rules (startOf takes the letter number; the pigeon throws himself) but expensive in tuning: any change to a built map's start breaks the tuned throws and the first-day bounds. Only on new maps.",
+   "Daily Content: the week plan lists Steam, Beat and the Wormhole as live days. If they are not built, those days need a fallback or judges see an empty calendar; say plainly in README which days are concept art.",
+   "Concept art shown as shipped maps would count as overclaiming; label it as the next week's roadmap.",
+   "The queued work is about 35 to 40 h and the realistic budget is about 50 h over 3.5 days; a second new map eats the buffer needed for Reddit-side bugs (the 0.0.2 tap failure shows real-device problems appear late).",
+   "Round 4 scored 6.6 to 6.8 against a bar of 7: the unresolved majors (the forecast drawn after the tap, the crowd invisible on the page) decide the score more than new compositions do; do not starve them for new maps.",
+   "Several parallel agents editing src/game/rescue.ts while the page builder edits the page: Atlantis rules must wait until the play builder is done (already in STATUS)."
+  ],
+  "summary": "The owner is right: the art varies and the spaces do not, and the code confirms it, since four of the five built targets are one rack of five holes (RACK, mouthOf, a step test on x = RACK.x), and only the Star Ring has a different topology. As a direction it is an 8: it targets Delightful UX and Daily Content directly. Attempting all seven before 2026-12-08 is a 2: at 10 to 22 hours a map plus 35 to 40 hours of queued work, there are about 50 hours. Do ONE new composition: Atlantis (scallops swimming below the pigeon, a bell perch), built on a generic free-target scene type and a moving-target step so that Steam and the Moon base become cheap later. Leave Chang'an, the Star Ring and the Lagoon alone. Give Steam, Beat and the Wormhole fresh concept art from the briefs (clear flight band, five scattered targets, no column) and show them honestly as next week. Put the README, a video of under a minute and a rotation fallback ahead of any stretch map; the Moon base is the only stretch candidate and only if Dec 7 is green."
+ }
+]
