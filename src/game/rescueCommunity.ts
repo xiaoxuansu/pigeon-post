@@ -1,0 +1,249 @@
+// Pigeon Post, the rescue game: what the players of a day share. No browser and no server here: the page
+// and the post office (src/server/core/pp.ts) both read this file, so they print the same words.
+//   1. the referee for a FROZEN day (a day keeps the map and seed it was first served with)
+//   2. the Global Post Office: staged goals, the shared goal of each map, the lines that say how far it is
+//   3. the share card: a title and one line chosen from HOW the round was lost (never from when the taps came)
+//   4. the daily postcard question of each map
+//   5. the week a day belongs to
+import { HOLES, LETTERS, WORLDS, emptyScore, flight, tally, throwFor } from './rescue';
+import type { Miss, WorldId } from './rescue';
+import { DAY_MS, RULES, STAMPS, START, dateOf, rankName, replay, seedOf, squares, stampEarned, worldOfDay } from './rescueRecord';
+import type { DayRound, Mark, Replayed } from './rescueRecord';
+
+/* ---------- 1. the referee for a frozen day ---------- */
+
+/** what a day was first served with: it never changes afterwards, whatever the calendar in the code says later */
+export type Frozen = { world: WorldId; seed: number };
+/** the calendar as the code has it today: what a day is frozen WITH, the first time it is served */
+export const calendarOf = (day: number): Frozen => ({ world: worldOfDay(day), seed: seedOf(day) });
+
+/**
+ * The same flight of ten letters as replay() in ./rescueRecord, with the map and seed handed in.
+ * It exists because replay() reads both from the calendar; keep the two loops alike (a test holds them
+ * to the same answers on every map).
+ */
+export const flyAs = (r: DayRound, world: WorldId, seed: number): Replayed => {
+  const none: Replayed = { legal: false, why: '', score: emptyScore(), marks: [], lost: [], tapSum: 0 };
+  if (r.v !== RULES) return { ...none, why: 'made under other rules' };
+  if (!Number.isInteger(r.day) || r.day < 0 || r.day > 100000) return { ...none, why: 'no such day' };
+  if (r.world !== world) return { ...none, why: 'not the map of that day' };
+  if (r.taps.length !== LETTERS) return { ...none, why: 'a round is ten letters' };
+  for (const t of r.taps) if (!Number.isInteger(t) || t < -1 || t > 2000) return { ...none, why: 'a tap that is not a whole step' };
+  const w = WORLDS[world];
+  let open = Array.from({ length: HOLES }, () => true);
+  const score = emptyScore();
+  const marks: Mark[] = [];
+  const lost: (Miss | '')[] = [];
+  let combo = 0;
+  let tapSum = 0;
+  for (let n = 0; n < LETTERS; n++) {
+    const at = r.taps[n] ?? -1;
+    const e = flight(w, n, throwFor(w, n, open, seed).launch, at, open).end;
+    const t = tally(score, combo, open, e);
+    combo = t.combo;
+    open = t.open;
+    if (e.kind === 'in') {
+      marks.push(e.perfect ? 'perfect' : e.lucky ? 'lucky' : 'in');
+      lost.push('');
+      tapSum += Math.max(0, at);
+    } else {
+      marks.push('miss');
+      lost.push(e.where);
+    }
+  }
+  return { legal: true, why: '', score, marks, lost, tapSum };
+};
+
+/**
+ * The referee for a day whose map and seed are frozen. While the frozen values are the calendar's own this
+ * IS replay(), the one referee; only a day whose calendar has since moved is flown by flyAs.
+ */
+export const replayAs = (r: DayRound, f: Frozen): Replayed => (f.world === worldOfDay(r.day) && f.seed === seedOf(r.day) ? replay(r) : flyAs(r, f.world, f.seed));
+
+/* ---------- 2. the Global Post Office ---------- */
+
+/** a player adds at most this many letters to a day: their best round of that day */
+export const OFFICE_MOST = LETTERS;
+const LADDER = [10, 25, 50, 100, 200, 400];
+/** the letters that finish stage k (from 0): 10, 25, 50, 100, 200, 400, then double each time */
+export const stageGoal = (k: number): number => {
+  const i = Math.max(0, Math.floor(k));
+  return LADDER[i] ?? 400 * 2 ** (i - LADDER.length + 1);
+};
+/** where a count of letters stands: `stage` goals are behind it, and it is between `stageFrom` and `stageTo` */
+export const stageOf = (letters: number): { stage: number; stageFrom: number; stageTo: number } => {
+  const n = Number.isFinite(letters) ? Math.max(0, Math.floor(letters)) : 0;
+  let stage = 0;
+  while (stage < 40 && n >= stageGoal(stage)) stage++;
+  return { stage, stageFrom: stage ? stageGoal(stage - 1) : 0, stageTo: stageGoal(stage) };
+};
+
+/**
+ * The post office of one day, as it travels. `letters` is every courier's BEST delivered of that day added
+ * up (at most ten each, practice never counts twice); `couriers` is how many people finished a round on that
+ * day; `yours` is what the caller has in it (0 to 10). `couriers === 0` is its own state: nobody yet.
+ * `real` is false only in the browser's own store, where the caller is the only courier there can be.
+ */
+export type Office = {
+  letters: number;
+  couriers: number;
+  stage: number;
+  stageFrom: number;
+  stageTo: number;
+  yours: number;
+  yesterday: { letters: number; couriers: number };
+  real: boolean;
+};
+export const officeOf = (letters: number, couriers: number, yours: number, yesterday: { letters: number; couriers: number }, real = true): Office => ({
+  letters,
+  couriers,
+  ...stageOf(letters),
+  yours,
+  yesterday,
+  real,
+});
+
+/**
+ * The shared goal of a map. `title` is what everyone is doing together; `next` finishes "N MORE ..."; `lit`
+ * is said once when a round crosses a goal. Scenery and celebration only: nothing here changes a throw.
+ */
+export type Goal = { title: string; next: string; lit: string };
+const GENERIC_GOAL: Goal = { title: 'FILL THE POST OFFICE', next: 'LIGHT THE NEXT WINDOW', lit: 'A NEW WINDOW IS LIT' };
+/**
+ * By world id. Chang'an, the Moon and the Star Ring are the owner's (docs/design/PIGEON_POST_COMMUNITY.md);
+ * the Lagoon is not on the owner's list and has a plain one. The last four are the owner's goals for maps
+ * that are not built yet, under the ids they are expected to take: a map with another id gets the generic line.
+ */
+export const GOALS: Partial<Record<string, Goal>> = {
+  earth: { title: "LIGHT UP CHANG'AN", next: 'LIGHT THE NEXT ROW OF LANTERNS', lit: 'A NEW ROW OF LANTERNS IS LIT' },
+  sea: { title: 'LIGHT THE LAGOON', next: 'LIGHT THE NEXT ROW OF WINDOWS', lit: 'A NEW ROW OF WINDOWS IS LIT' },
+  moon: { title: 'OPEN THE EARTH-MOON LINK', next: 'POWER THE NEXT RELAY', lit: 'A NEW RELAY IS ON' },
+  orbit: { title: 'OPEN THE STAR FESTIVAL', next: 'LIGHT THE NEXT RING OF LAMPS', lit: 'A NEW RING OF LAMPS IS LIT' },
+  atlantis: { title: 'WAKE THE SLEEPING CITY', next: 'WAKE THE NEXT STREET', lit: 'ANOTHER STREET IS AWAKE' },
+  steam: { title: 'START THE GREAT CLOCK', next: 'TURN THE NEXT GEAR', lit: 'ANOTHER GEAR IS TURNING' },
+  beat: { title: 'FINISH THE SONG TOGETHER', next: 'ADD THE NEXT BAR', lit: 'ANOTHER BAR IS PLAYING' },
+  wormhole: { title: "OPEN THE GATE TO NEXT WEEK", next: 'LIGHT THE NEXT ARC OF THE GATE', lit: 'ANOTHER ARC OF THE GATE IS LIT' },
+};
+export const goalOf = (world: string): Goal => GOALS[world] ?? GENERIC_GOAL;
+
+const count = (n: number, one: string, many = `${one}S`): string => `${n} ${n === 1 ? one : many}`;
+/**
+ * The post office as rows of type, ready to print. Every row is '' when it has nothing true to say.
+ *   title      the shared goal, or BE THE FIRST COURIER TODAY when nobody has played (then show no bar)
+ *   count      "37 LETTERS · 5 COURIERS"
+ *   next       "13 MORE LIGHT THE NEXT ROW OF LANTERNS"
+ *   yours      "YOUR 8 LETTERS: 37 → 45" after a round that added some (`gained`), else "YOUR SHARE: 8 LETTERS"
+ *   crossed    the goal's `lit` line when this round's letters crossed a goal, else ''
+ *   yesterday  "YESTERDAY: 61 LETTERS BY 9 COURIERS"
+ * `gained` is what the round just finished added (RoundWire.office.gained); leave it out on the cover.
+ */
+export const officeLines = (world: string, o: Office, gained = 0): { title: string; count: string; next: string; yours: string; crossed: string; yesterday: string } => {
+  const g = goalOf(world);
+  const yesterday = o.yesterday.couriers > 0 ? `YESTERDAY: ${count(o.yesterday.letters, 'LETTER')} BY ${count(o.yesterday.couriers, 'COURIER')}` : '';
+  if (o.couriers <= 0) return { title: 'BE THE FIRST COURIER TODAY', count: '', next: '', yours: '', crossed: '', yesterday };
+  const before = Math.max(0, o.letters - Math.max(0, gained));
+  return {
+    title: g.title,
+    count: `${count(o.letters, 'LETTER')} · ${count(o.couriers, 'COURIER')}`,
+    next: `${o.stageTo - o.letters} MORE ${g.next}`,
+    yours: gained > 0 ? `YOUR ${count(o.yours, 'LETTER')}: ${before} → ${o.letters}` : o.yours > 0 ? `YOUR SHARE: ${count(o.yours, 'LETTER')}` : '',
+    crossed: gained > 0 && stageOf(before).stage < o.stage ? g.lit : '',
+    yesterday,
+  };
+};
+/** how far the bar inside the current stage is filled, 0 to 1 (the bar never shows a share of some far total) */
+export const officeFill = (o: Office): number => (o.stageTo > o.stageFrom ? Math.min(1, Math.max(0, (o.letters - o.stageFrom) / (o.stageTo - o.stageFrom))) : 0);
+
+/* ---------- 3. the share card ---------- */
+
+export type Card = { title: string; joke: string };
+/** when two kinds of loss tie, the one further left names the round */
+const KINDS: Miss[] = ['eaten', 'shut', 'hull', 'away', 'over', 'ground'];
+const SPACE = new Set<string>(['moon', 'orbit']);
+const letters = (n: number): string => (n === 1 ? 'One letter' : `${n} letters`);
+
+/**
+ * A title and one line for a round, from its OUTCOME alone: the score and how each lost letter was lost.
+ * Nothing here reads a tap step (or tapSum), so two rounds that went the same way get the same card. The
+ * lines laugh at the letters, the fish and gravity; none of them laughs at the player's score.
+ */
+export const cardOf = (t: Pick<Replayed, 'score' | 'lost'>, world: string): Card => {
+  if (t.score.gold) return { title: 'Pigeon of the Century', joke: 'Ten letters, ten pigeonholes, and a gold seal on top.' };
+  let kind: Miss | '' = '';
+  let most = 0;
+  for (const k of KINDS) {
+    const n = t.lost.filter((l) => l === k).length;
+    if (n > most) {
+      most = n;
+      kind = k;
+    }
+  }
+  if (!kind) return { title: 'Suspiciously Good Courier', joke: 'Ten letters, ten pigeonholes. The pigeons are asking questions.' };
+  const n = most;
+  if (kind === 'eaten') return { title: 'Certified Fish Feeder', joke: n === 1 ? 'One letter went to feed the grouper.' : `The grouper ate ${n} letters and is asking for seconds.` };
+  if (kind === 'shut') return { title: 'Professional Wrong Address', joke: `${letters(n)} knocked on a pigeonhole that was already shut.` };
+  if (kind === 'hull') return { title: 'Hull Decorator', joke: `${letters(n)} ${n === 1 ? 'is' : 'are'} now stuck to the outside of the station.` };
+  if (kind === 'ground') return { title: 'Gravity Victim', joke: `Gravity collected ${n === 1 ? 'one letter' : `${n} letters`} before the post office could.` };
+  if (SPACE.has(world)) return { title: 'Intergalactic Intern', joke: `${letters(n)} accidentally went to Mars.` };
+  return { title: 'Long-Distance Courier', joke: `${letters(n)} flew past the tower and ${n === 1 ? 'is' : 'are'} still going.` };
+};
+
+const titled = (s: string): string => s.toLowerCase().replace(/(^|[\s'])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase()).replace(/'An\b/, "'an");
+const placeOf = (world: WorldId): string => titled(STAMPS[world].place);
+
+/**
+ * The result as text, for COPY and for the comment: the day and place, the title with n/10, ten squares, the
+ * one line, postmarks and points, the stamp, the line on the letter. It is written without "I": the comment
+ * may be posted by the app's account. It takes the referee's outcome `t` and never reads the taps.
+ */
+export const shareCard = (r: Pick<DayRound, 'day' | 'world' | 'says'>, streak: number, t: Pick<Replayed, 'legal' | 'score' | 'marks' | 'lost'>): string => {
+  if (!t.legal) return '';
+  const s = t.score;
+  const card = cardOf(t, r.world);
+  const bits: string[] = [];
+  if (s.gold) bits.push('🏅 gold seal');
+  else if (s.postmarks) bits.push(`${'📮'.repeat(s.postmarks)} ${titled(rankName(s)).replace('!', '')}`);
+  bits.push(`${s.points} points`);
+  if (s.bestCombo >= 2) bits.push(`best combo ×${s.bestCombo}`);
+  if (streak > 1) bits.push(`🔥 ${streak} days`);
+  // the line on the letter goes in as plain words: one row, and nothing in it is read as markdown
+  const says = r.says.replace(/\s+/g, ' ').trim().replace(/([\\`*_~[\]()#>|])/g, '\\$1');
+  return [
+    `Pigeon Post #${r.day + 1} · ${placeOf(r.world)} · ${titled(dateOf(r.day, false))}`,
+    `**${card.title}** · ${s.delivered}/${LETTERS}`,
+    squares(t.marks),
+    card.joke,
+    bits.join(' · '),
+    stampEarned(s) ? `Stamp: ${titled(STAMPS[r.world].name)}` : '',
+    says ? `“${says}”` : '',
+  ].filter((x) => x).join('  \n'); // two spaces before each break: Reddit's markdown keeps the lines apart
+};
+
+/* ---------- 4. the daily postcard question ---------- */
+
+/**
+ * `ask` is the whole question (the pinned comment under the day's post); `prompt` is the same thought short
+ * enough to stand in the empty line on the letter. An invitation, never a gate: nothing waits for an answer.
+ */
+export type Question = { ask: string; prompt: string };
+const GENERIC_QUESTION: Question = { ask: 'If you could send one letter anywhere today, who would get it?', prompt: 'WHO GETS YOUR LETTER TODAY?' };
+/** By world id, as GOALS. The Lagoon's is not on the owner's list. */
+export const QUESTIONS: Partial<Record<string, Question>> = {
+  earth: { ask: 'If you could write to someone a thousand years ago, what would you say?', prompt: 'WRITE TO SOMEONE 1000 YEARS AGO' },
+  sea: { ask: 'Who are you still waiting to hear from?', prompt: 'WHO ARE YOU WAITING TO HEAR FROM?' },
+  moon: { ask: 'What would you miss most after leaving Earth?', prompt: 'WHAT WOULD YOU MISS ABOUT EARTH?' },
+  orbit: { ask: 'What gift from Earth would you give an alien?', prompt: 'A GIFT FROM EARTH FOR AN ALIEN?' },
+  atlantis: { ask: 'If a lost civilisation left one sentence, what would it be?', prompt: 'ONE SENTENCE FROM A LOST CITY' },
+  steam: { ask: 'Which invention would you take back to the industrial age?', prompt: 'ONE INVENTION TO TAKE BACK' },
+  beat: { ask: 'Which song is your youth?', prompt: 'WHICH SONG IS YOUR YOUTH?' },
+  wormhole: { ask: 'What would you write to your past self?', prompt: 'WRITE TO YOUR PAST SELF' },
+};
+export const questionOf = (world: string): Question => QUESTIONS[world] ?? GENERIC_QUESTION;
+/** the app's one comment under a day's post */
+export const questionComment = (world: string): string =>
+  [`**Today's postcard question:** ${questionOf(world).ask}`, 'Answer here if you like, or write it on your letter after your ten throws. Nothing in the game waits for an answer.'].join('\n\n');
+
+/* ---------- 5. the week ---------- */
+
+/** The week a day of the route belongs to, Monday to Sunday (UTC), counted from 1970: it does not move if START or the map order does. */
+export const weekOf = (day: number): number => Math.floor((Math.floor(START / DAY_MS) + day + 3) / 7);

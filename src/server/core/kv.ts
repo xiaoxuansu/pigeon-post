@@ -10,6 +10,8 @@ export type Kv = {
   expire(key: string, seconds: number): Promise<unknown>;
   hGet(key: string, field: string): Promise<string | undefined>;
   hSet(key: string, fieldValues: Record<string, string>): Promise<unknown>;
+  /** sets the field only when it is not there yet: 1 when it was set, 0 when it was already there */
+  hSetNX(key: string, field: string, value: string): Promise<number>;
   hMGet(key: string, fields: string[]): Promise<(string | null)[]>;
   hGetAll(key: string): Promise<Record<string, string>>;
   hDel(key: string, fields: string[]): Promise<unknown>;

@@ -32,8 +32,18 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
+      },
+      {
+        "label": "Pigeon Post: remove a player's line",
+        "description": "Takes the line a player wrote on their letter off the board and the cover",
+        "location": ["post", "subreddit"],
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/line-remove"
       }
     ]
+  },
+  "forms": {
+    "lineRemove": "/internal/form/line-remove"
   },
   "scheduler": {
     "tasks": {

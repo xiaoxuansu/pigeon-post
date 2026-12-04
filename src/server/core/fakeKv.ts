@@ -74,6 +74,13 @@ export const fakeKv = (): FakeKv => {
       for (const [f, v] of Object.entries(fieldValues)) h.set(f, v);
       return Promise.resolve(Object.keys(fieldValues).length);
     },
+    hSetNX: (key, field, value) => {
+      count('hSetNX');
+      const h = hash(key);
+      if (h.has(field)) return Promise.resolve(0);
+      h.set(field, value);
+      return Promise.resolve(1);
+    },
     hMGet: (key, fields) => {
       count('hMGet');
       const h = hashes.get(key);

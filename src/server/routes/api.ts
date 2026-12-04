@@ -6,6 +6,7 @@ import type { Deps } from '../core/pp';
 import { ppRoutes } from './pp';
 
 const isPost = (id: string): id is `t3_${string}` => id.startsWith('t3_');
+const isComment = (id: string): id is `t1_${string}` => id.startsWith('t1_');
 
 const deps: Deps = {
   kv: redis,
@@ -25,9 +26,9 @@ const deps: Deps = {
   },
   postId: () => context.postId,
   // in the player's own name: needs `permissions.reddit.asUser: ["SUBMIT_COMMENT"]` in devvit.json
-  commentAs: async (postId, text) => {
-    if (!isPost(postId)) throw new Error('not a post id');
-    await reddit.submitComment({ id: postId, text, runAs: 'USER' });
+  commentAs: async (parentId, text) => {
+    if (!isPost(parentId) && !isComment(parentId)) throw new Error('not a post or a comment id');
+    await reddit.submitComment({ id: parentId, text, runAs: 'USER' });
   },
 };
 
