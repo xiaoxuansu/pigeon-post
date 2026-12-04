@@ -8,6 +8,8 @@ export const menu = new Hono();
 menu.post('/post-create', async (c) => {
   try {
     const post = await createDailyPost();
+    // already there (or being made this second by the daily job): go to it, never make a second one
+    if (!post.id) return c.json<UiResponse>({ showToast: "Today's Pigeon Post is being made. Try again in a moment." }, 200);
 
     return c.json<UiResponse>(
       {

@@ -1,0 +1,359 @@
+[
+ {
+  "lens": "judge",
+  "items": [
+   {
+    "item": "01 Global Post Office",
+    "score": 8,
+    "verdict": "small version",
+    "note": "The cheapest fix for the round-3 gap, because the server already counts it (pp:tot:{d} letters/rounds/firsts, crowdOf in src/server/core/pp.ts). Small version, exactly: (a) no fixed 10,000 goal. Use a ladder of stages 10 / 25 / 50 / 100 / 200 / 400 and so on; the bar shows progress inside the current stage only, so one courier with 7 letters reads '7 of 10 to light the first row'. (b) Count each player's BEST delivered of the day (at most 10 per player per day), not practice rounds, so one person cannot fill it. (c) Five visual stages per map, on the painted maps only (lit lantern rows on Chang'an, glowing windows elsewhere), changed between rounds and never while a letter flies. (d) A second line 'yesterday: N letters by M couriers'. With five players this reaches stage 2 or 3 and looks alive. With zero it says BE THE FIRST COURIER TODAY and shows no bar."
+   },
+   {
+    "item": "02 The community decides tomorrow",
+    "score": 5.5,
+    "verdict": "after the contest",
+    "note": "A good Reddit idea, but the wrong four days for it. The variants (gust night, hot-air night, dragon obstacle) do not exist as rules, and each needs the isFair check on every map. The referee derives the seed from the day alone (seedOf(day) in rescueRecord.ts), so a voted variant means a RULES bump and a day-to-variant table on both sides. Tomorrow is also a different map from the one the voter just played. With five players it would work (show '3 votes to 2', never percentages). The only safe pre-deadline version is a cosmetic vote on tomorrow's sky, about 5 h, and a judge will see through that. I disagree with the owner's choice of this as one of the three."
+   },
+   {
+    "item": "03 Rescue My Letter",
+    "score": 8.5,
+    "verdict": "small version",
+    "note": "The most original of the eight and the one that puts another person on screen. Web search found neighbours, not the same thing: Fallstack (failures become ghost platforms for later climbers) and One More Thing (each success changes the level for the next player). I found nothing where a named player's exact failed throw is saved by a stranger and credited back, but a search cannot prove absence. Small version, exactly: an in-game Lost Letter Office, not a comment share. Each missed letter of a player's FIRST round of the day goes into the day's queue automatically (cap 3 per player). After your own round the postcard offers ONE letter: 'u/abc lost letter 7 in the canal. Save it?' It is one throw, one tap, the same (day, letter, open pigeonholes), with unlimited tries. The server checks with a single flight(). The owner gets the postmark DELIVERED BY A STRANGER and a cover line next visit; the original score and board row never change. With five players lost letters outnumber rescuers, which is the right way round, and 'did anyone save mine?' is tomorrow's reason to return. The first player of the day is offered yesterday's unsaved letters."
+   },
+   {
+    "item": "04 Ghost paths",
+    "score": 5,
+    "verdict": "small version",
+    "note": "Full ghosts contradict a rule the server already enforces: boardFor never sends anyone else's taps, so a board cannot be copied. A ghost of a good round is the answer key for a one-tap game. Small version, exactly: inside a rescue, draw the original player's FAILED path in grey ('where u/abc's letter went'). It is deterministic from the stored tap step, spoils nothing, and costs about 1 h on top of item 03. Watching yesterday's best round on archive posts can come after the contest."
+   },
+   {
+    "item": "05 The daily postcard question",
+    "score": 7,
+    "verdict": "build now",
+    "note": "Almost free, and it joins a system that already exists: the 60-character line on the letter. Make the day's question the prompt for that line ('Write to someone a thousand years ago'), and have the app post one sticky comment with the same question under each daily post. Yesterday's top line is already returned by todayFor. With five players a thread with no replies is harmless if the sticky is there and the owner answers first. Turning answers into in-game letters waits until after the contest (permission and moderation)."
+   },
+   {
+    "item": "06 A funnier share card",
+    "score": 8,
+    "verdict": "build now",
+    "note": "shareText is already written on the server and the referee already knows how each letter was lost (ground, over, away, shut, eaten, hull). Map the dominant loss to a title: eaten = Certified Fish Feeder, shut = Professional Wrong Address, ground = Gravity Victim, over or away on the Moon = 'one letter went to Mars', gold = Pigeon of the Century. This also fixes the round-3 major that a newcomer's first card reads RETURN TO SENDER. Text only; images in comments are unverified. It works with one player."
+   },
+   {
+    "item": "07 Courier identity and flair",
+    "score": 5.5,
+    "verdict": "small version",
+    "note": "Small version, exactly: one opt-in button in the album, 'Wear it in the comments', that sets a text user flair from the player's best stamp (Tang Courier, Deep-Sea Courier and so on), plus Letter Guardian at 3 rescues (10 is out of reach for a crowd of five). No new outfits. It is visible in comment threads with a single player. Build it last, and only in the game's own subreddit: it overwrites the user's existing flair there."
+   },
+   {
+    "item": "08 Sunday's community event",
+    "score": 5,
+    "verdict": "after the contest",
+    "note": "The Wormhole Post Office has no art and no rules, and the only Sunday before the deadline is 6 December, two days away. Nothing about it can be shown working to a judge. Do one thing now so the data exists later: add a weekly counter beside the daily one (one hIncrBy, about half an hour)."
+   }
+  ],
+  "overall": 7,
+  "buildList": [
+   {
+    "what": "1. Share card with titles by how you failed (item 06)",
+    "hours": 2.5,
+    "server": "No new route. Extend shareText and rankName in src/game/rescueRecord.ts (shared by page and server): the title comes from Replayed.lost and the score. POST /api/pp/comment already builds the text server-side, once a day (pp:u:{u}:commented:{d}). No new keys. Add a case to tools/rescue-check.mjs: the text must not change under tap shifts that keep the outcome.",
+    "playerSees": "Result card: the title is the big rank line ('CERTIFIED FISH FEEDER · 7/10') with one joke line under the squares. Comment: the same text, posted by the POST button or copied. Feed card and album: nothing new.",
+    "risks": "Titles must depend on the outcome only, never on tap timing (the check proves it). Never auto-post: the button only, and COPY stays as the fallback. Who the comment is attributed to is unconfirmed for an unapproved app (see blockers), so write the text without 'I'."
+   },
+   {
+    "what": "2. The daily question, as the prompt of the line on the letter plus one sticky app comment (item 05)",
+    "hours": 2.5,
+    "server": "In createDailyPost, after submitCustomPost: reddit.submitComment({ id, text: question }) as the app, then comment.distinguish(true) to pin it. New key pp:q:{d} holds the comment id. A QUESTIONS table per world in rescueRecord.ts. TodayWire gains question. POST /api/pp/line is unchanged.",
+    "playerSees": "Result card: the line input moves onto the postcard, right after the stamp, with the day's question as its placeholder. Feed card and cover slip: yesterday's top line with its author (already in TodayWire.yesterday). Post: a pinned comment asking the question. Album: your own line under each stamp.",
+    "risks": "Lines are user text shown to others, and today only cleanLine guards them (no links, no control characters, 60 characters). Guard: keep showing only board-row lines, add a small word filter and a moderator menu item that deletes a line (hDel pp:lines:{d}); long answers belong in Reddit comments, where Reddit's own moderation applies. Never require a comment to continue. Whether the app account may sticky depends on its mod rights."
+   },
+   {
+    "what": "3. Global Post Office, small version (item 01)",
+    "hours": 8,
+    "server": "No new route: TodayWire.crowd and RoundWire.crowd gain office, stage, nextAt and yesterday. In saveRound, when d is today and the player's best delivered rises, hIncrBy pp:tot:{d} office by the difference (at most 10 per player per day); also hIncrBy pp:week:{w} letters by the same amount. The stage is computed from office against the ladder 10/25/50/100/200/400. Server about 1.5 h with tests, slip and postcard about 3 h, scene stages about 1 h per painted map.",
+    "playerSees": "Feed card: one line on the moving cover, 'CHANG'AN · 37 LETTERS IN · 5 COURIERS · ROW 2 OF 5 LIT', with the scene at that stage. Result card: 'YOUR 8 LETTERS: 37 → 45. 5 MORE LIGHT THE NEXT ROW', and a short celebration if your round crossed a stage. Album: a small 'city lit' mark on the day's stamp if the last stage was reached on a day you delivered. Old posts show their final state.",
+    "risks": "Grinding: only best-of-day letters count, and the existing limits (3 rounds per 20 s, 400 a day) stay. The read-then-increment is not atomic; the per-player limit makes a double count negligible. Progress never changes physics or locks anything. The stage changes only between rounds (the motion panel's rule). Do not print a percentage of a large goal; with no rows show 'be the first'. Share the scene work with the queued chain celebration so it is not painted twice. todayFor reads the crowd for the clock's day, so an archive post would show today's bar; use postDay."
+   },
+   {
+    "what": "4. Rescue My Letter as an in-game Lost Letter Office, with the failed path as a grey ghost (items 03 and 04)",
+    "hours": 13,
+    "server": "New in core/pp.ts and routes/pp.ts. On a player's first round of the day, re-fly the round to get, for each miss, the letter n, the open mask and the failed tap step; zAdd pp:lost:{d} member 'u:n:mask:tap', score = time, at most 3 per player. GET /api/pp/lost returns one entry that is not the caller's and is not saved, fewest tries first, falling back to day d-1. POST /api/pp/rescue { id, tap }: the server runs flight(world, n, throwFor(world, n, open, seedOf(d)).launch, tap, open); if it ends 'in', hSetNX pp:saved:{d} id → rescuer, zRem the entry, hSet pp:u:{owner}:strangers 'd:n' → rescuer name, hIncrBy pp:u:{rescuer}:honours saved 1, hIncrBy pp:tot:{d} saved 1. Limit key pp:rl:rescue (6 per 10 s). TodayWire gains savedForMe[] and saves. Server and tests about 4 h; a one-letter mode in src/proto/rescue.ts about 6 h; slip, postmark and album about 2 h; ghost 1 h. Behind a flag.",
+    "playerSees": "Result card, under the squares: 'u/abc LOST LETTER 7 IN THE CANAL. SAVE IT?' One tap starts that single letter with the same pigeonholes shut and the grey path where theirs went; on delivery, 'DELIVERED FOR u/abc'. Feed card and cover slip on the next visit: 'u/xyz DELIVERED YOUR LETTER 7'. Album: the postmark DELIVERED BY A STRANGER on that day's stamp, and a count of letters you saved.",
+    "risks": "Fairness: a rescue never touches the owner's score, board row or streak. Self-rescue with a second account wins only a cosmetic postmark. Scripts can brute-force the tap, so rate-limit it and keep the reward cosmetic. The failed tap is sent to the rescuer; it is a failure, so it spoils nothing, but never send a successful tap. Names shown are user names already on the board; there is no free text. Biggest risk is the build: the one-letter mode edits src/proto/rescue.ts while other builders are in it. Kill rule: if it does not work in a real post with two accounts by the evening of 6 December PT, ship with the flag off."
+   },
+   {
+    "what": "5. Opt-in courier flair and Letter Guardian (item 07)",
+    "hours": 2,
+    "server": "POST /api/pp/flair { world }: check the stamp in pp:u:{u}:maps, then reddit.setUserFlair({ subredditName, username, text }). Key pp:u:{u}:flair. Letter Guardian is offered when pp:u:{u}:honours saved >= 3.",
+    "playerSees": "Album: a button under an earned stamp, 'WEAR IT IN THE COMMENTS: TANG COURIER'. In Reddit comment threads the flair shows beside the name. Feed card and result card: nothing.",
+    "risks": "It overwrites the player's existing flair in that subreddit: opt-in only, once per tap, never automatic, and only in the game's own subreddit. It needs flair rights for the app account, untested here. Build it last and cut it first."
+   },
+   {
+    "what": "6. Weekly counter, so Sunday's event has data later (item 08, groundwork only)",
+    "hours": 0.5,
+    "server": "hIncrBy pp:week:{floor(d/7)} letters and couriers, written in the same place as the daily office counter. No route.",
+    "playerSees": "Nothing yet; optionally one album line, 'THIS WEEK: 214 LETTERS BY 9 COURIERS'.",
+    "risks": "None for play. Week boundaries move if START or the map order changes, so settle the seven-day order first."
+   }
+  ],
+  "topThree": [
+   "Global Post Office, small version: staged goals that start at 10 letters, best-of-day letters only, the scene lit in five stages. The server already counts most of it.",
+   "Rescue My Letter as the in-game Lost Letter Office: automatic from first-round misses, one letter offered on the result card, the failed path shown as a grey ghost, behind a flag with a 6 December kill date.",
+   "The funnier share card with fail titles, carrying the day's question as its closing line. About 5 h for both, and they work with a single player. I would take this over the owner's third pick (Tomorrow's World), whose variants and referee change do not exist yet."
+  ],
+  "blockers": [
+   "Nothing community-facing is proven in a real post. The server store is being rewritten now and round 3 scored launch readiness 3. Until two accounts have played in r/pigeon_post_dev and seen each other's numbers, none of the eight counts.",
+   "Who a 'comment as the player' is attributed to is unconfirmed. Verified in node_modules: submitComment accepts runAs 'USER' | 'APP' (reddit/models/Comment.d.ts) and a client canRunAsUser(event) exists (client/effects/run-as-user.d.ts). But the installed config schema (shared-types/schemas/config-file.v1.json, 0.15.4) says of permissions.reddit.asUser: 'These are not currently in use, please set scope to \"user\" instead', while devvit.json relies on asUser: [SUBMIT_COMMENT]. By web search, the docs conflict: one version says an unapproved app posts as the user for everyone, a newer one says it posts from the app account unless the actor is the app owner, and a runAs request form exists. Test with a second account and keep COPY as the fallback.",
+   "The week plan needs seven maps, but the code has four (WorldId = earth | sea | moon | orbit, ORDER has four entries, worldOfDay is d % 4). Changing ORDER or START remaps every per-day key (pp:tot, pp:board, pp:lost) and decides which map the judges land on. Settle it before any post that should survive. Per-world community goals can only be painted for maps that exist.",
+   "Rescue needs two things that are not there: the open-pigeonhole mask per letter (Replayed keeps marks and lost, not masks, so the server must re-fly the round with flight, throwFor and tally), and a one-letter mode in src/proto/rescue.ts, the file the shell and play builders are editing now.",
+   "The load is too large for four days: about 28.5 h here on top of roughly 23 h of celebration and opening work, three to four new maps and the round-3 blockers. Items 1 to 3 and 6 (13.5 h) are the safe set; item 4 is a flagged stretch; item 5 goes first if time runs out.",
+   "Player-written lines are shown to other players with no report or remove path (SERVER-RESCUE.md section 9 says so itself). A moderator delete is the minimum before the question prompt drives more people to write.",
+   "Devvit facts and where they come from. Verified in node_modules/@devvit 0.15.4 typings: setUserFlair, getUserFlairTemplates, createUserFlairTemplate; Comment.distinguish(makeSticky); submitCustomPost postData (limited to two kilobytes) with setPostData and mergePostData; Redis has hIncrBy, hSetNX, zIncrBy, zAdd, zRange, expire, watch/multi/exec and no set or list commands in the list I read; scheduler.runJob; realtime send and connectRealtime. From memory, not verified: the app account is a moderator with flair and sticky rights on install; the inline feed card runs the webview and its fetch before a tap; post titles cannot be edited. Unverified anywhere: images in comments.",
+   "Small mismatch to check: the task says the rules run at 240 Hz, but src/game/rescue.ts has STEP = 1 / 120. Rescue verification uses flight() itself, so it is safe either way, but the tap-step unit sent by the page must be the one flight() counts."
+  ],
+  "summary": "As a judge and a redditor, I score the proposal 7 of 10: the ideas are right for Reddit, but the mock-ups assume ten thousand players and the list is too long for four days. I ran no builds, edited nothing and tested nothing in a real post; this is from reading the code, the installed Devvit typings and two web searches.\n\n**What makes it feel made for Reddit in 60 seconds**\n- **Global Post Office:** a line on the feed card that says other couriers were here, with the scene lit by them. The server already counts letters, rounds and players per day, so this is mostly presentation.\n- **Rescue My Letter:** another player's name on your result card with something to do for them. Nothing else in the list gives a stronger reason to come back tomorrow (\"did anyone save mine?\").\n- **Share card with fail titles:** a result worth posting even at 3 of 10, which also removes the RETURN TO SENDER first card that round 3 flagged.\n\n**Originality of Rescue My Letter**\nA web search found neighbours, not the same thing: Fallstack turns failures into ghost platforms for later climbers, and One More Thing lets each success change the level for the next player. I found no daily Reddit game where a named player's exact failed throw is saved by a stranger and credited back. A search cannot prove there is none.\n\n**Day one with five players**\n- **Goals:** the bar must be a ladder starting at 10 letters, counting each player's best of the day (at most 10 each). Five players then light two or three rows instead of showing 0.4 % of 10,000.\n- **Rescue:** it should be an automatic in-game queue, not a comment share. Lost letters will outnumber rescuers, which is the right way round; the first player of the day gets yesterday's unsaved letters.\n- **Votes:** show counts (\"3 to 2\"), never percentages.\n- **Question:** it needs the app's pinned comment and the owner's first answer, or the thread looks dead.\n\n**Verdicts**\n- **Build now:** the share card (06) and the daily question (05), about 5 h together.\n- **Small version:** Global Post Office (01), Rescue My Letter (03), ghosts only as the failed path inside a rescue (04), opt-in text flair (07).\n- **After the contest:** the vote on tomorrow (02) and Sunday's event (08). The vote's variants do not exist as rules and it needs a referee change; Sunday's map has no art or rules. Start a weekly counter now so Sunday has data later.\n\n**Where I differ from the owner**\nMy three are Global Post Office, Rescue My Letter and the share card. I would drop Tomorrow's World from the three: the only version safe before the deadline is a cosmetic sky vote, and a judge will see through it.\n\n**Cost and the main risk**\nThe build list is about 28.5 h on top of the queued work. Items 1 to 3 and 6 (13.5 h) are safe. Rescue (13 h) is the stretch: it needs a one-letter mode in src/proto/rescue.ts, which other builders are editing, so it goes behind a flag with a kill date of 6 December evening PT.\n\nThe biggest open question is who a \"comment as the player\" is attributed to for an unapproved app. The installed config schema and the web docs disagree, so it needs a test with a second account; COPY stays as the fallback.\n\nFiles read:\n- /Users/xiaoxuansu/second-guess/docs/design/PIGEON_POST_COMMUNITY.md\n- /Users/xiaoxuansu/second-guess/src/server/core/pp.ts\n- /Users/xiaoxuansu/second-guess/src/game/rescueRecord.ts\n- /Users/xiaoxuansu/second-guess/src/game/rescue.ts\n- /Users/xiaoxuansu/second-guess/devvit.json\n\nSources for the web claims:\n- https://devpost.com/software/fallstack\n- https://devpost.com/software/one-more-thing\n- https://docs.google.com/forms/d/e/1FAIpQLSe2Fzi0fwWSUFjzq-QMk7KYPHOj4lgiE1xOUWAymcJHLyYstA/viewform (runAs request form)\n- The Devvit \"User Actions\" docs page, reached only through mirrors of developers.reddit.com/docs/capabilities/server/userActions; I did not open the official page."
+ },
+ {
+  "lens": "platform",
+  "items": [
+   {
+    "item": "01 Global Post Office",
+    "score": 9,
+    "verdict": "build now",
+    "note": "Half exists already: pp:tot:{d} has a `letters` counter and /api/pp/today returns `crowd`. Needs only Redis counters (hIncrBy, zAdd: verified in @devvit/redis types) and our own routes, so it works in the playtest subreddit with no review. Missing: a goal sized to the real population (10,000 would never be reached; set goal from yesterday's players, floor about 50), a per-player cap, 4 scenery stages, and the meter on the feed card. No realtime needed: fetch on open and after each round."
+   },
+   {
+    "item": "02 The community decides tomorrow",
+    "score": 5,
+    "verdict": "small version",
+    "note": "Platform side is cheap and legal (in-game vote in Redis, one per player via hSetNX, winner read by the 00:05 daily job; never Reddit upvotes). The cost is in the game: each option is a new physics variant per map that must pass the fairness check, on maps not yet wired. Small version, exactly: after the round, one vote among three NAMED SCENERY events for tomorrow (no physics change), and tomorrow's feed card says 'Yesterday N couriers chose: Ten Thousand Lamps'. Below the cut line; build only if the first four are in by Dec 6."
+   },
+   {
+    "item": "03 Rescue My Letter",
+    "score": 8,
+    "verdict": "small version",
+    "note": "The most original and it fits the determinism. Small version, exactly: an in-game list 'letters waiting for rescue' served from Redis (no comment posting, no deep link at first). The owner taps ASK FOR HELP on the result card; the SERVER picks the first missed letter of their stored round and derives the open-holes mask by replay; a rescuer gets 3 tries with one tap; the server flies that one letter with flight() and claims it atomically with hSetNX (verified). Owner gets the stamp 'Delivered by a Stranger' and sees the rescuer's name on their next feed card; score and board untouched. Optional later: showShareSheet({data}) + getShareData() deep link (both verified in @devvit/client types, data up to 1024 characters; a rescue ticket is about 20)."
+   },
+   {
+    "item": "04 Ghost paths",
+    "score": 5,
+    "verdict": "after the contest",
+    "note": "Needs no Devvit capability beyond Redis, but it reverses a deliberate server rule (core/pp.ts: 'nobody is sent another player's taps'). Sending the top round's taps on a live day is a copyable solution: identical replays tie the board. Only safe for a CLOSED day or after the viewer's own round, and it needs a second letter drawn in a page five builders are editing. Rescue already shows the same replay technology."
+   },
+   {
+    "item": "05 Daily postcard question",
+    "score": 7.5,
+    "verdict": "build now",
+    "note": "Nearly free and the most Reddit-native: the daily job posts ONE comment as the app with the map's question and stickies it (reddit.submitComment runAs APP, then comment.distinguish(true): both verified in types). Score shares reply under it (submitComment accepts a t1_ id: verified). Works before review because it is the app account. It is an invitation, never a gate. 'Good answers become letters' is after the contest (needs author permission and moderation)."
+   },
+   {
+    "item": "06 Funnier share card",
+    "score": 7.5,
+    "verdict": "build now",
+    "note": "Text only, inside the existing shareText(): a title chosen by the round's dominant miss kind (rules already name them: ground, over, away, shut, eaten, hull) and one funny line. Server still writes the text from the stored round, so nobody can post what the referee did not see. Images in comments stay unverified: do not attempt. All five proposed titles are original wording; keep it that way (no brand or character names)."
+   },
+   {
+    "item": "07 Courier identity and flair",
+    "score": 5.5,
+    "verdict": "small version",
+    "note": "Small version, exactly: one button in the album, 'Wear this in the subreddit', that sets a text flair from a stamp the player has earned, via reddit.setUserFlair({subredditName, username, text, backgroundColor, textColor}) (signature verified). It runs as the app account, so no user-action review; it needs user flair enabled on the subreddit and the app account's flair permission (from memory: app accounts are moderators where installed; NOT tested here). Opt-in only, never automatic; it overwrites an existing flair, so say so on the button. Letter Guardian waits for rescue."
+   },
+   {
+    "item": "08 Sunday's event",
+    "score": 4.5,
+    "verdict": "small version",
+    "note": "The Wormhole map does not exist yet and only one Sunday (Dec 6) falls before the deadline. Small version, exactly: start a weekly counter now (hIncrBy pp:week:{w} on every counted letter, 30 minutes) and print one line on Sunday's card: 'This week: N letters by M couriers'. Scenery driven by the week and the week's stamp are after the contest; the counter collected now makes them possible later."
+   }
+  ],
+  "overall": 7,
+  "buildList": [
+   {
+    "what": "1. Global Post Office (goal, capped contribution, 4 scenery stages, meter on feed card and result card)",
+    "hours": 6.5,
+    "server": "Routes: extend GET /api/pp/today and the POST /api/pp/round answer with `office: { letters, goal, stage 0-4, mine, couriers }`; no new route. Daily job: set the goal. Redis: pp:goal:{d} string (frozen at 00:05 = max(50, yesterday's couriers x 6)); pp:gpo:{d} zset userId -> best letters delivered that day (0-10); pp:tot:{d} hash field `office` raised by hIncrBy with the DELTA only when a player's best rises; pp:week:{w} hash {letters, couriers}. Optional first paint: reddit.setPostData(postId, {...}) snapshot (verified; limited to 2 KB per Post.d.ts). Realtime (permissions.realtime, realtime.send / connectRealtime: verified to exist) is NOT needed.",
+    "playerSees": "Feed card: under the moving scene, 'LIGHT UP CHANG'AN 68 % · 312 letters · 41 couriers', and the scene itself at its stage (lanterns lit by quarter). Result card: 'YOUR 8 LETTERS LIT 2 LANTERNS', the bar moving. Album: for each day played, whether the world was fully lit.",
+    "risks": "Today `letters` rises on every round and the limit allows 400 rounds a day, so one person could add 4,000: guard = each player counts at most 10 per day (best round, delta only). Goal never reached in a small subreddit: guard = goal from yesterday's turnout, frozen for the day, with a floor. Signed-out players (context.userId undefined) add nothing: show showLoginPrompt() (verified) only on their tap. Must never change physics or lock anything (owner's rule). Read-then-write on the best is not atomic: use zAdd then compare, accept an off-by-few."
+   },
+   {
+    "what": "2. Funnier share card (titles by how you failed, one funny line)",
+    "hours": 2.5,
+    "server": "No new route: POST /api/pp/comment already builds the text on the server. Change is in shareText() (src/game/rescueRecord.ts) plus a title table. Redis: none new (pp:u:{u}:commented:{d} exists).",
+    "playerSees": "Result card: the title as the headline ('CERTIFIED FISH FEEDER'), ten marks, the line ('One letter went to feed the grouper'). Buttons POST (comment) and COPY; optional SHARE through showShareSheet({title, text}) (verified in @devvit/client).",
+    "risks": "A comment in the player's name must come only from the player's own tap, once a day (already so: the incrBy flag). Before the app is approved, runAs USER posts from the APP account for everyone except the app owner (web search of docs mirrors plus memory; the official site could not be fetched): guard = read comment.authorName on the returned Comment and, if it is not the player, either post as APP with 'u/name's round:' in the text or offer COPY only. The check 'text does not change under tap shifts' must still pass."
+   },
+   {
+    "what": "3. Daily postcard question as the pinned comment; score shares reply under it",
+    "hours": 2,
+    "server": "Daily job (src/server/core/daily.ts): after the post, submitComment({id: postId, text: question, runAs: 'APP'}) then comment.distinguish(true), each in its own try/catch so a failure never blocks the post. POST /api/pp/comment replies to the pin (id t1_...) when it exists, else to the post. Redis: pp:pin:{d} -> comment id. Question text per world in a table.",
+    "playerSees": "Under the daily post: one stickied comment from the app with the day's question. Result card: the question in one line with 'ANSWER IN THE COMMENTS' (plain text, no gate). Feed card: nothing new.",
+    "risks": "Never require a comment, upvote or join to go on (platform rule, owner's note; from memory of Devvit rules, not re-read). Answers are ordinary Reddit comments, so Reddit's own report and removal apply; we do not copy them into the game, so no moderation system of ours is needed. Sticky needs the app account's moderator rights (memory; test once)."
+   },
+   {
+    "what": "4. Rescue My Letter, small version (in-game list, 3 tries, co-op stamp)",
+    "hours": 8,
+    "server": "Routes: POST /api/pp/sos {day} (server picks the first missed letter n of the caller's stored round and the open mask by replay; one per player per day); GET /api/pp/sos/:day (up to 20 unsaved, oldest first, never the caller's own, opaque row tokens, never user ids or taps); POST /api/pp/sos/try {day, token, tap} (server runs flight(world, n, dailyThrow(world, n, seedOf(day)) or throwFor with the mask, tap, open)). Redis: pp:sos:{d} zset ownerId -> time asked; pp:sos:{d}:info hash ownerId -> {v, n, mask}; pp:sos:{d}:by hash ownerId -> rescuerId, written with hSetNX so the first save wins (verified); pp:sos:{d}:tries hash 'rescuer:owner' -> count (max 3); pp:u:{u}:strangers hash day -> rescuer name; pp:u:{u}:rescued counter. /today returns `savedBy` and `waiting` (zCard minus saved).",
+    "playerSees": "Result card: on the first lost letter, a button 'ASK A STRANGER TO SAVE LETTER 7'. Cover and feed card: '3 LETTERS NEED RESCUE' leading to a list ('u/name · letter 7 · Chang'an'), then one throw to save. Owner's next feed card: 'u/name SAVED YOUR LETTER 7' and in the album the postmark DELIVERED BY A STRANGER. Rescuer: a count toward Letter Guardian.",
+    "risks": "Fairness: the owner's score and board row never change. Unlimited retries on a deterministic throw would make every rescue certain: 3 tries per rescuer per letter. Self-rescue with a second account earns only a cosmetic stamp: accept. Guardian farming: count distinct owners, one save per letter. A username is shown to others only after the owner's explicit ASK tap. The server never trusts n or the mask from a client. RULES version is stored with each request and stale ones are dropped. Needs one small pure helper in the rules (open mask before letter n) and a one-letter mode in the page, which other builders are editing: put the UI in its own file."
+   },
+   {
+    "what": "5. Flair, small version (one opt-in button in the album)",
+    "hours": 2,
+    "server": "Route: POST /api/pp/flair {world}. Checks pp:u:{u}:maps has that stamp, then reddit.setUserFlair({subredditName: context.subredditName, username, text, backgroundColor, textColor}). Redis: pp:u:{u}:flair -> world (to show the current choice).",
+    "playerSees": "Album: under an earned stamp, 'WEAR IN r/...: TANG COURIER' with a note that it replaces the current flair. In comments: the flair beside their name.",
+    "risks": "Only on the player's tap; never set flair automatically. Untested: the app account's flair permission and whether user flair is enabled on the subreddit; on any error show a toast and keep the game unaffected. Rate limit 3 a minute."
+   },
+   {
+    "what": "6. Tomorrow's scenery vote, small version (below the cut line)",
+    "hours": 4,
+    "server": "Routes: POST /api/pp/vote {day, choice}; counts returned in /today after voting. Daily job reads the winner and stores it. Redis: pp:vote:{d} hash choice -> count (hIncrBy); pp:vote:{d}:who hash userId -> choice (hSetNX, one vote); pp:event:{d+1} -> winning choice.",
+    "playerSees": "Result card, after the round: three named events for tomorrow, one tap. Tomorrow's feed card: 'YESTERDAY 212 COURIERS CHOSE TEN THOUSAND LAMPS' and that decoration in the scene.",
+    "risks": "Vote only after a saved round on that day (one per account). It is an in-game vote and never touches or asks for Reddit upvotes. If it changed physics, every option on every map would need the fairness check and the referee would need the event as an input: not in these four days."
+   },
+   {
+    "what": "7. Weekly counter for Sunday (data now, festival later)",
+    "hours": 1,
+    "server": "No route: /today returns `week: {letters, couriers}`. Redis: pp:week:{w} hash, raised in the same step as the office counter.",
+    "playerSees": "Sunday's feed card and result card: 'THIS WEEK: 2,140 LETTERS BY 96 COURIERS'.",
+    "risks": "None for fairness. Do not promise scenery the Wormhole map does not have."
+   }
+  ],
+  "topThree": [
+   "01 Global Post Office: all Redis and our own routes, works before review, and it puts other players on the feed card, which is the hackathon lens's largest gap.",
+   "03 Rescue My Letter, small in-game version: the original idea, built on the referee that already exists, with no dependence on commenting as the user.",
+   "06 Funnier share card, with 05 (the pinned daily question) riding along for 2 more hours because both live in the same comment thread. I would take this over the vote on tomorrow: the vote is cheap on the platform but expensive in physics and fairness."
+  ],
+  "blockers": [
+   "Commenting as the player before app approval: Comment.js routes runAs 'USER' through the UserActions plugin (verified in node_modules). By the docs (found by web search on mirrors and matching my memory; developers.reddit.com could not be fetched from here), until the app is approved the comment comes from the APP account for everyone except the app owner, and approval is per app and per method. Approval inside four days cannot be counted on. So the owner will see it work and judges will see anonymous comments by the app. Guard: check comment.authorName after posting, name the player in the text when it is the app, keep COPY, and test with a second account today.",
+   "The installed packages disagree with each other about the permission: the config schema says of permissions.reddit.asUser 'These are not currently in use, please set scope to \"user\"', while the runtime error in @devvit/reddit/plugin.js says to set permissions.reddit.asUser. devvit.json has asUser: [SUBMIT_COMMENT]. Only a live playtest settles it.",
+   "Nothing here has been run on Reddit. Not tested: sticky of the app's comment, setUserFlair permissions, showShareSheet data round trip, the feed card fetching /api/pp/today inline. Each needs one playtest in r/pigeon_post_dev before it is relied on.",
+   "The office counter as written can be inflated: pp:tot:{d}.letters rises on every round and LIMITS.roundDay allows 400 rounds per player per day. Cap contribution at 10 letters per player per day before the meter is shown.",
+   "The goal: the mock-up's 10,000 letters cannot be reached by a contest-size subreddit, and a bar stuck at 3 % reads as a dead game. The goal must be computed from real turnout and frozen per day.",
+   "Rule changes during the week: stored rounds are replayed with the current rules, and replayed() returns null for a round that is no longer legal, so board rows and rescue requests silently vanish whenever a builder changes RULES or a map. Freeze rules before the first public day, or store the outcome beside the round.",
+   "The brief says the rules run at 240 Hz; src/game/rescue.ts has STEP = 1 / 120. Tap steps stored on the server depend on this number; whoever writes the rescue route must use the file, not the brief.",
+   "Calendar: START is 2026-12-01, a Tuesday, and the server still plays ORDER[d % 4] over four maps. The week plan orders maps by weekday and Sunday's Wormhole map has no art or rules; Dec 6 is the only Sunday before the deadline. Per-world goals and questions need a table that falls back to a generic line for maps not yet wired.",
+   "Time: the queue already holds about 23 hours plus three to four maps and the round-3 blockers. Items 1 to 4 here add about 19 hours. Suggested rule: items 1 to 3 (11 h) are safe because they add no new page mode; start rescue only if items 1 to 3 are live in a playtest by the evening of Dec 5, and freeze features on Dec 7.",
+   "Limits, for the record: post data 2 KB (verified in Post.d.ts); share data 1024 characters (verified in share.d.ts); Redis 500 MB per installation, 5 MB per request, no pipelining (web search of docs mirrors, not the official site); server request and response size and the 30 s time limit are from memory only. Every key proposed here is a few bytes per player per day and far inside these. Platform rules on vote manipulation and on gating play behind comments, upvotes or joining are from memory and the owner's note, not re-read at source."
+  ],
+  "summary": "Lens: Devvit and Reddit rules. Overall 7 of 10: the proposal aims at the right gap (round 3's hackathon lens scored 6.0 because nothing on screen came from other players), and most of it needs only Redis and our own routes. Nothing was edited, built or run on Reddit; .env.local was not read.\n\n**Verdicts**\n- Build now: Global Post Office (9), the funnier share card (7.5), the daily question as a pinned comment (7.5).\n- Small version: Rescue My Letter (8, in-game list only), flair (5.5, one opt-in button), the vote on tomorrow (5, scenery only), Sunday (4.5, a weekly counter).\n- After the contest: ghost paths (5), because sending another player's taps on a live day is a copyable solution.\n\n**What each needs from the platform**\n- Global Post Office: Redis counters and a sorted set; no scheduler beyond the existing daily job, no realtime. Works before review.\n- Rescue: Redis with hSetNX for the claim, and one server flight per try. The share-sheet deep link (showShareSheet data, getShareData) exists in the installed client package and is optional.\n- Question and share card: submitComment as the app, stickied, with score shares as replies. Commenting as the player is the one capability that depends on review.\n- Flair: setUserFlair as the app account, opt-in only.\n\n**The main platform risk** is commenting as the player. Until the app is approved, a runAs USER comment comes from the app account for everyone but the owner, so it will look right to the owner and wrong to judges. The fallback is to name the player in an app comment, or COPY.\n\n**Three things to fix before the meter is shown:** cap each player's contribution at 10 letters a day (today one player could add 4,000), size the goal from real turnout, and stop stored rounds vanishing when the rules change.\n\n**Hours:** items 1 to 3 are about 11 h and add no new page mode. Rescue adds about 8 h. That sits on top of roughly 23 h of queued work plus the new maps, so rescue should start only if the first three are live in a playtest by the evening of Dec 5.\n\n**Sources:** method names, signatures, the 2 KB post data limit and the 1024-character share data limit were read in /Users/xiaoxuansu/second-guess/node_modules/@devvit. Redis quotas and the pre-approval behaviour of user actions came from web search of docs mirrors, because developers.reddit.com could not be fetched. App-account moderator rights and the rules on asking for votes or comments are from memory.\n\nFiles read: /Users/xiaoxuansu/second-guess/docs/design/PIGEON_POST_COMMUNITY.md, /Users/xiaoxuansu/second-guess/docs/design/SERVER-RESCUE.md, /Users/xiaoxuansu/second-guess/src/server/core/pp.ts, /Users/xiaoxuansu/second-guess/src/server/core/daily.ts, /Users/xiaoxuansu/second-guess/src/server/routes/pp.ts, /Users/xiaoxuansu/second-guess/devvit.json."
+ },
+ {
+  "lens": "integrity",
+  "items": [
+   {
+    "item": "01 Global Post Office",
+    "score": 9,
+    "verdict": "small version",
+    "note": "Small version: no 10,000-letter bar. Use fixed low milestones (for example 25 / 100 / 300 letters) with three scenery stages on today's map, driven by a guarded count. Guard needed first: today `pp:tot:{d}.letters` adds every practice round (src/server/core/pp.ts saveRound), and LIMITS.roundDay allows 400 rounds, so one account can add 4,000 letters a day. Count each player's BEST delivered of the day instead (at most 10 per account per day). Never show an invented number; with few players show the next milestone, not a percentage of a huge goal. Scenery only; physics and referee untouched."
+   },
+   {
+    "item": "02 The community decides tomorrow",
+    "score": 6,
+    "verdict": "small version",
+    "note": "Real variants (gust night, moving obstacle) are new rules; each needs tuning and a pass of tools/rescue-check.mjs across seven maps. Not in four days. Small version: the vote picks one of three SEEDS (three bags of ten letters, named after the sender, with no claim that the physics changes). Any seed is fair by construction (dailyThrow keeps only isFair variations; throwFor falls back), and the builder extends check section 5 to the candidate seeds. Winner frozen when the daily post is made, so everyone plays the same letters. Cost: replay() calls seedOf(day) directly, so the seed must become a per-day lookup on server and client; that touches the referee. Build last, or after the contest."
+   },
+   {
+    "item": "03 Rescue My Letter",
+    "score": 8,
+    "verdict": "small version",
+    "note": "Small version: one challenge per player per day, taken by the server from the player's stored best row (never from client-sent state); listed inside the game, not posted as a comment; 3 tries per rescuer; first save wins; the owner gets a 'Delivered by a Stranger' postmark in the album; the board is untouched. Honest because the server freezes (day, letter n, open-hole mask) at creation by replaying the owner's round, and the rescuer sends one tap step that the server flies with flight(w, n, throwFor(w, n, open, seed).launch, tap, open). Best idea of the eight, but about 10 h, most of it a one-letter play mode in the 2,042-line page."
+   },
+   {
+    "item": "04 Ghost paths",
+    "score": 5,
+    "verdict": "small version",
+    "note": "Small version: only inside a rescue, draw the owner's failed path in grey. That is one integer (the failed tap step); the path is recomputed on the client by the same flight code, so no path points travel. Full ghosts after the contest: a whole round is ten integers and small, but the board deliberately never sends other players' taps (boardFor: 'a board cannot be copied'). Sending the top round's taps on a live day lets anyone resubmit it and tie first place. Full ghosts are safe only for closed days."
+   },
+   {
+    "item": "05 Daily postcard question",
+    "score": 8,
+    "verdict": "build now",
+    "note": "The app posts one stickied comment with the day's question when it makes the daily post; the result card shows the question and says the answers are in the comments (never required). Answers are ordinary Reddit comments, so Reddit's own reports, AutoModerator and moderators cover them; no user text enters the game. Score comments reply under that sticky. 'Good answers become letters' is after the contest (needs consent and review)."
+   },
+   {
+    "item": "06 Funnier share card",
+    "score": 8,
+    "verdict": "build now",
+    "note": "Text only. A title chosen from a fixed table by how the round was lost; Replayed.lost already carries ground / over / away / shut / eaten / hull per letter. The server writes the text (shareText), so no moderation is needed for titles, and the check's 'comment unchanged under tap shifts' still holds because titles depend on outcomes only. No image card. Keep COPY as the fallback."
+   },
+   {
+    "item": "07 Courier identity and flair",
+    "score": 5,
+    "verdict": "small version",
+    "note": "Small version: one opt-in button in the album, 'wear this flair', setting a flair text from a fixed table for a map whose stamp the server holds in pp:u:{u}:maps. No free text. Letter Guardian and outfits after the contest. Untested: whether the app account has flair rights in the subreddit; a failure must only show a toast."
+   },
+   {
+    "item": "08 Sunday community event",
+    "score": 4,
+    "verdict": "after the contest",
+    "note": "Needs six days of totals and a Wormhole map that has no art and no rules yet; the deadline is two days after the first Sunday. Do one thing now (15 minutes): add each guarded Post Office delta to a week counter as well, so the data exists when the event is built."
+   }
+  ],
+  "overall": 6.5,
+  "buildList": [
+   {
+    "what": "Guards under everything (do first): (a) freeze each day's map and seed in Redis; (b) moderation for the 60-character line; (c) round start stamp",
+    "hours": 4.5,
+    "server": "(a) `pp:world:{d}` and `pp:seed:{d}` written by ensureDailyPost; replay takes world and seed from them for stored days. (b) `pp:lines:{d}:reports` hash user->count via POST /api/pp/line/report {day,row}; a moderator menu item /internal/menu/line-remove that hDels the field; wordlist in cleanLine; stop showing `yesterday` (topLine) on the feed card. (c) POST /api/pp/round/start sets `pp:u:{u}:start:{d}`; saveRound refuses a round sent sooner than the flights it claims could have taken.",
+    "playerSees": "Nothing new, except a small REPORT mark beside another player's line on the board.",
+    "risks": "(a) replay() refuses a round whose world is not worldOfDay(day). The week plan reorders ORDER to seven maps, so every stored round of earlier days would become illegal and drop silently off its board (replayed() returns null). The same happens on a RULES bump. (b) Today the top scorer's line goes on everyone's cover (TodayWire.yesterday) with no report or removal; a scripted perfect round controls that text. (c) The rules ship in the client bundle, so a script can compute perfect taps; the referee proves a round is legal, not that a person played it. The start stamp only slows this down; one row per account is the real limit."
+   },
+   {
+    "what": "Global Post Office, small: guarded community count, milestones, three scenery stages",
+    "hours": 6.5,
+    "server": "In saveRound: `pp:gpo:{d}:u` hash user->letters already counted; delta = max(0, delivered - counted), hIncrBy that field and `pp:gpo:{d}` total by delta (watch/multi if the race matters; worst case is 10 letters). `pp:week:{w}` hIncrBy the same delta. Presence gains {office, mine, stage, next}. No new route: GET /api/pp/today and the POST /api/pp/round answer carry it. The page does not read `crowd` yet (no use of it in src/proto/rescue.ts).",
+    "playerSees": "Feed card: one line, 'N letters delivered by M couriers today', and the scenery at its current stage. Result card: 'your share: 8 letters', the bar to the next milestone, and the stage change played once when a milestone is crossed. Album: none.",
+    "risks": "Scripted or replayed submissions: capped at 10 letters per account per day by the per-player best, plus the existing rate limits. Many accounts can still inflate it; acceptable because it changes scenery only. Empty subreddit at judging: milestones must be low and honest. Scenery stages must not move a window while a letter flies (motion panel ruling)."
+   },
+   {
+    "what": "Share card with titles by how you failed",
+    "hours": 2,
+    "server": "No new route or key. shareText gains a title from Replayed.lost and score; POST /api/pp/comment unchanged. Check section 5 (comment unchanged under tap shifts) must still pass.",
+    "playerSees": "Result card: the title under the rank ('Certified Fish Feeder'), and in the COPY / POST text. Feed card and album: none.",
+    "risks": "Titles are fixed strings, so no moderation. Keep them kind; a title must never mock the player's score. Posting as the player depends on Reddit's approval; COPY stays."
+   },
+   {
+    "what": "Daily postcard question as the app's stickied comment",
+    "hours": 2,
+    "server": "In createDailyPost after submitCustomPost: reddit.submitComment as the app, then comment.distinguish(true), inside try/catch so a failure never blocks the post. Key `pp:qc:{d}` -> comment id. postComment replies to that id when present. Question text from a fixed table per map.",
+    "playerSees": "Under the post: the pinned question. Result card: the question in one line with 'answers are in the comments'. Feed card: none.",
+    "risks": "User answers are Reddit comments, moderated by Reddit's tools; nothing enters the game. Sticky needs the app account to have moderator rights in the subreddit (untested here). Never gate play on commenting."
+   },
+   {
+    "what": "Rescue My Letter, small (with the owner's failed path as a grey ghost)",
+    "hours": 11,
+    "server": "POST /api/pp/rescue {day}: server replays the caller's stored row, takes the first lost letter n and the open mask before it, checks throwFor(w,n,open,seed).offer with isFair, then hSetNX `pp:resc:{d}:of` user->id and hSet `pp:resc:{d}` id->{owner,n,mask,tap}; zAdd `pp:resc:{d}:open`. GET /api/pp/rescues/:day: up to 5 waiting, not the caller's own, as {id, who, n, mask, tap}. POST /api/pp/rescue/try {id, tap}: hIncrBy `pp:resc:{d}:try` id:user (max 3), fly one letter, on 'in' hSetNX `pp:resc:{d}:done` id->rescuer, zRem from open, hSet `pp:u:{owner}:saved` day->{n, by}, incr `pp:u:{u}:guard`. New LIMITS entry rescue [60, 12].",
+    "playerSees": "Result card: 'ASK FOR A RESCUE' when a letter was lost, and 'N letters need help' with RESCUE; the rescue is one throw with the same tower state and the owner's failed path in grey. Feed card: 'N letters waiting'. Album: the 'Delivered by a Stranger' postmark and who saved it.",
+    "risks": "Client-sent state would let anyone invent an easy challenge: the server derives and freezes n and mask itself. The owner's row may improve later: the challenge keeps its frozen state. Farming: all challenges with the same (n, mask) on a day are the same throw, so allow one save per rescuer per (n, mask) and 5 saves a day; no rescuing your own; honours cosmetic only. Only offered after the rescuer has a row today. No user text in a challenge. Largest cost and largest risk to the playable build: the page needs a one-letter mode that starts from a given tower."
+   },
+   {
+    "what": "Flair, small: one opt-in button",
+    "hours": 2,
+    "server": "POST /api/pp/flair {world}: check the stamp in `pp:u:{u}:maps`, then reddit.setUserFlair({subredditName, username, text}) from a fixed table. Key `pp:u:{u}:flair`. Rate limit 3 a day.",
+    "playerSees": "Album: 'WEAR THIS FLAIR' on an earned stamp; the flair shows beside the player's comments.",
+    "risks": "Never automatic. Rights of the app account untested. Overwrites a flair the player already has in that subreddit, so say so on the button."
+   },
+   {
+    "what": "Vote on tomorrow, small: three seeds, only if every earlier item and the round-4 blockers are closed",
+    "hours": 6,
+    "server": "POST /api/pp/vote {day, pick}: hSetNX `pp:vote:{d}:u` user->pick, hIncrBy `pp:vote:{d}` pick; only with a row today. ensureDailyPost reads the tally of d-1, writes `pp:seed:{d}`. replay(r, seed) with the seed from Redis on the server and from TodayWire.seed on the client. Check section 5 extended to the three candidate seeds per day.",
+    "playerSees": "Result card: three bags of mail for tomorrow, one tap, then the running tally. Next day's feed card: 'the community chose ...'.",
+    "risks": "Touches the referee, the most proven part. One vote per account; many accounts can swing it, harmless because all three seeds are proven fair. The winner must never change after the post exists. Labels must not claim a physics change."
+   }
+  ],
+  "topThree": [
+   "Global Post Office (small version: per-player best, low milestones, three scenery stages)",
+   "Funnier share card (titles from how the letters were lost, text only)",
+   "Daily postcard question (the app's stickied comment; score comments reply under it)"
+  ],
+  "blockers": [
+   "Calendar change breaks stored rounds: replay() refuses a round unless r.world === worldOfDay(r.day) and r.v === RULES. Moving ORDER from four maps to seven (or bumping RULES) makes every stored round of earlier days illegal, and replayed() in src/server/core/pp.ts then drops those rows from boards without a word. Freeze each day's map and seed in Redis, or settle the seven-map calendar and START before the first public post.",
+   "The community total is not guarded: saveRound adds delivered letters from every practice round to pp:tot:{d}.letters, and LIMITS.roundDay is 400, so one account can add 4,000 letters a day. It must become per-player best before any Post Office meter is shown.",
+   "User text reaches everyone with no report or removal: the top scorer's 60-character line is returned as TodayWire.yesterday for the cover. cleanLine strips links and control characters only. Since the rules ship in the client, a scripted perfect round can own that slot every day.",
+   "Posting as the player is unproven. devvit.json sets permissions.reddit.asUser: [\"SUBMIT_COMMENT\"]; the installed schema (node_modules/@devvit/shared-types/schemas/config-file.v1.json, verified) describes asUser as 'not currently in use, please set scope to \"user\" instead'. That Reddit must approve user-run comments for other players is from memory, not verified. Must be tried in the playtest subreddit; COPY stays as the fallback.",
+   "Hours do not fit: the queue already holds about 23 h plus round-3 blockers and three to four maps. My full list is about 34 h. Only the first four entries (about 15 h) fit without harming the build; Rescue only if the round-4 blockers are closed by 6 Dec; freeze features at noon PT on 7 Dec.",
+   "Nothing here was run: I edited nothing, built nothing, and made no request to Reddit or Redis. The server builder was mid-change; I read src/server/core/pp.ts and routes as they stood (they already hold a referee, rate limits, and day totals), and the page does not yet read `crowd`.",
+   "Not verified in the packages (memory only): Redis storage and command-rate limits, the server request time limit, the postData size limit, and whether the app account gets moderator rights for sticky and flair. No web search was made."
+  ],
+  "summary": "Overall 6.5 for the proposal as written; about 7.5 if cut to what four days can hold. Ship Global Post Office (small), the share card and the daily question; Rescue My Letter is the best idea but costs about 11 h and comes fourth.\n\n**Where I differ from the owner's three.** The owner picks Post Office, Rescue and the vote. I would swap Rescue and the vote for the share card and the question: together they cost 4 h, need no moderation of their own, and touch neither the referee nor the play page.\n\n**How each stays honest:**\n- **Rescue:** the server, not the client, replays the owner's stored round and freezes (day, letter, open-hole mask). The rescuer sends one tap step and the server flies that one letter. Challenges with the same letter and mask are the same throw, so cap saves per rescuer per (letter, mask) and per day.\n- **Ghosts:** a round is ten integers and a single letter is one; paths are recomputed on the client. The size is fine. The problem is that sending the top round's taps on a live day lets anyone copy first place, so only the owner's failed path inside a rescue ships now.\n- **Community totals:** count each player's best of the day (at most 10 letters per account), not every practice round as the code does now.\n- **Vote:** real variants are new rules and each must pass `tools/rescue-check.mjs`. The only version that fits is a vote among three seeds, which are fair by construction, frozen when the post is made.\n- **Moderation:** the question's answers are Reddit comments, so Reddit's tools cover them. Share titles are fixed strings. The one free text is the 60-character line, which today can reach everyone's cover with no report or removal.\n\n**Two things to fix before any of this:**\n- Changing the map order to seven, or bumping `RULES`, makes every stored round of earlier days illegal and drops it from its board silently.\n- The rules ship in the client, so the referee proves a round is legal, not that a person played it. One row per account and a round start stamp are the available limits.\n\n**Devvit facts.** Verified in the installed 0.15.4 types:\n- Redis: `hSetNX`, `zIncrBy`, `watch`/`multi`/`exec`, `set` with `nx` and `expiration`.\n- Reddit: `submitComment` with `runAs`, `Comment.distinguish(makeSticky)`, `reddit.remove`, `reddit.report`, `setUserFlair`, `createUserFlairTemplate`, `setPostData`/`mergePostData`.\n- Scheduler: `runJob`.\n- Config: the `asUser` enum includes `SUBMIT_COMMENT`, but the schema calls `asUser` \"not currently in use\".\n\nApproval rules for user-run comments, Redis and request limits, and the app account's moderator rights are from memory. No web search was made.\n\nOne correction to the brief: the rules step at 120 Hz (`STEP = 1 / 120` in `src/game/rescue.ts`), not 240.\n\nFiles read are in `/Users/xiaoxuansu/second-guess`:\n- `STATUS.md`\n- `docs/design/PIGEON_POST_COMMUNITY.md`\n- `docs/design/PIGEON_POST_WEEK.md`\n- `docs/design/SERVER-RESCUE.md`\n- `docs/reviews/play/rescue-round3.json`\n- `src/server/core/pp.ts`\n- `src/server/core/daily.ts`\n- `src/server/routes/pp.ts`\n- `src/server/routes/api.ts`\n- `src/proto/rescue/store.ts`\n- `src/game/rescue.ts`\n- `src/game/rescueRecord.ts`\n- `devvit.json`"
+ }
+]

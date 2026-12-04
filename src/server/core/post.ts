@@ -1,20 +1,10 @@
 import { reddit, redis } from '@devvit/web/server';
-import { WORLDS } from '../../game/rescue';
-import { dayOf, worldOfDay } from '../../game/rescueRecord';
-import {
-  dayKeyFor,
-  dayNumberFor,
-  levelForDay,
-} from '../../shared/levels';
+import { ensureDailyPost } from './daily';
+import type { Daily } from './daily';
 
-/** Creates the daily post and pins today's level into the calendar. */
-export const createDailyPost = async (nowMs: number = Date.now()) => {
-  const dayKey = dayKeyFor(nowMs);
-  const dayNumber = dayNumberFor(nowMs);
-  const levelId = levelForDay(dayNumber);
-  await redis.set(`calendar:${dayKey}`, levelId);
-
-  return await reddit.submitCustomPost({
-    title: `Pigeon Post · Day ${dayOf(nowMs) + 1} · ${WORLDS[worldOfDay(dayOf(nowMs))].name}: ten letters, one tap each`,
+/** Makes today's post unless it is already there (see ./daily.ts). Called by the scheduler, the menu item and the install trigger. */
+export const createDailyPost = async (nowMs: number = Date.now()): Promise<Daily> =>
+  ensureDailyPost(redis, nowMs, async (title) => {
+    const post = await reddit.submitCustomPost({ title });
+    return post.id;
   });
-};

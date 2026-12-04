@@ -14,8 +14,11 @@ const tmp = join(mkdtempSync(join(tmpdir(), 'pp-')), 'page.html');
 execFileSync(process.execPath, [join(ROOT, 'tools/build-rescue.mjs'), tmp], { cwd: ROOT, stdio: 'ignore' });
 const page = readFileSync(tmp, 'utf8');
 const css = page.match(/<style>([\s\S]*?)<\/style>/)?.[1];
-const body = page.match(/<\/style>([\s\S]*?)<script>/)?.[1];
-if (!css || !body) throw new Error('could not find the style and the markup in the built page');
+const built = page.match(/<\/style>([\s\S]*?)<script>/)?.[1];
+if (!css || !built) throw new Error('could not find the style and the markup in the built page');
+// the post is not a test page: the mark of the standalone build comes off, and the test row of maps must not be there
+const body = built.replace(' data-standalone', '');
+if (body.includes('data-standalone') || body.includes('r-maps') || body.includes('data-map')) throw new Error('the Reddit page must not carry the test row of maps or the standalone mark');
 writeFileSync(join(ROOT, 'src/client/pigeon.css'), `/* written by tools/sync-devvit-client.mjs from tools/build-rescue.mjs: edit the template there */\n${css.trim()}\n`);
 writeFileSync(join(ROOT, 'src/client/pigeon.html'), `<!doctype html>
 <!-- written by tools/sync-devvit-client.mjs from tools/build-rescue.mjs: edit the template there -->

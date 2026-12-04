@@ -1,0 +1,990 @@
+[
+ {
+  "lens": "delight",
+  "items": [
+   {
+    "item": "1.1 Building transforms and regroups (Monument Valley)",
+    "score": 5,
+    "verdict": "after the contest",
+    "note": "Moving windows means new targets, so it is a rules change, not decoration. The existing TOWER FULL reopening (doors opening one by one) already is the small version; improve that moment instead (banner off the courier)."
+   },
+   {
+    "item": "1.2 Building with legs (Howl)",
+    "score": 6,
+    "verdict": "teaser only",
+    "note": "Very clip-worthy but a moving target is a new mechanism needing fairness work. Use only as a gag on a 'coming' card: a mailbox on legs walks across the alien market teaser."
+   },
+   {
+    "item": "1.3 Elastic deformation, rhythmic sway on a streak",
+    "score": 9,
+    "verdict": "small version",
+    "note": "The cheapest smile in the proposal. Small version: a 2-3 % squash of the whole picture about the tower foot for 0.2 s on entry, bigger on PERFECT, and only between letters. Do NOT sway the tower while a letter flies: drawn windows would leave their rule positions and misses would look unfair. Rhythmic sway only at TOWER FULL and in the finale."
+   },
+   {
+    "item": "1.4 Mechanical music box (window, resident, lamp, stamp; all runs at ten)",
+    "score": 9,
+    "verdict": "build now",
+    "note": "Door and stamp already exist in scene.hole(); add the resident's hands taking the letter in the first 0.25 s and a lamp that stays lit. This is the per-letter unit of the chain celebration."
+   },
+   {
+    "item": "1.5 Pop-up postcard unfold as map transition",
+    "score": 6,
+    "verdict": "small version",
+    "note": "Small version: the baked back layer rises in 4 staggered strips over 0.5 s, only when changing map from card or album. Never on first load: the throw 0.75 s after load is a critics' keep. Last on the list; cut first."
+   },
+   {
+    "item": "2 Chang'an: roof beasts wake and stretch",
+    "score": 7,
+    "verdict": "small version",
+    "note": "One ridge-end creature blinks and yawns at the third delivery. History: rows of small roof beasts are a later convention; the Tang form is the ridge-end chiwei, or use a stone lion on the terrace. Needs a source check."
+   },
+   {
+    "item": "2 Chang'an: dragon dance coiling the tower",
+    "score": 5,
+    "verdict": "after the contest",
+    "note": "A body round the tower would cover windows, and the dragon-lantern dance is usually dated to Song accounts, not Tang. Replace with what Tang lantern nights are recorded for: a lamp wheel or lamp tree and stomping-song dancers. Needs a source check."
+   },
+   {
+    "item": "2 Chang'an: residents lean out for letters",
+    "score": 9,
+    "verdict": "build now",
+    "note": "Two sleeved hands and a face in lamplight for 0.25 s before the door leaves meet. The first smile of the first round, on the map every newcomer sees."
+   },
+   {
+    "item": "2 Chang'an: thousand sky lanterns on a perfect round",
+    "score": 7,
+    "verdict": "small version",
+    "note": "Strong picture, weak history: mass sky-lantern release is a later custom. Small version with the same peak: far-city windows light one district per letter, tower lanterns brighten per storey, and at ten a lamp wheel lights and lantern strings are hoisted. No fireworks."
+   },
+   {
+    "item": "2 Chang'an: pigeon's Tang-style dance",
+    "score": 8,
+    "verdict": "build now",
+    "note": "Make it a whirl (the Sogdian whirl dance was famous in Tang Chang'an; verify): the existing stomp-twirl-bow with a longer spin and sleeves flying. Original, on theme, and free through the facing flip that already exists."
+   },
+   {
+    "item": "2 Atlantis: giant octopus opens and shuts the pigeonholes",
+    "score": 9,
+    "verdict": "small version",
+    "note": "Small version: one arm reaches in from the side, slaps the door shut and leaves a sucker ring as the postmark. Decoration of the shut animation only. Depends on Atlantis becoming playable."
+   },
+   {
+    "item": "2 Atlantis: shells open like mouths to take letters",
+    "score": 7,
+    "verdict": "small version",
+    "note": "Target form belongs to the play builder. As decoration: clams on the sea bed snap on the beat, one more per delivery."
+   },
+   {
+    "item": "2 Atlantis: statues open their eyes at the bell",
+    "score": 8,
+    "verdict": "build now",
+    "note": "A few glowing pixels on the existing head (atlantisHead.ts): one statue per two deliveries. Cheap, eerie, reads in a screenshot."
+   },
+   {
+    "item": "2 Atlantis: shoal forms one huge pigeon on a perfect round",
+    "score": 9,
+    "verdict": "build now",
+    "note": "About 80 dot-fish steering to a pigeon silhouette. The single best screenshot in the proposal. Show it for ten of ten, not only gold; a smaller shoal shape for fewer."
+   },
+   {
+    "item": "2 Moon: magnet devices unfold like mechanical flowers",
+    "score": 6,
+    "verdict": "small version",
+    "note": "Three petals outside the docking ring open while its lamp is lit. Must not cover the mouth edges that show what takes mail."
+   },
+   {
+    "item": "2 Moon: small robots reach out arms to catch letters",
+    "score": 7,
+    "verdict": "small version",
+    "note": "One jointed arm per hatch, a 0.25 s grab on entry: the Moon's 'resident'."
+   },
+   {
+    "item": "2 Moon: astronauts tumble weightless and high-five",
+    "score": 7,
+    "verdict": "small version",
+    "note": "Two small figures appear at delivery six, tumble slowly, and high-five in the finale."
+   },
+   {
+    "item": "2 Moon: on a miss the jet pack spins the pigeon on the spot",
+    "score": 9,
+    "verdict": "build now",
+    "note": "A page-level rotation of the courier with gas puffs, 0.5 s. Almost free once the reaction kit exists, and the funniest miss in the set."
+   },
+   {
+    "item": "2 Star Ring: rings turning in different directions",
+    "score": 6,
+    "verdict": "small version",
+    "note": "One thin, dim decorative ring turning the other way. This map was judged unreadable a round ago; nothing bright may move near the hatches during play."
+   },
+   {
+    "item": "2 Star Ring: structure regroups like a puzzle cube",
+    "score": 4,
+    "verdict": "after the contest",
+    "note": "Changes structure and targets; large cost, and it fights readability."
+   },
+   {
+    "item": "2 Star Ring: small ships pass between",
+    "score": 6,
+    "verdict": "small version",
+    "note": "Tie it to the chain: each delivery launches one tiny courier ship from that hatch; in the finale they fly a ring."
+   },
+   {
+    "item": "2 Star Ring: station unfolds into a mechanical flower when done",
+    "score": 8,
+    "verdict": "build now",
+    "note": "Solar-panel petals fan out from the rim only after the last letter, when the rules have stopped. Builds on the existing station lights and ARCHIVE UNLOCKED."
+   },
+   {
+    "item": "2 Alien night market (UFO beam, nodding aliens, tentacle mailbox, city party)",
+    "score": 7,
+    "verdict": "teaser only",
+    "note": "Standing rule. One 'coming' card: a UFO beam lifts a letter while three heads nod. About 1 h, only if time is left."
+   },
+   {
+    "item": "2 Wormhole post office (stretch and pop out, orbiting fragments, flip, ages emerging)",
+    "score": 7,
+    "verdict": "teaser only",
+    "note": "Standing rule. A static 'coming' mount in the album with a letter drawn stretched into a spiral is enough."
+   },
+   {
+    "item": "3 Pigeon: smug after a streak",
+    "score": 8,
+    "verdict": "build now",
+    "note": "Chest out, 6 % taller, lean back, from combo 3; a foot tap from combo 5. Pure transform on the existing poses."
+   },
+   {
+    "item": "3 Pigeon: sudden terror before a letter hits the wall",
+    "score": 9,
+    "verdict": "build now",
+    "note": "In the last 0.4 s of a doomed flight and in slow motion: feathers pop, eye overlay goes wide, or wings over eyes. Fixes the critics' 'statue while the letter flies'."
+   },
+   {
+    "item": "3 Pigeon: hypnotic head-bob on the combo beat",
+    "score": 6,
+    "verdict": "small version",
+    "note": "The head shake on a beat is exactly the Douyin pigeon's signature, so it is the one reaction with a copying risk. Put the beat in the feet: the postmark stomp that already exists, faster with the combo. Keep the head still."
+   },
+   {
+    "item": "3 Pigeon: faints on a miss",
+    "score": 8,
+    "verdict": "small version",
+    "note": "Full tip-over with circling stars only when a combo of 3 or more breaks or the last letter misses; an ordinary miss keeps the short flinch. He must be up again within 0.45 s for the next wind-up."
+   },
+   {
+    "item": "3 Pigeon: powers up on a run of perfects",
+    "score": 6,
+    "verdict": "small version",
+    "note": "A gold rim and two after-images at three perfects in a row. Worth little until PERFECT is made rarer by the rules builder (now about a third of deliveries on the Moon)."
+   },
+   {
+    "item": "3 Pigeon: gives up and lies flat after repeated misses",
+    "score": 9,
+    "verdict": "build now",
+    "note": "After three misses in a row he lies on his back and throws the next letter lying down with one wing: the existing wind-up pose drawn rotated. The most original, most clip-worthy reaction, and it turns the worst moment of a round into the funniest."
+   },
+   {
+    "item": "4 Signature: chain celebration",
+    "score": 10,
+    "verdict": "build now",
+    "note": "This is the fix for 'no peak at letter 10' and 'nothing memorable to share', provided: the wake follows deliveries (not PERFECT); nothing woken is lost on a miss; the finale plays what this round woke, so 6 of 10 visibly leaves parts asleep and the card can say '4 STILL ASLEEP' (the reason for a second round); the card waits or slides so the finale is seen; a tap skips it; it ends on a held frame with place, day and count so a screenshot explains itself."
+   },
+   {
+    "item": "5 Squash and stretch",
+    "score": 9,
+    "verdict": "small version",
+    "note": "Same as 1.3: whole-picture thump between letters; tower-only squash needs the tower baked as its own layer (about 1 h per map), so do that on Chang'an only."
+   },
+   {
+    "item": "5 Pigeon head-bob on the beat",
+    "score": 6,
+    "verdict": "small version",
+    "note": "As above: stomp on the beat, not a head shake."
+   },
+   {
+    "item": "5 Leaning out of a window, reaching for the letter",
+    "score": 9,
+    "verdict": "build now",
+    "note": "Same as 1.4; one 'resident' per map (hands, gloved hands, octopus arm, robot arm, hatch claw)."
+   },
+   {
+    "item": "5 Building lights up floor by floor",
+    "score": 9,
+    "verdict": "build now",
+    "note": "Nearly free: Chang'an already keeps a list of lamp positions, the Star Ring already lights per delivery. The backbone of the chain."
+   },
+   {
+    "item": "5 Postmark impact and particle burst",
+    "score": 6,
+    "verdict": "small version",
+    "note": "Already in the game (seal slapped on, ring of sparks, burst, shake, flash). Only make the tenth one larger; more on every letter would add noise to an already flat tempo."
+   },
+   {
+    "item": "5 Model explodes and reassembles",
+    "score": 5,
+    "verdict": "after the contest",
+    "note": "Needs every scene split into parts; the Star Ring flower gives the same pleasure for one map."
+   },
+   {
+    "item": "5 Magnetic capture, orbit and fling",
+    "score": 5,
+    "verdict": "after the contest",
+    "note": "It is a mechanism, not decoration; the earlier search found no fair placement for a flung slingshot."
+   },
+   {
+    "item": "5 Wormhole stretch and vanish",
+    "score": 6,
+    "verdict": "teaser only",
+    "note": "Belongs to a map that is only 'coming'."
+   },
+   {
+    "item": "5 Building walks on legs",
+    "score": 6,
+    "verdict": "after the contest",
+    "note": "See 1.2."
+   },
+   {
+    "item": "5 Whole city dancing in sync",
+    "score": 8,
+    "verdict": "small version",
+    "note": "The finale only: everything woken this round moves on one shared beat (two-frame nods, lamp pulses, the pigeon's stomp). No new dancers drawn beyond what the chain already woke."
+   }
+  ],
+  "overall": 8,
+  "buildList": [
+   {
+    "what": "1. Shared 'alive' kit: wake level (letters delivered this round), one beat clock, an optional scene hook drawn after the back layer, and the finale sequencer",
+    "perMap": "All five maps. Finale: 2 s after the last letter, everything woken moves on the beat, tap skips, the card slides up from the foot or waits, ends on a held frame with place, day and 'n OF 10 AWAKE'. Calls the fanfare, seal and new-best sounds that exist but are never called. Move the TOWER FULL banner off the courier.",
+    "hours": 5,
+    "why": "Directly answers the critics' 'no peak at the tenth letter' and 'the dance is hidden'. Without the card and banner fix no other motion on this list is seen."
+   },
+   {
+    "what": "2. Pigeon reaction kit as page-level transforms and overlays over the five existing poses (no new poses in the five painters)",
+    "perMap": "All maps: smug from combo 3, terror in the last 0.4 s of a doomed flight, lying flat after three misses and throwing from the floor, faint with stars when a combo of 3+ breaks, stomp on the beat. Per map: a head-anchor entry for the eye overlay and one map gag (Moon: jet-pack spin on a miss; Star Ring: slow tumble; Lagoon and Atlantis: bubbles from the hood).",
+    "hours": 6,
+    "why": "The pigeon is the personality and the clip. Adding poses to five separate painters would cost about 1 h per pose per map; transforms on the existing save/scale block cost once."
+   },
+   {
+    "what": "3. Chang'an full chain (the first-visit map and the one the demo should link to)",
+    "perMap": "Per delivery: resident's hands take the letter, that storey's lanterns brighten, one far-city district lights its windows. At 3: the ridge creature yawns. At 6: stomping dancers' silhouettes on the terrace. At 9: the lamp wheel lights. At 10: lantern strings hoisted, everything pulses, the pigeon whirls. Tower baked as its own layer for a true squash.",
+    "hours": 5,
+    "why": "Every newcomer's first round is here, so this is where a first-round smile and a screenshot are won."
+   },
+   {
+    "what": "4. Light chain on the Lagoon, the Moon and the Star Ring (lights + one resident + one finale each)",
+    "perMap": "Lagoon (my proposal, Venice 1500): gloved hands at the arch; arch lamps and gondola lanterns light per letter; two bronze bell-strikers on the tower top hammer the bell on each delivery (Venice's clock tower with its strikers dates from 1499; verify); carnival masks peep at 6; finale: the winged-lion vane flaps, the shoal swims a ring, and the grouper that eats mail burps bubbles on the beat. Moon: robot arm grab, hatch lamps, petals on the lit ring, two astronauts at 6, high-five and all dishes nodding at 10. Star Ring: one tiny ship per delivery, existing station lights, dim counter-ring, panels unfold into a flower at 10.",
+    "hours": 8,
+    "why": "About 2.5 to 3 h per map. Gives each day's map its own ending, which also helps 'fresh content'. The villain joining the party is the Lagoon's shareable joke."
+   },
+   {
+    "what": "5. Music-box layers: one generated voice added per delivery on the shared beat, full loop in the finale",
+    "perMap": "All maps, one scale per place. Visuals must work with sound off.",
+    "hours": 2.5,
+    "why": "Makes the build-up audible and gives the stomp a beat. Below the visual items because sound in the Reddit webview is still unverified."
+   },
+   {
+    "what": "6. Atlantis chain, only if the map is playable by 6 December",
+    "perMap": "Octopus arm slaps each door shut with a sucker postmark; statue eyes open every second delivery; clams snap on the beat; finale: the shoal forms one huge pigeon.",
+    "hours": 4.5,
+    "why": "The strongest single image of the proposal, but the map has no rules yet."
+   },
+   {
+    "what": "7. If time is left: pop-up strip unfold on map change, and one 'coming' card (UFO beam, mailbox on legs)",
+    "perMap": "Shared; the two teaser maps only as cards.",
+    "hours": 2.5,
+    "why": "Pleasant, not decisive. Cut first."
+   }
+  ],
+  "blockers": [
+   "src/proto/rescue.ts is being edited by other builders right now (git shows it modified). The motion work should live in a new file with one-line hooks and start only when the play builder is done.",
+   "The result card covers y 92-524 and the TOWER FULL banner crosses the perch, so today any finale and any pigeon dance would be hidden. Fixing that is part of item 1 and competes with the 1.6 s card-ready time the critics praised; a tap must skip the finale.",
+   "Fairness of appearance: every tower and its windows are baked into one full-screen back layer and holes are drawn at rule positions. Nothing may move a window while a letter is in flight; squash only between letters. Residents and petals must never make an open window look shut or hide a mouth edge.",
+   "Decoration must read only the score, letter number and clock, use hash() and never feed the rules; tools/rescue-check.mjs and the referee must pass unchanged.",
+   "History for Chang'an, from memory and NOT checked against sources in this pass: mass sky lanterns and the dragon-lantern dance are later than Tang; rows of small roof beasts are later. Proposed replacements (lamp wheel, stomping-song dancers, whirl dance, ridge-end creature) and the Venice bell-strikers need one source check before any text claims them.",
+   "Originality: the head shake on a beat is the Douyin pigeon's signature. Keep the beat in the feet (the existing postmark stomp).",
+   "Tempo is already a major finding (slow motion on every letter). In-play reactions must stay under 0.3 s and never delay the next throw; the big motion belongs in the finale.",
+   "PERFECT and gold are too common; a gold-only finale would be seen too often. The chain follows deliveries; any gold variant waits for the rules builder's fix.",
+   "Atlantis has a painted scene but no rules; alien market and wormhole stay teasers.",
+   "Total for items 1 to 5 is about 26 h of code-drawn work, beside open blockers that matter more to judges (server and real board, feed card, bottom clipping, ladder tuning). If only one day can be spared: items 1, 2 and 3 (16 h).",
+   "Nothing here was built, run or seen; costs are estimates from reading the code, and no person has yet played the current build."
+  ],
+  "summary": "On delight and shareability the proposal scores 8: its best ideas are cheap in this codebase, and they answer what the critics found missing. I read the code and the reviews only; nothing was edited, built or run.\n\n**Does the chain celebration fix the missing peak?** Yes, with four conditions:\n- The wake follows deliveries, not PERFECT, and a miss never takes anything back.\n- The finale plays what this round woke, so 6 of 10 leaves parts visibly asleep. That is the reason for a second round (\"4 STILL ASLEEP\").\n- The card and the TOWER FULL banner must stop covering the tower and the pigeon, or nothing is seen.\n- It ends on a held frame with place, day and count, so a screenshot explains itself in a comment thread.\n\n**What makes a player smile in the first round:**\n- A resident's hands taking the letter at the window.\n- The storey lighting up.\n- A small squash of the picture on entry.\n- A pigeon that reacts while the letter flies.\n\n**Which pigeon reactions carry the personality:**\n- Lying flat after three misses and throwing the next letter from the floor.\n- Terror just before a doomed letter hits.\n- Smug chest-out on a streak.\n- The Moon's jet-pack spin on a miss.\n\nThe head shake on a beat is the one to avoid, because it is the Douyin pigeon's signature. Put the beat in the feet, using the postmark stomp that already exists.\n\n**Cost reality from the code:**\n- Every tower is baked into one full-screen back layer. Tower-only squash needs a layer split (about 1 h per map), and windows must not move while a letter flies.\n- The courier has five poses in five separate painters. Reactions should be transforms and overlays at page level, not new poses.\n- Lights per delivery are nearly free: Chang'an keeps a lamp list, and the Star Ring already lights per letter.\n\n**Build order (about 26 h for the first five):**\n1. Shared kit and finale: 5 h.\n2. Pigeon reaction kit: 6 h.\n3. Chang'an full chain: 5 h.\n4. Light chains on the Lagoon, the Moon and the Star Ring: 8 h.\n5. Music-box layers: 2.5 h.\n6. Atlantis chain, only if the map becomes playable: 4.5 h.\n7. Pop-up unfold and one teaser card: 2.5 h.\n\nIf only one day can be spared, do items 1 to 3 (16 h).\n\n**For the Lagoon, which the proposal skips:** bronze bell-strikers hammer on each delivery, arch and gondola lanterns light, carnival masks peep out, and in the finale the mail-eating grouper burps bubbles on the beat.\n\n**Replace for history:** sky lanterns, the dragon dance and the row of roof beasts do not safely fit Tang Chang'an. Use a lamp wheel, lit city windows, stomping dancers and a whirl dance instead. This is from memory and needs a source check.\n\n**After the contest or teaser only:** regrouping towers, legs, explode-and-reassemble, magnetic fling, the puzzle-cube ring, alien market and wormhole.\n\nFiles read:\n- /Users/xiaoxuansu/second-guess/STATUS.md\n- /Users/xiaoxuansu/second-guess/docs/design/PIGEON_POST_ROUND03_MOTION.md\n- /Users/xiaoxuansu/second-guess/docs/reviews/play/rescue-round3.json\n- /Users/xiaoxuansu/second-guess/src/proto/scenes/types.ts\n- /Users/xiaoxuansu/second-guess/src/proto/scenes/changan.ts\n- /Users/xiaoxuansu/second-guess/src/proto/rescue.ts"
+ },
+ {
+  "lens": "clarity",
+  "items": [
+   {
+    "item": "1.1 Transform and regroup (layers turn, floors extend, windows rearrange)",
+    "score": 2,
+    "verdict": "after the contest",
+    "note": "On Chang'an, Lagoon, Atlantis and Moon the rules fix the five mouths at RACK x 296, y 168-398. Any picture that moves a window makes the target seem to move when it does not. The Star Ring already has the honest form: the rules turn the ring. New window layouts need new throws and a new fairness pass."
+   },
+   {
+    "item": "1.2 Building with legs that walks off",
+    "score": 1,
+    "verdict": "after the contest",
+    "note": "A moving target is a rule, not decoration: it needs referee support and a full fairness pass. Drawn without the rule, it is the worst case of a target that looks moved. Possible only as a post-round gag, and that cannot be done well in four days."
+   },
+   {
+    "item": "1.3 Elastic deformation of the tower on impact; rhythmic sway on a streak",
+    "score": 5,
+    "verdict": "small version",
+    "note": "The tower is baked into the same layer as the sky (changan.ts bake: sky, far, terrace, pavilion, tower on one canvas), and the windows are drawn separately at fixed coordinates. Bending the tower means splitting the bake in every scene, and the windows would then either detach or be drawn off their true mouths. Small version: the impact kicks the parts that already swing (lanterns, banner, flags, antennae) plus the existing 2.5 px window jolt and screen shake. The streak sway happens only in the gap between letters and is zero while a letter is in the air."
+   },
+   {
+    "item": "1.4 Mechanical music box (window opens, resident takes the letter, shuts, lamp, stamp; whole building runs after ten)",
+    "score": 8,
+    "verdict": "build now",
+    "note": "Safe if the resident appears only in the window that has just taken a letter, after the entry, inside the window rectangle, for at most 0.5 s before the door and seal that already exist. Never put a resident in an open window during a flight: on the Lagoon a head out of a window is the moray (blocked), and two eyes in a dark window is its warning. The full music-box run comes after the last letter resolves."
+   },
+   {
+    "item": "1.5 Pop-up postcard unfolding as map transition",
+    "score": 6,
+    "verdict": "small version",
+    "note": "Cheap as horizontal strips of the baked back layer (the banner already uses this trick), at most 0.6 s. It must not delay the first throw: the critics scored the 0.75 s to first throw at 8. Play it under the slip while the first wind-up runs, and not in the feed card. Last on the list."
+   },
+   {
+    "item": "2 Chang'an: roof beasts wake and stretch",
+    "score": 7,
+    "verdict": "small version",
+    "note": "Above y 168 and right of x 280, outside the flight corridor, so safe. One pair of ridge-end ornaments, two frames, waking once at a set delivery count. History, from memory and unchecked: a row of small beasts on the eave is a later convention; Tang roofs carried an owl-tail ornament at the ridge ends. Wake that, not a parade of beasts."
+   },
+   {
+    "item": "2 Chang'an: dragon dance coiling round the tower",
+    "score": 3,
+    "verdict": "small version",
+    "note": "A body coiling round the tower crosses the window column and the last 40 px of the approach, where the round is decided and the slow motion sits. Small version: finale only, after the last letter resolves, passing behind the tower in the far layer and over the roof. History unchecked: dragon performances are older than Tang, but the modern cloth-and-pole dragon should be confirmed. A lamp wheel or lamp tree is the safer signature of a Tang lantern night."
+   },
+   {
+    "item": "2 Chang'an: residents lean out for letters",
+    "score": 8,
+    "verdict": "build now",
+    "note": "Same staging as 1.4. On Chang'an the servant's lantern hanging left of a window (x - 9, amber blinking, then red) is the shutter warning from letter 7. A resident must not carry a lamp or reach left of the corner post."
+   },
+   {
+    "item": "2 Chang'an: perfect round, a thousand sky lanterns and a Tang-style pigeon dance",
+    "score": 7,
+    "verdict": "small version",
+    "note": "After the round only, so it hides nothing. 60 to 90 pre-baked lantern sprites is affordable; a thousand is not needed. History unchecked: sky lanterns in 750 are doubtful, so use hoisted lanterns and a lamp wheel lighting up unless the culture check clears them. The dance can be an original whirl in the spirit of the Sogdian whirl dance that was fashionable in Tang Chang'an. The card appears 1.15 s after the tenth letter and covers y 92-524, so today it would hide all of this."
+   },
+   {
+    "item": "2 Atlantis: giant octopus opens and shuts the pigeonholes with its arms",
+    "score": 4,
+    "verdict": "small version",
+    "note": "Arms lying across the window column hide open against shut, the one state the player must read. Atlantis also has no rules yet. Small version: the octopus sits on the roof or behind the tower, and one arm tip appears only inside the 0.13 to 0.3 s shutting animation of the window that just filled, as a skin of the existing door. No arm ever crosses an open window."
+   },
+   {
+    "item": "2 Atlantis: shells open like mouths to take letters",
+    "score": 8,
+    "verdict": "build now",
+    "note": "This makes the play clearer: an open shell is open, a clamped shell is shut. The painted gape must equal mouthOf() exactly, so that a shell that looks wider than the true mouth does not teach wrong taps. It depends on Atlantis getting a rules entry; until then it lives only in the scene specimen."
+   },
+   {
+    "item": "2 Atlantis: statues slowly open their eyes at the bell",
+    "score": 8,
+    "verdict": "build now",
+    "note": "A few pixels on parts that are already painted, and no risk if the statues are away from the corridor. A good step in the chain. If the chosen Atlantis mechanism is the bell's ripple, the eyes must open on a delivery, not on the bell, so they are not read as a force warning."
+   },
+   {
+    "item": "2 Atlantis: perfect round, a shoal forms one huge pigeon",
+    "score": 7,
+    "verdict": "small version",
+    "note": "After the round only. 70 to 90 fish, each a 2 x 1 mark moving from shoal positions to the points of a pigeon bitmap, in the upper left water. It is cheap and a good picture to share. During play the shoal stays in the far layer, small and dim."
+   },
+   {
+    "item": "2 Moon: magnet devices unfold like mechanical flowers",
+    "score": 4,
+    "verdict": "small version",
+    "note": "The docking ring's lamp is the rule signal: amber blinking means the magnet is coming, cyan with arcs means it is on and pulling. Petals that unfold on their own would be read as a magnet state. Small version: petals fold over a hatch as its shut state, and all open as a flower in the finale. No cyan or blinking amber on decoration."
+   },
+   {
+    "item": "2 Moon: small robots reach out arms to catch letters",
+    "score": 5,
+    "verdict": "small version",
+    "note": "An arm that reaches for a flying letter says the catch zone is bigger than the mouth, and on the Moon the magnet already drags capsules onto rims (DRAGGED!). Small version: the arm comes out only after the letter is inside, pulls it in, and the hatch shuts. This is the Moon's resident."
+   },
+   {
+    "item": "2 Moon: astronauts tumble weightless and high-five",
+    "score": 6,
+    "verdict": "small version",
+    "note": "Two figures about 10 units tall in the upper left sky (y under 150), dim, slow, away from the arc. One tumbles from an early delivery; the high-five is in the finale. Their white must be duller than the capsule's."
+   },
+   {
+    "item": "2 Moon: on a miss the jet pack spins the pigeon on the spot",
+    "score": 8,
+    "verdict": "build now",
+    "note": "At the perch, after the letter resolves, far from the tower. A rotation of the courier sprite about its middle for at most 0.7 s, and he must be upright again before the next wind-up so the throw point reads true."
+   },
+   {
+    "item": "2 Star Ring: rings turning in different directions",
+    "score": 3,
+    "verdict": "small version",
+    "note": "The hatch ring really turns under the rules and speeds up through the level. A counter-turning ring beside it makes its speed harder to judge, and this map was called unreadable one round ago. Small version: a hub disc under r 20 or a far, dim ring behind, slow; the bright counter-turn only in the finale."
+   },
+   {
+    "item": "2 Star Ring: structure regrouping like a puzzle cube",
+    "score": 1,
+    "verdict": "after the contest",
+    "note": "It changes where the hatches are, so it is a rule change on the hardest map."
+   },
+   {
+    "item": "2 Star Ring: small ships passing between",
+    "score": 3,
+    "verdict": "small version",
+    "note": "The letter here is a capsule, and a small bright ship looks like a second letter. Far layer only: at most 4 units, dim, outside the ring's draw radius (about 100 from the hub at 236, 292), and never during letters 1 and 2."
+   },
+   {
+    "item": "2 Star Ring: when done, the station unfolds into a mechanical flower",
+    "score": 7,
+    "verdict": "small version",
+    "note": "After the round. The five hatch covers open outward as petals with the station lights that already exist; it builds on ARCHIVE UNLOCKED. The ring picture is drawn at a given angle, so petals are five small sprites turned with it."
+   },
+   {
+    "item": "2 Alien market: UFO tractor beam takes letters",
+    "score": 3,
+    "verdict": "teaser only",
+    "note": "Unless the beam is the tap itself, it takes the letter out of the player's hands. A design question for a later map."
+   },
+   {
+    "item": "2 Alien market: aliens nod together to the music",
+    "score": 6,
+    "verdict": "teaser only",
+    "note": "Harmless crowd motion if kept under the corridor; it is the natural loop for the 'coming' stamp."
+   },
+   {
+    "item": "2 Alien market: mailbox reaches out a long tentacle",
+    "score": 3,
+    "verdict": "teaser only",
+    "note": "A reaching target implies a bigger catch zone than the rules give. It needs its own rule."
+   },
+   {
+    "item": "2 Alien market: perfect round becomes a party",
+    "score": 6,
+    "verdict": "teaser only",
+    "note": "Fine as a post-round finale, later."
+   },
+   {
+    "item": "2 Wormhole: letter stretches, warps and pops out the other end",
+    "score": 2,
+    "verdict": "teaser only",
+    "note": "Stretching the letter hides where it is, which is the thing the player aims. It could only work as a rule with a clearly drawn exit point."
+   },
+   {
+    "item": "2 Wormhole: fragments orbit a black hole",
+    "score": 3,
+    "verdict": "teaser only",
+    "note": "Many moving bodies of the letter's size in the corridor. Far layer only if ever."
+   },
+   {
+    "item": "2 Wormhole: space flips, the building inverts",
+    "score": 1,
+    "verdict": "teaser only",
+    "note": "The target changes place, so it is a rule."
+   },
+   {
+    "item": "2 Wormhole: buildings of different ages come out one by one",
+    "score": 5,
+    "verdict": "teaser only",
+    "note": "A nice loop for the 'coming' stamp, reusing the five towers small."
+   },
+   {
+    "item": "3 Pigeon: smug after a streak (chest out, head up)",
+    "score": 9,
+    "verdict": "build now",
+    "note": "The courier stands at about x 54, y 470, drawn 1.5 times, far from the tower. It takes no attention from the letter because it plays in the gap."
+   },
+   {
+    "item": "3 Pigeon: sudden terror as the letter is about to hit",
+    "score": 6,
+    "verdict": "small version",
+    "note": "If the terror starts while a tap could still save the letter, it becomes a new 'tap now' light, which the owner ruled out after letter 2. Show it only once the letter cannot be saved (the same condition that turns the ring grey), or when a tapped letter is doomed. During the saveable part he only follows the letter with his head."
+   },
+   {
+    "item": "3 Pigeon: hypnotic head-bob on the combo beat",
+    "score": 9,
+    "verdict": "build now",
+    "note": "Driven by the clock and the combo count, faster as the combo grows. It must not be tied to the tap window, or it becomes a metronome that plays the game for the player."
+   },
+   {
+    "item": "3 Pigeon: fainting on a miss",
+    "score": 8,
+    "verdict": "build now",
+    "note": "At most 0.8 s, and he is up before the wind-up (the last 34 steps of the gap), so the letter always leaves from a standing bird. A first-day player misses 3 to 5 letters a round, so it must be funny, not a punishment, and never lengthen the gap."
+   },
+   {
+    "item": "3 Pigeon: powering up on a run of perfects",
+    "score": 6,
+    "verdict": "small version",
+    "note": "A posture and a few rising marks in the place's own colour. Not gold and not a beating ring: gold beating is the lesson signal of letters 1 and 2. With PERFECT as common as it is now it would fire most rounds, so it should wait for the PERFECT band fix or need three in a row."
+   },
+   {
+    "item": "3 Pigeon: giving up and lying flat after repeated misses",
+    "score": 7,
+    "verdict": "small version",
+    "note": "After three misses in a row he throws the next letter lying down, with a wing flick from the same throw point. He must stand up at the first delivery. He must not taunt a newcomer: the critics already read DO THAT AGAIN! as a taunt."
+   },
+   {
+    "item": "4 Chain celebration (each delivery wakes one more part; everything moves on the last letter)",
+    "score": 9,
+    "verdict": "build now",
+    "note": "This answers the critics' 'no peak at letter 10' and 'nothing memorable to share'. Conditions: each wake step is a function of the delivered count and the clock and writes nothing into the rules; it lasts at most 0.5 s inside the existing gap; woken parts idle at low amplitude and only in the safe zones (roof above y 168, tower foot, far skyline, bottom corners, inside shut windows); the full chorus starts only after the tenth letter resolves. A round of 6 delivered still gets a smaller bow. The biggest tier is kept for 10 of 10."
+   },
+   {
+    "item": "5 Squash and stretch of the model",
+    "score": 6,
+    "verdict": "small version",
+    "note": "On the pigeon, on swinging attachments and on the window that just took a letter (inside its own rectangle). Not on the whole tower and not on the letter in flight, whose drawn size is its hit size."
+   },
+   {
+    "item": "5 Pigeon head-bob on the beat",
+    "score": 9,
+    "verdict": "build now",
+    "note": "See section 3. The existing idle bob is 1 px and cannot be seen."
+   },
+   {
+    "item": "5 Leaning out of a window, reaching for the letter",
+    "score": 7,
+    "verdict": "build now",
+    "note": "Only after the letter is in, as in 1.4. A hand reaching for a letter still in the air is the same problem as the robot arm."
+   },
+   {
+    "item": "5 Building lights up floor by floor",
+    "score": 7,
+    "verdict": "small version",
+    "note": "On Chang'an and the Star Ring an open window is lit and a shut one dark; the code says open against shut is a difference of brightness. Lighting the floors as they fill would reverse that. Put the count on parts that are not windows: the eave and roof lanterns that already swing on Chang'an (start them dim, light one per delivery), the belfry, the antenna, the hub. Keep halos under 6 units near the mouths; the current 20-unit glow sprite would wash over a letter in its last frames."
+   },
+   {
+    "item": "5 Postmark impact and particle burst",
+    "score": 7,
+    "verdict": "small version",
+    "note": "Mostly there already: the seal slap with eight sparks, bursts, shake of 4 and 7. Only tuning is left, and the sounds the critics found defined but never called. Bursts must be dead before the next throw."
+   },
+   {
+    "item": "5 Model explodes and reassembles",
+    "score": 3,
+    "verdict": "after the contest",
+    "note": "During play it hides the targets. As an intro it is the pop-up postcard done more expensively; as a finale the Star Ring flower covers it."
+   },
+   {
+    "item": "5 Magnetic capture, orbit and fling",
+    "score": 5,
+    "verdict": "after the contest",
+    "note": "A mechanic, not decoration. The fair half is already in: the Star Ring's swing-in and rail grip. The fling was tried and found unfair (594 placements, none fair, per STATUS)."
+   },
+   {
+    "item": "5 Wormhole stretch and vanish",
+    "score": 2,
+    "verdict": "teaser only",
+    "note": "See the wormhole entry."
+   },
+   {
+    "item": "5 Building walks on legs",
+    "score": 1,
+    "verdict": "after the contest",
+    "note": "See 1.2."
+   },
+   {
+    "item": "5 Whole city dancing in sync",
+    "score": 7,
+    "verdict": "small version",
+    "note": "Finale only: the five window residents, the pigeon and three or four far figures on one beat for about 2.5 s after the last letter."
+   }
+  ],
+  "overall": 6.5,
+  "buildList": [
+   {
+    "what": "1. Chain engine and a visible finale (shared)",
+    "perMap": "Shared, no per-map cost. A wake level equal to letters delivered and a wake time, both read from state the page already has. One optional hook per scene, called once behind the flight and once in front, plus a finale flag. The finale runs about 2.5 s after the tenth letter resolves; a touch skips it and the card follows. Move the TOWER FULL band off the courier. Call the fanfare, seal and best sounds that exist but are never called.",
+    "hours": 5,
+    "why": "Without the delay nothing built below is seen at the peak: the card comes 1.15 s after the last letter and covers y 92-524, tower and courier included. This fixes the critics' 'no peak at letter 10' directly."
+   },
+   {
+    "what": "2. Pigeon reactions (shared puppet)",
+    "perMap": "About 4.5 h shared plus 0.5 h per map (7 h). Draw the courier into one small off-screen canvas each frame, then put it on stage in slices with a transform. That gives all five dressed couriers the head-bob (top slice, 2 to 3 units, rate from the combo), smug (chest slice forward, head up), faint (tip over about the feet, at most 0.8 s), flat (lying, throws with a wing flick), jet-pack spin on the Moon, head following the letter, and terror only once the letter cannot be saved. Per map: head and eye anchors and one look at each pose.",
+    "hours": 7,
+    "why": "Highest value for the least risk to play: he stands at x 54, y 470, far from tower and corridor. Doing it as a wrapper avoids extending the five-pose contract in five courier files. All moves are original."
+   },
+   {
+    "what": "3. Chang'an chain (the demo map; do it first and in full)",
+    "perMap": "5 h. Delivery 1 to 5: the window that took the letter shows a resident's sleeves taking it before the leaves close (one 12 x 14 sprite, two frames), and one eave lantern goes from dim to lit. 6: the ridge-end ornaments stretch. 7: the banner snaps taut and flies higher. 8: lit windows in the far skyline come on. 9: a far lamp wheel starts to turn behind the terrace. 10 and finale: all lanterns pulse on one beat, the residents bob, lanterns are hoisted up the sky left of the tower, a dragon passes behind the tower once, the pigeon does his whirl. Nothing hangs left of a window, since that is the shutter servant's lantern.",
+    "hours": 5,
+    "why": "The critics advise linking the demo to a Chang'an post, and every first visit starts here."
+   },
+   {
+    "what": "4. Lagoon chain (proposed; the owner's note has none)",
+    "perMap": "3.5 h. Theme: the drowned bell tower wakes for carnival. 1 to 5: a gloved hand takes the letter, the shutter closes and a carnival mask hangs on it (masks only on shut windows, never eyes in an open dark one, which is the moray's warning). 6: the bell in the belfry starts to swing, with no ripple rings, since rings would read as a force. 7: a crab band comes out at the tower foot. 8: the winged lion relief on the roof yawns and lifts its wings. 9: the lantern of a gondola hull at the surface, top of the picture, comes on and the hull rocks. Finale: the bell tolls, masks nod on one beat, the lion flies one lap behind the tower, streamers drift up, the pigeon bows and blows one large bubble. No decorative fish of the grouper's size in its band (around y 150-265), and nothing that looks like the tide arrow.",
+    "hours": 3.5,
+    "why": "It keeps the Lagoon in the same language as the other maps without touching the tide, the grouper or the moray's signals."
+   },
+   {
+    "what": "5. Moon chain",
+    "perMap": "3.5 h. 1 to 5: a small robot arm comes out after the capsule is in and pulls it inside, and petals fold over the hatch as its shut face. 6: the dish on the roof turns to face Earth. 7: an antenna lamp comes on, white or green, steady. 8: one astronaut tumbles slowly in the upper left sky. 9: a rover at the tower foot nods its camera. Finale: all petals open as a flower, two astronauts high-five, the pigeon does a slow low-gravity backflip. Miss: jet-pack spin. No cyan and no blinking amber anywhere on decoration.",
+    "hours": 3.5,
+    "why": "It keeps the magnet lamp the only thing that blinks near the hatches."
+   },
+   {
+    "what": "6. Star Ring chain",
+    "perMap": "3 h, since station lights per delivery and ARCHIVE UNLOCKED already exist. Add: a claw draws the capsule in before the hatch goes dark, a slow hub disc under r 20 turning the other way from delivery 6, far dim ships outside the draw radius from delivery 8 (never on letters 1 and 2). Finale: the five hatch covers open outward as petals, the counter ring brightens, the pigeon spins on his tether.",
+    "hours": 3,
+    "why": "The map was unreadable one round ago, so everything near the ring stays as it is during play."
+   },
+   {
+    "what": "7. Atlantis chain (only if Atlantis becomes playable)",
+    "perMap": "4 h, after its rules exist. Shells are the pigeonholes: the gape equals the true mouth and they clamp shut with the seal. 1 to 5: the octopus on the roof lowers one arm tip to press the shell shut. 6: the statues' eyes open. 7: lit columns come on one by one. 8: a shoal gathers in the far water. 9: the bell tower's glow rises. Finale: the shoal draws one huge pigeon, the statues blink together, the octopus waves all arms above the roof.",
+    "hours": 4,
+    "why": "The shell as a door makes open against shut clearer than a painted window. It is last among the maps because the map itself is not yet in the game."
+   },
+   {
+    "what": "8. Impact kick on what already swings",
+    "perMap": "1.5 h shared plus 0.3 h per map (3 h). A delivery or a knock adds a decaying impulse to the swing of lanterns, banner, flags and antennae near the tower. Between letters on a combo of 5 or more they swing in time. Amplitude is zero while a letter is in the air.",
+    "hours": 3,
+    "why": "It gives the squash-and-stretch feeling without splitting the baked tower from the sky and without moving any window."
+   },
+   {
+    "what": "9. Pop-up postcard intro",
+    "perMap": "3 h shared, none per map: the baked back layer unfolds in strips for at most 0.6 s while the first wind-up runs. Not in the feed card.",
+    "hours": 3,
+    "why": "Pleasant, but it plays once per map and risks the first three seconds. Cut it first if time is short."
+   },
+   {
+    "what": "10. 'Coming' teasers for the alien market and the wormhole",
+    "perMap": "1.5 h in total, in the album only: two stamps with a small loop each (nodding heads; small towers coming out of a ring). No rules, no map.",
+    "hours": 1.5,
+    "why": "It shows the road ahead without promising mechanics that would break readability."
+   }
+  ],
+  "blockers": [
+   "The finale cannot be seen today: the result card appears 1.15 s after the tenth letter and covers y 92-524 (tower and courier), and the TOWER FULL band is drawn across the courier on Chang'an and the Lagoon. The chain needs about 2.5 s before the card, with touch to skip. That is a change to src/proto/rescue.ts, which other builders are editing now, so it must be scheduled after they finish.",
+   "Window signals are already taken on each map, and decoration must not reuse them: Chang'an, a lantern hanging left of a window blinking amber then red is the shutter warning; Lagoon, two yellow eyes in a dark window is the moray warning and a head out of a window means blocked; Moon, a blinking amber lamp and cyan arcs are the magnet; Star Ring, a lit hatch is an open one. Residents therefore appear only at the window that has just been filled.",
+   "On Chang'an and the Star Ring an open window is lit and a shut one dark. 'Lights up floor by floor' as written would make filled windows the brightest and reverse that reading. The count must go on lanterns, roof and far lights.",
+   "The tower is baked into the same canvas as the sky, and the windows are drawn separately at rule coordinates. Whole-tower bend, sway, rotation or legs would need the bake split in every scene and would show windows away from their true mouths. I recommend against it before the deadline.",
+   "The owner's rule forbids a new 'tap now' light after letter 2. Pigeon terror, a head-bob synced to the tap window, or a reaching arm would each be one. They must depend only on the combo, the clock, or a letter that can no longer be saved.",
+   "Atlantis has no rules entry yet. The octopus and shell items depend on the mechanism the designers pick, and if it is a bell ripple the statue and bell motions must not look like the force warning.",
+   "Chang'an history is unchecked; I ran no search, and these notes are from memory. Sky lanterns in 750 are doubtful, a row of small roof beasts is likely a later convention, and the cloth-and-pole dragon dance should be confirmed. Safer stand-ins: hoisted lanterns, a lamp wheel or lamp tree, ridge-end ornaments, a whirl dance. The culture judge should check before anything is drawn.",
+   "Frame cost is estimated, not measured; I ran nothing. A frame today is two full-stage image copies at 720 x 1280 plus small marks. A safe budget is about 150 more small rectangles and a dozen small sprite draws during play, and about 400 in the finale, with all new sprites baked once. Avoid shadow blur, filters, gradients made per frame and large additive glows. It needs one pass on a mid-range phone inside the real Reddit post, which nobody has done yet.",
+   "Motion does not fix 'PERFECT too common' or the ladder. The top finale tier should need 10 of 10, and the pigeon's power-up should wait for the PERFECT band fix, or it fires in most rounds and stops meaning anything.",
+   "Hours: about 30 for items 1 to 6 and 8, about 38.5 with Atlantis, the intro and the teasers. This competes with the open Reddit blockers (server store, feed card, bottom clipping). Cut line if time runs short: items 1, 2 and 3 in full (17 h), then one resident and the finale on each other map."
+  ],
+  "summary": "Lens: play clarity and fairness. Overall 6.5. Taken literally, about a third of the proposal would hide the letter, the open targets or the tap moment. Staged properly, the chain celebration and the pigeon are the best answer so far to the critics' \"no peak at letter 10\" and \"nothing to share\". I read the files, edited nothing and ran no build; frame costs and the history notes are estimates, not measurements.\n\n**What to keep out of play**\n- **Anything that moves or reshapes the windows.** The rules fix the five mouths on four of the five maps, so turning layers, legs, whole-tower bend and the puzzle cube all make the target look moved. The tower is also baked into the sky layer, so bending it is costly as well as misleading.\n- **Anything that reaches for a flying letter.** Robot arms, tentacles, a tractor beam and an octopus arm all suggest a catch zone bigger than the real mouth.\n- **Anything that reuses a warning already in the game.** A lantern by a window (Chang'an shutters), eyes in a dark window (Lagoon moray), blinking amber or cyan (Moon magnet) and a lit hatch (Star Ring, open) are taken.\n- **Anything in the corridor.** Nothing new of the letter's size or brightness between x 80 and 296: no coiling dragon, passing ships or counter-rings near the hatch ring during play.\n- **Any new \"tap now\" tell.** Pigeon terror only once the letter cannot be saved; the head-bob follows the combo, never the tap window.\n\n**Where motion may sit**\n- **Zones:** the roof above y 168, the tower foot below y 398, the far skyline at low contrast, the bottom corners, inside a window that has just been filled, and the courier's perch at the left.\n- **Timing:** each wake step lasts at most 0.5 s inside the existing gap between letters. Sway is zero while a letter is in the air. The full chorus starts only after the tenth letter resolves.\n\n**What to build, in order**\n1. Chain engine plus a visible finale, about 2.5 s before the card (5 h).\n2. Pigeon reactions as one shared puppet wrapper for all five couriers (7 h).\n3. Chang'an in full, since it is the demo map (5 h).\n4. Lagoon as \"the drowned bell tower wakes for carnival\" (3.5 h).\n5. Moon (3.5 h).\n6. Star Ring (3 h).\n7. Atlantis, once it has rules (4 h).\n8. Impact kick on lanterns and flags, in place of tower squash (3 h).\n9. Pop-up intro (3 h).\n10. Album teasers for the alien market and wormhole (1.5 h).\n\nThat is about 30 h for the playable maps and 38.5 h for everything. If time runs short, do items 1 to 3 in full (17 h), then one resident and the finale on each other map.\n\n**Main blockers**\n- The card covers the tower and courier 1.15 s after the last letter, so no finale can be seen until that changes. That change is in src/proto/rescue.ts, which other builders hold now.\n- \"Lights up floor by floor\" would reverse the open-is-lit reading on Chang'an and the Star Ring; the count has to go on lanterns and roof lights instead.\n- Sky lanterns, the row of roof beasts and the dragon dance need a history check before drawing.\n- Frame cost needs one real-phone pass inside the Reddit post.\n\nFiles read: /Users/xiaoxuansu/second-guess/STATUS.md, /Users/xiaoxuansu/second-guess/docs/design/PIGEON_POST_ROUND03_MOTION.md, /Users/xiaoxuansu/second-guess/docs/reviews/play/rescue-round3.json, /Users/xiaoxuansu/second-guess/src/proto/scenes/types.ts, /Users/xiaoxuansu/second-guess/src/proto/scenes/changan.ts, /Users/xiaoxuansu/second-guess/src/proto/rescue.ts; /Users/xiaoxuansu/second-guess/src/game/rescue.ts for its exported constants only."
+ },
+ {
+  "lens": "craft",
+  "items": [
+   {
+    "item": "1a Transform and regroup (Monument Valley): storeys turn, roof lifts, windows rearrange",
+    "score": 3,
+    "verdict": "after the contest",
+    "note": "Window positions are RACK geometry in the rules and every throw is fairness-checked against them; moving them is a rules change, not decoration. Small safe echo only: the roof lifts 3-4 units and drops back at TOWER FULL (free once the tower is its own layer)."
+   },
+   {
+    "item": "1b Building with legs (Howl)",
+    "score": 2,
+    "verdict": "after the contest",
+    "note": "Highest cost in the list and it moves the targets, so it is a new mechanism with new fairness proofs. In code-drawn 2D a walk cycle for a 5-storey tower is 8-12 h alone. At most a 1 h gag on the finale of one later map (tower lifts its skirt, two feet tap twice, sits back); not needed."
+   },
+   {
+    "item": "1c Elastic deformation on hit; sway on a streak",
+    "score": 9,
+    "verdict": "build now",
+    "note": "Best value in the document. One shared routine in the page: draw the tower layer with a scale about its base (squash 4-6 % for 0.18 s, damped spring), sway by row offsets like the Chang'an banner already does. Needs the tower split out of the baked back layer (see blockers). Holes must be drawn inside the same transform so mouths stay glued to the picture; the rule mouths do not move, so keep the amplitude under ~3 units at the top window."
+   },
+   {
+    "item": "1d Mechanical music box: resident takes the letter, door shuts, lamp lights, stamp lands; all run together after ten",
+    "score": 8,
+    "verdict": "small version",
+    "note": "Half exists already (door leaves slide shut in 0.13 s, seal slapped, sparks). Small version: one baked 10x12 resident or arm per map that reaches out for 0.2 s inside Scene.hole using the existing `since`, plus one synth voice added per wake level. The 'runs like a music box' part is the finale of the wake system, not a separate build."
+   },
+   {
+    "item": "1e Pop-up postcard unfold as the map transition",
+    "score": 6,
+    "verdict": "small version",
+    "note": "Cheap in 2D: draw the baked back in 6-8 horizontal strips with scaleY folding open over 0.5 s from the stamp's rectangle. 1.5-2 h shared, zero per map. Only on a map change from the album or card, NEVER on first load: the critics' top 'keep' is a throw 0.75 s after load. Lowest priority of the builds."
+   },
+   {
+    "item": "2 Chang'an: roof beasts wake and stretch",
+    "score": 5,
+    "verdict": "small version",
+    "note": "Culture: the row of small running beasts on roof hips is a Ming-Qing feature; Tang roofs carry chiwei (owl-tail ridge ends) and hang wind bells from eave corners. Swap to what is true to 750: eave bells that ring on a hit, and the chiwei pair flicking once. 1 h. Roofs are painted by eave()/topRoof() so tips are known coordinates."
+   },
+   {
+    "item": "2 Chang'an: dragon dance coiling round the tower",
+    "score": 4,
+    "verdict": "after the contest",
+    "note": "Dragon performances exist from the Han variety shows, but the cloth dragon on poles coiling a tower is later imagery; unverified for Tang Lantern night. Also 3-4 h for a segmented body that reads at this scale and it crosses the flight area. Truer and cheaper: a lamp wheel / lamp tree (recorded for Chang'an's Lantern nights) turning in the far layer, and a line of stamping-song dancers (ta ge) on the terrace."
+   },
+   {
+    "item": "2 Chang'an: residents lean out for letters",
+    "score": 8,
+    "verdict": "build now",
+    "note": "The lit post room is already drawn per hole; add a sleeve and hand (and a head silhouette against the lamp) for 0.2 s before the leaves meet. 1 h. Delay only the picture, never the gap between letters."
+   },
+   {
+    "item": "2 Chang'an: a thousand sky lanterns on a perfect round; pigeon's Tang dance",
+    "score": 6,
+    "verdict": "small version",
+    "note": "Mass sky-lantern release is modern screen imagery; I know of no Tang source for it at Chang'an, and it sits close to the 'no fireworks' ruling. Keep the feeling with what is attested: every hanging lantern in b.lamps and the far city's windows light in a wave, the lamp wheel spins, lamp-coloured motes rise (call them sparks, not Kongming lanterns). Pigeon: the Sogdian whirl (huxuan) is well attested for the 750s and the existing postmark stomp already has a twirl: lengthen the spin, sleeves out. 2 h total."
+   },
+   {
+    "item": "2 Atlantis: giant octopus opens and shuts the pigeonholes",
+    "score": 5,
+    "verdict": "small version",
+    "note": "Fiction, so no fact risk. But it implies the octopus decides which hole is open, which is a rule the player would try to read. Small version: one arm (a segmented sine chain, 1.5 h) that only presses the seal on AFTER the rules shut a hole, and waves at finale. Atlantis has no rules entry yet, so anything here waits for the play builder."
+   },
+   {
+    "item": "2 Atlantis: shells open like mouths to take letters",
+    "score": 6,
+    "verdict": "small version",
+    "note": "This is the judges' own target-form idea (clams). If the chosen Atlantis mechanism uses clams it is the hole art itself; otherwise two decorative clams on the bed that clap on each delivery, 1 h."
+   },
+   {
+    "item": "2 Atlantis: statues open their eyes at the bell",
+    "score": 8,
+    "verdict": "build now",
+    "note": "atlantisHead.ts already paints the head as its own part: an eyelid is 6-10 pixels and a glow sprite. 0.75 h. Perfect wake-level part: lids at wake 3, eyes lit at 6, gaze follows the letter at 9."
+   },
+   {
+    "item": "2 Atlantis: on a perfect round a shoal forms one huge pigeon",
+    "score": 9,
+    "verdict": "build now",
+    "note": "The most shareable single image in the proposal and cheap in code: 150-200 one-unit fish that steer from wandering to target points sampled from a pigeon silhouette mask. 2-2.5 h. Use the same shoal, loose, as the wake parts for levels 1-9."
+   },
+   {
+    "item": "2 Moon: magnet devices unfold like mechanical flowers",
+    "score": 7,
+    "verdict": "small version",
+    "note": "The docking ring is already the Moon's mechanism and is drawn by the page. Four petals that open when the ring is live and close after: 1 h, and it doubles as the 'announce' the rules already require. Petal state must mirror the rule's ring state exactly."
+   },
+   {
+    "item": "2 Moon: small robots reach out arms to catch letters",
+    "score": 7,
+    "verdict": "small version",
+    "note": "Same slot as the resident: a two-segment arm out of the hatch for 0.2 s. 1 h (moonTower.ts hatches are regular)."
+   },
+   {
+    "item": "2 Moon: astronauts tumble weightless and high-five",
+    "score": 6,
+    "verdict": "small version",
+    "note": "Culture: the Moon has one-sixth gravity, not weightlessness; make it slow high bounds with a long hang (true to the Apollo footage this map quotes), a high-five at the top of the arc at finale. Two 8x12 figures in the back layer, 1.5 h."
+   },
+   {
+    "item": "2 Moon: on a miss the jet pack spins the pigeon on the spot",
+    "score": 8,
+    "verdict": "build now",
+    "note": "A canvas rotate around the courier's middle plus four gas puffs (the Star Ring already draws puffs). 0.5 h and it is the Moon's own 'faint' reaction."
+   },
+   {
+    "item": "2 Star Ring: rings turning in different directions",
+    "score": 5,
+    "verdict": "small version",
+    "note": "The panel called this map unreadable; a second ring turning the other way near the hatches adds noise where the player must read. Small version: a thin inner hoop near the hub only, speeding up with wake. 0.75 h (starringKit has hoop())."
+   },
+   {
+    "item": "2 Star Ring: structure regroups like a puzzle cube",
+    "score": 2,
+    "verdict": "after the contest",
+    "note": "Moves hatches: a rules change on the least readable map."
+   },
+   {
+    "item": "2 Star Ring: small ships pass between",
+    "score": 6,
+    "verdict": "small version",
+    "note": "Three 5-unit ships on straight paths in the back layer, more of them per wake level. 0.75 h. Keep them behind the wheel and dim so they never read as hazards."
+   },
+   {
+    "item": "2 Star Ring: station unfolds into a mechanical flower when done",
+    "score": 7,
+    "verdict": "small version",
+    "note": "The relics round the wheel are separate baked sprites and already glow at ARCHIVE UNLOCKED. Small version: at finale the relics ride outward on stalks and turn like petals while the rim lamps chase. 2 h. A true unfolding hull is 5 h+."
+   },
+   {
+    "item": "2 Alien night market (UFO beam, nodding aliens, tentacle mailbox, party)",
+    "score": 4,
+    "verdict": "teaser only",
+    "note": "Standing constraint: a 'coming' teaser. One silhouette stamp in the album with COMING. No scene, 0.5 h at most."
+   },
+   {
+    "item": "2 Wormhole post office (stretch, orbiting fragments, flip, buildings of many ages)",
+    "score": 4,
+    "verdict": "teaser only",
+    "note": "Same. The letter stretch is a nice 1 h effect but belongs to a map with rules; teaser stamp only."
+   },
+   {
+    "item": "2 Rule: first painted maps keep windows fixed; motion by attached parts, residents, local deformation",
+    "score": 10,
+    "verdict": "build now",
+    "note": "Exactly what the code allows. Extend it to all five maps before the deadline."
+   },
+   {
+    "item": "3 Pigeon: smug after a streak (chest out, head up)",
+    "score": 8,
+    "verdict": "build now",
+    "note": "Transform only: lean back, scaleX 1.08, a two-beat strut. Works on every dressed courier because it is applied to the canvas around scene.courier, not to its five painted poses."
+   },
+   {
+    "item": "3 Pigeon: sudden terror as a letter is about to hit",
+    "score": 7,
+    "verdict": "small version",
+    "note": "Wide eyes need a repaint in each of five courier files (0.5 h each). Small version from the page: a 0.15 s jump-stretch, feathers-up spikes and one sweat drop drawn over the courier, triggered when the grey path's end is a miss and no tap can help (lastSave is already computed). Must not fire while a tap can still help, or it becomes a 'tap now' light, which the owner ruled out."
+   },
+   {
+    "item": "3 Pigeon: hypnotic head-bob on the combo beat",
+    "score": 9,
+    "verdict": "build now",
+    "note": "The idle already bobs at a fixed 1.6 Hz. Tie the rate and depth to combo (x2 to x10) and to the SFX.inHole pitch step. 0.5 h. Original as it stands; keep it a neck bob, not a full-body shuffle, to stay clear of the Douyin pigeon."
+   },
+   {
+    "item": "3 Pigeon: faints on a miss",
+    "score": 7,
+    "verdict": "small version",
+    "note": "Rotate to lying, three orbiting stars, up again within 0.6 s so tempo is not slowed (critics: tempo never rises). Use only for an untapped miss; a tapped miss keeps the short flinch."
+   },
+   {
+    "item": "3 Pigeon: powers up on a run of perfects",
+    "score": 6,
+    "verdict": "small version",
+    "note": "A gold rim and rising motes round the courier from 3 perfects in a row. 0.5 h. Only worth it once PERFECT is made rarer (critics' major), otherwise it is always on."
+   },
+   {
+    "item": "3 Pigeon: gives up and lies flat after repeated misses",
+    "score": 8,
+    "verdict": "build now",
+    "note": "Squash to 0.4, lean flat, one slow blink bubble; gets up on the next windup. 0.5 h. This is the frame people screenshot, and it softens the newcomer's 3-of-10 round the critics flagged."
+   },
+   {
+    "item": "3 Principle: internet-native but original moves, no copied character",
+    "score": 9,
+    "verdict": "build now",
+    "note": "Name the moves after the post (the postmark stomp, the sorting bob, the return-to-sender flop) and build them from the courier's own job. No head-thrust loop to a trending track, no side-to-side shuffle in the Douyin framing."
+   },
+   {
+    "item": "4 Signature: chain celebration, each letter wakes more, all move on the last",
+    "score": 10,
+    "verdict": "build now",
+    "note": "Answers three of the critics' majors at once (no peak at letter 10, nothing memorable to share, tempo). One shared system: wake = letters delivered (0-10), each scene declares parts with a threshold; the page runs a 2.5 s finale before the card, in three tiers (4+, 7+, 10) so the full show is rare. Rhythm of parts and synth voices quickens with wake, which gives the rising tempo without touching the rules."
+   },
+   {
+    "item": "5 Squash and stretch",
+    "score": 9,
+    "verdict": "build now",
+    "note": "Owner's 'low' is right AFTER the tower is its own layer (0.5 h per tower map)."
+   },
+   {
+    "item": "5 Pigeon head-bob on the beat",
+    "score": 9,
+    "verdict": "build now",
+    "note": "Truly low: 0.5 h."
+   },
+   {
+    "item": "5 Leaning out of a window, reaching",
+    "score": 8,
+    "verdict": "build now",
+    "note": "Low, but per map: about 1 h each for a baked resident or arm."
+   },
+   {
+    "item": "5 Building lights up floor by floor",
+    "score": 9,
+    "verdict": "build now",
+    "note": "Low. Chang'an keeps a lamps[] list with glow sprites; the Star Ring already lights a fifth per hatch. Do it as ADDED light: the tower must not look dim at wake 0, since the first frame is the cover."
+   },
+   {
+    "item": "5 Postmark impact and particle burst",
+    "score": 6,
+    "verdict": "small version",
+    "note": "Already in the build (seal slap, 8 sparks, burst, shake, freeze). Do not add more per letter; critics say every letter already gets slow motion. Spend it on the tenth only."
+   },
+   {
+    "item": "5 Model explodes and reassembles",
+    "score": 4,
+    "verdict": "after the contest",
+    "note": "In 2D this means slicing the tower layer into 8-12 tiles that fly and return: 2 h, but it hides the windows for a second in a game about reading windows. Possible as a finale flourish later."
+   },
+   {
+    "item": "5 Magnetic capture, orbit and fling",
+    "score": 5,
+    "verdict": "after the contest",
+    "note": "Capture exists as the Moon rule and the Star Ring swing-in. Fling was tried as a mechanism (594 placements, none fair). Decoration only: nothing to add."
+   },
+   {
+    "item": "5 Wormhole stretch and vanish",
+    "score": 4,
+    "verdict": "teaser only",
+    "note": "Belongs to the teaser map."
+   },
+   {
+    "item": "5 Building walks on legs",
+    "score": 2,
+    "verdict": "after the contest",
+    "note": "See 1b."
+   },
+   {
+    "item": "5 Whole city dancing in sync",
+    "score": 7,
+    "verdict": "small version",
+    "note": "This is the finale of the wake system: every woken part switches to one shared beat clock. Costs nothing extra if all parts take (t, beat) from the start."
+   }
+  ],
+  "overall": 7.5,
+  "buildList": [
+   {
+    "what": "1. The wake system (shared): wake = letters delivered 0-10, read from the page's own score; one optional, additive method on Scene and RingScene, e.g. life(c, {level, hitAt, hitHole, missAt, combo, finale, beat}, t), drawn after the tower and holes and before the letter; a finale sequencer of about 2.5 s between the tenth letter and the card, in tiers (4+, 7+, all 10), skipped by a touch; one beat clock that quickens with wake and that every part uses",
+    "perMap": "0 h per map for the system itself; each map then declares 3-4 parts with thresholds (costs listed below)",
+    "hours": 3.5,
+    "why": "It is the signature and it fixes 'no peak at letter 10' and 'tempo never rises' without touching rules. Everything else hangs on it, so it is built first and by one person."
+   },
+   {
+    "what": "2. Tower as its own layer + squash, spring and streak sway (shared routine in the page)",
+    "perMap": "Chang'an 0.5 h (tower(b, lamps) is already a separate call inside bake; give it its own canvas), Lagoon 0.5 h, Atlantis 0.5 h, Moon 0.5 h (each has its own *Tower.ts), Star Ring 0 h (the wheel is already drawn apart; pulse its radius)",
+    "hours": 3.5,
+    "why": "Highest fun per hour; makes the building a toy on every single letter. 1.5 h shared spring and sway plus the four splits."
+   },
+   {
+    "what": "3. Pigeon reactions as transforms and overlays in drawCourier (shared): combo neck-bob, smug strut, flop after 3 misses, short faint with stars on an untapped miss, doomed-letter start with a sweat drop, gold rim on a perfect run; the Moon's jet-pack spin",
+    "perMap": "0 h per map for six of them (applied to the canvas round scene.courier, so the five painted poses per place are untouched); Moon +0.5 h for the spin. Wide eyes painted per courier (0.5 h x 5) only if time is left",
+    "hours": 3.5,
+    "why": "Shareable, original, and nearly free across five maps because it never opens the courier files."
+   },
+   {
+    "what": "4. Chang'an in full (the demo map: first visits and the judged link land here)",
+    "perMap": "Chang'an 4.5 h: resident's sleeve and hand at the window (1 h); eave bells ring and chiwei flick on a hit (1 h); wake lights: far city windows, then each hanging lantern brighter, then a lamp wheel turning in the far layer (1 h); finale: a wave through all lamps, a row of stamping-song dancers on the terrace, lamp-coloured sparks rising, the pigeon's longer whirl (1.5 h)",
+    "hours": 4.5,
+    "why": "If only one map gets the whole treatment it must be the one every newcomer and judge sees. All motifs chosen to hold for Tang 750."
+   },
+   {
+    "what": "5. One wake part and one finale per remaining map, in the proposal's spirit",
+    "perMap": "Lagoon, Venice 1500, 2.5 h (my proposal, the note has none): the bell in the tower swings wider per delivery; two bronze bell-strikers come out at wake 5 and hammer on the beat (the Clock Tower's 'Moors' were set up in 1499, a real mechanical toy of that year); gondolas bob in time; finale: all bells swing, a flock of pigeons bursts from the tower, lit windows ripple in the water. Atlantis 3.5 h, only once its rules exist: statue eyelids then lit eyes (0.75 h), one octopus arm that pats the seal on after a hole shuts (1 h), loose shoal that at 10 of 10 forms one huge pigeon (2 h, shared shoal). Moon 3 h: robot arm at the hatch (1 h), magnet petals mirroring the ring's rule state (1 h), two astronauts in slow one-sixth-g bounds with a high-five at finale (1 h). Star Ring 3 h: rim lamps chase faster per wake and a thin inner hoop turns the other way by the hub (0.75 h), small ships in the far layer (0.75 h), finale: relics ride out on stalks as petals (1.5 h)",
+    "hours": 12,
+    "why": "Each map needs its own picture of 'awake' or the signature reads as one effect reskinned. Order by play order: Lagoon, Moon, Star Ring, then Atlantis when it is playable."
+   },
+   {
+    "what": "6. The music box in sound: one synth voice joins per two wake levels on the shared beat; all voices at finale",
+    "perMap": "0.25 h per map to pick a scale and timbre (five-note scale and plucked tone for Chang'an, bells for the Lagoon, glassy for Atlantis, square blips for the Moon, pad for the Star Ring)",
+    "hours": 2.5,
+    "why": "The proposal says 'more music joins in'; the page already has tone() and hiss(). Unverified until sound is heard in the real Reddit webview."
+   },
+   {
+    "what": "7. The awake building on the postcard: the card's stamp picture or a strip above it shows the tower at the round's wake level",
+    "perMap": "0 h per map (reuses the scene painter with the wake level passed in)",
+    "hours": 1.5,
+    "why": "Turns the celebration into the thing shared in a comment; critics: 'nothing memorable to share'."
+   },
+   {
+    "what": "8. Postcard unfold on map change (strips of the baked back folding open from the stamp), never on first load",
+    "perMap": "0 h per map",
+    "hours": 1.5,
+    "why": "Cheap and on theme; last because it adds no play value and must not slow the opening. Teaser stamps for the Alien Market and the Wormhole (0.5 h) go here too."
+   }
+  ],
+  "blockers": [
+   "Priority: round 3's four blockers (28 px cut off, first card sends newcomers to the hardest map, the board is a local stand-in, test buttons and no feed layout in the post) and the missing server outrank all motion. The full list above is about 32 h; a realistic motion budget in four days beside that work is 12-15 h, which buys items 1-4 (15 h). Items 5-8 are in rank order for whatever time remains.",
+   "File contention: every shared piece lives in /Users/xiaoxuansu/second-guess/src/proto/rescue.ts (deliver handler near line 463, drawCourier near 1376, draw near 1714), which the round 4 builders are editing now. Motion must start after they finish and be done by one builder; the Scene change in /Users/xiaoxuansu/second-guess/src/proto/scenes/types.ts must be an optional method so untouched scenes still compile.",
+   "Tower is baked into the back layer: in /Users/xiaoxuansu/second-guess/src/proto/scenes/changan.ts bake() paints sky, far, terrace, pavilion AND tower onto one canvas, and Scene.back(c, t) receives no game state. Squash and sway need the tower on its own canvas with its bounds exported; easy on Chang'an (tower() is one call); I confirmed separate *Tower.ts files for Lagoon, Atlantis and Moon but did not read how their layers are composed, so the 0.5 h per map is an estimate.",
+   "Fairness and honesty of the picture: rule mouths never move, so squash and sway must stay under about 3 units at the top window and the holes must be drawn inside the same transform. Parts that look like causes (octopus arm, magnet petals, residents' doors) may only mirror rule state after the fact. Decoration reads the clock and the score only; it must not write to anything the referee replays (/Users/xiaoxuansu/second-guess/src/game/rescue.ts), and no extra time may be added to the gap between letters except the finale after the tenth.",
+   "Do not create a new 'tap now' light: the doomed-letter terror reaction must fire only once no tap can help (owner's gold-line rule).",
+   "Atlantis has a painted scene but no rules entry and is not in SCENES; its motion waits for the play builder. Its octopus and shell items depend on which mechanism the judges pick.",
+   "Chang'an facts (from my own knowledge, not checked against sources in this run; verify before any write-up claims them): the row of small roof beasts is Ming-Qing, Tang roofs have chiwei ridge ends and eave bells; a mass release of sky lanterns at Tang Chang'an has no source I know and sits near the 'no fireworks' ruling; the pole-carried cloth dragon coiling a tower is doubtful for 750. Attested substitutes: lamp wheels and lamp trees, the three nights without curfew, stamping-song dancing, the Sogdian whirl. Lagoon: the Clock Tower's bronze bell-strikers date to 1497-1499 (verify the year before printing it). Moon: one-sixth gravity, not weightlessness.",
+   "Originality of the pigeon: the neck-bob and strut must be built from the courier's own job and named so; no side shuffle to a trending track, no copy of the Douyin pigeon's loop.",
+   "Critics' majors that motion can make worse: PERFECT is already too common and every letter already gets shake, flash and freeze. Add nothing per letter beyond squash and the resident; gate the full finale on 10 of 10 and retune PERFECT first, or the big moment fires for everyone.",
+   "Unmeasured: frame cost of redrawing a tower layer with a transform plus 150-200 shoal particles on a phone inside the Reddit webview, and whether sound plays there at all. Nothing in this review was built or run; all hours are estimates from reading the code."
+  ],
+  "summary": "Lens: craft, cost, culture. Nothing in the repo was edited, built or run; hours are estimates from reading the scene and page code.\n\nThe proposal is right and mostly affordable (7.5 overall), provided it is read as decoration on fixed windows. The chain celebration (section 4) should be built first, as one shared \"wake level\" from 0 to 10 that each scene's parts read. It answers three of the critics' majors: no peak at letter 10, nothing to share, tempo.\n\nWhat the code allows:\n- **Pigeon reactions are nearly free across five maps.** They can be canvas transforms and overlays around `scene.courier`, so the per-place courier files stay untouched (about 3.5 h shared).\n- **Squash and sway need one change first.** The tower is baked into the same canvas as the sky in `changan.ts`; it has to become its own layer (about 0.5 h per tower map, then 1.5 h shared). The Star Ring's wheel is already separate.\n- **Residents, lights and seals have hooks already.** `Scene.hole` receives `since`, Chang'an keeps a `lamps[]` list, and the Star Ring lights a fifth per hatch.\n- **Anything that moves windows is a rules change.** Transform and regroup, legs, puzzle-cube regrouping and fling are for after the contest.\n\nBudget: the full ranked list is about 32 h. Beside the round 3 blockers and the server, a realistic motion budget is 12-15 h. That buys the wake system, tower squash, the pigeon reactions and Chang'an in full (15 h); the other maps get one part and one finale each as time allows.\n\nCulture, from my own knowledge and not source-checked in this run:\n- **Chang'an:** swap roof beasts (Ming-Qing) for eave bells and chiwei ridge ends. Swap mass sky lanterns and the coiling dragon for lamp wheels, a wave of lit lanterns, stamping-song dancers and the Sogdian whirl.\n- **Lagoon (my proposal):** bells swinging wider, bronze bell-strikers hammering on the beat (the Clock Tower's, about 1499), bobbing gondolas, and a burst of pigeons at the finale.\n- **Moon:** slow one-sixth-gravity bounds, not weightless tumbling.\n- **Atlantis:** fiction, so free; the shoal forming a giant pigeon is the best share image in the document, but the map has no rules yet.\n- **Alien market and wormhole:** teaser stamps only.\n\nMain risks: `src/proto/rescue.ts` is being edited by other builders now, so motion must wait for them and go through one builder. PERFECT is already too common, so the full finale should be gated on 10 of 10. The doomed-letter reaction must not become a new \"tap now\" light."
+ }
+]

@@ -33,6 +33,7 @@ const squares = (marks: Mark[]): HTMLElement => {
 
 export type BoardAsk = {
   title: string;
+  /** a standalone test build whose store is the local stand-in: the sheet may say so in one small line */
   local: boolean;
   entries: Entry[];
   /** the line already on the player's letter */
@@ -46,8 +47,6 @@ export type BoardAsk = {
 export const boardSheet = (root: HTMLElement, a: BoardAsk): void => {
   root.replaceChildren();
   head(root, a.title, a.onClose);
-  const samples = a.entries.filter((e) => e.sample).length;
-  if (a.local) root.append(el('p', 'sh-warn', `No server yet, so nobody else is here. The ${samples} rows marked SAMPLE were played by a script under this game's rules and scored by the referee. They are not people. ${a.played ? 'Your row is real.' : ''}`));
   const key = el('p', 'sh-key');
   for (const m of ['in', 'perfect', 'lucky', 'miss'] satisfies Mark[]) {
     const one = el('span', 'sq');
@@ -63,19 +62,21 @@ export const boardSheet = (root: HTMLElement, a: BoardAsk): void => {
     top.append(el('span', 'row-who', e.who));
     if (e.sample) top.append(el('span', 'chip', 'Sample'));
     if (e.mine) top.append(el('span', 'chip you', 'You'));
-    top.append(el('span', 'row-score', `${e.t.score.points}`));
-    row.append(top);
-    const mid = el('div', 'row-mid');
-    mid.append(squares(e.t.marks));
+    // one line a row: place, name, the ten squares, points (the squares say how many went in and how)
     const s = e.t.score;
-    mid.append(el('span', 'row-bits', `${s.delivered}/10${s.perfect ? ` · ${s.perfect} perfect` : ''}${s.bestCombo >= 2 ? ` · ×${s.bestCombo}` : ''}${s.gold ? ' · gold seal' : ''}`));
-    row.append(mid);
+    const sq = squares(e.t.marks);
+    sq.title = `${s.delivered}/10${s.perfect ? ` · ${s.perfect} perfect` : ''}${s.bestCombo >= 2 ? ` · ×${s.bestCombo}` : ''}${s.gold ? ' · gold seal' : ''}`;
+    top.append(sq);
+    // a gold seal shows as the points on gold
+    top.append(el('span', s.gold ? 'row-score gold' : 'row-score', `${s.points}`));
+    row.append(top);
     const says = e.round.says.trim();
     if (says) row.append(el('p', 'row-says', `“${says}”`));
     list.append(row);
   });
   root.append(list);
-  root.append(el('p', 'sh-dim', 'Ranked by points, then perfects, then the earlier taps.'));
+  if (a.entries.length === 0) root.append(el('p', 'sh-dim', 'Nobody has finished today\'s ten letters yet. Be the first courier on the board.'));
+  else root.append(el('p', 'sh-dim', 'Ranked by points, perfects, then earlier taps.'));
   if (a.played) {
     // the line on the letter: one short line, shown on the player's own row
     const box = el('div', 'sh-line');
@@ -85,7 +86,7 @@ export const boardSheet = (root: HTMLElement, a: BoardAsk): void => {
     input.id = 'r-line';
     input.maxLength = SAYS_MAX;
     input.value = a.line;
-    input.placeholder = 'Write one line (60 characters)';
+    input.placeholder = 'One line, 60 letters at most';
     input.autocomplete = 'off';
     lab.setAttribute('for', 'r-line');
     const save = el('button', 'sh-btn', a.line ? 'Change' : 'Write it');
@@ -102,6 +103,8 @@ export const boardSheet = (root: HTMLElement, a: BoardAsk): void => {
     share.addEventListener('click', a.onShare);
     root.append(share);
   } else root.append(el('p', 'sh-dim', 'Finish the ten letters to put your own row here.'));
+  // a standalone test build only (never the Reddit post): one small line that this board is the stand-in
+  if (a.local) root.append(el('p', 'sh-note', 'Test build: rows marked SAMPLE are scripted rounds.'));
 };
 
 export type ShareAsk = { text: string; state: 'copied' | 'posted' | 'failed'; local: boolean; onCopy: () => void; onBoard: () => void; onClose: () => void };
@@ -118,5 +121,6 @@ export const shareSheet = (root: HTMLElement, a: ShareAsk): void => {
   const acts = el('div', 'sh-acts');
   acts.append(again, board);
   root.append(acts);
-  root.append(el('p', 'sh-dim', `It shows how the round went, never when you tapped. The last line is a question on purpose: an answer is worth more than an upvote. ${a.local ? 'On Reddit this button posts it as your comment in one tap.' : ''}`));
+  root.append(el('p', 'sh-dim', 'It shows how the round went, never when you tapped.'));
+  if (a.local) root.append(el('p', 'sh-note', 'Test build: this only copies the text.'));
 };
