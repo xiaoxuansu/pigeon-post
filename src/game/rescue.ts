@@ -1,147 +1,435 @@
-// Prototype B of the owner's round-5 proposal: the pigeon throws by itself, and ONE tap
-// rescues the letter in the air with the physics of the place (parachute, jet, bubble).
-// A rack of pigeonholes fills up and shuts hole by hole. Rules only; no browser here.
+// Pigeon Post, the rescue game: the pigeon throws by itself, and ONE tap rescues the letter in
+// the air with the physics of the place. A post tower of five pigeonholes fills up and shuts
+// hole by hole. Every map has its own force of nature and its own behaviour at the tower:
+//   Chang'an  a parachute in the wind; gusts come and go; hot air stands over the brazier
+//   Lagoon    a bubble in the tide, which turns; a moray pokes out of one window at a time
+//   Moon      a jet kick and no air; the hatches are narrow docking rings, magnetised in turn
+//   Orbit     nothing falls; the courier drifts; the tap switches on the capsule's magnet and
+//             the hub pulls it in to a ring of hatches that really turns
+// Rules only; no browser here. Time is counted in whole steps everywhere: the page and the
+// referee run the same steps, and slow motion is only a matter of how fast steps are shown.
 
 export const STEP = 1 / 120;
 export const VW = 360;
 export const VH = 640;
 export const GROUND = 520;
 
-export type WorldId = 'earth' | 'moon' | 'sea';
-/** how the mail is pushed about: drawn toward speed (ux, uy) at rate k, plus plain gravity g */
-export type Mode = { k: number; ux: number; uy: number; g: number };
+export type WorldId = 'earth' | 'sea' | 'moon' | 'orbit';
 export type Launch = { vx: number; vy: number };
 export type World = {
   id: WorldId;
   name: string;
+  /** the age and country of the map, for the slip */
+  age: string;
   tapWord: string;
   how: string;
-  before: Mode;
-  after: Mode;
+  /** one line that names the place's own force, shown before the first throw */
+  force: string;
   /** what the tap does to the speed at that instant */
-  kick: { vx: number; vy: number; keep: number };
-  launches: Launch[];
+  kick: { vx: number; vy: number };
+  /** the ten throws of the level, easy first */
+  throws: Launch[];
+  /** other throws the pigeon knows: used when the level's own throw could not fairly reach what is still open */
+  spares: Launch[];
+  /** steps between a letter ending and the next throw: before and after the tower first reopens */
+  gap: [number, number];
 };
 
 export const WORLDS: Record<WorldId, World> = {
   earth: {
-    id: 'earth', name: "CHANG'AN", tapWord: 'CHUTE!', how: 'TAP TO OPEN THE PARACHUTE',
-    before: { k: 0, ux: 0, uy: 0, g: 700 },
-    after: { k: 5, ux: 150, uy: 60, g: 0 },
-    kick: { vx: 0, vy: 0, keep: 1 },
-    launches: [{ vx: 110, vy: -650 }, { vx: 130, vy: -600 }, { vx: 90, vy: -650 }, { vx: 70, vy: -650 }],
-  },
-  moon: {
-    id: 'moon', name: 'THE MOON', tapWord: 'JET!', how: 'TAP TO FIRE THE JET',
-    before: { k: 0, ux: 0, uy: 0, g: 110 },
-    after: { k: 0, ux: 0, uy: 0, g: 110 },
-    kick: { vx: 26, vy: -130, keep: 1 },
-    launches: [{ vx: 84, vy: -150 }, { vx: 92, vy: -120 }, { vx: 76, vy: -175 }, { vx: 100, vy: -95 }],
+    id: 'earth', name: "CHANG'AN", age: 'TANG CHINA 750', tapWord: 'CHUTE!', how: 'TAP: OPEN THE PARACHUTE', force: 'GUSTS PUSH. HOT AIR LIFTS.',
+    kick: { vx: 0, vy: 0 },
+    throws: [{ vx: 80, vy: -505 }, { vx: 60, vy: -475 }, { vx: 60, vy: -535 }, { vx: 80, vy: -435 }, { vx: 60, vy: -435 }, { vx: 60, vy: -535 }, { vx: 100, vy: -395 }, { vx: 60, vy: -395 }, { vx: 120, vy: -395 }, { vx: 120, vy: -355 }],
+    spares: [{ vx: 60, vy: -505 }, { vx: 60, vy: -435 }],
+    gap: [58, 44],
   },
   sea: {
-    id: 'sea', name: 'THE LAGOON', tapWord: 'BUBBLE!', how: 'TAP TO BLOW THE BUBBLE',
-    before: { k: 1.5, ux: 0, uy: 130, g: 0 },
-    after: { k: 1.8, ux: 85, uy: -175, g: 0 },
-    kick: { vx: 0, vy: 0, keep: 1 },
-    launches: [{ vx: 300, vy: -260 }, { vx: 320, vy: -220 }, { vx: 260, vy: -340 }, { vx: 280, vy: -300 }],
+    id: 'sea', name: 'THE LAGOON', age: 'VENICE 1500', tapWord: 'BUBBLE!', how: 'TAP: BLOW THE BUBBLE', force: 'TIDE TURNS. MIND THE MORAY.',
+    kick: { vx: 0, vy: 0 },
+    throws: [{ vx: 240, vy: -240 }, { vx: 315, vy: -200 }, { vx: 340, vy: -360 }, { vx: 340, vy: -240 }, { vx: 340, vy: -200 }, { vx: 340, vy: -280 }, { vx: 340, vy: -360 }, { vx: 290, vy: -200 }, { vx: 290, vy: -160 }, { vx: 315, vy: -160 }],
+    spares: [{ vx: 340, vy: -360 }, { vx: 315, vy: -360 }, { vx: 290, vy: -360 }, { vx: 340, vy: -200 }, { vx: 240, vy: -320 }, { vx: 315, vy: -200 }],
+    gap: [54, 40],
+  },
+  moon: {
+    id: 'moon', name: 'THE MOON', age: 'TRANQUILLITY 2069', tapWord: 'JET!', how: 'TAP: FIRE THE JET', force: 'NO AIR. A LIT RING PULLS.',
+    kick: { vx: 26, vy: -130 },
+    throws: [{ vx: 82, vy: -125 }, { vx: 76, vy: -155 }, { vx: 64, vy: -185 }, { vx: 76, vy: -140 }, { vx: 70, vy: -125 }, { vx: 76, vy: -170 }, { vx: 64, vy: -125 }, { vx: 70, vy: -110 }, { vx: 76, vy: -110 }, { vx: 64, vy: -110 }],
+    spares: [{ vx: 64, vy: -185 }],
+    gap: [52, 38],
+  },
+  orbit: {
+    id: 'orbit', name: 'THE ORBIT LINE', age: 'NO COUNTRY 2150', tapWord: 'MAGNET!', how: 'TAP: MAGNET ON', force: 'NO FALLING. THE RING TURNS.',
+    kick: { vx: 0, vy: 0 },
+    throws: [{ vx: 100, vy: -57 }, { vx: 100, vy: -57 }, { vx: 99, vy: 59 }, { vx: 94, vy: 67 }, { vx: 99, vy: 59 }, { vx: 94, vy: 67 }, { vx: 94, vy: 67 }, { vx: 94, vy: 67 }, { vx: 94, vy: 67 }, { vx: 94, vy: 67 }],
+    spares: [{ vx: 56, vy: -42 }, { vx: 69, vy: -49 }, { vx: 56, vy: 42 }, { vx: 69, vy: 49 }],
+    gap: [50, 36],
   },
 };
-export const ORDER: WorldId[] = ['earth', 'sea', 'moon'];
+/** the ladder of places, easiest first */
+export const ORDER: WorldId[] = ['earth', 'sea', 'moon', 'orbit'];
 
-/* ---------- the rack of pigeonholes ---------- */
+/* ---------- the post tower ---------- */
 
-export const RACK = { x: 296, top: 168, holes: 5, pitch: 46, gap: 6, w: 52 };
+export const HOLES = 5;
+export const RACK = { x: 296, top: 168, holes: HOLES, pitch: 46, gap: 6, w: 52 };
 export const holeTop = (i: number): number => RACK.top + i * RACK.pitch + RACK.gap / 2;
 export const holeMid = (i: number): number => holeTop(i) + (RACK.pitch - RACK.gap) / 2;
+const OPENING = RACK.pitch - RACK.gap;
 const rackBottom = RACK.top + RACK.holes * RACK.pitch;
 
-export type Mail = { x: number; y: number; vx: number; vy: number; tapped: boolean; t: number; bounces: number };
-export type End = { kind: 'in'; hole: number; perfect: boolean; lucky: boolean } | { kind: 'miss'; where: 'ground' | 'over' | 'away' };
-export const START = { x: 62, y: 452 };
+/** The part of each opening that takes mail, as offsets from the opening's top: holes are unequal on purpose. */
+const MOUTHS: Record<WorldId, [number, number][]> = {
+  // a blind hangs over the top window
+  earth: [[14, OPENING], [0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING]],
+  sea: [[0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING]],
+  // docking rings: narrow, and the two end ones narrower
+  moon: [[10, 30], [7, 33], [7, 33], [7, 33], [10, 30]],
+  orbit: [[0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING]],
+};
+/** top and bottom (in screen units) of the part of pigeonhole i that takes mail */
+export const mouthOf = (id: WorldId, i: number): [number, number] => {
+  const m = MOUTHS[id][i] ?? [0, OPENING];
+  return [holeTop(i) + m[0], holeTop(i) + m[1]];
+};
 
-export const launchOf = (w: World, n: number): Mail => {
-  const l = w.launches[n % w.launches.length] ?? { vx: 100, vy: -300 };
-  return { x: START.x, y: START.y, vx: l.vx, vy: l.vy, tapped: false, t: 0, bounces: 0 };
+/* ---------- each place's own force: all of it a function of the letter and its step ---------- */
+
+const TAU = Math.PI * 2;
+
+/** Chang'an: how much stronger than the steady wind the gust blows right now (0 = steady). The first letters fly in steady air. */
+export const GUST_PERIOD = 264;
+export const gustAt = (n: number, s: number): number => {
+  if (n < 3) return 0;
+  const p = (((s + n * 83) % GUST_PERIOD) + GUST_PERIOD) % GUST_PERIOD / GUST_PERIOD;
+  const bump = p < 0.4 ? Math.sin((p / 0.4) * Math.PI) : 0;
+  return (n < 6 ? 0.45 : 0.7) * bump * bump;
+};
+const WIND = 150;
+/** Chang'an: the brazier's column of hot air; an open parachute rises in it */
+export const BRAZIER = { x0: 206, x1: 268, top: 372, lift: 260 };
+const inBrazier = (x: number, y: number): boolean => x >= BRAZIER.x0 && x <= BRAZIER.x1 && y >= BRAZIER.top;
+
+/** Lagoon: the current, as a share of its full strength toward the tower; below zero it runs back out. Early letters see a steady flood. */
+export const TIDE_PERIOD = 312;
+export const tideAt = (n: number, s: number): number => {
+  if (n < 2) return 1;
+  const p = (((s + n * 71) % TIDE_PERIOD) + TIDE_PERIOD) % TIDE_PERIOD / TIDE_PERIOD;
+  const ebb = n < 6 ? -0.45 : -0.75;
+  if (p < 0.56) return 1;
+  if (p < 0.66) return 1 + ((p - 0.56) / 0.1) * (ebb - 1);
+  if (p < 0.9) return ebb;
+  return ebb + ((p - 0.9) / 0.1) * (1 - ebb);
+};
+/** Lagoon: which window the moray's head is out of right now (-1 = none); it knocks mail back. `soon` is the window it is moving to. */
+const MORAY_BEAT = 108;
+const MORAY_ROUND = [2, 0, 3, 1, 4];
+export const morayAt = (n: number, s: number): { at: number; soon: number } => {
+  if (n < 4) return { at: -1, soon: -1 };
+  const q = s + n * 47;
+  const beat = Math.floor(q / MORAY_BEAT);
+  const within = (q % MORAY_BEAT) / MORAY_BEAT;
+  const here = MORAY_ROUND[beat % MORAY_ROUND.length] ?? 0;
+  const next = MORAY_ROUND[(beat + 1) % MORAY_ROUND.length] ?? 0;
+  return within < 0.55 ? { at: here, soon: here } : { at: -1, soon: next };
+};
+
+/** Moon: which docking ring's magnet is on right now: the open hatches take turns, top to bottom (-1 = none left). */
+export const MAGNET = { reach: 64, pull: 430 };
+export const magnetAt = (n: number, s: number, open: boolean[]): number => {
+  let count = 0;
+  for (let i = 0; i < HOLES; i++) if (open[i]) count++;
+  if (!count) return -1;
+  const dwell = n < 4 ? 156 : n < 7 ? 126 : 102;
+  let k = Math.floor((s + n * 53) / dwell) % count;
+  for (let i = 0; i < HOLES; i++) {
+    if (!open[i]) continue;
+    if (k === 0) return i;
+    k--;
+  }
+  return -1;
+};
+
+/** Orbit: the hub, its ring of five hatches, and how the ring has turned by now */
+export const RING = { x: 236, y: 292, r: 58, half: 0.25, pull: 300, drag: 0.8 };
+/** where the ring stands when each letter is thrown (radians): chosen so that an instant tap is not a free delivery */
+export const RING_PHASE = [0.377, 0.377, 1.131, 0.126, 0.628, 0.754, 1.131, 0.754, 0, 0.754];
+export const ringAt = (n: number, s: number): number => (RING_PHASE[n] ?? 0) + (1.7 + 0.04 * n) * s * STEP;
+/** the angle of hatch i on the ring right now */
+export const hatchAngle = (n: number, s: number, i: number): number => ringAt(n, s) + (i * TAU) / HOLES;
+const turn = (a: number): number => {
+  let d = a % TAU;
+  if (d > Math.PI) d -= TAU;
+  if (d < -Math.PI) d += TAU;
+  return d;
+};
+
+/* ---------- one letter ---------- */
+
+/** `s` is whole steps since the throw. `knock` is the pigeonhole (or shelf) it last hit; `mag` the ring now pulling it. */
+export type Mail = { x: number; y: number; vx: number; vy: number; tapped: boolean; s: number; bounces: number; knock: number; mag: number };
+export type Miss = 'ground' | 'over' | 'away' | 'shut';
+export type End = { kind: 'in'; hole: number; perfect: boolean; lucky: boolean } | { kind: 'miss'; where: Miss };
+export const START = { x: 62, y: 452 };
+/** where the courier's hand is for letter n: fixed on his perch, except in orbit, where he floats */
+export const startOf = (id: WorldId, n: number): { x: number; y: number } =>
+  id === 'orbit' ? { x: 46 + 12 * Math.sin(n * 2.1), y: 292 + 26 * Math.sin(n * 1.7 + 0.5) } : START;
+
+export const mailOf = (id: WorldId, n: number, l: Launch): Mail => {
+  const p = startOf(id, n);
+  return { x: p.x, y: p.y, vx: l.vx, vy: l.vy, tapped: false, s: 0, bounces: 0, knock: -1, mag: -1 };
 };
 export const tap = (w: World, m: Mail): void => {
   if (m.tapped) return;
   m.tapped = true;
-  m.vx = m.vx * w.kick.keep + w.kick.vx;
-  m.vy = m.vy * w.kick.keep + w.kick.vy;
+  m.vx += w.kick.vx;
+  m.vy += w.kick.vy;
 };
 
-/** One fixed step. `open[i]` says which pigeonholes still take mail. Returns how it ended, if it did. */
-export const step = (w: World, m: Mail, open: boolean[]): End | null => {
-  const mode = m.tapped ? w.after : w.before;
-  m.vx += mode.k * (mode.ux - m.vx) * STEP;
-  m.vy += (mode.g + mode.k * (mode.uy - m.vy)) * STEP;
-  const px = m.x;
-  m.x += m.vx * STEP;
-  m.y += m.vy * STEP;
-  m.t += STEP;
-  if (px < RACK.x && m.x >= RACK.x && m.y >= RACK.top && m.y <= rackBottom) {
-    const i = Math.min(RACK.holes - 1, Math.floor((m.y - RACK.top) / RACK.pitch));
-    const inOpening = m.y >= holeTop(i) && m.y <= holeTop(i) + RACK.pitch - RACK.gap;
-    if (inOpening && open[i]) return { kind: 'in', hole: i, perfect: Math.abs(m.y - holeMid(i)) < 7, lucky: m.bounces > 0 };
-    // a shut door or a shelf edge: it knocks the mail back, and the place may yet carry it in elsewhere
-    m.x = RACK.x - 1;
-    m.vx = -Math.max(70, Math.abs(m.vx) * 0.5);
-    m.vy *= 0.55;
-    m.bounces++;
-  }
-  // under the rack stands its stone foot: nothing slips past below
-  if (px < RACK.x && m.x >= RACK.x && m.y > rackBottom) {
-    m.x = RACK.x - 1;
-    m.vx = -Math.max(50, Math.abs(m.vx) * 0.4);
-    m.bounces++;
-  }
-  if (m.y >= GROUND) return { kind: 'miss', where: 'ground' };
-  if (m.x > VW + 30 || m.y < -260) return { kind: 'miss', where: 'over' };
-  if (m.x < -30 || m.t > 9 || m.bounces > 4) return { kind: 'miss', where: 'away' };
+const MAX_STEPS = 780;
+const PERFECT = 4;
+
+/** a shut door, a shelf edge, the moray: the mail is knocked back once; a second knock and it drops */
+const knockBack = (m: Mail, hole: number): End | null => {
+  m.bounces++;
+  m.knock = hole;
+  if (m.bounces >= 2) return { kind: 'miss', where: 'shut' };
+  m.x = RACK.x - 1;
+  m.vx = -Math.max(70, Math.abs(m.vx) * 0.5);
+  m.vy *= 0.55;
   return null;
 };
 
-/** Flies one letter with the tap at a given time (seconds, or a negative number for none). */
-export const flight = (w: World, n: number, tapAt: number, open: boolean[]): End => {
-  const m = launchOf(w, n);
-  for (let i = 0; i < 9 / STEP + 10; i++) {
-    if (!m.tapped && tapAt >= 0 && m.t >= tapAt) tap(w, m);
-    const e = step(w, m, open);
-    if (e) return e;
+const stepOrbit = (n: number, m: Mail, open: boolean[]): End | null => {
+  const dx0 = m.x - RING.x;
+  const dy0 = m.y - RING.y;
+  const d0 = Math.hypot(dx0, dy0);
+  if (m.tapped && d0 > 1) {
+    m.vx -= (RING.pull * dx0 * STEP) / d0;
+    m.vy -= (RING.pull * dy0 * STEP) / d0;
+    // the field brakes it a little, so a capsule that is caught always comes in
+    m.vx -= m.vx * RING.drag * STEP;
+    m.vy -= m.vy * RING.drag * STEP;
   }
-  return { kind: 'miss', where: 'away' };
+  m.x += m.vx * STEP;
+  m.y += m.vy * STEP;
+  m.s++;
+  const dx = m.x - RING.x;
+  const dy = m.y - RING.y;
+  const d = Math.hypot(dx, dy);
+  if (d0 > RING.r && d <= RING.r) {
+    const a = Math.atan2(dy, dx);
+    let best = 0;
+    let off = 9;
+    for (let i = 0; i < HOLES; i++) {
+      const o = Math.abs(turn(a - hatchAngle(n, m.s, i)));
+      if (o < off) {
+        off = o;
+        best = i;
+      }
+    }
+    if (off <= RING.half && open[best]) return { kind: 'in', hole: best, perfect: off < 0.05, lucky: m.bounces > 0 };
+    // the hull: out here nothing gives a second chance
+    m.bounces++;
+    m.knock = best;
+    return { kind: 'miss', where: 'shut' };
+  }
+  if (m.x > VW + 30 || m.x < -30 || m.y < -30 || m.y > VH + 30) return { kind: 'miss', where: 'over' };
+  if (m.s > MAX_STEPS) return { kind: 'miss', where: 'away' };
+  return null;
+};
+
+/** One fixed step of letter n. `open[i]` says which pigeonholes still take mail. Returns how it ended, if it did. */
+export const step = (w: World, n: number, m: Mail, open: boolean[]): End | null => {
+  if (w.id === 'orbit') return stepOrbit(n, m, open);
+  let k = 0;
+  let ux = 0;
+  let uy = 0;
+  let g = 0;
+  if (w.id === 'earth') {
+    if (m.tapped) {
+      k = 5;
+      ux = WIND * (1 + gustAt(n, m.s));
+      uy = inBrazier(m.x, m.y) ? -BRAZIER.lift : 60;
+    } else g = 420;
+  } else if (w.id === 'sea') {
+    if (m.tapped) {
+      k = 1.8;
+      ux = 85 * tideAt(n, m.s);
+      uy = -175;
+    } else {
+      k = 1.5;
+      uy = 130;
+    }
+  } else g = 110;
+  m.vx += k * (ux - m.vx) * STEP;
+  m.vy += (g + k * (uy - m.vy)) * STEP;
+  m.mag = -1;
+  if (w.id === 'moon') {
+    const p = magnetAt(n, m.s, open);
+    if (p >= 0) {
+      const dx = RACK.x + 4 - m.x;
+      const dy = holeMid(p) - m.y;
+      const d = Math.hypot(dx, dy);
+      if (d < MAGNET.reach && d > 0.5) {
+        const a = MAGNET.pull * (1 - d / MAGNET.reach) + 120;
+        m.vx += (a * dx * STEP) / d;
+        m.vy += (a * dy * STEP) / d;
+        m.mag = p;
+      }
+    }
+  }
+  const px = m.x;
+  m.x += m.vx * STEP;
+  m.y += m.vy * STEP;
+  m.s++;
+  if (px < RACK.x && m.x >= RACK.x) {
+    if (m.y >= RACK.top && m.y <= rackBottom) {
+      const i = Math.min(HOLES - 1, Math.floor((m.y - RACK.top) / RACK.pitch));
+      const [lo, hi] = mouthOf(w.id, i);
+      const guarded = w.id === 'sea' && morayAt(n, m.s).at === i;
+      if (m.y >= lo && m.y <= hi && open[i] && !guarded) return { kind: 'in', hole: i, perfect: Math.abs(m.y - (lo + hi) / 2) < PERFECT, lucky: m.bounces > 0 };
+      const e = knockBack(m, i);
+      if (e) return e;
+    } else if (m.y > rackBottom) {
+      // under the tower stands its stone foot: nothing slips past below
+      const e = knockBack(m, HOLES);
+      if (e) return e;
+    }
+  }
+  if (m.y >= GROUND) return { kind: 'miss', where: 'ground' };
+  if (m.x > VW + 30 || m.y < (w.id === 'sea' ? 64 : -200)) return { kind: 'miss', where: 'over' };
+  if (m.x < -30 || m.s > MAX_STEPS) return { kind: 'miss', where: 'away' };
+  return null;
+};
+
+/** Flies letter n, thrown as `l`, with the tap at a whole step (or a negative number for none). */
+export const flight = (w: World, n: number, l: Launch, tapStep: number, open: boolean[]): { end: End; steps: number } => {
+  const m = mailOf(w.id, n, l);
+  for (;;) {
+    if (!m.tapped && tapStep >= 0 && m.s >= tapStep) tap(w, m);
+    const e = step(w, n, m, open);
+    if (e) return { end: e, steps: m.s };
+  }
+};
+
+/* ---------- fairness: what a throw offers ---------- */
+
+/** a tap in the first 0.30 s after the throw is not asked of anybody */
+export const REACT = 36;
+/** every letter must offer at least this many delivering tap steps after REACT (0.25 s) */
+export const FAIR = 30;
+/** `fair` counts the delivering tap steps from REACT on; `run` is the longest unbroken stretch of them */
+export type Offer = { untapped: End; steps: number; first: number; last: number; fair: number; run: number; perHole: number[] };
+/** and at least this many of them in one unbroken stretch (0.15 s) */
+export const FAIR_RUN = 18;
+
+/** Every tap step of one throw: how many deliver (from REACT on), the first and last that do, and how many reach each hole. */
+export const offerOf = (w: World, n: number, l: Launch, open: boolean[]): Offer => {
+  const none = flight(w, n, l, -1, open);
+  const o: Offer = { untapped: none.end, steps: none.steps, first: -1, last: -1, fair: 0, run: 0, perHole: Array.from({ length: HOLES }, () => 0) };
+  let run = 0;
+  for (let t = 0; t < none.steps; t++) {
+    const e = flight(w, n, l, t, open).end;
+    if (e.kind !== 'in') {
+      run = 0;
+      continue;
+    }
+    if (t >= REACT) o.run = Math.max(o.run, ++run);
+    if (o.first < 0) o.first = t;
+    o.last = t;
+    if (t >= REACT) {
+      o.fair++;
+      o.perHole[e.hole] = (o.perHole[e.hole] ?? 0) + 1;
+    }
+  }
+  return o;
+};
+
+export const isFair = (o: Offer): boolean => o.untapped.kind === 'miss' && o.fair >= FAIR && o.run >= FAIR_RUN;
+const maskOf = (open: boolean[]): number => open.reduce((a, b, i) => a + (b ? 1 << i : 0), 0);
+const chosen = new Map<string, { launch: Launch; offer: Offer }>();
+/**
+ * The throw for letter n with these holes open: the level's own throw if it is fair, otherwise the first
+ * spare throw that is (when few holes are left, the pigeon throws something that can reach them).
+ */
+export const throwFor = (w: World, n: number, open: boolean[]): { launch: Launch; offer: Offer } => {
+  const key = `${w.id}/${n}/${maskOf(open)}`;
+  const had = chosen.get(key);
+  if (had) return had;
+  let best: { launch: Launch; offer: Offer } | null = null;
+  const own = w.throws[n % w.throws.length];
+  for (const l of own ? [own, ...w.spares] : w.spares) {
+    const offer = offerOf(w, n, l, open);
+    if (offer.untapped.kind === 'in') continue;
+    if (isFair(offer)) {
+      best = { launch: l, offer };
+      break;
+    }
+    if (!best || offer.fair > best.offer.fair) best = { launch: l, offer };
+  }
+  const out = best ?? { launch: { vx: 100, vy: -300 }, offer: offerOf(w, n, { vx: 100, vy: -300 }, open) };
+  chosen.set(key, out);
+  return out;
 };
 
 /* ---------- a round ---------- */
 
 export const LETTERS = 10;
 export type Round = { world: WorldId; taps: number[] };
-export type Score = { delivered: number; perfect: number; lucky: number; bestCombo: number; flushes: number; postmarks: 0 | 1 | 2 | 3; points: number };
+export type Score = {
+  delivered: number;
+  perfect: number;
+  lucky: number;
+  bestCombo: number;
+  flushes: number;
+  postmarks: 0 | 1 | 2 | 3;
+  /** the rare fourth mark: all ten in, and at least GOLD_PERFECTS of them dead centre */
+  gold: boolean;
+  points: number;
+  /** per letter: the pigeonhole it went in, or -1 */
+  holes: number[];
+};
+export const GOLD_PERFECTS = 4;
+export const emptyScore = (): Score => ({ delivered: 0, perfect: 0, lucky: 0, bestCombo: 0, flushes: 0, postmarks: 0, gold: false, points: 0, holes: [] });
+
+/** What one letter's ending does to the score and the tower. Used by the referee and by the page alike. */
+export const tally = (s: Score, combo: number, open: boolean[], e: End): { combo: number; open: boolean[]; flushed: boolean; gained: number } => {
+  if (e.kind !== 'in') {
+    s.holes.push(-1);
+    return { combo: 0, open, flushed: false, gained: 0 };
+  }
+  const c = combo + 1;
+  let gained = 100 * c + (e.perfect ? 150 : 0);
+  s.delivered++;
+  s.holes.push(e.hole);
+  if (e.perfect) s.perfect++;
+  if (e.lucky) s.lucky++;
+  s.bestCombo = Math.max(s.bestCombo, c);
+  let next = open.map((o, i) => (i === e.hole ? false : o));
+  const flushed = next.every((o) => !o);
+  if (flushed) {
+    next = next.map(() => true);
+    s.flushes++;
+    gained += 500;
+  }
+  s.points += gained;
+  s.postmarks = s.delivered >= LETTERS ? 3 : s.delivered >= 7 ? 2 : s.delivered >= 4 ? 1 : 0;
+  s.gold = s.delivered >= LETTERS && s.perfect >= GOLD_PERFECTS;
+  return { combo: c, open: next, flushed, gained };
+};
 
 /** The referee: replays a round from its tap steps (-1 = no tap) and scores it. */
 export const judge = (r: Round): Score => {
   const w = WORLDS[r.world];
-  let open = Array.from({ length: RACK.holes }, () => true);
-  const s: Score = { delivered: 0, perfect: 0, lucky: 0, bestCombo: 0, flushes: 0, postmarks: 0, points: 0 };
+  let open = Array.from({ length: HOLES }, () => true);
+  const s = emptyScore();
   let combo = 0;
   for (let n = 0; n < LETTERS; n++) {
     const at = r.taps[n] ?? -1;
-    const e = flight(w, n, at < 0 ? -1 : at * STEP, open);
-    if (e.kind === 'in') {
-      combo++;
-      s.delivered++;
-      if (e.perfect) s.perfect++;
-      if (e.lucky) s.lucky++;
-      s.points += 100 * combo + (e.perfect ? 150 : 0) + (e.lucky ? 100 : 0);
-      open[e.hole] = false;
-      if (open.every((o) => !o)) {
-        open = open.map(() => true);
-        s.flushes++;
-        s.points += 500;
-      }
-    } else combo = 0;
-    s.bestCombo = Math.max(s.bestCombo, combo);
+    const e = flight(w, n, throwFor(w, n, open).launch, Number.isInteger(at) ? at : -1, open).end;
+    const t = tally(s, combo, open, e);
+    combo = t.combo;
+    open = t.open;
   }
-  s.postmarks = s.delivered >= LETTERS ? 3 : s.delivered >= 7 ? 2 : s.delivered >= 4 ? 1 : 0;
   return s;
 };
