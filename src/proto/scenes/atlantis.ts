@@ -51,7 +51,7 @@ const maskToArch = (c: Ctx) => {
 };
 
 const glowCv: (HTMLCanvasElement | undefined)[] = [];
-const DEEP = ['#0c1c30', '#0d2034', '#0e2538', '#0f2a3d', '#103042', '#113747', '#133f4d', '#154853', '#17525a', '#1a5c61'];
+const DEEP = ['#122c3c', '#133244', '#14394b', '#164152', '#184a59', '#1b5461', '#1e5f69', '#226a70', '#267677', '#2b827e'];
 /** The inside of open pigeonhole i: nothing but deep water-dark, going sea-green toward the sill, as the reference shows it. */
 const glowLayer = (i: number): HTMLCanvasElement => {
   const hit = glowCv[i];
@@ -244,21 +244,24 @@ const TEAL = { col: '#2b6f62', lite: '#4d9c82' };
 const OLIVE = { col: '#4f6f34', lite: '#86a652' };
 const DARK = { col: '#2f5a3c', lite: '#5a8a52' };
 const KELP: readonly Kelp[] = [
-  { x: 299, y: 76, h: 21, w: 3.5, lean: -0.08, ...DARK },
-  { x: 303, y: 76, h: 15, w: 3, lean: 0.12, ...DARK },
-  { x: 307, y: 76, h: 10, w: 2.5, lean: 0.2, ...TEAL },
-  { x: 291, y: 149, h: 30, w: 4, lean: -0.04, ...TEAL },
-  { x: 295, y: 149, h: 22, w: 3.5, lean: 0.1, ...DARK },
-  { x: 298, y: 149, h: 14, w: 3, lean: 0.16, ...TEAL },
-  { x: 354, y: 148, h: 36, w: 4, lean: -0.08, ...OLIVE },
-  { x: 358, y: 148, h: 26, w: 3.5, lean: 0, ...OLIVE },
-  { x: 293, y: 499, h: 62, w: 4.5, lean: 0.03, ...OLIVE },
-  { x: 298, y: 499, h: 40, w: 4, lean: 0.14, ...OLIVE },
-  { x: 289, y: 499, h: 30, w: 3.5, lean: -0.1, ...TEAL },
-  { x: 344, y: 499, h: 34, w: 4, lean: -0.06, ...DARK },
-  { x: 349, y: 499, h: 58, w: 4.5, lean: -0.03, ...DARK },
-  { x: 354, y: 499, h: 44, w: 4, lean: 0.05, ...OLIVE },
-  { x: 358, y: 499, h: 66, w: 4.5, lean: -0.02, ...DARK },
+  { x: 298, y: 78, h: 24, w: 3.5, lean: -0.08, ...DARK },
+  { x: 302, y: 78, h: 18, w: 3, lean: 0.12, ...DARK },
+  { x: 306, y: 78, h: 12, w: 2.5, lean: 0.2, ...TEAL },
+  { x: 291, y: 145, h: 30, w: 4, lean: -0.04, ...TEAL },
+  { x: 295, y: 145, h: 22, w: 3.5, lean: 0.1, ...DARK },
+  { x: 298, y: 145, h: 14, w: 3, lean: 0.16, ...TEAL },
+  { x: 355, y: 144, h: 38, w: 4, lean: -0.08, ...OLIVE },
+  { x: 359, y: 144, h: 28, w: 3.5, lean: 0, ...OLIVE },
+  { x: 289, y: 400, h: 40, w: 4, lean: -0.06, ...OLIVE },
+  { x: 285, y: 400, h: 26, w: 3.5, lean: -0.14, ...TEAL },
+  { x: 349, y: 400, h: 30, w: 3.5, lean: 0.04, ...DARK },
+  { x: 354, y: 400, h: 46, w: 4, lean: -0.02, ...DARK },
+  { x: 358, y: 400, h: 34, w: 4, lean: 0.03, ...OLIVE },
+  { x: 268, y: 526, h: 92, w: 5, lean: 0.04, ...OLIVE },
+  { x: 273, y: 526, h: 64, w: 4.5, lean: 0.1, ...OLIVE },
+  { x: 263, y: 526, h: 46, w: 4, lean: -0.08, ...TEAL },
+  { x: 343, y: 522, h: 54, w: 4.5, lean: -0.05, ...DARK },
+  { x: 356, y: 522, h: 70, w: 4.5, lean: -0.03, ...DARK },
   { x: 186, y: 560, h: 16, w: 3, lean: 0.05, ...TEAL },
   { x: 190, y: 560, h: 11, w: 2.5, lean: -0.1, ...TEAL },
 ];
@@ -275,7 +278,7 @@ const paintKelp = (c: Ctx, list: readonly Kelp[], t: number, highlight: boolean)
       const u = s / k.h;
       return half(k.x + k.lean * s + Math.sin(t * 1.1 + n * 1.7 + s * 0.08) * u * 3.2 + Math.sin(s * 0.22 + n) * u * 1.4);
     };
-    const wide = (s: number) => Math.max(1, half(k.w * (1 - (s / k.h) * 0.65) * (0.8 + 0.2 * Math.sin(s * 0.5 + n))));
+    const wide = (s: number) => Math.max(1, half(k.w * 1.5 * (1 - (s / k.h) * 0.6) * (0.55 + 0.45 * Math.abs(Math.sin(s * 0.3 + n)))));
     c.fillStyle = k.col;
     for (let s = 0; s < k.h; s++) c.fillRect(at(s) - wide(s) / 2, k.y - s - 1, wide(s), 1);
     if (!highlight) return;

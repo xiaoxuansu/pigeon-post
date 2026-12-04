@@ -1,8 +1,8 @@
 // Pigeon Post, the rescue game, playable: the pigeon throws by itself; one tap rescues the letter in the air.
 // Ten letters a level, five pigeonholes that shut as they fill, one level per map. All rules live in
 // ../game/rescue.ts and time is counted in whole steps there; this page only decides how fast steps are shown.
-import { BRAZIER, GOLD_PERFECTS, GROUND, HOLES, LETTERS, MAGNET, ORDER, RACK, RING, STEP, VH, VW, WORLDS, emptyScore, gustAt, hatchAngle, holeTop, judge, magnetAt, mailOf, morayAt, mouthOf, ringAt, startOf, step, tally, tap, throwFor, tideAt } from '../game/rescue';
-import type { End, Mail, Score, World, WorldId } from '../game/rescue';
+import { BRAZIER, FISH, GOLD_PERFECTS, GROUND, HOLES, LETTERS, MAGNET, RACK, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, VH, VW, WORLDS, emptyScore, fishAt, gustAt, hatchAngle, holeTop, magnetAt, mailOf, morayAt, mouthOf, ringAt, shutterAt, startOf, step, tally, tap, throwFor, tideAt } from '../game/rescue';
+import type { End, Fish, Mail, Score, World, WorldId } from '../game/rescue';
 import { PAL, R, hash, unitContext } from './art/base';
 import type { Ctx } from './art/base';
 import { paintLetter, paintPigeon } from './art/cast';
@@ -11,6 +11,13 @@ import { scene as changanScene } from './scenes/changan';
 import { scene as lagoonScene } from './scenes/lagoon';
 import { scene as moonScene } from './scenes/moon';
 import type { Pose, Scene } from './scenes/types';
+import { ORDER } from '../game/rescue';
+import { RULES, STAMPS, dateOf, daysUntil, lastDayOf, rankName, replay, seedOf, shareText, stampEarned, worldOfDay } from '../game/rescueRecord';
+import type { DayRound, Mark, Replayed } from '../game/rescueRecord';
+import { boardSheet, shareSheet } from './rescue/sheets';
+import { STAMP, paintStamp, wrap7 } from './rescue/stamps';
+import { localStore } from './rescue/store';
+import type { Profile, Store, Today } from './rescue/store';
 
 // the painted place behind the play: a post tower of the place, its ground, its far layers, and the courier in its dress
 const SCENES: Partial<Record<WorldId, Scene>> = { earth: changanScene, sea: lagoonScene, moon: moonScene };
@@ -106,6 +113,12 @@ const SFX = {
   miss: () => { tone(260, 0.14, 'triangle', 0.13, -90); tone(180, 0.24, 'triangle', 0.13, -80, 0.12); },
   honk: () => { tone(310, 0.12, 'sawtooth', 0.1, -40, 0.25); tone(250, 0.2, 'sawtooth', 0.11, -50, 0.4); },
   gulp: () => { tone(420, 0.1, 'sine', 0.16, -260, 0.22); tone(140, 0.16, 'sine', 0.18, 160, 0.32); },
+  // the grouper takes it at once: a snap, a swallow, and a small burp after
+  chomp: () => { tone(520, 0.07, 'square', 0.12, -380); tone(150, 0.18, 'sine', 0.2, 130, 0.08); tone(210, 0.12, 'sine', 0.12, -90, 0.55); buzz([14, 40, 22]); },
+  // a shutter swings to, on the beat of the street drum
+  clack: () => { tone(170, 0.07, 'square', 0.07, -70); tone(86, 0.16, 'sine', 0.16, -20); },
+  // the tenth letter: two drum strokes and a call
+  last: () => { tone(98, 0.16, 'sine', 0.22, -30); tone(98, 0.16, 'sine', 0.22, -30, 0.14); tone(note(12), 0.12, 'triangle', 0.12, 0, 0.28); tone(note(19), 0.3, 'triangle', 0.13, 0, 0.38); },
   bye: () => { tone(880, 0.6, 'sine', 0.08, -620); },
   poof: () => { hiss(0.3, 0.14, 500); tone(80, 0.2, 'sine', 0.14, -30); },
   // the tower is full: the postmaster's bell, then one rising note for every door that swings open
@@ -119,53 +132,25 @@ const SFX = {
   no: () => tone(140, 0.16, 'square', 0.08, -40),
 };
 
-/* ---------- what the browser remembers: best score per map (the page works without it) ---------- */
+/* ---------- what is remembered and shared: all of it through the Store (./rescue/store.ts) ---------- */
 
-type Best = { points: number; postmarks: number; gold: boolean; delivered: number };
-const KEY = 'pigeon-post-rescue-v2';
-const isWorldId = (s: string): s is WorldId => s === 'earth' || s === 'sea' || s === 'moon' || s === 'orbit';
-const best: Partial<Record<WorldId, Best>> = {};
-const loadBest = () => {
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    if (!raw) return;
-    const j: unknown = JSON.parse(raw);
-    if (typeof j !== 'object' || j === null) return;
-    for (const [id, v] of Object.entries(j)) {
-      if (!isWorldId(id) || typeof v !== 'object' || v === null) continue;
-      const points: unknown = Reflect.get(v, 'points');
-      const postmarks: unknown = Reflect.get(v, 'postmarks');
-      const delivered: unknown = Reflect.get(v, 'delivered');
-      if (typeof points === 'number' && typeof postmarks === 'number' && typeof delivered === 'number') best[id] = { points, postmarks, delivered, gold: Reflect.get(v, 'gold') === true };
-    }
-  } catch {
-    // no storage here: every visit starts fresh
-  }
-};
-const saveBest = () => {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(best));
-  } catch {
-    // no storage here
-  }
-};
-loadBest();
-let allOpen = false; // a test switch: every map unlocked
-/** a map opens when the one before it has earned a postmark */
-const unlocked = (i: number): boolean => {
-  if (i <= 0 || allOpen) return true;
-  const before = ORDER[i - 1];
-  return !!before && (best[before]?.postmarks ?? 0) >= 1;
-};
+// `?day=3` pins the calendar to Day 3 for trying things out; without it the day comes from the clock
+const askedDay = Number(new URL(document.URL).searchParams.get('day') ?? '');
+const store: Store = localStore(Number.isInteger(askedDay) && askedDay >= 1 ? askedDay - 1 : null);
+let today: Today = { day: 0, world: 'earth', nextWorld: 'sea', opensNext: 0 };
+let profile: Profile = { streak: 0, longest: 0, days: {}, maps: {} };
+/** the day whose ten letters are in play: today's, or an earlier day's from the album */
+let playDay = 0;
+let seed = 0;
 
 /* ---------- state ---------- */
 
 type Bit = { x: number; y: number; vx: number; vy: number; life: number; max: number; col: string; size: number; g: number };
 type Phase = 'attract' | 'play' | 'done';
-type Sight = { pts: number[]; end: End; x: number; y: number };
+type Sight = { pts: number[]; end: End; x: number; y: number; s: number };
 type Gag = { kind: 'goose' | 'fish' | 'poof' | 'bye' | 'drop'; x: number; y: number; t0: number };
 type Mood = 'idle' | 'cheer' | 'dismay' | 'flinch' | 'dance';
-type Record1 = { world: WorldId; taps: number[]; score: Score };
+type Record1 = { world: WorldId; taps: number[]; seed: number; day: number; score: Score };
 
 let world: World = WORLDS.earth;
 let phase: Phase = 'attract';
@@ -206,12 +191,23 @@ let judged: Score = emptyScore();
 let agree = true;
 let newBest = false;
 let hadBest = 0;
+let hadStamp = false; // the map's stamp was already in the album before this round
+let lastRound: DayRound | null = null;
+let replayed: Replayed | null = null;
+let savedWhy = '';
+let sheet: 'none' | 'board' | 'share' = 'none';
+let album: { open: boolean; pick: WorldId; at: number } = { open: false, pick: 'earth', at: -9 };
 let ringFrom = 0; // orbit: where the ring stood when the last letter ended, to turn on smoothly from
 let ringShown = 0;
 let courier = { x: 0, y: 0 };
 let courierFrom = { x: 0, y: 0 };
 let gapFull = 70;
 let rate = 1; // how fast steps are being shown right now (for the test hook)
+// the lagoon's grouper as shown: where the rules put it while a letter flies, and a glide to its next station in between
+const FISH_AWAY: Fish = { x: -46, y: 286, dir: 1 };
+let fishShown: Fish = FISH_AWAY;
+let fishFrom: Fish = FISH_AWAY;
+let ateAt = -9;
 const rounds: Record1[] = [];
 
 const skin = () => SKIN[world.id];
@@ -237,8 +233,10 @@ const mouthAt = (i: number): { x: number; y: number } => {
   return { x: RING.x + Math.cos(a) * RING.r, y: RING.y + Math.sin(a) * RING.r };
 };
 
-const begin = (id: WorldId, menu: boolean) => {
-  world = WORLDS[id];
+const begin = (day: number, menu: boolean) => {
+  playDay = day;
+  seed = seedOf(day);
+  world = WORLDS[worldOfDay(day)];
   phase = menu ? 'attract' : 'play';
   open = Array.from({ length: HOLES }, () => true);
   doorShut = open.map(() => false);
@@ -264,11 +262,13 @@ const begin = (id: WorldId, menu: boolean) => {
   courier = { ...startOf(world.id, 0) };
   courierFrom = { ...courier };
   ringFrom = ringShown = ringAt(0, 0);
-  throwFor(world, 0, open); // looked up now, so the throw itself costs nothing
+  fishFrom = fishShown = FISH_AWAY;
+  ateAt = -9;
+  throwFor(world, 0, open, seed); // looked up now, so the throw itself costs nothing
 };
 
 const throwNext = () => {
-  const plan = throwFor(world, n, open);
+  const plan = throwFor(world, n, open, seed);
   mail = mailOf(world.id, n, plan.launch);
   lastSave = plan.offer.last;
   fate = null;
@@ -276,6 +276,11 @@ const throwNext = () => {
   owed = 0;
   thrownAt = time;
   SFX.throwIt();
+  if (n === LETTERS - 1 && phase === 'play') {
+    // the tenth letter is announced: everything the place has is out for it
+    SFX.last();
+    shout('LAST LETTER!', VW / 2 - 30, 132, GOLD, true);
+  }
 };
 const doTap = () => {
   const m = mail;
@@ -304,7 +309,7 @@ const nearest = (s: Score): string => {
   }
   const short = LETTERS - s.delivered;
   if (short <= 2) return NEAR[short - 1] ?? '';
-  const next = s.delivered < 4 ? 4 : 7;
+  const next = s.delivered < 4 ? 4 : s.delivered < 7 ? 7 : LETTERS;
   const need = next - s.delivered;
   return need === 1 ? 'ONE MORE FOR A POSTMARK' : `${need} MORE FOR A POSTMARK`;
 };
@@ -315,10 +320,19 @@ const resolve = (e: End) => {
   mail = null;
   ringFrom = ringAt(n, m.s);
   courierFrom = { ...courier };
+  fishFrom = { ...fishShown };
   const missWord = () => {
     const near = m.tapped && (m.bounces > 0 || (world.id !== 'orbit' && m.x > RACK.x - 46));
     if (e.kind !== 'miss') return;
-    if (e.where === 'shut') {
+    if (e.where === 'eaten') {
+      // the grouper has it: he chews where he is, and a bubble or two comes up
+      gag = null;
+      ateAt = time;
+      SFX.chomp();
+      shake = 5;
+      burst(m.x, m.y, 12, ['#dff6ff', '#ffffff', PAL.paper], 80, -140, 0.8);
+      shout('GULP!', m.x - 8, m.y - 78, '#ffffff', true, m.tapped ? 'FISH FOOD' : 'TAP SOONER');
+    } else if (e.where === 'shut') {
       gag = { kind: 'drop', x: m.x, y: m.y, t0: time };
       SFX.drop();
       shout('BONK!', m.x - 30, m.y - 30, '#ffffff', false, near ? 'SO CLOSE' : '');
@@ -386,70 +400,178 @@ const resolve = (e: End) => {
     phase = 'done';
     doneAt = time;
     cardAt = time + (t.flushed ? 2.0 : 1.15); // the last letter keeps its moment
-    judged = judge({ world: world.id, taps });
-    agree = JSON.stringify(judged) === JSON.stringify(score); // every field, not only the count
-    rounds.push({ world: world.id, taps: taps.slice(), score: { ...score, holes: score.holes.slice() } });
-    const old = best[world.id];
+    // the record of the round is its day and its ten tap steps; the referee replays the day's letters from the seed
+    const round: DayRound = { v: RULES, day: playDay, world: world.id, taps: taps.slice(), says: '' };
+    const rp = replay(round);
+    lastRound = round;
+    replayed = rp;
+    judged = rp.score;
+    agree = rp.legal && JSON.stringify(judged) === JSON.stringify(score); // every field, not only the count
+    rounds.push({ world: world.id, taps: taps.slice(), seed, day: playDay, score: { ...score, holes: score.holes.slice() } });
+    const old = profile.maps[world.id];
     hadBest = old?.points ?? 0;
+    hadStamp = (old?.postmarks ?? 0) >= 1;
     newBest = score.points > hadBest && score.points > 0;
-    best[world.id] = { points: Math.max(hadBest, score.points), postmarks: Math.max(old?.postmarks ?? 0, score.postmarks), delivered: Math.max(old?.delivered ?? 0, score.delivered), gold: (old?.gold ?? false) || score.gold };
-    saveBest();
+    if (stampEarned(score)) SFX.stamp(Math.max(0, (cardAt - time + 0.9) / 0.28)); // the cancellation is struck as the card settles
+    savedWhy = '';
+    void store.saveRound(round).then((sv) => {
+      profile = sv.profile;
+      savedWhy = sv.ok ? '' : sv.why;
+    });
   } else {
     gapLeft = gapFull = wait;
-    throwFor(world, n, open); // worked out during the pause, so the throw itself costs nothing
+    throwFor(world, n, open, seed); // worked out during the pause, so the throw itself costs nothing
   }
 };
 
 /* ---------- touch: anywhere on the page counts ---------- */
 
+type Box = { x: number; y: number; w: number; h: number };
 const CARD = { x: 20, y: 92, w: VW - 40, h: 432 };
-const tileAt = (i: number, y: number) => ({ x: 34 + i * 76, y, w: 64, h: 44 });
-const againBox = () => ({ x: CARD.x + 12, y: CARD.y + 318, w: 132, h: 40 });
-const nextBox = () => ({ x: CARD.x + CARD.w - 144, y: CARD.y + 318, w: 132, h: 40 });
-const inside = (b: { x: number; y: number; w: number; h: number }, x: number, y: number) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
-const pickMap = (i: number): boolean => {
-  const id = ORDER[i];
-  if (!id) return false;
-  if (!unlocked(i)) {
-    const before = ORDER[i - 1];
-    SFX.no();
-    banner = { text: 'LOCKED', sub: before ? `DELIVER 4 IN ${WORLDS[before].name}` : '', t0: time };
-    return true;
+const inside = (b: Box, x: number, y: number) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+/** the four things to do with a finished round, in one row at the foot of the postcard */
+const CARD_ACTS = ['AGAIN', 'BOARD', 'COPY', 'ALBUM'];
+const actBox = (i: number, y0 = CARD.y): Box => ({ x: CARD.x + 11 + i * 76, y: y0 + 348, w: 70, h: 36 });
+/** on the cover: the album, one tap away */
+const COVER_ALBUM: Box = { x: 10, y: 587, w: 114, h: 40 };
+/** the album: an aged sheet over the picture, four mounts, and the story of the one that is picked */
+const SHEET = { x: 10, y: 58, w: VW - 20, h: 574 };
+const ALBUM_CLOSE: Box = { x: SHEET.x + SHEET.w - 82, y: SHEET.y + 8, w: 72, h: 30 };
+const mountBox = (i: number): Box => ({ x: SHEET.x + 8 + (i % 2) * 162, y: SHEET.y + 80 + Math.floor(i / 2) * 192, w: 158, h: 188 });
+const mountPlay = (i: number): Box => ({ x: mountBox(i).x + 14, y: mountBox(i).y + 162, w: 130, h: 22 });
+
+/* ---------- the sheets over the picture: board and comment are DOM (./rescue/sheets.ts), the album is drawn here ---------- */
+
+const sheetRoot = document.getElementById('r-sheet');
+const closeSheet = () => {
+  sheet = 'none';
+  if (sheetRoot) {
+    sheetRoot.hidden = true;
+    sheetRoot.replaceChildren();
   }
+};
+const nice = (t: string): string => t.charAt(0) + t.slice(1).toLowerCase();
+const openBoard = () => {
+  const root = sheetRoot;
+  if (!root) return;
+  const day = playDay;
+  void store.board(day).then((entries) => {
+    const mine = entries.find((e) => e.mine);
+    sheet = 'board';
+    root.hidden = false;
+    boardSheet(root, {
+      title: `${day === today.day ? "Today's" : 'Archive'} board · Day ${day + 1} · ${nice(dateOf(day, false))}`,
+      local: store.kind === 'local',
+      entries,
+      line: mine ? mine.round.says : '',
+      played: !!mine,
+      onLine: (says) => void store.writeLine(day, says).then(openBoard),
+      onShare: openShare,
+      onClose: closeSheet,
+    });
+    root.scrollTop = 0;
+  });
+};
+/** the comment as it would be posted: built from the round the referee replayed, with the line on the letter */
+const commentNow = async (): Promise<string> => {
+  const r = lastRound;
+  if (!r || !replayed) return '';
+  const mine = (await store.board(r.day)).find((e) => e.mine);
+  return shareText({ ...r, says: mine ? mine.round.says : '' }, profile.streak, replayed);
+};
+const openShare = () => {
+  const root = sheetRoot;
+  if (!root) return;
+  void commentNow().then(async (text) => {
+    if (!text) return;
+    const state = await store.post(text);
+    sheet = 'share';
+    root.hidden = false;
+    shareSheet(root, { text, state, local: store.kind === 'local', onCopy: openShare, onBoard: openBoard, onClose: closeSheet });
+    root.scrollTop = 0;
+  });
+};
+const openAlbum = (pick: WorldId) => {
   SFX.pick();
-  begin(id, true);
-  return true;
+  album = { open: true, pick, at: time };
+};
+/** a touch on the album: close it, pick a mount, or (on the mount already picked) play that map's latest day */
+const pressAlbum = (x: number, y: number) => {
+  if (time < album.at + 0.2) return;
+  if (inside(ALBUM_CLOSE, x, y) || !inside(SHEET, x, y)) {
+    album.open = false;
+    return;
+  }
+  for (let i = 0; i < ORDER.length; i++) {
+    const id = ORDER[i];
+    if (!id || !inside(mountBox(i), x, y)) continue;
+    if (album.pick !== id) {
+      SFX.pick();
+      album.pick = id;
+      return;
+    }
+    const day = lastDayOf(id, today.day);
+    if (day < 0) {
+      SFX.no();
+      return;
+    }
+    SFX.pick();
+    album.open = false;
+    begin(day, true);
+    return;
+  }
 };
 const press = (clientX: number, clientY: number) => {
   wake();
   const r = canvas.getBoundingClientRect();
   const x = ((clientX - r.left) / Math.max(1, r.width)) * VW;
   const y = ((clientY - r.top) / Math.max(1, r.height)) * VH;
-  if (phase === 'done') {
-    if (time < cardAt + 0.45) return;
-    for (let i = 0; i < ORDER.length; i++) if (inside(tileAt(i, CARD.y + 376), x, y)) { pickMap(i); return; }
-    const ni = ORDER.indexOf(world.id) + 1;
-    const next = ORDER[ni];
-    if (next && inside(nextBox(), x, y)) { pickMap(ni); return; }
-    begin(world.id, false);
+  if (album.open) {
+    pressAlbum(x, y);
     return;
   }
-  if (phase === 'attract' && !mail?.tapped) {
-    for (let i = 0; i < ORDER.length; i++) if (inside(tileAt(i, 584), x, y) && ORDER[i] !== world.id) { pickMap(i); return; }
+  if (phase === 'done') {
+    if (time < cardAt + 0.45) return;
+    if (inside(actBox(1), x, y)) { SFX.pick(); openBoard(); return; }
+    if (inside(actBox(2), x, y)) { SFX.pick(); openShare(); return; }
+    if (inside(actBox(3), x, y)) { openAlbum(world.id); return; }
+    // AGAIN, or a touch anywhere off the postcard: straight back in. A touch on the card itself is only reading.
+    if (inside(actBox(0), x, y) || !inside(CARD, x, y) || clientX < 0) begin(playDay, false);
+    return;
+  }
+  if (phase === 'attract' && !mail?.tapped && inside(COVER_ALBUM, x, y)) {
+    openAlbum(world.id);
+    return;
   }
   doTap();
 };
 window.addEventListener('pointerdown', (e) => {
-  if (e.target instanceof HTMLButtonElement) return;
+  if (sheet !== 'none' || e.target instanceof HTMLButtonElement) return; // a sheet of paper is open: the touch is for it
   e.preventDefault();
   press(e.clientX, e.clientY);
 }, { passive: false });
 window.addEventListener('keydown', (e) => {
+  if (sheet !== 'none') {
+    if (e.code === 'Escape') closeSheet();
+    return;
+  }
+  if (album.open) {
+    if (e.code === 'Escape' || (!e.repeat && (e.code === 'Space' || e.code === 'Enter'))) album.open = false;
+    return;
+  }
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
     if (!e.repeat) press(-1, -1);
   }
 });
+// a row of map buttons for testing: each opens that map's latest day (or its next one, if its turn has not come)
+document.querySelectorAll('[data-map]').forEach((el) => el.addEventListener('click', () => {
+  wake();
+  const id = ORDER[Number(el.getAttribute('data-map') ?? '0')] ?? 'earth';
+  const d = lastDayOf(id, today.day);
+  begin(d >= 0 ? d : today.day + daysUntil(id, today.day), true);
+  document.querySelectorAll('[data-map]').forEach((b) => b.classList.toggle('sel', b === el));
+}));
 document.getElementById('r-mute')?.addEventListener('click', (e) => {
   muted = !muted;
   if (e.currentTarget instanceof HTMLElement) e.currentTarget.textContent = muted ? 'Sound off' : 'Sound on';
@@ -465,7 +587,7 @@ const foresee = (from: Mail, withTap: boolean): Sight => {
   for (;;) {
     const e = step(world, n, g, open);
     if (g.s % 8 === 0) pts.push(g.x, g.y);
-    if (e) return { pts, end: e, x: g.x, y: g.y };
+    if (e) return { pts, end: e, x: g.x, y: g.y, s: g.s };
   }
 };
 
@@ -513,6 +635,10 @@ const advance = (dt: number) => {
     let target = ringAt(n, 0);
     while (target < ringFrom + 0.6) target += Math.PI * 2;
     ringShown = ringFrom + (target - ringFrom) * k;
+    // the grouper swims on to where the next letter will find it (or in from the open lagoon, the first time)
+    const ft = (world.id === 'sea' ? fishAt(n, 0) : null) ?? FISH_AWAY;
+    const swum = Math.abs(ft.x - fishFrom.x) > 3 && k < 0.97;
+    fishShown = { x: fishFrom.x + (ft.x - fishFrom.x) * k, y: fishFrom.y + (ft.y - fishFrom.y) * k, dir: swum ? (ft.x > fishFrom.x ? 1 : -1) : ft.dir };
     if (gapLeft <= 0) throwNext();
     return;
   }
@@ -531,20 +657,27 @@ const advance = (dt: number) => {
     if (m.bounces > before && !e) {
       // knocked back once, with a clear word; a second knock ends it
       const guarded = world.id === 'sea' && morayAt(n, m.s).at === m.knock;
+      const shuttered = world.id === 'earth' && m.knock < HOLES && !doorShut[m.knock] && shutterAt(n, m.s, open).at === m.knock;
+      const dragged = world.id === 'moon' && m.mag >= 0;
       SFX.shut();
       shake = 5;
       freeze = 0.09;
       if (m.knock >= 0 && m.knock < HOLES) knockAt[m.knock] = time;
       burst(m.x, m.y, 8, ['#ffffff', skin().top], 90, 200, 0.35);
-      shout(guarded ? 'CHOMP!' : m.knock < HOLES && doorShut[m.knock] ? 'SHUT!' : 'CLANG!', m.x - 34, m.y - 30, PAL.redLight);
+      shout(guarded ? 'CHOMP!' : shuttered ? 'CLACK!' : m.knock < HOLES && doorShut[m.knock] ? 'SHUT!' : dragged ? 'DRAGGED!' : 'CLANG!', m.x - 34, m.y - 30, PAL.redLight, false, shuttered ? 'SHUTTER' : dragged ? 'BY THE MAGNET' : '');
       fate = foresee(m, false).end;
       feel('flinch');
     }
     if (m.s % 3 === 0) trail.push({ x: m.x, y: m.y, tapped: m.tapped });
+    if (world.id === 'earth' && !e && shutterAt(n, m.s, open).at >= 0 && shutterAt(n, m.s - 1, open).at < 0) SFX.clack();
     if (e) resolve(e);
     if (freeze > 0) break;
   }
-  if (mail) ringShown = ringAt(n, mail.s);
+  if (mail) {
+    ringShown = ringAt(n, mail.s);
+    const f = world.id === 'sea' ? fishAt(n, mail.s) : null;
+    if (f) fishShown = f;
+  }
 };
 
 /* ---------- drawing ---------- */
@@ -684,6 +817,39 @@ const drawHole = (i: number, lit: boolean) => {
     for (let s = 0; s < lo - y; s += 4) R(c, x, y + s, RACK.w - 5, 3, s % 8 ? '#8f2414' : '#c8371b');
     R(c, x, lo - 1, RACK.w - 5, 1.5, PAL.line);
   }
+  if (world.id === 'earth' && n >= SHUTTER_FROM && phase !== 'done') {
+    // the servant's round: his lantern hangs by the window he is at, and its two lattice shutters swing to at a
+    // steady pace, so the moment they meet can be read ahead; shut, they knock mail back
+    const s = mail ? mail.s : 0;
+    const sh = shutterAt(n, s, open);
+    if (sh.soon === i) {
+      const shut = sh.at === i;
+      const p = shut ? 1 : Math.min(1, (s % SHUTTER_BEAT) / SHUTTER_BEAT / SHUTTER_WARN);
+      const w = RACK.w - 5;
+      const half = Math.round((w / 2) * p);
+      for (const left of [true, false]) {
+        const px = left ? x : x + w - half;
+        R(c, px, y, half, h, '#5a2012');
+        for (let b = 2; b < half - 1; b += 5) R(c, px + b, y + 2, 2, h - 4, '#d9a441');
+        if (half > 4) {
+          R(c, px, y + 12, half, 2, '#d9a441');
+          R(c, px, y + h - 14, half, 2, '#d9a441');
+        }
+        R(c, left ? px + half - 1.5 : px, y, 1.5, h, '#2a0e08');
+      }
+      R(c, x, y, w, 1.5, '#2a0e08');
+      R(c, x, y + h - 1.5, w, 1.5, '#2a0e08');
+      if (shut) disc(x + w / 2, y + h / 2, 3, GOLD);
+      // the lantern: amber while the shutters swing, red once they are shut
+      const lx = x - 9;
+      const ly = y + 9 + Math.sin(time * 5 + i) * 1.5;
+      R(c, lx + 2, y + 1, 1.5, ly - y - 5, '#2a0e08');
+      disc(lx + 3, ly, 5, shut ? '#ff5a3c' : Math.floor(time * 9) % 2 ? '#ffd27a' : '#f2a03c');
+      R(c, lx, ly - 6, 6, 2, '#2a0e08');
+      R(c, lx, ly + 4, 6, 2, '#2a0e08');
+      R(c, lx + 2, ly - 2, 2, 4, '#fff6d8');
+    }
+  }
   if (world.id === 'moon') {
     // the docking ring: narrow, and a magnet when its lamp is lit
     const on = magnetAt(n, mail ? mail.s : 0, open) === i;
@@ -764,6 +930,31 @@ const drawRing = (lit: number) => {
   ring(RING.x, RING.y, RING.r - 9, '#4a4f62', 1.5);
   disc(RING.x, RING.y, 13, '#8a8fa0');
   disc(RING.x, RING.y, 8, mail?.tapped ? '#7fe0ff' : '#4a4f62');
+  // which way it turns: arrowheads that ride round with the ring, and each open hatch drags a short wake of light
+  for (let i = 0; i < HOLES; i++) {
+    const b = a0 + ((i + 0.5) * Math.PI * 2) / HOLES;
+    const at = (ang: number, r: number): [number, number] => [RING.x + Math.cos(ang) * r, RING.y + Math.sin(ang) * r];
+    const tip = at(b + 0.11, RING.r + 10);
+    const up = at(b - 0.03, RING.r + 14.5);
+    const down = at(b - 0.03, RING.r + 5.5);
+    c.strokeStyle = '#c9d2e4';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(up[0], up[1]);
+    c.lineTo(tip[0], tip[1]);
+    c.lineTo(down[0], down[1]);
+    c.stroke();
+    if (!doorShut[i]) {
+      const h = a0 + (i * Math.PI * 2) / HOLES - RING.half;
+      for (let k = 0; k < 3; k++) {
+        c.strokeStyle = `rgba(255,179,71,${(0.34 - k * 0.1).toFixed(2)})`;
+        c.lineWidth = 4 - k;
+        c.beginPath();
+        c.arc(RING.x, RING.y, RING.r - 4, h - 0.1 * (k + 1), h - 0.1 * k);
+        c.stroke();
+      }
+    }
+  }
   for (let i = 0; i < HOLES; i++) {
     const a = a0 + (i * Math.PI * 2) / HOLES;
     const arc = (col: string, wide: number, r: number, half: number) => {
@@ -865,6 +1056,72 @@ const drawForce = () => {
   }
 };
 
+/**
+ * The lagoon's grouper, drawn in code over the painted water: a warm fish with a dark edge so it reads against
+ * the teal. Its body is exactly the part that swallows (FISH.rx by FISH.ry around x, y).
+ */
+const paintFish = (x: number, y: number, dir: 1 | -1, chew: number) => {
+  const put = (dx: number, dy: number, w: number, h: number, col: string) => R(c, dir > 0 ? x + dx : x - dx - w, y + dy, w, h, col);
+  const wag = Math.sin(time * 7) * 2;
+  const chewing = chew >= 0 && chew < 0.9;
+  // tail and fins first, then the body over them
+  for (let k = 0; k < 11; k++) put(-FISH.rx - k + 2, -2 - k * 0.9 + wag * (k / 11), 1.5, 4 + k * 1.8, k > 8 ? '#3a1e14' : '#b85a2a');
+  put(-11, -FISH.ry - 5, 18, 6, '#3a1e14');
+  put(-10, -FISH.ry - 4, 16, 5, '#8a3f1e');
+  for (let k = 0; k < 4; k++) put(-9 + k * 4, -FISH.ry - 6, 2, 3, '#8a3f1e');
+  put(-4, FISH.ry - 2, 8, 5 + Math.sin(time * 6) * 1, '#8a3f1e');
+  for (let dy = -FISH.ry - 1; dy <= FISH.ry + 1; dy++) {
+    const hw = (FISH.rx + 1) * Math.sqrt(Math.max(0, 1 - (dy / (FISH.ry + 1)) ** 2));
+    R(c, x - hw, y + dy, hw * 2, 1, '#3a1e14');
+  }
+  for (let dy = -FISH.ry; dy <= FISH.ry; dy++) {
+    const hw = FISH.rx * Math.sqrt(Math.max(0, 1 - (dy / FISH.ry) ** 2));
+    R(c, x - hw, y + dy, hw * 2, 1, dy < -5 ? '#b85a2a' : dy < 3 ? '#e0823c' : '#f6d09a');
+  }
+  // the grouper's bars and spots
+  put(-9, -8, 3, 13, '#b85a2a');
+  put(-2, -9, 3, 15, '#b85a2a');
+  put(-13, -3, 2, 2, '#f6d09a');
+  put(-5, 0, 2, 2, '#f6d09a');
+  put(3, -5, 2, 2, '#f6d09a');
+  // eye, and the mouth: it gapes as it swims and works hard just after a meal
+  put(8, -7, 6, 6, '#3a1e14');
+  put(9, -6, 4, 4, '#ffffff');
+  put(11, -5, 2, 2.5, '#14161a');
+  const gape = chewing ? 1.5 + Math.abs(Math.sin(chew * 20)) * 5 : 3.5 + Math.sin(time * 4) * 1.5;
+  put(10, 1, 10, gape, '#3a0c12');
+  put(11, 1, 1.5, 1.5, '#ffffff');
+  put(14, 1, 1.5, 1.5, '#ffffff');
+  put(17, 1, 1.5, 1.5, '#ffffff');
+  put(9, 1 + gape, 10, 2, '#f6d09a');
+  if (chewing && chew < 0.3) put(17, 0, 5, 3, PAL.paper);
+  if (chewing && chew > 0.25) for (let b = 0; b < 3; b++) put(20 + b * 3, -8 - (chew - 0.25) * 70 - b * 8, 3, 3, '#dff6ff');
+};
+/** where the grouper will be at step `s` of this letter: a pale shape, shown where a path ends in his mouth */
+const fishGhost = (s: number) => {
+  const f = world.id === 'sea' ? fishAt(n, s) : null;
+  if (!f) return;
+  c.globalAlpha = 0.3;
+  for (let dy = -FISH.ry; dy <= FISH.ry; dy += 1) {
+    const hw = FISH.rx * Math.sqrt(Math.max(0, 1 - (dy / FISH.ry) ** 2));
+    R(c, f.x - hw, f.y + dy, hw * 2, 1, '#ffd9b0');
+  }
+  c.globalAlpha = 1;
+};
+const drawFish = () => {
+  if (world.id !== 'sea' || phase === 'attract') return;
+  const f = fishShown;
+  if (f.x < -FISH.rx - 14) return;
+  // his beat: a dotted line of water from one end of the patrol to the other
+  const live = fishAt(n, mail ? mail.s : 0);
+  if (live) {
+    c.globalAlpha = 0.32;
+    for (let x = FISH.mid - FISH.reach - FISH.rx; x <= FISH.mid + FISH.reach + FISH.rx; x += 9) R(c, x, live.y - 1, 4, 2, '#dff6ff');
+    c.globalAlpha = 1;
+  }
+  paintFish(f.x, f.y, f.dir, time - ateAt);
+};
+
 const drawBack = () => {
   const k = skin();
   const sc = art();
@@ -937,6 +1194,20 @@ const drawCourier = () => {
   }
   if (floating) y += Math.sin(time * 1.3) * 3;
   if (floating) {
+    // he drifts to a new station for every letter: while he is under way, his suit puffs gas the other way
+    const to = startOf(world.id, n);
+    const far = Math.hypot(to.x - courierFrom.x, to.y - courierFrom.y);
+    const k = 1 - gapLeft / Math.max(1, gapFull);
+    if (!mail && phase !== 'done' && far > 4 && k > 0.03 && k < 0.9) {
+      const ux = (to.x - courierFrom.x) / far;
+      const uy = (to.y - courierFrom.y) / far;
+      for (let q = 0; q < 4; q++) {
+        const d = 12 + q * 6 + ((time * 40) % 6);
+        c.globalAlpha = 0.7 - q * 0.15;
+        R(c, x - ux * d - 1.5, y - 10 - uy * d - 1.5, 3, 3, '#dfe8ff');
+      }
+      c.globalAlpha = 1;
+    }
     // his tether, back to the depot off the edge of the picture
     c.strokeStyle = 'rgba(200,210,230,0.6)';
     c.lineWidth = 1;
@@ -1029,25 +1300,13 @@ const drawGag = () => {
 };
 
 const postmark = (cx: number, cy: number, got: boolean, r = 20) => {
+  const k = r / 20;
   disc(cx, cy, r, got ? PAL.red : '#d9ccae');
-  disc(cx, cy, r - 5, PAL.paper);
+  disc(cx, cy, Math.round(r - 5 * k), PAL.paper);
   if (got) {
-    disc(cx, cy, r - 10, PAL.red);
-    R(c, cx - r + 7, cy - 2, r * 2 - 14, 4, PAL.paper);
-    R(c, cx - r + 10, cy - 1, r * 2 - 20, 2, PAL.red);
-  }
-};
-const goldSeal = (cx: number, cy: number, got: boolean) => {
-  const col = got ? GOLD : '#d9ccae';
-  for (let p = 0; p < 8; p++) {
-    const a = (p * Math.PI) / 4 + (got ? time * 0.6 : 0);
-    disc(cx + Math.cos(a) * 17, cy + Math.sin(a) * 17, 5, col);
-  }
-  disc(cx, cy, 17, col);
-  disc(cx, cy, 12, got ? '#fff3c4' : PAL.paper);
-  if (got) {
-    R(c, cx - 2, cy - 8, 4, 16, PAL.goldDark);
-    R(c, cx - 8, cy - 2, 16, 4, PAL.goldDark);
+    disc(cx, cy, Math.round(r - 10 * k), PAL.red);
+    R(c, cx - r + 7 * k, cy - 2 * k, (r - 7 * k) * 2, 4 * k, PAL.paper);
+    R(c, cx - r + 10 * k, cy - k, (r - 10 * k) * 2, 2 * k, PAL.red);
   }
 };
 const button = (b: { x: number; y: number; w: number; h: number }, label: string, hot: boolean) => {
@@ -1056,30 +1315,33 @@ const button = (b: { x: number; y: number; w: number; h: number }, label: string
   R(c, b.x, b.y + b.h - 3, b.w, 3, hot ? PAL.redDark : '#a8987a');
   text7(c, label, b.x + b.w / 2, b.y + b.h / 2 - 7, hot ? '#fff3c4' : PAL.line, 2, 'center');
 };
-/** the ladder of maps: one tile each, the next one always in sight */
-const drawLadder = (y: number, dark: boolean) => {
-  ORDER.forEach((id, i) => {
-    const b = tileAt(i, y);
-    const can = unlocked(i);
-    const here = id === world.id;
-    R(c, b.x, b.y, b.w, b.h, here ? PAL.red : can ? (dark ? '#3a3340' : '#e2d3b0') : dark ? '#26222c' : '#cdbf9f');
-    R(c, b.x, b.y, b.w, 2.5, here ? GOLD : 'rgba(255,255,255,0.25)');
-    const ink = here ? '#fff3c4' : can ? (dark ? '#fff3c4' : PAL.line) : dark ? '#6a6470' : '#a8987a';
-    text7(c, String(i + 1), b.x + 6, b.y + 6, ink, 2);
-    if (!can) {
-      // a padlock
-      R(c, b.x + 30, b.y + 20, 16, 13, ink);
-      R(c, b.x + 33, b.y + 11, 2.5, 10, ink);
-      R(c, b.x + 40.5, b.y + 11, 2.5, 10, ink);
-      R(c, b.x + 33, b.y + 9, 10, 2.5, ink);
-    } else {
-      const got = best[id];
-      for (let p = 0; p < 3; p++) disc(b.x + 30 + p * 11, b.y + 13, 4, (got?.postmarks ?? 0) > p ? (got?.gold ? GOLD : here ? '#fff3c4' : PAL.red) : 'rgba(128,128,128,0.35)');
-      text7(c, got ? String(got.points) : 'NEW', b.x + b.w / 2, b.y + 25, ink, 2, 'center');
-    }
-  });
+/** the place's painted scene, for the picture inside its stamp (a map with no painting yet gets a plain one) */
+const painterOf = (id: WorldId): Scene | undefined => SCENES[id];
+const SQ: Record<Mark, string> = { in: '#2f8f5a', perfect: '#e0a52a', lucky: '#3f7fc4', miss: '#3a3340' };
+/** one of the ten squares of a round: green in, gold dead centre, blue off a lucky bounce, dark lost */
+const square = (x: number, y: number, size: number, m: Mark) => {
+  R(c, x, y, size, size, SQ[m]);
+  R(c, x, y, size, 2, 'rgba(255,255,255,0.28)');
+  const u = size / 12;
+  if (m === 'miss') R(c, x + 3 * u, y + 5.2 * u, 6 * u, 1.6 * u, '#9a90a4');
+  else if (m === 'perfect') {
+    // a bullseye
+    R(c, x + 3 * u, y + 3 * u, 6 * u, 6 * u, '#fff3c4');
+    R(c, x + 4.6 * u, y + 4.6 * u, 2.8 * u, 2.8 * u, PAL.red);
+  } else if (m === 'lucky') {
+    // a bounce: down, off the sill, and in
+    R(c, x + 2.5 * u, y + 3 * u, 2 * u, 2 * u, '#ffffff');
+    R(c, x + 4.5 * u, y + 6.5 * u, 2 * u, 2 * u, '#ffffff');
+    R(c, x + 7 * u, y + 4 * u, 2.5 * u, 2.5 * u, '#ffffff');
+  } else {
+    R(c, x + 2.5 * u, y + 6 * u, 2 * u, 2 * u, '#ffffff');
+    R(c, x + 4.5 * u, y + 7.5 * u, 2 * u, 2 * u, '#ffffff');
+    R(c, x + 6.5 * u, y + 3.5 * u, 2.5 * u, 5 * u, '#ffffff');
+  }
 };
+const streakLine = (): string => (profile.streak > 0 ? `STREAK ${profile.streak} ${profile.streak === 1 ? 'DAY' : 'DAYS'}` : 'NO STREAK YET');
 
+/** The result is a POSTCARD: the place and the date, the map's stamp, ten squares, postmarks, points, and one line of story. */
 const drawCard = () => {
   const t = time - cardAt;
   if (t < 0) return;
@@ -1088,53 +1350,119 @@ const drawCard = () => {
   c.globalAlpha = 1;
   const y0 = CARD.y + Math.max(0, 1 - t / 0.22) * 50;
   const mid = VW / 2;
+  const left = CARD.x + 14;
+  const right = CARD.x + CARD.w - 14;
   R(c, CARD.x, y0, CARD.w, CARD.h, PAL.paper);
   R(c, CARD.x, y0, CARD.w, 4, PAL.red);
   R(c, CARD.x, y0 + CARD.h - 4, CARD.w, 4, PAL.red);
   for (let i = 0; i < 16; i++) R(c, CARD.x + 4 + i * 20, y0 + 6, 10, 2.5, i % 2 ? PAL.red : PAL.blue);
   const s = score;
-  const title = s.gold ? 'GOLD SEAL!' : s.postmarks === 3 ? 'FLAWLESS!' : s.postmarks === 2 ? 'FIRST CLASS' : s.postmarks === 1 ? 'DELIVERED' : 'RETURN TO SENDER';
-  text7(c, title, mid, y0 + 18, s.gold ? PAL.goldDark : PAL.red, 3, 'center');
-  // points are the big number, counted up
+  const st = STAMPS[world.id];
+  const earned = stampEarned(s);
+  text7(c, rankName(s), mid, y0 + 16, s.gold ? PAL.goldDark : PAL.red, 3, 'center');
+  // the address side: place, day and date, and the points as the big number, counted up
+  text7(c, st.place, left, y0 + 46, PAL.line, 2);
+  text7(c, `DAY ${playDay + 1} · ${dateOf(playDay)}`, left, y0 + 64, '#7d6e58', 2);
   const shown = Math.round(s.points * Math.min(1, t / 0.7));
-  text7(c, String(shown), mid, y0 + 50, PAL.line, 6, 'center');
-  text7(c, 'POINTS', mid, y0 + 98, '#7d6e58', 2, 'center');
+  text7(c, String(shown), left, y0 + 85, PAL.line, 5);
   if (newBest && t > 0.8) {
     const pulse = Math.floor(t * 6) % 2;
-    R(c, mid - 70, y0 + 118, 140, 22, pulse ? PAL.red : PAL.redLight);
-    text7(c, 'NEW BEST!', mid, y0 + 122, '#fff3c4', 2, 'center');
-  } else text7(c, hadBest > 0 ? `BEST ${Math.max(hadBest, newBest ? 0 : s.points)}` : s.points > 0 ? 'FIRST DELIVERY HERE' : 'NO POINTS YET', mid, y0 + 122, '#7d6e58', 2, 'center');
-  // three postmarks with their price, and the rare fourth
-  const price = ['4 IN', '7 IN', '10 IN'];
-  for (let i = 0; i < 3; i++) {
-    const got = i < s.postmarks && t > 0.3 + i * 0.28;
-    const cx = CARD.x + 48 + i * 70;
-    postmark(cx, y0 + 172, got);
-    text7(c, price[i] ?? '', cx, y0 + 198, got ? PAL.red : '#a8987a', 2, 'center');
+    R(c, left, y0 + 125, 118, 20, pulse ? PAL.red : PAL.redLight);
+    text7(c, 'NEW BEST!', left + 59, y0 + 128, '#fff3c4', 2, 'center');
+  } else text7(c, hadBest > 0 ? `POINTS · BEST ${Math.max(hadBest, s.points)}` : 'POINTS', left, y0 + 128, '#7d6e58', 2);
+  // the stamp, top right: struck with its cancellation mark as the card settles, if this round earned it
+  R(c, right - STAMP.w - 5, y0 + 43, STAMP.w + 10, STAMP.h + 10, '#e2d3b0');
+  paintStamp(c, world.id, painterOf(world.id), right - STAMP.w, y0 + 48, earned || hadStamp, '#e2d3b0', earned ? (t - 0.9) / 0.16 : hadStamp ? 1 : 0);
+  // ten squares for ten letters
+  const marks = replayed ? replayed.marks : [];
+  for (let i = 0; i < LETTERS; i++) {
+    const m = marks[i];
+    if (m && t > 0.2 + i * 0.05) square(left + i * 29.5, y0 + 152, 26, m);
+    else R(c, left + i * 29.5, y0 + 152, 26, 26, '#e2d3b0');
   }
-  goldSeal(CARD.x + 48 + 3 * 70 + 8, y0 + 172, s.gold && t > 1.2);
-  text7(c, 'GOLD', CARD.x + 48 + 3 * 70 + 8, y0 + 198, s.gold ? PAL.goldDark : '#a8987a', 2, 'center');
-  text7(c, `${s.delivered} OF ${LETTERS} IN`, mid, y0 + 224, PAL.line, 3, 'center');
-  text7(c, nearest(s), mid, y0 + 254, PAL.red, 2, 'center');
-  text7(c, `PERFECT ${s.perfect}   COMBO ×${s.bestCombo}`, mid, y0 + 278, PAL.line, 2, 'center');
-  text7(c, agree ? `LUCKY ${s.lucky}   FULL TOWER ${s.flushes}` : 'REFEREE DISAGREES', mid, y0 + 298, agree ? PAL.line : PAL.red, 2, 'center');
+  // three postmarks and the rare gold seal, small, beside the count
+  for (let i = 0; i < 3; i++) postmark(left + 12 + i * 29, y0 + 199, i < s.postmarks && t > 0.3 + i * 0.28, 12);
+  disc(left + 12 + 3 * 29, y0 + 199, 12, s.gold && t > 1.2 ? GOLD : '#d9ccae');
+  disc(left + 12 + 3 * 29, y0 + 199, 7, s.gold && t > 1.2 ? '#fff3c4' : PAL.paper);
+  if (s.gold && t > 1.2) R(c, left + 12 + 3 * 29 - 1.5, y0 + 193, 3, 12, PAL.goldDark);
+  text7(c, `${s.delivered} OF ${LETTERS} IN`, right, y0 + 189, PAL.line, 3, 'right');
+  text7(c, !agree ? 'REFEREE DISAGREES' : s.lucky ? `PERFECT ${s.perfect} · LUCKY ${s.lucky} · ×${s.bestCombo}` : `PERFECT ${s.perfect} · BEST COMBO ×${s.bestCombo}`, mid, y0 + 222, agree ? PAL.line : PAL.red, 2, 'center');
+  text7(c, savedWhy ? `NOT KEPT: ${savedWhy.toUpperCase()}` : nearest(s), mid, y0 + 242, PAL.red, 2, 'center');
+  // one short line of story, on success only; otherwise what would earn it
+  R(c, left, y0 + 263, CARD.w - 28, 1.5, '#d9ccae');
+  if (earned) {
+    text7(c, `${hadStamp ? 'STAMP' : 'NEW STAMP'} · ${st.name}`, mid, y0 + 271, PAL.goldDark, 2, 'center');
+    wrap7(st.story, CARD.w - 28).slice(0, 3).forEach((row, i) => text7(c, row, mid, y0 + 290 + i * 17, PAL.line, 2, 'center'));
+  } else {
+    text7(c, `STAMP · ${st.name}`, mid, y0 + 271, hadStamp ? PAL.goldDark : '#a8987a', 2, 'center');
+    text7(c, hadStamp ? 'ALREADY IN YOUR ALBUM' : '4 LETTERS IN EARNS IT', mid, y0 + 290, '#7d6e58', 2, 'center');
+  }
   if (t > 0.45) {
-    const ni = ORDER.indexOf(world.id) + 1;
-    const next = ORDER[ni];
-    const again = { ...againBox(), y: y0 + 318 };
-    const nb = { ...nextBox(), y: y0 + 318 };
-    const canNext = !!next && unlocked(ni);
-    button(next ? again : { ...again, x: mid - 66 }, 'AGAIN', !canNext || s.postmarks < 2);
-    if (next) {
-      button(nb, canNext ? 'NEXT MAP' : 'LOCKED', canNext && s.postmarks >= 2);
-      text7(c, canNext ? `NEXT: ${WORLDS[next].name}` : `4 IN OPENS ${WORLDS[next].name}`, mid, y0 + 362, canNext ? PAL.red : '#7d6e58', 2, 'center');
-    } else text7(c, 'THE LAST AND HARDEST MAP', mid, y0 + 362, '#7d6e58', 2, 'center');
-    drawLadder(y0 + 380, false);
+    CARD_ACTS.forEach((label, i) => button(actBox(i, y0), label, i === 0));
+    const own = playDay === today.day;
+    text7(c, own ? streakLine() : 'FROM THE ARCHIVE', mid, y0 + 392, own && profile.streak > 0 ? PAL.red : '#7d6e58', 2, 'center');
+    text7(c, `TOMORROW: ${WORLDS[today.nextWorld].name}`, mid, y0 + 410, '#7d6e58', 2, 'center');
   }
+};
+
+/** The stamp album: every map's stamp on an aged sheet, the marks earned on it, and the story of the one picked. One tap from the cover or the postcard. */
+const drawAlbum = () => {
+  if (!album.open) return;
+  const AGED = '#e9d9b4';
+  c.globalAlpha = 0.6;
+  R(c, 0, 0, VW, VH, '#14101c');
+  c.globalAlpha = 1;
+  R(c, SHEET.x, SHEET.y, SHEET.w, SHEET.h, AGED);
+  R(c, SHEET.x, SHEET.y, SHEET.w, 3, '#f6ecd4');
+  R(c, SHEET.x, SHEET.y + SHEET.h - 3, SHEET.w, 3, '#c9b78f');
+  for (let i = 0; i < 60; i++) R(c, SHEET.x + 4 + hash(i, 21) * (SHEET.w - 8), SHEET.y + 4 + hash(i, 22) * (SHEET.h - 8), 2, 1, 'rgba(120,90,40,0.12)');
+  text7(c, 'STAMP ALBUM', SHEET.x + 12, SHEET.y + 12, PAL.line, 3);
+  button(ALBUM_CLOSE, 'CLOSE', false);
+  const got = ORDER.filter((id) => (profile.maps[id]?.postmarks ?? 0) >= 1).length;
+  text7(c, `${streakLine()} · ${got} OF ${ORDER.length} STAMPS`, SHEET.x + 12, SHEET.y + 42, PAL.red, 2);
+  text7(c, `TOMORROW: ${WORLDS[today.nextWorld].name}`, SHEET.x + 12, SHEET.y + 60, '#7d6e58', 2);
+  ORDER.forEach((id, i) => {
+    const b = mountBox(i);
+    const mark = profile.maps[id];
+    const earned = (mark?.postmarks ?? 0) >= 1;
+    const picked = album.pick === id;
+    const st = STAMPS[id];
+    const cx = b.x + b.w / 2;
+    R(c, b.x, b.y, b.w, b.h, picked ? '#f6ecd4' : '#dfcda4');
+    if (picked) {
+      R(c, b.x, b.y, b.w, 2.5, PAL.red);
+      R(c, b.x, b.y + b.h - 2.5, b.w, 2.5, PAL.red);
+      R(c, b.x, b.y, 2.5, b.h, PAL.red);
+      R(c, b.x + b.w - 2.5, b.y, 2.5, b.h, PAL.red);
+    }
+    paintStamp(c, id, painterOf(id), cx - STAMP.w / 2, b.y + 8, earned, picked ? '#f6ecd4' : '#dfcda4');
+    text7(c, st.name, cx, b.y + 108, earned ? PAL.line : '#8a7a5c', 2, 'center');
+    // the three postmarks and the gold seal earned here, small
+    for (let p = 0; p < 3; p++) postmark(cx - 36 + p * 22, b.y + 135, (mark?.postmarks ?? 0) > p, 8);
+    disc(cx + 30, b.y + 135, 8, mark?.gold ? GOLD : '#d9ccae');
+    disc(cx + 30, b.y + 135, 4, mark?.gold ? '#fff3c4' : '#dfcda4');
+    text7(c, mark ? `BEST ${mark.points}` : 'NOT PLAYED', cx, b.y + 148, '#7d6e58', 2, 'center');
+    const day = lastDayOf(id, today.day);
+    const wait = daysUntil(id, today.day);
+    // the mount that is picked offers its latest day to play; a map whose day has not come says when it does
+    if (picked && day >= 0) button(mountPlay(i), day === today.day ? 'PLAY TODAY' : `PLAY DAY ${day + 1}`, true);
+    else text7(c, day === today.day ? 'TODAY' : day >= 0 ? `DAY ${day + 1}` : wait === 1 ? 'TOMORROW' : `IN ${wait} DAYS`, cx, b.y + 167, day >= 0 ? PAL.red : '#8a7a5c', 2, 'center');
+  });
+  // the story of the stamp that is picked (once it is earned), and one honest line about the place
+  const id = album.pick;
+  const st = STAMPS[id];
+  const earned = (profile.maps[id]?.postmarks ?? 0) >= 1;
+  const y = SHEET.y + 80 + 2 * 192 + 4;
+  const rows: { text: string; col: string }[] = [{ text: `${st.place} · ${WORLDS[id].age}`, col: PAL.red }];
+  for (const row of wrap7(earned ? st.story : 'DELIVER 4 LETTERS HERE TO EARN ITS STORY.', SHEET.w - 24)) rows.push({ text: row, col: PAL.line });
+  for (const row of wrap7(st.note, SHEET.w - 24)) rows.push({ text: row, col: '#7d6e58' });
+  rows.slice(0, 6).forEach((row, i) => text7(c, row.text, SHEET.x + 12, y + i * 17, row.col, 2));
 };
 
 let sightNow: Sight | null = null;
 let litNow = -1;
+/** how many letters of a level are taught with the gold line */
+const TAUGHT = 2;
 const draw = () => {
   const k = skin();
   const sx = shake ? (Math.random() - 0.5) * shake : 0;
@@ -1151,16 +1479,23 @@ const draw = () => {
   sightNow = gold;
   const canHelp = !!m && !m.tapped && m.s <= lastSave;
   litNow = gold && gold.end.kind === 'in' ? gold.end.hole : -1;
-  if (world.id === 'orbit') drawRing(litNow);
-  else drawTower(litNow);
+  // OWNER'S RULE: the gold "a tap now goes here" line, the lit pigeonhole and the gold beat of the ring on the
+  // letter are lessons, shown for letters 1 and 2 of a level only. From letter 3 the player reads the place
+  // itself; the grey no-tap path, its red cross and every warning of the place stay for all ten.
+  const taught = n < TAUGHT;
+  const showLit = taught ? litNow : -1;
+  if (world.id === 'orbit') drawRing(showLit);
+  else drawTower(showLit);
+  drawFish();
 
   if (grey && m) {
     dots(grey.pts, k.path, 3, 0.6);
     const gx = Math.max(12, Math.min(VW - 12, grey.x));
     const gy = Math.max(60, Math.min(world.id === 'orbit' ? VH - 20 : GROUND - 2, grey.y));
+    if (grey.end.kind === 'miss' && grey.end.where === 'eaten') fishGhost(grey.s);
     cross(gx, gy - 4, 6 + Math.sin(time * 9));
   }
-  if (gold && m) {
+  if (gold && m && (taught || m.tapped)) {
     const good = gold.end.kind === 'in';
     if (good) {
       dots(gold.pts, '#14101c', 5, 0.55);
@@ -1175,6 +1510,11 @@ const draw = () => {
     if (!good && (m.tapped || canHelp) && gold.end.kind === 'miss' && gold.end.where === 'shut') {
       cross(Math.min(VW - 12, gold.x) - 4, gold.y, 4);
     }
+    if (!good && (m.tapped || canHelp) && gold.end.kind === 'miss' && gold.end.where === 'eaten') {
+      // a tap now feeds the fish: here is where he will be when the bubble reaches his line
+      fishGhost(gold.s);
+      cross(gold.x, gold.y, 5);
+    }
   }
   for (let i = 0; i < trail.length; i += 2) {
     const q = trail[i];
@@ -1186,7 +1526,7 @@ const draw = () => {
     drawMail(m);
     if (!m.tapped) {
       // the ring on the letter: gold and beating while a tap now delivers, white while it would not yet, grey once nothing can help
-      const good = litNow >= 0;
+      const good = showLit >= 0;
       const r = good ? 13 + Math.sin(time * 16) * 3 : 12;
       ring(m.x, m.y, r, good ? GOLD : canHelp ? 'rgba(255,255,255,0.9)' : 'rgba(150,150,150,0.6)', good ? 3 : canHelp ? 2 : 1);
     }
@@ -1235,7 +1575,9 @@ const draw = () => {
   R(c, 6, 6, VW - 12, 46, PAL.paper);
   R(c, 6, 6, 3, 46, PAL.red);
   text7(c, world.name, 14, 11, PAL.line, 2);
-  text7(c, String(score.points), VW - 12, 11, PAL.line, 2, 'right');
+  // on the cover the slip says which day this is; in play it carries the one score
+  if (phase === 'attract') text7(c, `${playDay === today.day ? 'TODAY' : 'ARCHIVE'} · DAY ${playDay + 1}`, VW - 12, 11, PAL.red, 2, 'right');
+  else text7(c, String(score.points), VW - 12, 11, PAL.line, 2, 'right');
   for (let i = 0; i < LETTERS; i++) {
     const x = 14 + i * 19;
     const mk = marks[i];
@@ -1253,13 +1595,18 @@ const draw = () => {
     text7(c, world.force, VW / 2, GROUND + 28, '#ffffff', 2, 'center');
     const lead = canHelp ? (litNow >= 0 ? 'TAP NOW!' : 'WAIT FOR GOLD') : 'TOO LATE';
     text7(c, lead, VW / 2, GROUND + 47, litNow >= 0 && canHelp ? (Math.floor(time * 8) % 2 ? '#ffffff' : GOLD) : '#b8b0c0', 2, 'center');
-    drawLadder(584, true);
-  } else if (phase === 'play' && m && !m.tapped && n < 3 && canHelp) {
+    // one tap to the album; beside it the streak, and tomorrow's map as a teaser
+    const stamps = ORDER.filter((id) => (profile.maps[id]?.postmarks ?? 0) >= 1).length;
+    button(COVER_ALBUM, `ALBUM ${stamps}/${ORDER.length}`, false);
+    text7(c, streakLine(), VW - 10, 590, profile.streak > 0 ? GOLD : '#b8b0c0', 2, 'right');
+    text7(c, `NEXT: ${WORLDS[today.nextWorld].name}`, VW - 10, 610, '#ffffff', 2, 'right');
+  } else if (phase === 'play' && m && !m.tapped && taught && canHelp) {
     // said only while a tap can still help, and never on top of the letter
     const good = litNow >= 0;
     text7Edged(c, good ? 'TAP!' : 'WAIT', VW / 2, GROUND + 30, good ? GOLD : '#d8d0e0', DARK, good ? 4 : 3, 'center');
   }
   if (phase === 'done') drawCard();
+  drawAlbum();
 };
 
 /* the page fits the window: no scroll, at any size */
@@ -1280,8 +1627,14 @@ const frame = (now: number) => {
   draw();
   requestAnimationFrame(frame);
 };
-begin('earth', true);
-requestAnimationFrame(frame);
+// the day comes from the store (the calendar here, the post on Reddit); then the cover is already the game, moving
+void Promise.all([store.today(), store.profile()]).then(([td, pf]) => {
+  today = td;
+  profile = pf;
+  begin(td.day, true);
+  last = performance.now();
+  requestAnimationFrame(frame);
+});
 
 Object.assign(window, {
   __rescue: {
@@ -1289,12 +1642,24 @@ Object.assign(window, {
       world: world.id, phase, n, combo, points: score.points, flying: !!mail, tapped: !!mail?.tapped, s: mail ? mail.s : -1, t: mail ? +(mail.s * STEP).toFixed(3) : -1,
       open: open.map((o) => (o ? 1 : 0)).join(''), doors: doorShut.map((o) => (o ? 0 : 1)).join(''), marks: marks.join(','), score, judged, agree,
       lit: litNow, canHelp: !!mail && !mail.tapped && mail.s <= lastSave, lastSave, rate, card: phase === 'done' && time >= cardAt + 0.45, newBest, word: time - word.t0 < 0.9 ? word.text : '', banner: time - banner.t0 < 1.5 && time >= banner.t0 ? banner.text : '',
-      sight: sightNow ? sightNow.end : null, best, unlocked: ORDER.map((_, i) => unlocked(i)), gust: gustAt(n, mail ? mail.s : 0), tide: tideAt(n, mail ? mail.s : 0), moray: morayAt(n, mail ? mail.s : 0).at, magnet: magnetAt(n, mail ? mail.s : 0, open), time,
+      sight: sightNow ? sightNow.end : null, day: playDay, today: today.day, seed, next: today.nextWorld, profile, sheet, album: album.open ? album.pick : '', marks10: replayed ? replayed.marks.join(',') : '', savedWhy, gust: gustAt(n, mail ? mail.s : 0), tide: tideAt(n, mail ? mail.s : 0), moray: morayAt(n, mail ? mail.s : 0).at, magnet: magnetAt(n, mail ? mail.s : 0, open), time,
+      fish: world.id === 'sea' ? fishAt(n, mail ? mail.s : 0) : null, fishShown, ate: time - ateAt < 0.9, shutter: world.id === 'earth' ? shutterAt(n, mail ? mail.s : 0, open) : null, mag: mail ? mail.mag : -1,
     }),
     tapNow: doTap,
-    world: (i: number) => begin(ORDER[i] ?? 'earth', true),
-    unlockAll: () => { allOpen = true; },
+    /** a test aid: the latest day of map i, or its next day if its turn has not come yet */
+    world: (i: number) => {
+      const id = ORDER[i] ?? 'earth';
+      const d = lastDayOf(id, today.day);
+      begin(d >= 0 ? d : today.day + daysUntil(id, today.day), true);
+    },
+    day: (d: number) => begin(d, true),
+    unlockAll: () => undefined,
     rounds: () => rounds,
-    forget: () => { for (const id of ORDER) delete best[id]; saveBest(); },
+    board: openBoard,
+    share: openShare,
+    album: () => openAlbum(world.id),
+    comment: commentNow,
+    boardRows: async () => (await store.board(playDay)).map((e) => ({ who: e.who, sample: e.sample, mine: e.mine, points: e.t.score.points, perfect: e.t.score.perfect, tapSum: e.t.tapSum, marks: e.t.marks.join(','), says: e.round.says, legal: e.t.legal })),
+    boxes: () => ({ acts: CARD_ACTS.map((_, i) => actBox(i)), coverAlbum: COVER_ALBUM, albumClose: ALBUM_CLOSE, mounts: ORDER.map((_, i) => mountBox(i)), card: CARD }),
   },
 });

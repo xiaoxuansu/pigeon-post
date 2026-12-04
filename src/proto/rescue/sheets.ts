@@ -1,0 +1,122 @@
+// Pigeon Post, the rescue game: the two sheets of paper that lie over the picture when asked for.
+// The board (everyone's round on a day's ten letters, and the line on the player's own letter) and the
+// comment (the result as text). Plain DOM built by hand, with text set as text: a line a player wrote
+// on a letter is never read as markup. (The stamp album is drawn on the canvas, in ../rescue.ts.)
+import { SAYS_MAX } from '../../game/rescueRecord';
+import type { Mark } from '../../game/rescueRecord';
+import type { Entry } from './store';
+
+type Tag = 'div' | 'p' | 'h2' | 'span' | 'button' | 'pre' | 'ol' | 'li' | 'label';
+const el = (tag: Tag, cls: string, text = ''): HTMLElement => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  if (e instanceof HTMLButtonElement) e.type = 'button';
+  return e;
+};
+const head = (root: HTMLElement, title: string, onClose: () => void) => {
+  const bar = el('div', 'sh-head');
+  bar.append(el('h2', '', title));
+  const x = el('button', 'sh-x', 'Close');
+  x.addEventListener('click', onClose);
+  bar.append(x);
+  root.append(bar);
+};
+const WORD: Record<Mark, string> = { in: 'in', perfect: 'perfect', lucky: 'lucky bounce', miss: 'lost' };
+/** The ten squares of a round as small blocks of colour (the same squares the comment carries as emoji). */
+const squares = (marks: Mark[]): HTMLElement => {
+  const row = el('span', 'sq');
+  for (const m of marks) row.append(el('span', `sq-${m}`));
+  row.setAttribute('aria-label', marks.map((m) => WORD[m]).join(', '));
+  return row;
+};
+
+export type BoardAsk = {
+  title: string;
+  local: boolean;
+  entries: Entry[];
+  /** the line already on the player's letter */
+  line: string;
+  /** true once the player has a round on this board */
+  played: boolean;
+  onLine: (says: string) => void;
+  onShare: () => void;
+  onClose: () => void;
+};
+export const boardSheet = (root: HTMLElement, a: BoardAsk): void => {
+  root.replaceChildren();
+  head(root, a.title, a.onClose);
+  const samples = a.entries.filter((e) => e.sample).length;
+  if (a.local) root.append(el('p', 'sh-warn', `No server yet, so nobody else is here. The ${samples} rows marked SAMPLE were played by a script under this game's rules and scored by the referee. They are not people. ${a.played ? 'Your row is real.' : ''}`));
+  const key = el('p', 'sh-key');
+  for (const m of ['in', 'perfect', 'lucky', 'miss'] satisfies Mark[]) {
+    const one = el('span', 'sq');
+    one.append(el('span', `sq-${m}`));
+    key.append(one, el('span', '', ` ${WORD[m]}   `));
+  }
+  root.append(key);
+  const list = el('ol', 'sh-rows');
+  a.entries.forEach((e, i) => {
+    const row = el('li', e.mine ? 'row mine' : 'row');
+    const top = el('div', 'row-top');
+    top.append(el('span', 'row-n', `${i + 1}`));
+    top.append(el('span', 'row-who', e.who));
+    if (e.sample) top.append(el('span', 'chip', 'Sample'));
+    if (e.mine) top.append(el('span', 'chip you', 'You'));
+    top.append(el('span', 'row-score', `${e.t.score.points}`));
+    row.append(top);
+    const mid = el('div', 'row-mid');
+    mid.append(squares(e.t.marks));
+    const s = e.t.score;
+    mid.append(el('span', 'row-bits', `${s.delivered}/10${s.perfect ? ` · ${s.perfect} perfect` : ''}${s.bestCombo >= 2 ? ` · ×${s.bestCombo}` : ''}${s.gold ? ' · gold seal' : ''}`));
+    row.append(mid);
+    const says = e.round.says.trim();
+    if (says) row.append(el('p', 'row-says', `“${says}”`));
+    list.append(row);
+  });
+  root.append(list);
+  root.append(el('p', 'sh-dim', 'Ranked by points, then perfects, then the earlier taps.'));
+  if (a.played) {
+    // the line on the letter: one short line, shown on the player's own row
+    const box = el('div', 'sh-line');
+    const lab = el('label', '', 'The line on your letter');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.id = 'r-line';
+    input.maxLength = SAYS_MAX;
+    input.value = a.line;
+    input.placeholder = 'Write one line (60 characters)';
+    input.autocomplete = 'off';
+    lab.setAttribute('for', 'r-line');
+    const save = el('button', 'sh-btn', a.line ? 'Change' : 'Write it');
+    save.addEventListener('click', () => a.onLine(input.value));
+    input.addEventListener('keydown', (ev) => {
+      ev.stopPropagation();
+      if (ev.key === 'Enter') a.onLine(input.value);
+    });
+    const rowEl = el('div', 'sh-line-row');
+    rowEl.append(input, save);
+    box.append(lab, rowEl);
+    root.append(box);
+    const share = el('button', 'sh-btn wide', 'Copy as comment');
+    share.addEventListener('click', a.onShare);
+    root.append(share);
+  } else root.append(el('p', 'sh-dim', 'Finish the ten letters to put your own row here.'));
+};
+
+export type ShareAsk = { text: string; state: 'copied' | 'posted' | 'failed'; local: boolean; onCopy: () => void; onBoard: () => void; onClose: () => void };
+export const shareSheet = (root: HTMLElement, a: ShareAsk): void => {
+  root.replaceChildren();
+  head(root, 'Your comment', a.onClose);
+  root.append(el('pre', 'sh-pre', a.text));
+  const said = a.state === 'posted' ? 'Posted under today\'s letters.' : a.state === 'copied' ? 'Copied. Paste it under today\'s post.' : 'Could not reach the clipboard here: press and hold the text to copy it.';
+  root.append(el('p', a.state === 'failed' ? 'sh-dim' : 'sh-ok', said));
+  const again = el('button', 'sh-btn', a.state === 'failed' ? 'Copy' : 'Copy again');
+  again.addEventListener('click', a.onCopy);
+  const board = el('button', 'sh-btn', 'Board and your line');
+  board.addEventListener('click', a.onBoard);
+  const acts = el('div', 'sh-acts');
+  acts.append(again, board);
+  root.append(acts);
+  root.append(el('p', 'sh-dim', `It shows how the round went, never when you tapped. The last line is a question on purpose: an answer is worth more than an upvote. ${a.local ? 'On Reddit this button posts it as your comment in one tap.' : ''}`));
+};

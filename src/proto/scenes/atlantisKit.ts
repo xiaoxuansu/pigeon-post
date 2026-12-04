@@ -168,8 +168,11 @@ export const coral = (c: Ctx, x: number, y: number, h: number, base: string, lit
     stroke(c, px, py, ex, ey, w, base, 0.5);
     stroke(c, px - 0.5, py, ex - 0.5, ey, 0.5, lite, 0.5);
     if (depth <= 0) {
-      B(c, ex - w / 2, ey - 1, w, 1, lite);
       if (wMin > 2) disc(c, ex, ey, w * 0.9, w * 0.9, base, 0.5);
+      else {
+        disc(c, ex, ey, Math.max(1, w * 0.75), Math.max(1, w * 0.75), base, 0.5);
+        B(c, ex - w / 2, ey - Math.max(1, w * 0.75), Math.max(1, w * 0.6), 1, lite);
+      }
       return;
     }
     const n = hash(id, seed) < 0.35 ? 3 : 2;
@@ -195,22 +198,38 @@ export const bush = (c: Ctx, x: number, y: number, w: number, h: number, base: s
   }
 };
 
-const MOSS = { base: '#6f8a3c', lite: '#9bb052', dark: '#4a6630' };
-/** A pad of olive weed on a ledge at y, with strands hanging from it: drips are [offset, length]. */
+const MOSS = { base: '#6f8a3c', lite: '#9bb052', dark: '#4a6630', deep: '#34502c' };
+/** A lumpy mound of olive weed on a ledge at y, with thick strands hanging from it: drips are [offset, length]. */
 export const moss = (c: Ctx, x: number, y: number, w: number, drips: readonly (readonly [number, number])[], seed: number) => {
   for (const [dx, len] of drips) {
-    for (let s = 0; s < len; s++) {
-      const k = s / len;
-      const ww = k < 0.5 ? 2.5 : k < 0.8 ? 1.5 : 1;
-      const wob = Math.round(Math.sin(s * 0.35 + dx) * 1.2) / 2;
-      B(c, x + dx + wob - ww / 2, y + s, ww, 1, k > 0.6 ? MOSS.dark : MOSS.base);
-      if (s % 5 === 2 && k < 0.7) B(c, x + dx + wob - ww / 2, y + s, 0.5, 1.5, MOSS.lite);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let s = 0; s < len; s++) {
+        const k = s / len;
+        const ww = k < 0.4 ? 3.5 : k < 0.7 ? 2.5 : k < 0.9 ? 2 : 1;
+        const wob = Math.round(Math.sin(s * 0.3 + dx) * 1.6) / 2;
+        const px = x + dx + wob - ww / 2;
+        if (pass === 0) B(c, px - 0.5, y + s, ww + 1, 1.5, MOSS.deep);
+        else {
+          B(c, px, y + s, ww, 1, k > 0.65 ? MOSS.dark : MOSS.base);
+          if (s % 5 === 2 && k < 0.75) B(c, px, y + s, 1, 1.5, MOSS.lite);
+          if (s % 7 === 4) B(c, px + ww - 1, y + s, 1, 1, MOSS.dark);
+        }
+      }
     }
   }
-  disc(c, x + w / 2, y, w / 2, 3, MOSS.dark, 0.5);
-  disc(c, x + w / 2, y - 1, w / 2 - 0.5, 2.5, MOSS.base, 0.5);
-  for (let i = 0; i < w / 3; i++) B(c, x + 1 + hash(i, seed) * (w - 3), y - 3 + hash(i, seed + 1) * 2.5, 2, 1, MOSS.lite);
-  for (let i = 0; i < w / 4; i++) B(c, x + 1 + hash(i, seed + 2) * (w - 3), y + 0.5 + hash(i, seed + 3) * 2, 1.5, 1, MOSS.dark);
+  const n = Math.max(2, Math.round(w / 6));
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 0; i < n; i++) {
+      const bx = x + (w * (i + 0.5)) / n;
+      const r = (w / n) * 0.72 + hash(i, seed) * 1.2;
+      const ry = 2.5 + hash(i, seed + 1) * 2.5;
+      if (pass === 0) disc(c, bx, y - 0.5, r + 0.5, ry + 1, MOSS.deep, 0.5);
+      else if (pass === 1) disc(c, bx, y - 0.5, r, ry + 0.5, MOSS.dark, 0.5);
+      else disc(c, bx - 0.5, y - 1.5, r - 0.5, ry - 0.5, MOSS.base, 0.5);
+    }
+  }
+  for (let i = 0; i < w / 2.5; i++) B(c, x + 1 + hash(i, seed + 4) * (w - 3), y - 4 + hash(i, seed + 5) * 3, 1.5 + hash(i, seed + 6), 1, MOSS.lite);
+  for (let i = 0; i < w / 4; i++) B(c, x + 1 + hash(i, seed + 2) * (w - 3), y - 1 + hash(i, seed + 3) * 2, 1.5, 1, MOSS.dark);
 };
 
 /** A scallop shell standing as a fan: hinge at the bottom centre (cx, cy), radius r. */

@@ -1,8 +1,8 @@
 // Pigeon Post, the rescue game: the pigeon throws by itself, and ONE tap rescues the letter in
 // the air with the physics of the place. A post tower of five pigeonholes fills up and shuts
 // hole by hole. Every map has its own force of nature and its own behaviour at the tower:
-//   Chang'an  a parachute in the wind; gusts come and go; hot air stands over the brazier
-//   Lagoon    a bubble in the tide, which turns; a moray pokes out of one window at a time
+//   Chang'an  a parachute in the wind; gusts come and go; hot air stands over the brazier; late on, shutters close in turn
+//   Lagoon    a bubble in the tide, which turns; a grouper patrols the water and swallows mail; late on, a moray at the windows
 //   Moon      a jet kick and no air; the hatches are narrow docking rings, magnetised in turn
 //   Orbit     nothing falls; the courier drifts; the tap switches on the capsule's magnet and
 //             the hub pulls it in to a ring of hatches that really turns
@@ -37,14 +37,14 @@ export type World = {
 
 export const WORLDS: Record<WorldId, World> = {
   earth: {
-    id: 'earth', name: "CHANG'AN", age: 'TANG CHINA 750', tapWord: 'CHUTE!', how: 'TAP: OPEN THE PARACHUTE', force: 'GUSTS PUSH. HOT AIR LIFTS.',
+    id: 'earth', name: "CHANG'AN", age: 'TANG CHINA 750', tapWord: 'UMBRELLA!', how: 'TAP: OPEN THE UMBRELLA', force: 'GUSTS PUSH. HOT AIR LIFTS.',
     kick: { vx: 0, vy: 0 },
     throws: [{ vx: 80, vy: -505 }, { vx: 60, vy: -475 }, { vx: 60, vy: -535 }, { vx: 80, vy: -435 }, { vx: 60, vy: -435 }, { vx: 60, vy: -535 }, { vx: 100, vy: -395 }, { vx: 60, vy: -395 }, { vx: 120, vy: -395 }, { vx: 120, vy: -355 }],
     spares: [{ vx: 60, vy: -505 }, { vx: 60, vy: -435 }],
     gap: [58, 44],
   },
   sea: {
-    id: 'sea', name: 'THE LAGOON', age: 'VENICE 1500', tapWord: 'BUBBLE!', how: 'TAP: BLOW THE BUBBLE', force: 'TIDE TURNS. MIND THE MORAY.',
+    id: 'sea', name: 'THE LAGOON', age: 'VENICE 1500', tapWord: 'BUBBLE!', how: 'TAP: BLOW THE BUBBLE', force: 'TIDE TURNS. MIND THE FISH.',
     kick: { vx: 0, vy: 0 },
     throws: [{ vx: 240, vy: -240 }, { vx: 315, vy: -200 }, { vx: 340, vy: -360 }, { vx: 340, vy: -240 }, { vx: 340, vy: -200 }, { vx: 340, vy: -280 }, { vx: 340, vy: -360 }, { vx: 290, vy: -200 }, { vx: 290, vy: -160 }, { vx: 315, vy: -160 }],
     spares: [{ vx: 340, vy: -360 }, { vx: 315, vy: -360 }, { vx: 290, vy: -360 }, { vx: 340, vy: -200 }, { vx: 240, vy: -320 }, { vx: 315, vy: -200 }],
@@ -109,12 +109,39 @@ const WIND = 150;
 export const BRAZIER = { x0: 206, x1: 268, top: 372, lift: 260 };
 const inBrazier = (x: number, y: number): boolean => x >= BRAZIER.x0 && x <= BRAZIER.x1 && y >= BRAZIER.top;
 
+/**
+ * Chang'an: in the last letters a servant goes round the tower closing one shutter at a time, on the beat of
+ * the street drum. Only windows that still take mail are visited, top to bottom; a shut one knocks mail back.
+ * `at` is the window shut right now (-1 = none); `soon` the one the servant is at, about to shut.
+ */
+export const SHUTTER_FROM = 7;
+export const SHUTTER_BEAT = 108;
+/** the share of a beat the servant takes to swing the shutter to (the warning); it stays shut for the rest */
+export const SHUTTER_WARN = 0.65;
+export const shutterAt = (n: number, s: number, open: boolean[]): { at: number; soon: number } => {
+  if (n < SHUTTER_FROM) return { at: -1, soon: -1 };
+  let count = 0;
+  for (let i = 0; i < HOLES; i++) if (open[i]) count++;
+  if (!count) return { at: -1, soon: -1 };
+  const beat = Math.floor(s / SHUTTER_BEAT);
+  const within = (s % SHUTTER_BEAT) / SHUTTER_BEAT;
+  let k = (beat + n) % count;
+  let which = -1;
+  for (let i = 0; i < HOLES && which < 0; i++) {
+    if (!open[i]) continue;
+    if (k === 0) which = i;
+    k--;
+  }
+  // every letter starts with all shutters open: first the warning, then the short shut
+  return within < SHUTTER_WARN ? { at: -1, soon: which } : { at: which, soon: which };
+};
+
 /** Lagoon: the current, as a share of its full strength toward the tower; below zero it runs back out. Early letters see a steady flood. */
 export const TIDE_PERIOD = 312;
 export const tideAt = (n: number, s: number): number => {
   if (n < 2) return 1;
   const p = (((s + n * 71) % TIDE_PERIOD) + TIDE_PERIOD) % TIDE_PERIOD / TIDE_PERIOD;
-  const ebb = n < 6 ? -0.45 : -0.75;
+  const ebb = n < 6 ? -0.2 : -0.45;
   if (p < 0.56) return 1;
   if (p < 0.66) return 1 + ((p - 0.56) / 0.1) * (ebb - 1);
   if (p < 0.9) return ebb;
@@ -124,13 +151,33 @@ export const tideAt = (n: number, s: number): number => {
 const MORAY_BEAT = 108;
 const MORAY_ROUND = [2, 0, 3, 1, 4];
 export const morayAt = (n: number, s: number): { at: number; soon: number } => {
-  if (n < 4) return { at: -1, soon: -1 };
+  if (n < 7) return { at: -1, soon: -1 };
   const q = s + n * 47;
   const beat = Math.floor(q / MORAY_BEAT);
   const within = (q % MORAY_BEAT) / MORAY_BEAT;
   const here = MORAY_ROUND[beat % MORAY_ROUND.length] ?? 0;
   const next = MORAY_ROUND[(beat + 1) % MORAY_ROUND.length] ?? 0;
   return within < 0.55 ? { at: here, soon: here } : { at: -1, soon: next };
+};
+
+/**
+ * Lagoon: the grouper. From the fourth letter it patrols one line of open water, there and back, and swallows
+ * whatever meets it: a sinking bottle or a rising bubble alike. Low windows are reached underneath it.
+ */
+export const FISH = { rx: 19, ry: 10, mid: 208, reach: 56 };
+/** where on its round the grouper is when each letter is thrown (steps) */
+export const FISH_PHASE = [0, 0, 0, 35, 524, 655, 29, 440, 176, 200];
+export type Fish = { x: number; y: number; dir: 1 | -1 };
+export const fishAt = (n: number, s: number): Fish | null => {
+  if (n < 3) return null;
+  const period = n < 6 ? 560 : n < 9 ? 470 : 400;
+  const a = (TAU * (s + (FISH_PHASE[n] ?? 0))) / period;
+  return { x: FISH.mid + FISH.reach * Math.sin(a), y: n < 6 ? 286 : 318, dir: Math.cos(a) >= 0 ? 1 : -1 };
+};
+const eaten = (f: Fish, x: number, y: number): boolean => {
+  const dx = (x - f.x) / FISH.rx;
+  const dy = (y - f.y) / FISH.ry;
+  return dx * dx + dy * dy <= 1;
 };
 
 /** Moon: which docking ring's magnet is on right now: the open hatches take turns, top to bottom (-1 = none left). */
@@ -167,7 +214,7 @@ const turn = (a: number): number => {
 
 /** `s` is whole steps since the throw. `knock` is the pigeonhole (or shelf) it last hit; `mag` the ring now pulling it. */
 export type Mail = { x: number; y: number; vx: number; vy: number; tapped: boolean; s: number; bounces: number; knock: number; mag: number };
-export type Miss = 'ground' | 'over' | 'away' | 'shut';
+export type Miss = 'ground' | 'over' | 'away' | 'shut' | 'eaten';
 export type End = { kind: 'in'; hole: number; perfect: boolean; lucky: boolean } | { kind: 'miss'; where: Miss };
 export const START = { x: 62, y: 452 };
 /** where the courier's hand is for letter n: fixed on his perch, except in orbit, where he floats */
@@ -185,6 +232,7 @@ export const tap = (w: World, m: Mail): void => {
   m.vy += w.kick.vy;
 };
 
+export const LETTERS = 10;
 const MAX_STEPS = 780;
 const PERFECT = 4;
 
@@ -282,11 +330,15 @@ export const step = (w: World, n: number, m: Mail, open: boolean[]): End | null 
   m.x += m.vx * STEP;
   m.y += m.vy * STEP;
   m.s++;
+  if (w.id === 'sea') {
+    const f = fishAt(n, m.s);
+    if (f && eaten(f, m.x, m.y)) return { kind: 'miss', where: 'eaten' };
+  }
   if (px < RACK.x && m.x >= RACK.x) {
     if (m.y >= RACK.top && m.y <= rackBottom) {
       const i = Math.min(HOLES - 1, Math.floor((m.y - RACK.top) / RACK.pitch));
       const [lo, hi] = mouthOf(w.id, i);
-      const guarded = w.id === 'sea' && morayAt(n, m.s).at === i;
+      const guarded = (w.id === 'sea' && morayAt(n, m.s).at === i) || (w.id === 'earth' && shutterAt(n, m.s, open).at === i);
       if (m.y >= lo && m.y <= hi && open[i] && !guarded) return { kind: 'in', hole: i, perfect: Math.abs(m.y - (lo + hi) / 2) < PERFECT, lucky: m.bounces > 0 };
       const e = knockBack(m, i);
       if (e) return e;
@@ -348,17 +400,70 @@ export const offerOf = (w: World, n: number, l: Launch, open: boolean[]): Offer 
 export const isFair = (o: Offer): boolean => o.untapped.kind === 'miss' && o.fair >= FAIR && o.run >= FAIR_RUN;
 const maskOf = (open: boolean[]): number => open.reduce((a, b, i) => a + (b ? 1 << i : 0), 0);
 const chosen = new Map<string, { launch: Launch; offer: Offer }>();
+
+/* ---------- today's ten letters: drawn from a seed, the same for everybody who holds that seed ---------- */
+
+/** a small seeded generator (mulberry32): the same numbers on every machine */
+export const rngOf = (seed: number): (() => number) => {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+/** how far a day's throw may stray from the level's own, as a share of its speed, and how many it may try */
+const DAILY = { spread: 0.14, tries: 6, band: 0.3 };
+const ALL_OPEN = Array.from({ length: HOLES }, () => true);
+const daily = new Map<string, Launch>();
 /**
- * The throw for letter n with these holes open: the level's own throw if it is fair, otherwise the first
- * spare throw that is (when few holes are left, the pigeon throws something that can reach them).
+ * Letter n of the day with this seed (a whole number above zero; no seed, or zero, is the level as written).
+ * The level's own throw for that place in the round is varied by the seed, and a variation is kept only if it
+ * passes the same test every throw must pass (isFair, with the tower open) AND keeps the round's shape: one of
+ * the first five letters may only be as generous as the level's own or more so, one of the last five only as
+ * tight or tighter, never by more than `band`. So a day's ten letters run easy to hard like the level does, and
+ * if no variation passes, the level's own throw is thrown. Letter n depends on nothing but (map, n, seed).
  */
-export const throwFor = (w: World, n: number, open: boolean[]): { launch: Launch; offer: Offer } => {
-  const key = `${w.id}/${n}/${maskOf(open)}`;
+export const dailyThrow = (w: World, n: number, seed: number): Launch => {
+  const own = w.throws[n % w.throws.length] ?? { vx: 100, vy: -300 };
+  if (!Number.isInteger(seed) || seed <= 0) return own;
+  const key = `${w.id}/${n}/${seed}`;
+  const had = daily.get(key);
+  if (had) return had;
+  const base = offerOf(w, n, own, ALL_OPEN).fair;
+  const r = rngOf(seed * 7919 + n * 104729 + w.id.length * 1299709 + w.id.charCodeAt(0));
+  let out = own;
+  for (let k = 0; k < DAILY.tries; k++) {
+    const l = { vx: Math.round(own.vx * (1 + DAILY.spread * (r() * 2 - 1))), vy: Math.round(own.vy * (1 + DAILY.spread * (r() * 2 - 1))) };
+    if (l.vx === own.vx && l.vy === own.vy) continue;
+    const o = offerOf(w, n, l, ALL_OPEN);
+    if (!isFair(o)) continue;
+    const ok = n < LETTERS / 2 ? o.fair >= base && o.fair <= base * (1 + DAILY.band) : o.fair <= base && o.fair >= base * (1 - DAILY.band);
+    if (ok) {
+      out = l;
+      break;
+    }
+  }
+  daily.set(key, out);
+  return out;
+};
+
+/**
+ * The throw for letter n with these holes open: the day's throw (or the level's own, with no seed) if it is
+ * fair, otherwise the level's own, otherwise the first spare throw that is (when few holes are left, the pigeon
+ * throws something that can reach them).
+ */
+export const throwFor = (w: World, n: number, open: boolean[], seed = 0): { launch: Launch; offer: Offer } => {
+  const key = `${w.id}/${n}/${maskOf(open)}/${seed}`;
   const had = chosen.get(key);
   if (had) return had;
   let best: { launch: Launch; offer: Offer } | null = null;
   const own = w.throws[n % w.throws.length];
-  for (const l of own ? [own, ...w.spares] : w.spares) {
+  const todays = seed > 0 ? dailyThrow(w, n, seed) : own;
+  const list = own ? (todays && todays !== own ? [todays, own, ...w.spares] : [own, ...w.spares]) : w.spares;
+  for (const l of list) {
     const offer = offerOf(w, n, l, open);
     if (offer.untapped.kind === 'in') continue;
     if (isFair(offer)) {
@@ -374,8 +479,8 @@ export const throwFor = (w: World, n: number, open: boolean[]): { launch: Launch
 
 /* ---------- a round ---------- */
 
-export const LETTERS = 10;
-export type Round = { world: WorldId; taps: number[] };
+/** `seed` picks the day's ten letters (see dailyThrow); without it the round is the level as written */
+export type Round = { world: WorldId; taps: number[]; seed?: number };
 export type Score = {
   delivered: number;
   perfect: number;
@@ -424,9 +529,10 @@ export const judge = (r: Round): Score => {
   let open = Array.from({ length: HOLES }, () => true);
   const s = emptyScore();
   let combo = 0;
+  const seed = r.seed ?? 0;
   for (let n = 0; n < LETTERS; n++) {
     const at = r.taps[n] ?? -1;
-    const e = flight(w, n, throwFor(w, n, open).launch, Number.isInteger(at) ? at : -1, open).end;
+    const e = flight(w, n, throwFor(w, n, open, seed).launch, Number.isInteger(at) ? at : -1, open).end;
     const t = tally(s, combo, open, e);
     combo = t.combo;
     open = t.open;

@@ -9,7 +9,7 @@ import type { P } from './atlantisKit';
 import { GROUND, VH, VW } from './types';
 
 export const SURFACE = 40;
-export const LANTERN = { x: 27, y: 470 };
+export const LANTERN = { x: 25, y: 470 };
 /** Points of living light on the drowned city: [x, y]. */
 export const LIGHTS: readonly P[] = [
   [89, 296], [116, 313], [272, 187], [262, 203], [250, 225], [238, 247], [226, 267], [206, 264], [181, 339], [44, 250],
@@ -274,9 +274,6 @@ export const paintCity = (c: Ctx) => {
 
 const STUMPS: readonly P[] = [[142, 9], [150, 6], [166, 11], [188, 7], [196, 12], [228, 8]];
 const TINES: readonly P[] = [[-9, 13], [-1, 19], [7, 13]];
-const BARNACLES: readonly P[] = [[24, 546], [42, 528], [14, 590], [36, 604]];
-const VOLUTES: readonly (readonly [number, boolean])[] = [[24, true], [86, false]];
-const SCROLLS: readonly (readonly [number, boolean])[] = [[41, true], [69, false]];
 const SAND = { base: '#b4d8da', lite: '#e9f6f2', white: '#f8fdfa', shade: '#93c1c9', deep: '#74a8b6', pool: '#5c96a6' };
 const step = (a: number, b: number, x: number) => {
   const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -542,43 +539,139 @@ export const paintShells = (c: Ctx) => {
 
 /* ---------- the perch ---------- */
 
-/** The broken column the courier stands on: an abacus slab, a capital of volutes, acanthus and a scallop shell, a fluted shaft. */
+const PS = { white: '#eaf7f4', lite: '#c9e5e4', mid: '#a0c8cd', shade: '#739fad', dark: '#4d7c8e', deep: '#30596d', pit: '#1c4157' };
+
+/** A scroll winding inward from its top; dir 1 winds clockwise. */
+const spiral = (c: Ctx, cx: number, cy: number, r: number, dir: number, col: string, w: number, turns = 1.7) => {
+  let px = cx;
+  let py = cy - r;
+  for (let i = 1; i <= 48; i++) {
+    const k = i / 48;
+    const a = -Math.PI / 2 + dir * k * Math.PI * 2 * turns;
+    const rr = r * (1 - k * 0.86);
+    const x = cx + Math.cos(a) * rr;
+    const y = cy + Math.sin(a) * rr;
+    stroke(c, px, py, x, y, w, col, 0.5);
+    px = x;
+    py = y;
+  }
+};
+
+/** A bent stalk through three points. */
+const bend = (c: Ctx, p0: P, p1: P, p2: P, w: number, col: string) => {
+  let [px, py] = p0;
+  for (let i = 1; i <= 14; i++) {
+    const k = i / 14;
+    const x = (1 - k) * (1 - k) * p0[0] + 2 * k * (1 - k) * p1[0] + k * k * p2[0];
+    const y = (1 - k) * (1 - k) * p0[1] + 2 * k * (1 - k) * p1[1] + k * k * p2[1];
+    stroke(c, px, py, x, y, w, col, 0.5);
+    px = x;
+    py = y;
+  }
+};
+
+/** An acanthus leaf standing on y: narrow at the foot, swelling, ribbed and notched, its tip curled over toward us and casting a shadow. */
+const acanthus = (c: Ctx, x: number, y: number, w: number, h: number, tone: number, lean = 0) => {
+  const face = tone === 0 ? PS.lite : tone === 1 ? PS.mid : PS.shade;
+  const hi = tone === 0 ? PS.white : tone === 1 ? PS.lite : PS.mid;
+  const lo = tone === 0 ? PS.shade : tone === 1 ? PS.dark : PS.deep;
+  const at = (k: number, o: number): P => [x + lean * k * k + o * w, y - h * k];
+  const shape = (g: number): P[] => [at(0, -0.3 - g), at(0.3, -0.42 - g), at(0.62, -0.5 - g), at(0.9, -0.4 - g), at(1, 0), at(0.9, 0.4 + g), at(0.62, 0.5 + g), at(0.3, 0.42 + g), at(0, 0.3 + g)];
+  poly(c, shape(0.5 / w), PS.pit, 0.5);
+  poly(c, shape(0), face, 0.5);
+  // the shaded half
+  poly(c, [at(0, 0.05), at(0.9, 0.08), at(0.9, 0.4), at(0.62, 0.5), at(0.3, 0.42), at(0, 0.3)], tone === 0 ? PS.mid : tone === 1 ? PS.shade : PS.dark, 0.5);
+  // lobes: notches cut into both edges, a lit rim on each
+  for (let n = 0; n < 3; n++) {
+    const k = 0.2 + n * 0.22;
+    const [lx, ly] = at(k, -0.5 + (n === 0 ? 0.1 : 0.02));
+    const [rx, ry] = at(k, 0.5 - (n === 0 ? 0.1 : 0.02));
+    B(c, lx - 0.5, ly, 2, 1, PS.pit);
+    B(c, rx - 1.5, ry, 2, 1, PS.pit);
+    B(c, lx, ly - 1.5, 2, 1, hi);
+  }
+  // ribs fanning from the foot
+  const [f0x, f0y] = at(0, 0);
+  const [f1x, f1y] = at(0.8, 0);
+  stroke(c, f0x, f0y - 1, f1x, f1y, 1, lo, 0.5);
+  stroke(c, f0x - 0.5, f0y - 1, f1x - 0.5, f1y, 0.5, hi, 0.5);
+  for (const o of [-0.3, 0.3]) {
+    const [ax, ay] = at(0.08, o * 0.4);
+    const [bx, by] = at(0.66, o);
+    stroke(c, ax, ay, bx, by, 0.5, lo, 0.5);
+  }
+  // the curled tip, hanging over and throwing a shadow down the leaf
+  const [tx, ty] = at(1, 0);
+  disc(c, tx, ty + 3.5, w * 0.42, 2.5, PS.pit, 0.5);
+  disc(c, tx, ty + 1.5, w * 0.46, 3, PS.deep, 0.5);
+  disc(c, tx, ty + 1, w * 0.42, 2.5, hi, 0.5);
+  disc(c, tx + w * 0.12, ty + 1.5, w * 0.26, 1.5, face, 0.5);
+  B(c, tx - w * 0.2, ty - 1, w * 0.4, 0.5, PS.white);
+};
+
+const BARNACLES: readonly P[] = [[34, 552], [9, 574], [40, 600], [22, 618]];
+
+/**
+ * The broken column the courier stands on, massive and leaning: a moulded abacus slab with a shell boss, a Corinthian
+ * capital (corner volutes, inner helices, two rows of acanthus), necking rings, and a heavy fluted shaft in the sand.
+ * The slab is level and its top is at y = 470 where he stands; only the shaft leans.
+ */
 export const paintPerch = (c: Ctx) => {
-  const S = { white: '#f4fcfa', lite: '#dcf0ee', mid: '#b3d7da', shade: '#86b6c1', dark: '#5b8c9c', deep: '#3a6679' };
+  const S = PS;
   const top = 470;
-  // the shaft: heavy, leaning as it stands in the sand (a flat shear, its foot further left than its neck)
-  const sx = (y: number) => 31 - (y - 514) * 0.05;
-  const SWD = 50;
-  for (let y = 514; y < VH; y += 0.5) {
+  const CX0 = 55;
+  /* the shaft: a flat shear, its foot further left than its neck */
+  const SY = 534;
+  const sx = (y: number) => 29 - (y - SY) * 0.11;
+  const SWD = 52;
+  const FL = [S.white, S.white, S.lite, S.lite, S.lite, S.mid, S.mid, S.shade];
+  for (let y = SY; y < VH; y += 0.5) {
     const x = Math.round(sx(y) * 2) / 2;
     c.fillStyle = S.mid;
     c.fillRect(x, y, SWD, 0.5);
     for (let f = 0; f < 8; f++) {
-      c.fillStyle = f < 2 ? S.white : f < 5 ? S.lite : S.mid;
-      c.fillRect(x + 1 + f * 6.1, y, 2.5, 0.5);
+      const fx = x + 1 + f * 6.4;
+      c.fillStyle = FL[f] ?? S.mid;
+      c.fillRect(fx, y, 3.5, 0.5);
+      c.fillStyle = f < 2 ? S.lite : f < 5 ? S.mid : S.shade;
+      c.fillRect(fx + 2.5, y, 1, 0.5);
       c.fillStyle = f < 5 ? S.shade : S.dark;
-      c.fillRect(x + 4 + f * 6.1, y, 1.5, 0.5);
+      c.fillRect(fx + 3.5, y, 1.5, 0.5);
+      c.fillStyle = f < 5 ? S.dark : S.deep;
+      c.fillRect(fx + 5, y, 0.5, 0.5);
     }
     c.fillStyle = S.deep;
-    c.fillRect(x + SWD - 1, y, 1, 0.5);
+    c.fillRect(x + SWD - 1.5, y, 1.5, 0.5);
   }
-  // a drum joint, breaks and chips
-  B(c, sx(566), 566, SWD, 0.5, S.deep);
-  B(c, sx(566), 566.5, SWD, 0.5, S.white);
-  for (let i = 0; i < 14; i++) B(c, sx(540) + 2 + hash(i, 91) * 44, 524 + hash(i, 93) * 70, 1 + hash(i, 95) * 2, 0.5, S.deep);
-  stroke(c, sx(530) + 30, 522, sx(530) + 34, 531, 0.5, S.deep, 0.5);
-  stroke(c, sx(530) + 34, 531, sx(530) + 32, 538, 0.5, S.deep, 0.5);
-  // a strand of weed draped down the lit side, and another hanging from the neck
-  const WEED = { base: '#4a6e5a', lite: '#6f9a6a', dark: '#30523f' };
-  for (let q = 0; q < 78; q++) {
-    const x = sx(516 + q) + 5 + Math.sin(q * 0.16) * 3.5 + q * 0.06;
-    const w = q < 60 ? 2.5 : 1.5;
-    B(c, x, 516 + q, w, 1, q % 7 < 5 ? WEED.base : WEED.dark);
-    if (q % 9 === 3) B(c, x - 1.5, 516 + q, 2, 1.5, WEED.lite);
-    if (q % 9 === 7) B(c, x + w, 516 + q, 2, 1.5, WEED.base);
+  // the shadow the capital throws on the top of the shaft, in steps
+  for (let i = 0; i < 4; i++) {
+    c.globalAlpha = 0.34 - i * 0.07;
+    B(c, sx(SY), SY + i * 2.5, SWD, 2.5, S.pit);
   }
-  for (let q = 0; q < 26; q++) B(c, sx(516) + 39 + Math.sin(q * 0.3) * 1.5, 515 + q, q < 18 ? 2 : 1, 1, q % 5 < 3 ? WEED.base : WEED.dark);
-  // barnacles in clusters
+  c.globalAlpha = 1;
+  // the flutes end in round heads under the necking
+  for (let f = 0; f < 8; f++) disc(c, sx(SY) + 4.5 + f * 6.4, SY + 3.5, 1.5, 2, f < 5 ? S.dark : S.deep, 0.5);
+  // drum joints, breaks and chips
+  for (const jy of [578, 612]) {
+    B(c, sx(jy), jy, SWD, 0.5, S.deep);
+    B(c, sx(jy), jy + 0.5, SWD, 0.5, S.white);
+  }
+  for (let i = 0; i < 22; i++) B(c, sx(580) + 2 + hash(i, 91) * 46, 546 + hash(i, 93) * 90, 1 + hash(i, 95) * 2.5, 0.5, i % 3 ? S.deep : S.dark);
+  stroke(c, sx(550) + 33, 541, sx(550) + 37, 552, 0.5, S.deep, 0.5);
+  stroke(c, sx(550) + 37, 552, sx(550) + 34.5, 561, 0.5, S.deep, 0.5);
+  stroke(c, sx(550) + 37, 552, sx(550) + 41, 557, 0.5, S.dark, 0.5);
+  poly(c, [[sx(590) + SWD - 6, 584], [sx(590) + SWD, 581], [sx(590) + SWD, 594]], S.deep, 0.5);
+  // weed draped down the lit side, clinging in dark clumps, and a strand from the neck
+  const WEED = { base: '#3f6656', lite: '#6f9a6a', dark: '#274a3c' };
+  for (let q = 0; q < 92; q++) {
+    const x = sx(SY + q) + 1 + Math.sin(q * 0.17) * 3 + q * 0.02;
+    const w = q < 70 ? 3 : 2;
+    B(c, x, SY + 2 + q, w, 1, q % 7 < 5 ? WEED.base : WEED.dark);
+    if (q % 9 === 3) B(c, x - 2, SY + 2 + q, 2.5, 2, WEED.dark);
+    if (q % 9 === 7) B(c, x + w, SY + 2 + q, 2.5, 1.5, WEED.base);
+    if (q % 11 === 5) B(c, x + 0.5, SY + 2 + q, 1, 1, WEED.lite);
+  }
+  for (let q = 0; q < 30; q++) B(c, sx(SY) + 44 + Math.sin(q * 0.3) * 1.5, SY + 1 + q, q < 20 ? 2 : 1, 1, q % 5 < 3 ? WEED.base : WEED.dark);
   const barnacle = (x: number, y: number, r: number) => {
     disc(c, x, y, r + 0.5, r + 0.5, S.deep, 0.5);
     disc(c, x, y, r, r, '#e6efe2', 0.5);
@@ -590,70 +683,86 @@ export const paintPerch = (c: Ctx) => {
     barnacle(sx(by) + bx + 1, by + 3.5, 1.5);
     barnacle(sx(by) + bx - 2.5, by + 2, 1);
   }
-  // the necking rings
-  B(c, 29, 510, 54, 2, S.lite);
-  B(c, 30, 512, 52, 2.5, S.shade);
-  B(c, 29, 510, 54, 0.5, S.white);
-  B(c, 30, 514, 52, 0.5, S.deep);
-  // the bell of the capital, widening upward
-  poly(c, [[26, 480], [84, 480], [81, 510], [31, 510]], S.mid, 0.5);
-  poly(c, [[60, 480], [84, 480], [81, 510], [62, 510]], S.shade, 0.5);
-  // two rows of acanthus leaves, tips curled over
-  const leaf = (x: number, y: number, w: number, h: number, lit: boolean) => {
-    arch(c, x - w / 2, y - h, w, h, w / 2, S.dark, 0.5);
-    arch(c, x - w / 2 + 0.5, y - h + 0.5, w - 1.5, h - 0.5, w / 2 - 0.5, lit ? S.lite : S.mid, 0.5);
-    B(c, x - 0.25, y - h + 2.5, 0.5, h - 2.5, S.shade);
-    B(c, x - w / 4 - 0.25, y - h + 4, 0.5, h - 5, lit ? S.mid : S.shade);
-    B(c, x + w / 4 - 0.25, y - h + 4, 0.5, h - 5, S.shade);
-    // lobes notched into both edges
-    for (let n = 0; n < 3; n++) {
-      B(c, x - w / 2, y - h * 0.3 - n * h * 0.22, 1, 1, S.dark);
-      B(c, x + w / 2 - 1, y - h * 0.3 - n * h * 0.22, 1, 1, S.dark);
-      B(c, x - w / 2 + 1, y - h * 0.3 - n * h * 0.22 - 1, 1, 1, lit ? S.white : S.lite);
-    }
-    // the curled tip, casting a small shadow
-    disc(c, x, y - h + 0.5, w / 2 - 0.5, 1.5, S.dark, 0.5);
-    disc(c, x, y - h, w / 2 - 1, 1.5, lit ? S.white : S.lite, 0.5);
-    B(c, x - w / 2 + 1.5, y - h + 2, w - 3, 1, S.deep);
-  };
-  for (let i = 0; i < 4; i++) leaf(38.5 + i * 11.2, 498, 10.5, 13, i < 2);
-  for (let i = 0; i < 5; i++) leaf(35 + i * 10.3, 510, 10, 11, i < 3);
-  // the corner volutes, big scrolls under the slab
-  for (const [vx, lit] of VOLUTES) {
-    disc(c, vx, 486, 8, 8, S.deep, 0.5);
-    disc(c, vx, 486, 7.5, 7.5, lit ? S.lite : S.mid, 0.5);
-    ring(c, vx, 486, 6, 1.5, lit ? S.white : S.lite, 0.5);
-    ring(c, vx, 486, 4.5, 1, S.shade, 0.5);
-    ring(c, vx, 486, 3, 1, lit ? S.white : S.lite, 0.5);
-    disc(c, vx, 486, 1.5, 1.5, S.dark, 0.5);
-    B(c, vx - 0.5, 485.5, 1, 1, S.white);
+
+  /* the necking: two rings, the upper one beaded */
+  B(c, 26, 526, 58, 3, S.lite);
+  B(c, 26, 526, 58, 0.5, S.white);
+  B(c, 62, 526.5, 22, 2.5, S.mid);
+  B(c, 27.5, 529, 55, 0.5, S.deep);
+  B(c, 27.5, 529.5, 55, 3, S.mid);
+  B(c, 27.5, 529.5, 30, 1, S.lite);
+  B(c, 64, 530, 18.5, 2.5, S.shade);
+  B(c, 28.5, 532.5, 53, 1.5, S.dark);
+  for (let x = 28; x < 83; x += 3) B(c, x, 527, 1, 1.5, x < 62 ? S.mid : S.shade);
+
+  /* the bell of the capital: dark behind the leaves, widening upward */
+  poly(c, [[19, 479], [91, 479], [84, 500], [81, 526], [29, 526], [26, 500]], S.dark, 0.5);
+  poly(c, [[58, 479], [91, 479], [84, 500], [81, 526], [60, 526]], S.deep, 0.5);
+  B(c, 18, 479, 74, 3.5, S.pit);
+  // stalks rising from behind the leaves to the corner volutes, and the inner pair to the helices
+  bend(c, [43, 512], [34, 494], [20, 484], 3.5, S.deep);
+  bend(c, [43, 512], [34, 494], [20, 484], 2.5, S.lite);
+  bend(c, [42.5, 511], [33.5, 493.5], [20, 483.5], 0.5, S.white);
+  bend(c, [67, 512], [76, 494], [90, 484], 3.5, S.pit);
+  bend(c, [67, 512], [76, 494], [90, 484], 2.5, S.mid);
+  bend(c, [66.5, 511], [75.5, 493.5], [89, 483.5], 0.5, S.lite);
+  bend(c, [50, 512], [48, 500], [44, 492], 2.5, S.deep);
+  bend(c, [50, 512], [48, 500], [44, 492], 1.5, S.lite);
+  bend(c, [60, 512], [62, 500], [66, 492], 2.5, S.pit);
+  bend(c, [60, 512], [62, 500], [66, 492], 1.5, S.mid);
+  // the corner volutes: big scrolls under the slab's corners
+  for (const [vx, lit, dir] of VOLUTES) {
+    disc(c, vx, 491, 11, 11, S.pit, 0.5);
+    disc(c, vx, 491, 10.5, 10.5, lit ? S.shade : S.dark, 0.5);
+    spiral(c, vx, 491, 9.5, dir, S.deep, 2.5);
+    spiral(c, vx, 491, 9.5, dir, lit ? S.lite : S.mid, 1.5);
+    spiral(c, vx - 0.5, 490.5, 9.5, dir, lit ? S.white : S.lite, 0.5);
+    disc(c, vx, 491, 2, 2, S.deep, 0.5);
+    disc(c, vx, 491, 1.5, 1.5, lit ? S.white : S.lite, 0.5);
   }
-  // stalks running from the volutes to the middle, and the smaller inner scrolls
-  stroke(c, 31, 482, 44, 480.5, 1.5, S.lite, 0.5);
-  stroke(c, 79, 482, 66, 480.5, 1.5, S.mid, 0.5);
-  for (const [vx, lit] of SCROLLS) {
-    ring(c, vx, 486, 3.5, 1, lit ? S.white : S.lite, 0.5);
-    disc(c, vx, 486, 1.5, 1.5, S.shade, 0.5);
+  // the helices: smaller scrolls meeting under the middle of the slab
+  for (const [vx, lit, dir] of HELICES) {
+    disc(c, vx, 489.5, 6, 6, S.pit, 0.5);
+    disc(c, vx, 489.5, 5.5, 5.5, lit ? S.shade : S.dark, 0.5);
+    spiral(c, vx, 489.5, 5, dir, lit ? S.white : S.lite, 1, 1.4);
+    disc(c, vx, 489.5, 1, 1, lit ? S.white : S.mid, 0.5);
   }
-  // the scallop shell in the middle of the capital
-  dome(c, 55, 493, 10.5, 10.5, S.deep, 0.5);
-  scallop(c, 55, 492.5, 9.5, S.lite, S.white, S.dark);
-  // the abacus: a thick slab, chipped at the corners, its top catching the light
-  poly(c, [[14, top], [89, top], [90.5, top + 2.5], [96, top + 3], [97, top + 5], [93, top + 8.5], [18, top + 8.5], [13, top + 5]], S.mid, 0.5);
-  B(c, 14, top, 75, 2, S.white);
-  B(c, 14, top + 2, 76, 1, S.lite);
-  B(c, 90.5, top + 3, 5.5, 1, S.lite);
-  B(c, 16, top + 5.5, 79, 0.5, S.shade);
-  B(c, 18, top + 7.5, 75, 1, S.dark);
-  B(c, 60, top + 3, 36, 2.5, S.shade);
-  B(c, 13.5, top, 2, 2, S.shade);
-  B(c, 70, top + 0.5, 6, 0.5, S.lite);
-  stroke(c, 44, top + 2, 47, top + 7, 0.5, S.dark, 0.5);
-  stroke(c, 81, top + 1, 79, top + 6, 0.5, S.dark, 0.5);
-  // a little shell boss on the slab's face
-  disc(c, 55, top + 4.5, 3, 3, S.dark, 0.5);
-  scallop(c, 55, top + 7, 3, S.lite, S.white, S.shade);
+  // two rows of acanthus, the upper row taller, behind and between the lower, the outer leaves leaning out under the volutes
+  acanthus(c, 26, 514, 13, 17, 0, -5);
+  acanthus(c, 84, 514, 13, 17, 2, 5);
+  acanthus(c, 40.5, 514, 13, 17, 0, -1.5);
+  acanthus(c, 69.5, 514, 13, 17, 2, 1.5);
+  acanthus(c, 55, 514, 14, 20, 1, 0);
+  acanthus(c, 33, 526.5, 13, 13, 0, -3);
+  acanthus(c, 77, 526.5, 13, 13, 2, 3);
+  acanthus(c, 47.5, 526.5, 14, 14, 0, -0.5);
+  acanthus(c, 62.5, 526.5, 14, 14, 1, 0.5);
+
+  /* the abacus: a thick moulded slab, chipped at the corners, its top catching the light */
+  poly(c, [[9, top], [98, top], [99.5, top + 2.5], [102, top + 3], [102.5, top + 5.5], [97, top + 9.5], [14, top + 9.5], [8, top + 5.5]], S.mid, 0.5);
+  B(c, 9, top, 89, 2.5, S.white);
+  B(c, 9, top + 2.5, 90, 1, S.lite);
+  B(c, 8.5, top + 3.5, 93.5, 0.5, S.dark);
+  B(c, 9, top + 4, 93, 2, S.lite);
+  B(c, 62, top + 4, 40, 2, S.mid);
+  B(c, 10.5, top + 6, 90, 0.5, S.shade);
+  B(c, 12, top + 6.5, 87, 1.5, S.mid);
+  B(c, 62, top + 6.5, 37, 1.5, S.shade);
+  B(c, 14, top + 8, 83, 1.5, S.dark);
+  B(c, 9, top, 2.5, 2, S.shade);
+  B(c, 76, top + 0.5, 8, 0.5, S.lite);
+  // chips and cracks
+  poly(c, [[9, top], [14, top], [10.5, top + 3.5], [8, top + 3]], S.shade, 0.5);
+  stroke(c, 38, top + 2, 41, top + 8, 0.5, S.deep, 0.5);
+  stroke(c, 88, top + 1, 85.5, top + 7, 0.5, S.deep, 0.5);
+  stroke(c, 85.5, top + 7, 87, top + 9, 0.5, S.deep, 0.5);
+  // the shell boss in the middle of the slab's face
+  disc(c, CX0, top + 6.5, 6, 6, S.pit, 0.5);
+  disc(c, CX0, top + 6.5, 5.5, 5.5, S.dark, 0.5);
+  scallop(c, CX0, top + 11, 5.5, S.lite, S.white, S.dark);
 };
+const VOLUTES: readonly (readonly [number, boolean, number])[] = [[18.5, true, -1], [91.5, false, 1]];
+const HELICES: readonly (readonly [number, boolean, number])[] = [[46.5, true, 1], [63.5, false, -1]];
 
 /** The courier's brass lantern standing on the slab (its flame is painted live). */
 export const paintLantern = (c: Ctx) => {

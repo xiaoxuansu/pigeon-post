@@ -1,6 +1,7 @@
-// The courier in Atlantis: the grey carrier pigeon in a round brass diving helmet with a porthole (his face and
+// The courier in Atlantis: the grey carrier pigeon in a round bronze-brass diving helmet with a porthole (his face and
 // orange beak show through it), a brass collar, a seaweed-green tunic with a wave hem and a shell clasp, a satchel.
-// Five poses, each baked once (two frames) with a dark outline. Reference: refs/locked/courier_atlantis_poses.png.
+// He is stocky and about 46 units tall, wings folded at rest (they open only to throw and to cheer).
+// Five poses, each baked once (two or three frames) with a dark outline. Reference: refs/locked/courier_atlantis_poses.png.
 import { canvasOf } from '../art/base';
 import type { Ctx } from '../art/base';
 import { disc, poly, ring, stroke } from './atlantisKit';
@@ -8,39 +9,45 @@ import type { P } from './atlantisKit';
 import type { Pose } from './types';
 
 const K = {
-  grey: '#7d8696',
-  greyLite: '#a3acb8',
+  grey: '#7a8494',
+  greyLite: '#a2acb9',
+  greyPale: '#c3cbd4',
   greyDark: '#566072',
-  green: '#3f8a5a',
-  greenLite: '#62b074',
+  greyDeep: '#3d4658',
+  green: '#3d8756',
+  greenLite: '#5fae70',
   greenDark: '#2a6446',
-  hem: '#2c8f84',
-  foam: '#9fe8cf',
-  brass: '#cf8f2e',
-  brassLite: '#f4c45c',
-  brassPale: '#ffe9a0',
-  brassDark: '#935a1c',
-  brassDeep: '#63380f',
+  greenDeep: '#1d4a38',
+  hem: '#2b8a82',
+  foam: '#a6ecd4',
+  brass: '#b47c2e',
+  brassLite: '#dfa94c',
+  brassPale: '#f8e08e',
+  brassDark: '#83531e',
+  brassDeep: '#52310f',
   glass: '#9fd6e2',
   glassLite: '#effcfa',
   beak: '#f4923f',
   beakDark: '#c8642a',
   leg: '#f08a3c',
-  legDark: '#c0622a',
+  legDark: '#b9592a',
   leather: '#7d4f30',
   leatherLite: '#a8744a',
   leatherDark: '#573220',
-  shell: '#f6cfae',
-  shellDark: '#d89a7c',
-  ink: '#1c1a26',
+  sack: '#b89a6a',
+  sackLite: '#d6bd8c',
+  sackDark: '#86693f',
+  shell: '#f8d6b6',
+  shellDark: '#d0907a',
+  ink: '#18182a',
   paper: '#f6ecd4',
   seal: '#c8371b',
 };
 
-const OX = 30;
-const OY = 52;
-const SW = 62;
-const SH = 56;
+const OX = 42;
+const OY = 68;
+const SW = 88;
+const SH = 74;
 
 type Brush = {
   b: (x: number, y: number, w: number, h: number, col: string) => void;
@@ -62,216 +69,287 @@ const brush = (c: Ctx, ox: number, oy: number, mono?: string): Brush => ({
   r: (cx, cy, r, th, col) => ring(c, ox + cx, oy + cy, r, th, mono ?? col, 0.5),
 });
 
+/** lean: the body's shift; hx, hy: the head's shift on top of it; hop: how high he jumps on the second frame. */
 type Rig = { lean: number; hx: number; hy: number; hop: number };
 const RIG: Record<Pose, Rig> = {
   idle: { lean: 0, hx: 0, hy: 0, hop: 0 },
-  windup: { lean: -1.5, hx: -1, hy: 0.5, hop: 0 },
-  release: { lean: 2.5, hx: 2, hy: 1, hop: 0 },
-  cheer: { lean: 0, hx: 0, hy: -1, hop: 2 },
-  dismay: { lean: 1, hx: 2, hy: 3.5, hop: 0 },
+  windup: { lean: -2, hx: -1, hy: 0.5, hop: 0 },
+  release: { lean: 3, hx: 2.5, hy: 1.5, hop: 0 },
+  cheer: { lean: 0, hx: 0, hy: -1, hop: 3 },
+  dismay: { lean: 1, hx: 2.5, hy: 5, hop: 0 },
 };
 
-/** A wing as a fan of feathers from the shoulder (x, y) toward the tip. */
-const wing = (p: Brush, x: number, y: number, tx: number, ty: number, w: number) => {
+/** An open wing: a fan of n long overlapping feathers from the shoulder (x, y), the middle one pointing at (tx, ty). */
+const fan = (p: Brush, x: number, y: number, tx: number, ty: number, n: number, spread: number) => {
+  const len = Math.hypot(tx - x, ty - y);
+  const a0 = Math.atan2(ty - y, tx - x);
+  for (let i = 0; i < n; i++) {
+    const off = i - (n - 1) / 2;
+    const a = a0 + off * spread;
+    const l = len * (1 - 0.035 * off * off);
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const hw = l * spread * 0.62;
+    const at = (k: number, o: number): P => [x + ca * l * k - sa * o, y + sa * l * k + ca * o];
+    p.g([at(0.1, -hw * 0.4), at(0.8, -hw), at(0.95, -hw * 0.7), at(1, 0), at(0.95, hw * 0.7), at(0.8, hw), at(0.1, hw * 0.4)], i % 2 ? K.grey : K.greyDark);
+    const [qx, qy] = at(0.3, 0);
+    const [rx, ry] = at(0.92, 0);
+    p.s(qx, qy, rx, ry, 0.5, i % 2 ? K.greyLite : K.grey);
+    const [ex, ey] = at(0.86, -hw * 0.9);
+    const [fx, fy] = at(0.3, -hw * 0.5);
+    p.s(fx, fy, ex, ey, 0.5, K.greyDeep);
+  }
+  // the arm of the wing: pale covert feathers close to the shoulder
+  const mx = x + Math.cos(a0) * len * 0.28;
+  const my = y + Math.sin(a0) * len * 0.28;
+  p.d(mx, my, len * 0.3, len * 0.22, K.grey);
+  p.d(mx - 0.5, my - 0.5, len * 0.22, len * 0.14, K.greyLite);
+  p.d(mx - 1, my - 1, len * 0.1, len * 0.07, K.greyPale);
+};
+
+/** A folded wing lying down the side of the body: shoulder at (x, y), tip at (tx, ty). */
+const folded = (p: Brush, x: number, y: number, tx: number, ty: number, w: number) => {
   const dx = tx - x;
   const dy = ty - y;
   const len = Math.hypot(dx, dy);
   const nx = -dy / len;
   const ny = dx / len;
-  p.g([[x + nx * w * 0.5, y + ny * w * 0.5], [x + dx * 0.7 + nx * w * 0.62, y + dy * 0.7 + ny * w * 0.62], [tx, ty], [x + dx * 0.75 - nx * w * 0.5, y + dy * 0.75 - ny * w * 0.5], [x - nx * w * 0.5, y - ny * w * 0.5]], K.grey);
-  p.s(x + dx * 0.15 + nx * w * 0.3, y + dy * 0.15 + ny * w * 0.3, x + dx * 0.7 + nx * w * 0.4, y + dy * 0.7 + ny * w * 0.4, 1, K.greyLite);
-  for (let i = 0; i < 3; i++) {
-    const k = 0.55 + i * 0.15;
-    const o = (i - 1) * w * 0.3;
-    p.s(x + dx * k + nx * o, y + dy * k + ny * o, x + dx * (k + 0.3) + nx * o * 0.6, y + dy * (k + 0.3) + ny * o * 0.6, 1.5, i === 1 ? K.grey : K.greyDark);
+  const at = (k: number, o: number): P => [x + dx * k + nx * o, y + dy * k + ny * o];
+  p.g([at(-0.04, w * 0.45), at(0.35, w * 0.62), at(0.72, w * 0.45), at(1, 0), at(0.8, -w * 0.32), at(0.4, -w * 0.5), at(0, -w * 0.42)], K.grey);
+  // pale coverts at the shoulder, darker flight feathers to the tip
+  p.g([at(0, w * 0.4), at(0.3, w * 0.55), at(0.42, w * 0.1), at(0.3, -w * 0.4), at(0, -w * 0.36)], K.greyLite);
+  p.g([at(0.02, w * 0.3), at(0.2, w * 0.42), at(0.24, 0), at(0.04, -w * 0.2)], K.greyPale);
+  p.g([at(0.55, w * 0.5), at(0.72, w * 0.45), at(1, 0), at(0.8, -w * 0.32), at(0.62, -w * 0.3)], K.greyDark);
+  for (const o of [-0.22, 0.02, 0.26]) {
+    const [ax, ay] = at(0.42, w * o);
+    const [bx, by] = at(0.9, w * o * 0.35);
+    p.s(ax, ay, bx, by, 0.5, K.greyDeep);
   }
-  p.s(x + dx * 0.5 - nx * w * 0.2, y + dy * 0.5 - ny * w * 0.2, x + dx * 0.8 - nx * w * 0.2, y + dy * 0.8 - ny * w * 0.2, 0.5, K.greyDark);
+  const [cx, cy] = at(0.34, w * 0.5);
+  const [ex, ey] = at(0.4, -w * 0.42);
+  p.s(cx, cy, ex, ey, 0.5, K.greyDark);
 };
 
 /** The short green sleeve at a shoulder. */
 const sleeve = (p: Brush, x: number, y: number) => {
-  p.d(x, y, 2.5, 2.5, K.greenDark);
-  p.d(x - 0.5, y - 0.5, 2, 2, K.green);
-  p.b(x - 1.5, y - 1.5, 1.5, 1, K.greenLite);
-  p.b(x - 2, y + 1.5, 4, 1, K.foam);
+  p.d(x, y, 3.5, 3.5, K.greenDark);
+  p.d(x - 0.5, y - 0.5, 3, 3, K.green);
+  p.b(x - 2, y - 2.5, 2.5, 1, K.greenLite);
+  p.b(x - 3, y + 2, 6, 1, K.foam);
+  p.b(x - 3, y + 3, 6, 0.5, K.greenDeep);
+};
+
+const letter = (p: Brush, x: number, y: number) => {
+  p.b(x - 5.5, y - 4, 11, 8, K.ink);
+  p.b(x - 5, y - 3.5, 10, 7, K.paper);
+  p.s(x - 5, y - 3.5, x, y + 0.5, 0.5, '#cdbd96');
+  p.s(x + 5, y - 3.5, x, y + 0.5, 0.5, '#cdbd96');
+  p.b(x - 1.5, y - 0.5, 3, 2.5, K.seal);
+  p.b(x - 1, y, 1, 1, '#f08a6a');
 };
 
 const figure = (p: Brush, pose: Pose, frame: number) => {
   const { lean, hx, hy, hop } = RIG[pose];
-  const T = pose === 'cheer' ? -hop * frame : pose === 'dismay' ? 1 : 0; // offset of everything above the legs
-  const breathe = pose === 'idle' ? (frame === 1 ? 1 : 0) : pose === 'dismay' ? frame * 0.5 : 0;
+  const T = pose === 'cheer' ? -hop * frame : pose === 'dismay' ? 1.5 : 0; // offset of everything above the legs
+  const breathe = pose === 'idle' ? (frame === 1 ? 0.5 : 0) : pose === 'dismay' ? frame * 0.5 : 0;
   const blink = pose === 'idle' && frame === 2;
   const L = lean;
-  const HX = L + hx + 0.5;
-  const HY = -26.5 + hy + T + breathe;
+  const HX = L + hx + 1;
+  const HY = -35.5 + hy + T + breathe;
 
   /* tail */
-  if (pose === 'release') p.g([[L - 5, -11 + T], [L - 14, -12 + T], [L - 14.5, -9.5 + T], [L - 5, -7 + T]], K.greyDark);
-  else if (pose === 'dismay') p.g([[L - 5, -8], [L - 8.5, -1], [L - 6.5, -0.5], [L - 3, -5]], K.greyDark);
-  else p.g([[L - 5, -10 + T], [L - 12.5, -5 + T], [L - 11.5, -3 + T], [L - 5, -6 + T]], K.greyDark);
-  if (pose !== 'dismay') p.s(L - 6, -8.5 + T, L - 11, -5 + T, 0.5, K.grey);
+  if (pose === 'release') p.g([[L - 7, -15 + T], [L - 20, -17 + T], [L - 21, -13 + T], [L - 7, -9 + T]], K.greyDark);
+  else if (pose === 'dismay') p.g([[L - 7, -11], [L - 12, -1.5], [L - 9, -0.5], [L - 4, -7]], K.greyDark);
+  else p.g([[L - 7, -13 + T], [L - 18.5, -6 + T], [L - 16.5, -3 + T], [L - 6, -7.5 + T]], K.greyDark);
+  if (pose !== 'dismay' && pose !== 'release') {
+    p.s(L - 9, -10.5 + T, L - 16, -5.5 + T, 0.5, K.grey);
+    p.s(L - 8, -8.5 + T, L - 14.5, -4 + T, 0.5, K.greyDeep);
+  }
 
   /* the sack of letters on his back */
   if (pose !== 'cheer') {
-    const sx = L - 7.5 + (pose === 'release' ? 1 : 0);
-    const sy = -19.5 + T + breathe;
-    p.d(sx, sy, 4, 4.5, '#8a7048');
-    p.d(sx - 0.5, sy - 0.5, 3.5, 4, '#b89a6a');
-    p.d(sx - 1.5, sy - 1.5, 1.5, 2, '#d2b888');
-    p.b(sx - 1.5, sy - 6, 3, 2, '#b89a6a');
-    p.b(sx - 2, sy - 4.5, 4, 1, '#6a5234');
-    p.b(sx + 0.5, sy + 1, 0.5, 2, '#8a7048');
+    const sx = L - 11 + (pose === 'release' ? 1.5 : 0);
+    const sy = -24.5 + T + breathe + (pose === 'dismay' ? 2 : 0);
+    p.d(sx, sy, 5, 5.5, K.sackDark);
+    p.d(sx - 0.5, sy - 0.5, 4.5, 5, K.sack);
+    p.d(sx - 1.5, sy - 2, 2, 2.5, K.sackLite);
+    p.b(sx - 2, sy - 7.5, 4, 2.5, K.sack);
+    p.b(sx - 2.5, sy - 5.5, 5, 1, K.sackDark);
+    p.b(sx + 1, sy + 1, 0.5, 2.5, K.sackDark);
+    p.b(sx - 2, sy + 2, 0.5, 1.5, K.sackDark);
   }
 
   /* the far wing, behind the body */
-  if (pose === 'cheer') wing(p, L + 5, -19 + T, L + 13, -35 + T, 6);
-  if (pose === 'windup') wing(p, L + 4, -17, L + 13, -14, 5);
-  if (pose === 'release') wing(p, L - 5, -17, L - 15, -14, 5);
-  if (pose === 'dismay') wing(p, L + 6, -16, L + 8.5, -1, 5);
+  if (pose === 'cheer') fan(p, L + 9, -24 + T, L + 25, -45 + T, 6, 0.2);
+  if (pose === 'release') folded(p, L - 7, -22, L - 21, -19, 8);
+  if (pose === 'dismay') folded(p, L + 8.5, -20, L + 11, -1.5, 7);
 
   /* legs and feet */
-  const leg = (x: number, footX: number, y0: number) => {
-    p.s(x, y0, footX, -2, 1.5, K.leg);
-    p.b(footX - 2, -1.5, 5.5, 1.5, K.leg);
-    p.b(footX - 2, -0.5, 5.5, 0.5, K.legDark);
-    p.b(footX + 3, -2, 1, 1, K.leg);
-    p.b(footX - 3, -1, 1, 1, K.legDark);
+  const leg = (x: number, footX: number, y0: number, lift = 0) => {
+    p.s(x, y0, footX, -3 + lift, 2, K.leg);
+    p.s(x + 1, y0, footX + 1, -3 + lift, 0.5, K.legDark);
+    p.b(footX - 2.5, -2 + lift, 7.5, 2, K.leg);
+    p.b(footX - 2.5, -0.5 + lift, 7.5, 0.5, K.legDark);
+    p.b(footX + 4.5, -2.5 + lift, 1.5, 1.5, K.leg);
+    p.b(footX - 4, -1.5 + lift, 1.5, 1.5, K.legDark);
+    p.b(footX + 1.5, -1 + lift, 0.5, 1, K.legDark);
   };
   if (pose === 'release') {
-    leg(L - 3.5, -8, -6);
-    leg(L + 2.5, 6, -6);
+    leg(L - 5, -10, -8);
+    leg(L + 4, 9, -8);
   } else if (pose === 'windup') {
-    leg(L - 3, -5.5, -6);
-    leg(L + 2.5, 5, -6);
+    leg(L - 4, -7.5, -8);
+    leg(L + 4, 7, -8);
   } else if (pose === 'cheer' && frame === 1) {
-    p.s(-3, -6 + T, -3.5, -2.5 + T, 1.5, K.leg);
-    p.b(-5.5, -2.5 + T, 5, 1.5, K.leg);
-    p.s(3, -6 + T, 3.5, -2.5 + T, 1.5, K.leg);
-    p.b(1.5, -2.5 + T, 5, 1.5, K.leg);
+    leg(-4, -5, -8 + T, T + 1);
+    leg(4, 4.5, -8 + T, T + 1);
   } else {
-    leg(L - 3, -3, -6);
-    leg(L + 2.5, 2.5, -6);
+    leg(L - 4, -4, -8);
+    leg(L + 4, 4, -8);
   }
 
-  /* the tunic: a rounded body, flaring a little to the hem */
+  /* the tunic: a stocky rounded body, flaring a little to the hem */
   const B0 = breathe;
-  p.d(L, -15 + T + B0, 7.5, 6.5, K.green);
-  p.g([[L - 7, -16 + T], [L + 7, -16 + T], [L + 8.5, -4 + T], [L - 8.5, -4 + T]], K.green);
-  p.d(L + 2.5, -15.5 + T, 4, 5, K.greenLite);
-  p.g([[L + 5, -17 + T], [L + 7, -16 + T], [L + 8.5, -4 + T], [L + 6, -4 + T]], K.greenDark);
-  p.b(L - 4.5, -18 + T, 1, 8, K.greenDark);
-  p.b(L - 1, -12 + T, 0.5, 3.5, K.greenDark);
-  p.b(L + 2.5, -11.5 + T, 0.5, 3, K.green);
+  p.d(L, -19.5 + T + B0, 10.5, 8, K.green);
+  p.g([[L - 10, -21 + T], [L + 10, -21 + T], [L + 11.5, -6 + T], [L - 11.5, -6 + T]], K.green);
+  p.d(L + 3, -19.5 + T, 5.5, 6, K.greenLite);
+  p.d(L + 2, -18.5 + T, 5, 5.5, K.green);
+  p.g([[L + 7, -23 + T], [L + 10, -21 + T], [L + 11.5, -6 + T], [L + 8, -6 + T]], K.greenDark);
+  // folds falling from the belt
+  p.b(L - 6, -15 + T, 0.5, 5, K.greenDark);
+  p.b(L - 1.5, -15 + T, 0.5, 5.5, K.greenDark);
+  p.b(L + 3, -15 + T, 0.5, 4.5, K.greenDark);
+  p.b(L - 1, -15 + T, 0.5, 4, K.greenLite);
+  p.b(L + 3.5, -15 + T, 0.5, 3.5, K.greenLite);
   // the hem: a band of sea-green with a running wave of foam
-  p.b(L - 8.5, -7.5 + T, 17, 3.5, K.hem);
-  p.b(L - 8.5, -8 + T, 17, 0.5, K.greenDark);
-  for (let i = 0; i < 4; i++) {
-    const x = L - 8 + i * 4.2;
-    p.b(x, -5.5 + T, 4, 1, K.foam);
-    p.b(x + 1.5, -6.5 + T, 2, 1, K.foam);
-    p.b(x + 1, -7 + T, 1.5, 0.5, K.foam);
+  p.b(L - 11.5, -10.5 + T, 23, 4.5, K.hem);
+  p.b(L - 11.5, -11 + T, 23, 0.5, K.greenDeep);
+  for (let i = 0; i < 5; i++) {
+    const x = L - 11 + i * 4.6;
+    p.b(x, -7.5 + T, 4.5, 1, K.foam);
+    p.b(x + 1.5, -8.5 + T, 2.5, 1, K.foam);
+    p.b(x + 1, -9.5 + T, 2, 1, K.foam);
+    p.b(x + 0.5, -9 + T, 1, 0.5, K.foam);
   }
-  p.b(L - 8.5, -4.5 + T, 17, 0.5, K.foam);
+  p.b(L - 11.5, -6.5 + T, 23, 0.5, K.foam);
+  p.b(L + 8.5, -10.5 + T, 3, 4, '#1f6f6c');
   // belt
-  p.b(L - 7.5, -12.5 + T, 15, 1.5, K.leatherDark);
-  p.b(L + 1, -13 + T, 2, 2.5, K.brassLite);
+  p.b(L - 10.5, -16.5 + T, 21, 2, K.leatherDark);
+  p.b(L - 10.5, -16.5 + T, 21, 0.5, K.leather);
+  p.b(L + 1, -17 + T, 3, 3, K.brassLite);
+  p.b(L + 2, -16 + T, 1, 1, K.brassDeep);
 
   /* the strap and the satchel on his hip */
-  p.s(L + 5, -20.5 + T, L - 4.5, -12 + T, 1.5, K.leatherDark);
-  p.s(L + 4.5, -20.5 + T, L - 5, -12 + T, 0.5, K.leatherLite);
-  p.b(L - 10, -11 + T, 6.5, 5.5, K.leather);
-  p.b(L - 10, -11 + T, 6.5, 2.5, K.leatherLite);
-  p.b(L - 10, -9 + T, 6.5, 0.5, K.leatherDark);
-  p.b(L - 7.5, -9 + T, 1.5, 1.5, K.brassLite);
-  p.b(L - 10, -6 + T, 6.5, 0.5, K.leatherDark);
+  p.s(L + 7, -25.5 + T, L - 6.5, -15.5 + T, 2, K.leatherDark);
+  p.s(L + 6.5, -25.5 + T, L - 7, -15.5 + T, 0.5, K.leatherLite);
+
+  /* the wing folded at his side at rest (behind the satchel) */
+  if (pose === 'idle') folded(p, L - 9, -22.5 + T + B0, L - 14.5, -3 + T, 10);
+  if (pose === 'windup') folded(p, L + 7.5, -21, L - 6, -17.5, 7); // the off wing held across his chest
+
+  p.b(L - 10.5, -15 + T, 8.5, 7.5, K.leatherDark);
+  p.b(L - 10, -14.5 + T, 7.5, 6.5, K.leather);
+  p.b(L - 10, -14.5 + T, 7.5, 3, K.leatherLite);
+  p.b(L - 10, -12 + T, 7.5, 0.5, K.leatherDark);
+  p.b(L - 7, -12 + T, 2, 2, K.brassLite);
+  p.b(L - 10, -14.5 + T, 7.5, 0.5, '#c79266');
 
   /* the brass collar the helmet bolts to, and the shell clasp */
-  const CXo = L + hx * 0.5;
-  p.d(CXo, -20 + T + B0, 8.5, 3.5, K.brassDark);
-  p.d(CXo - 0.5, -20.5 + T + B0, 7.5, 2.5, K.brass);
-  p.b(CXo - 6, -22 + T + B0, 8, 0.5, K.brassLite);
-  for (let i = 0; i < 4; i++) p.b(CXo - 6 + i * 4, -19.5 + T + B0, 1, 1, K.brassPale);
-  p.d(CXo + 3.5, -17 + T + B0, 2, 2, K.shellDark);
-  p.d(CXo + 3.5, -17.5 + T + B0, 1.5, 1.5, K.shell);
-  p.b(CXo + 3.25, -18.5 + T + B0, 0.5, 2, K.shellDark);
+  const CXo = L + hx * 0.5 + 0.5;
+  const CY = -25 + T + B0 + hy * 0.3;
+  p.d(CXo, CY + 0.5, 11, 4, K.brassDeep);
+  p.d(CXo, CY, 10.5, 3.5, K.brassDark);
+  p.d(CXo - 0.5, CY - 0.5, 9.5, 2.5, K.brass);
+  p.b(CXo - 8, CY - 2.5, 10, 1, K.brassLite);
+  for (let i = 0; i < 5; i++) p.b(CXo - 8.5 + i * 4, CY + 0.5, 1.5, 1.5, K.brassPale);
+  p.d(CXo + 4.5, CY + 4.5, 3, 3, K.shellDark);
+  p.d(CXo + 4.5, CY + 4, 2.5, 2.5, K.shell);
+  p.b(CXo + 4.25, CY + 2.5, 0.5, 3, K.shellDark);
+  p.b(CXo + 3, CY + 3, 0.5, 2.5, K.shellDark);
+  p.b(CXo + 5.5, CY + 3, 0.5, 2.5, K.shellDark);
 
-  /* the helmet: a brass globe, lit from the upper left */
-  const tilt = pose === 'dismay' ? 1 : 0;
-  p.d(HX, HY, 8, 8, K.brassDark);
-  p.d(HX - 0.5, HY - 0.5, 7.5, 7.5, K.brass);
-  p.d(HX - 2, HY - 3, 4.5, 3.5, K.brassLite);
-  p.d(HX - 1, HY - 2, 5, 3.5, K.brass);
-  p.b(HX - 4.5, HY - 5.5, 2.5, 1, K.brassPale);
-  p.b(HX - 5.5, HY - 4.5, 1, 1.5, K.brassPale);
-  p.d(HX + 2, HY + 5, 5, 2.5, K.brassDark);
-  // the knob on top and the seam over the crown
-  p.b(HX - 2, HY - 9, 4, 1.5, K.brassDark);
-  p.b(HX - 1.5, HY - 9.5, 3, 1, K.brassLite);
+  /* the helmet: a bronze globe, lit from the upper left */
+  const tilt = pose === 'dismay' ? 1.5 : 0;
+  p.d(HX, HY, 10, 10, K.brassDeep);
+  p.d(HX, HY, 9.5, 9.5, K.brassDark);
+  p.d(HX - 1, HY - 1, 8.5, 8.5, K.brass);
+  p.d(HX - 3, HY - 4, 5, 4, K.brassLite);
+  p.d(HX - 1.5, HY - 2.5, 5.5, 4, K.brass);
+  p.b(HX - 5.5, HY - 7, 3, 1, K.brassPale);
+  p.b(HX - 7, HY - 5.5, 1.5, 2, K.brassPale);
+  p.d(HX + 3, HY + 6.5, 6, 2.5, K.brassDark);
+  // the seam over the crown, riveted, and the valve knob on top
+  for (let i = 0; i < 4; i++) p.b(HX - 5 + i * 3, HY - 8.5 + Math.abs(i - 1.5) * 1, 1, 1, K.brassDeep);
+  p.b(HX - 2.5, HY - 11, 5, 2, K.brassDeep);
+  p.b(HX - 2, HY - 11.5, 4, 2, K.brass);
+  p.b(HX - 2, HY - 11.5, 2.5, 0.5, K.brassPale);
   // the side port on the back of the globe, grilled
-  p.d(HX - 5.5, HY + 0.5, 2.5, 3, K.brassDeep);
-  p.d(HX - 5.5, HY + 0.5, 1.5, 2, K.brassDark);
-  p.b(HX - 5.75, HY - 1.5, 0.5, 4, K.brassLite);
-  p.b(HX - 7, HY + 0.25, 3, 0.5, K.brassLite);
-  // the porthole: a thick rim, glass, the grey face inside
-  const px = HX + 2.5;
+  p.d(HX - 7, HY + 0.5, 3, 4, K.brassDeep);
+  p.d(HX - 7, HY + 0.5, 2, 3, K.brassDark);
+  p.b(HX - 7.25, HY - 2, 0.5, 5, K.brassLite);
+  p.b(HX - 8.5, HY - 0.75, 3, 0.5, K.brassLite);
+  p.b(HX - 8.5, HY + 1.25, 3, 0.5, K.brassLite);
+  // the porthole: a thick bolted rim, glass, the grey face inside
+  const px = HX + 3;
   const py = HY + 0.5 + tilt;
-  p.d(px, py, 6, 6, K.brassDeep);
-  p.d(px, py, 5.5, 5.5, K.brassLite);
-  p.d(px, py, 4.5, 4.5, K.brassDeep);
-  p.d(px, py, 4, 4, K.greyDark);
-  p.d(px + 0.5, py + 0.5, 3.5, 3.5, K.grey);
-  p.d(px, py + 2, 2, 1.5, K.greyLite);
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * 6.283 + 0.5;
-    p.b(px + Math.cos(a) * 5 - 0.5, py + Math.sin(a) * 5 - 0.5, 1, 1, K.brassDeep);
+  p.d(px, py, 7.5, 7.5, K.brassDeep);
+  p.d(px, py, 7, 7, K.brassLite);
+  p.d(px + 0.5, py + 0.5, 6.5, 6.5, K.brass);
+  p.d(px - 0.5, py - 0.5, 6, 6, K.brassLite);
+  p.d(px, py, 5.5, 5.5, K.brassDeep);
+  p.d(px, py, 5, 5, K.greyDark);
+  p.d(px + 0.5, py + 0.5, 4.5, 4.5, K.grey);
+  p.d(px, py + 2.5, 2.5, 1.5, K.greyLite);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * 6.283 + 0.4;
+    p.b(px + Math.cos(a) * 6.25 - 0.5, py + Math.sin(a) * 6.25 - 0.5, 1, 1, K.brassDeep);
   }
   // glass: a pale glint across the upper left
-  p.b(px - 3, py - 2.5, 1.5, 0.5, K.glassLite);
-  p.b(px - 3.5, py - 2, 0.5, 1.5, K.glassLite);
-  p.b(px - 2, py - 3.5, 2, 0.5, K.glass);
+  p.b(px - 4, py - 3.5, 2, 0.5, K.glassLite);
+  p.b(px - 4.5, py - 3, 0.5, 2, K.glassLite);
+  p.b(px - 2.5, py - 4.5, 2.5, 0.5, K.glass);
   // the eye
   if (pose === 'dismay' || blink) {
-    p.b(px - 0.5, py - 1, 3, 1, K.greyDark);
-    p.b(px - 0.5, py, 3, 0.5, K.ink);
+    p.b(px - 1, py - 1.5, 4, 1, K.greyDark);
+    p.b(px - 1, py - 0.5, 4, 0.5, K.ink);
   } else {
-    p.d(px + 1, py - 0.5, 1.5, 1.5, K.glassLite);
-    p.b(px + 1, py - 1, 1, 1.5, K.ink);
-    if (pose === 'cheer') p.b(px, py + 1, 2.5, 0.5, K.glassLite);
+    p.d(px + 1, py - 1, 2, 2, '#f2a04a');
+    p.d(px + 1, py - 1, 1.3, 1.3, K.ink);
+    p.b(px + 0.5, py - 1.5, 0.5, 0.5, K.glassLite);
+    if (pose === 'cheer') p.b(px - 1, py + 1.5, 3, 0.5, K.greyLite);
   }
   // the beak pokes out through the porthole: out to the right at rest, hanging when he is downcast
   if (pose === 'dismay') {
-    p.g([[px + 2, py + 1], [px + 6, py + 2], [px + 5.5, py + 6], [px + 2.5, py + 3.5]], K.beak);
-    p.g([[px + 2, py + 2.5], [px + 4, py + 3], [px + 5.5, py + 6], [px + 2.5, py + 3.5]], K.beakDark);
+    p.g([[px + 3, py + 1], [px + 8.5, py + 2.5], [px + 7.5, py + 8], [px + 3.5, py + 4.5]], K.beak);
+    p.g([[px + 3, py + 3], [px + 5.5, py + 4], [px + 7.5, py + 8], [px + 3.5, py + 4.5]], K.beakDark);
   } else {
-    p.g([[px + 2.5, py], [px + 8, py + 2], [px + 2.5, py + 3.5]], K.beak);
-    p.g([[px + 2.5, py + 2], [px + 8, py + 2], [px + 2.5, py + 3.5]], K.beakDark);
-    p.b(px + 2, py, 1.5, 1, '#f8dcc0');
-    if (pose === 'cheer' || pose === 'release') p.b(px + 3, py + 3.5, 2.5, 1, K.ink);
+    p.g([[px + 3, py - 0.5], [px + 10, py + 2], [px + 3, py + 4.5]], K.beak);
+    p.g([[px + 3, py + 2], [px + 10, py + 2], [px + 3, py + 4.5]], K.beakDark);
+    p.b(px + 2.5, py - 0.5, 2, 1.5, '#f8dcc0');
+    if (pose === 'cheer' || pose === 'release') {
+      p.g([[px + 3, py + 3.5], [px + 8, py + 5], [px + 3, py + 6]], K.ink);
+      p.b(px + 3, py + 6, 3.5, 1, K.beakDark);
+    }
   }
 
   /* the near wing, in front, with its sleeve */
   if (pose === 'idle') {
-    wing(p, L - 5.5, -18 + T + B0, L - 8, -6.5 + T, 5);
-    sleeve(p, L - 5, -17.5 + T + B0);
+    sleeve(p, L - 8, -22 + T + B0);
   } else if (pose === 'windup') {
-    wing(p, L - 4.5, -18.5, L - 14, -28, 5.5);
-    sleeve(p, L - 4.5, -18);
+    fan(p, L - 8, -23, L - 21, -40, 5, 0.2);
+    sleeve(p, L - 7, -22.5);
     // the letter held high behind him
-    p.b(L - 19.5, -34.5, 8, 6, K.ink);
-    p.b(L - 19, -34, 7, 5, K.paper);
-    p.s(L - 19, -34, L - 15.5, -31.5, 0.5, '#cdbd96');
-    p.s(L - 12, -34, L - 15.5, -31.5, 0.5, '#cdbd96');
-    p.b(L - 16.5, -32, 2, 2, K.seal);
+    letter(p, L - 25, -45);
   } else if (pose === 'release') {
-    wing(p, L + 3.5, -18, L + 17, -21.5, 6);
-    sleeve(p, L + 2.5, -17.5);
+    fan(p, L + 6, -19.5, L + 28, -21, 5, 0.17);
+    sleeve(p, L + 5.5, -20.5);
   } else if (pose === 'cheer') {
-    wing(p, L - 5, -19 + T, L - 13, -35 + T, 6);
-    sleeve(p, L - 5, -18.5 + T);
-    sleeve(p, L + 5.5, -18.5 + T);
+    fan(p, L - 9, -24 + T, L - 25, -45 + T, 6, 0.2);
+    sleeve(p, L - 8, -23 + T);
+    sleeve(p, L + 8.5, -23 + T);
   } else {
-    wing(p, L - 5.5, -16 + B0, L - 6.5, -0.5, 5.5);
-    sleeve(p, L - 5, -15.5 + B0);
+    folded(p, L - 8.5, -20 + B0, L - 10, -1, 8);
+    sleeve(p, L - 8, -19.5 + B0);
   }
 };
 
@@ -297,8 +375,8 @@ export const paintCourier = (c: Ctx, x: number, y: number, pose: Pose, t: number
   c.drawImage(sprite(pose, frame), Math.round((x - OX) * 2) / 2, Math.round((y - OY) * 2) / 2);
   // his breath leaves the helmet's valve as a string of bubbles
   const { lean, hx, hy } = RIG[pose];
-  const bx = x + lean + hx - 1;
-  const by = y - 37 + hy;
+  const bx = x + lean + hx + 1;
+  const by = y - 47 + hy;
   for (let i = 0; i < 3; i++) {
     const life = (t * 0.45 + i / 3) % 1;
     const r = 0.5 + life * 1.5;
