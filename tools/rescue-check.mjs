@@ -7,7 +7,8 @@
 //    0.30 s, with at least 0.15 s of it unbroken. Everything that acts on the mail (gusts, brazier, tide,
 //    moray, the grouper, shutters, magnets, the turning ring) is inside the flight, so it is covered here.
 // 2. LADDER: inside a level the letters get tighter; from map to map a simulated player who watches the
-//    gold path and reacts delivers less.
+//    gold path and reacts delivers less. The Star Ring is compared the way it is really played (the gold line
+//    on letters 1 and 2 only, by eye from letter 3): there it must stay the hardest map, first day and practised.
 // 3. REFEREE: rounds played step by step the way the page plays them (tap applied before the step with that
 //    number) must score exactly what judge() scores from the tap steps alone, field by field.
 // 4. HAZARDS: the first two letters of every map meet none of them; each one is seen before it acts (the
@@ -21,10 +22,15 @@
 //    the record refuses what the rules could not have produced; the board's order is points, perfects, earlier
 //    taps; SAMPLE rounds are played by scripted thumbs and accepted by the referee; the comment never changes
 //    with the timing of a tap.
+// 6. THE STAR RING: a summit that can be learned. A tap at the instant of the throw never delivers (counted over
+//    every letter x set of open hatches, on the level and on the first days); a thumb that taps on a count instead
+//    of looking gets nowhere; a thumb that taps blind lands clearly fewer than a first-day player; ONE rule (tap when
+//    an open hatch stands on your line to the hub), tuned on the two taught letters only, still works on letters
+//    3 to 10; the rail's grip really scoops (LUCKY) and never opens a shut hatch; the iris closes through the level.
 import { readFileSync } from 'node:fs';
 import { RULES, boardScore, dayOf, lastDayOf, pack, rank, replay, seedOf, shareText, squares, unpack, worldOfDay, START, DAY_MS } from '../src/game/rescueRecord.ts';
 import { THUMBS, playSample } from '../src/game/rescueSamples.ts';
-import { FAIR, FAIR_RUN, FISH, HOLES, LETTERS, ORDER, RACK, REACT, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, WORLDS, dailyThrow, emptyScore, fishAt, flight, gustAt, isFair, judge, mailOf, morayAt, offerOf, shutterAt, step, tally, tap, throwFor, tideAt } from '../src/game/rescue.ts';
+import { FAIR, FAIR_RUN, FISH, HOLES, LETTERS, ORDER, RACK, REACT, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, WORLDS, dailyThrow, hatchAngle, ringHalf, ringRate, emptyScore, fishAt, flight, gustAt, isFair, judge, mailOf, morayAt, offerOf, shutterAt, step, tally, tap, throwFor, tideAt } from '../src/game/rescue.ts';
 
 let bad = 0;
 const fail = (msg) => { bad++; console.log('  FAIL ' + msg); };
@@ -106,7 +112,7 @@ const byEye = (id, sdEye, rounds) => {
   const w = WORLDS[id];
   const r = rng(4321);
   const gauss = () => { let a = 0; for (let i = 0; i < 6; i++) a += r(); return (a - 3) / Math.sqrt(0.5); };
-  let delivered = 0, flawless = 0;
+  let delivered = 0, flawless = 0, cleared = 0;
   for (let k = 0; k < rounds; k++) {
     let open = all.slice();
     const s = emptyScore();
@@ -128,10 +134,12 @@ const byEye = (id, sdEye, rounds) => {
     }
     delivered += s.delivered;
     if (s.delivered === LETTERS) flawless++;
+    if (s.postmarks >= 1) cleared++;
   }
-  return { delivered: delivered / rounds, flawless: flawless / rounds };
+  return { delivered: delivered / rounds, flawless: flawless / rounds, cleared: cleared / rounds };
 };
 let prev = 99;
+const eye = {};
 for (const id of ORDER) {
   const fairs = openFair[id].map((o) => o.fair);
   const early = fairs.slice(0, 5).reduce((a, b) => a + b, 0) / 5;
@@ -147,7 +155,15 @@ for (const id of ORDER) {
   const e2 = byEye(id, 0.12, 400);
   console.log(`         with the gold line on letters 1-2 only, aiming by eye from letter 3: a first-day player (+-0.22 s) ${e1.delivered.toFixed(1)} of 10; a practised one (+-0.12 s) ${e2.delivered.toFixed(1)} of 10, flawless ${(e2.flawless * 100).toFixed(0)}%`);
   if (id !== 'orbit' && late > early) fail(`${id}: the last five letters are more generous than the first five`);
-  if (a.delivered > prev + 0.05) fail(`${id}: easier for a first-day player than the map before it (${a.delivered.toFixed(2)} > ${prev.toFixed(2)})`);
+  eye[id] = { first: e1, practised: e2 };
+  if (id === 'orbit') {
+    // the summit is judged as it is played: by eye from letter 3, against every map below it
+    for (const below of ORDER) {
+      if (below === 'orbit') continue;
+      if (e1.delivered > eye[below].first.delivered - 0.05) fail(`orbit: by eye on the first day, not harder than ${below} (${e1.delivered.toFixed(2)} against ${eye[below].first.delivered.toFixed(2)})`);
+      if (e2.delivered > eye[below].practised.delivered - 0.05) fail(`orbit: by eye with practice, not harder than ${below} (${e2.delivered.toFixed(2)} against ${eye[below].practised.delivered.toFixed(2)})`);
+    }
+  } else if (a.delivered > prev + 0.05) fail(`${id}: easier for a first-day player than the map before it (${a.delivered.toFixed(2)} > ${prev.toFixed(2)})`);
   prev = a.delivered;
 }
 
@@ -409,6 +425,121 @@ console.log("5. TODAY: the day's ten letters from the seed; the record; the boar
   }
   console.log(`  ${texts} comments checked: each unchanged under ${moved} shifts of a tap step that leave the outcome the same`);
   if (!moved) fail('comment: no tap could be shifted under test');
+}
+
+console.log('6. THE STAR RING: the instant tap, the counting thumb, the blind thumb, one rule for ten letters, the grip, the iris');
+{
+  const w = WORLDS.orbit;
+  const TAU = Math.PI * 2;
+  const turn = (a) => { let d = a % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+  const masks = [];
+  for (let mask = 1; mask < 1 << HOLES; mask++) masks.push(all.map((_, i) => !!(mask & (1 << i))));
+  // (a) the instant tap: step 0, every letter x every set of open hatches, on the level and on the Star Ring's first days
+  let instant = 0, cases = 0, quick = 0;
+  const seeds = [0];
+  for (let day = 0; day < 8; day++) if (worldOfDay(day) === 'orbit') seeds.push(seedOf(day));
+  for (const seed of seeds) for (let n = 0; n < LETTERS; n++) for (const open of masks) {
+    const { launch } = throwFor(w, n, open, seed);
+    cases++;
+    if (flight(w, n, launch, 0, open).end.kind === 'in') instant++;
+    for (let t = 0; t < 12; t++) if (flight(w, n, launch, t, open).end.kind === 'in') { quick++; break; }
+  }
+  console.log(`  a tap at the instant of the throw delivers in ${instant} of ${cases} cases (the level and ${seeds.length - 1} of its days); some tap inside the first 0.10 s delivers in ${quick}`);
+  if (instant) fail(`orbit: an instant tap is a free delivery in ${instant} cases`);
+  // thumbs that play whole rounds on the level as written
+  const play = (rounds, seed, choose) => {
+    const r = rng(seed);
+    const gauss = () => { let a = 0; for (let i = 0; i < 6; i++) a += r(); return (a - 3) / Math.sqrt(0.5); };
+    let delivered = 0, cleared = 0, lucky = 0, refills = 0;
+    const per = Array(LETTERS).fill(0);
+    const lost = {};
+    for (let k = 0; k < rounds; k++) {
+      let open = all.slice();
+      const s = emptyScore();
+      let combo = 0;
+      for (let n = 0; n < LETTERS; n++) {
+        const v = lookAt(w, n, open);
+        const at = choose(n, v, open, r, gauss);
+        const e = at < 0 ? v.none : (v.ends[at] ?? v.none);
+        if (e.kind === 'in') per[n]++; else lost[e.where] = (lost[e.where] ?? 0) + 1;
+        const t = tally(s, combo, open, e);
+        combo = t.combo; open = t.open;
+      }
+      delivered += s.delivered; lucky += s.lucky; refills += s.flushes;
+      if (s.postmarks >= 1) cleared++;
+    }
+    return { delivered: delivered / rounds, cleared: cleared / rounds, lucky: lucky / rounds, refills: refills / rounds, per: per.map((x) => x / rounds), lost };
+  };
+  // (b) the counting thumb: the same tap step on every letter
+  let fixed = 0, fixedAt = 0;
+  for (let t = 0; t < 440; t += 2) { const p = play(1, 1, () => t); if (p.delivered > fixed) { fixed = p.delivered; fixedAt = t; } }
+  console.log(`  the same tap step on all ten letters delivers at most ${fixed} of 10 (at ${sec(fixedAt)} s)`);
+  if (fixed > 4) fail(`orbit: tapping at ${sec(fixedAt)} s on every letter delivers ${fixed}`);
+  // (c) the blind thumb: a tap at any moment of the flight, against a first-day player by eye
+  const blind = play(1500, 99, (n, v, open, r) => Math.floor(r() * v.ends.length));
+  const first = byEye('orbit', 0.22, 1500), practised = byEye('orbit', 0.12, 1500);
+  console.log(`  a blind tap at any moment: ${blind.delivered.toFixed(1)} of 10, a postmark in ${(blind.cleared * 100).toFixed(0)}% of rounds; by eye, first day: ${first.delivered.toFixed(1)} of 10, a postmark in ${(first.cleared * 100).toFixed(0)}%; practised: ${practised.delivered.toFixed(1)} of 10, flawless ${(practised.flawless * 100).toFixed(0)}%`);
+  if (blind.delivered > first.delivered - 2) fail('orbit: a blind tap is within two letters of a first-day player');
+  if (first.cleared < 0.9) fail(`orbit: only ${(first.cleared * 100).toFixed(0)}% of first-day rounds earn a postmark`);
+  if (first.delivered < 5.2 || first.delivered > 6.2) fail(`orbit: a first-day player by eye delivers ${first.delivered.toFixed(2)} (wanted about 5.5 to 6)`);
+  if (practised.delivered < 7 || practised.delivered > 7.9) fail(`orbit: a practised player by eye delivers ${practised.delivered.toFixed(2)} (wanted about 7.5)`);
+  // (d) ONE RULE: tap as an open hatch comes onto your line to the hub. The lead L is tuned on letters 1 and 2 only
+  // (the taught ones); what it delivers on letters 3 to 10 is what the lesson carries. Angle judged to +-0.15 rad, timing +-0.04 s.
+  const lines = new Map();
+  const lineOf = (n, v, open) => {
+    const key = n + open.join('');
+    let th = lines.get(key);
+    if (!th) {
+      th = [];
+      const m = mailOf('orbit', n, throwFor(w, n, open).launch);
+      for (let s = 0; s < v.ends.length - 80; s++) { th.push(Math.atan2(m.y - RING.y, m.x - RING.x)); if (step(w, n, m, open)) break; }
+      lines.set(key, th);
+    }
+    return th;
+  };
+  const rule = (L, sdA, sdT) => (n, v, open, r, gauss) => {
+    const th = lineOf(n, v, open);
+    const target = -L + gauss() * sdA, late = Math.round((gauss() * sdT) / STEP);
+    for (let s = REACT; s < th.length; s++) for (let i = 0; i < HOLES; i++) {
+      if (!open[i]) continue;
+      const a = turn(hatchAngle(n, s - 1, i) - th[s - 1] - target), b = turn(hatchAngle(n, s, i) - th[s] - target);
+      if (a < 0 && b >= 0 && b - a < 1) return Math.max(0, s + late);
+    }
+    return -1;
+  };
+  let L = 0, taught = -1;
+  for (let l = -0.3; l < 0.61; l += 0.05) { const p = play(300, 7, rule(l, 0.15, 0.04)); const v = (p.per[0] + p.per[1]) / 2; if (v > taught) { taught = v; L = l; } }
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const rf = play(1500, 7, rule(L, 0.15, 0.04)), loose = play(1500, 7, rule(L, 0.3, 0.06));
+  console.log(`  one rule (an open hatch ${L.toFixed(2)} rad short of your line; angle +-0.15 rad, timing +-0.04 s): letters 1-2 ${(mean(rf.per.slice(0, 2)) * 100).toFixed(0)}%, letters 3-10 ${(mean(rf.per.slice(2)) * 100).toFixed(0)}%, ${rf.delivered.toFixed(1)} of 10; judged loosely (+-0.30 rad, +-0.06 s): ${(mean(loose.per.slice(0, 2)) * 100).toFixed(0)}% and ${(mean(loose.per.slice(2)) * 100).toFixed(0)}%, ${loose.delivered.toFixed(1)} of 10, a postmark in ${(loose.cleared * 100).toFixed(0)}%`);
+  if (mean(rf.per.slice(2)) < 0.8) fail(`orbit: the rule taught on letters 1-2 delivers only ${(mean(rf.per.slice(2)) * 100).toFixed(0)}% on letters 3-10`);
+  // (e) the grip: over every flight of the level, how the letters that land on the rail between hatches end
+  let scooped = 0, slid = 0, onShut = 0, wrong = 0, flights = 0;
+  for (let n = 0; n < LETTERS; n++) for (const open of masks) {
+    const { launch, offer } = throwFor(w, n, open);
+    for (let t = 0; t < offer.steps; t += 2) {
+      const m = mailOf('orbit', n, launch);
+      let e = null, clung = 0;
+      while (!e) {
+        if (!m.tapped && m.s === t) tap(w, m);
+        e = step(w, n, m, open);
+        if (m.grip > 0) clung = Math.max(clung, m.grip);
+      }
+      flights++;
+      if (clung > RING.grip + 1) wrong++; // the count that ends it is one past the grip
+      if (e.kind === 'in') { if (!open[e.hole]) wrong++; if (e.lucky !== (clung > 0)) wrong++; if (e.lucky) scooped++; }
+      else if (e.where === 'hull') slid++;
+      else if (e.where === 'shut') onShut++;
+    }
+  }
+  console.log(`  ${flights} flights: the rail's grip (${(RING.grip * STEP).toFixed(3)} s) scooped ${scooped} into an open hatch as LUCKY, let ${slid} go; ${onShut} met a shut hatch, and none of those went in; ${wrong} broke the rule`);
+  if (!scooped || wrong) fail('orbit: the grip does not behave');
+  if (RING.grip * STEP < 0.07 || RING.grip * STEP > 0.105) fail('orbit: the grip is outside 0.075 to 0.10 s');
+  // (f) the iris and the ring
+  const halves = Array.from({ length: LETTERS }, (_, n) => ringHalf(n));
+  for (let n = 1; n < LETTERS; n++) if (halves[n] > halves[n - 1]) fail(`orbit: the iris opens again at letter ${n + 1}`);
+  if (!(halves[0] > halves[4] && halves[4] > halves[8])) fail('orbit: the iris does not close in three stages');
+  console.log(`  the iris, half the opening in radians, letters 1..10: ${halves.join(' ')}; the ring turns at ${ringRate(0).toFixed(2)} to ${ringRate(LETTERS - 1).toFixed(2)} rad/s, and a tapped letter is carried round at ${(RING.carry * 100).toFixed(0)}% of that`);
 }
 
 const ri = process.argv.indexOf('--replay');

@@ -7,7 +7,7 @@ import { HOLES, LETTERS, ORDER, WORLDS, emptyScore, flight, tally, throwFor } fr
 import type { Miss, Score, WorldId } from './rescue';
 
 /** the rules these records were made under: a record with another number is not replayed */
-export const RULES = 3;
+export const RULES = 4;
 
 /* ---------- the calendar ---------- */
 
@@ -142,9 +142,9 @@ export const STAMPS: Record<WorldId, Stamp> = {
     claim: 'true',
   },
   orbit: {
-    name: 'RING ARCHIVE', place: 'THE ORBIT LINE',
-    story: 'MEMORIES OF MANY WORLDS, FILED WHERE NOTHING FALLS.',
-    note: 'MADE UP. IN ORBIT, EVERYTHING IS ALWAYS FALLING.',
+    name: 'RING ARCHIVE', place: 'THE STAR RING',
+    story: 'EVERY LETTER EVER DELIVERED IS KEPT HERE, WHERE NOTHING FALLS.',
+    note: 'MADE UP: A STATION THAT KEEPS THE LETTERS OF EVERY AGE.',
     claim: 'fiction',
   },
 };

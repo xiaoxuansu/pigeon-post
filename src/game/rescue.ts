@@ -4,8 +4,8 @@
 //   Chang'an  a parachute in the wind; gusts come and go; hot air stands over the brazier; late on, shutters close in turn
 //   Lagoon    a bubble in the tide, which turns; a grouper patrols the water and swallows mail; late on, a moray at the windows
 //   Moon      a jet kick and no air; the hatches are narrow docking rings, magnetised in turn
-//   Orbit     nothing falls; the courier drifts; the tap switches on the capsule's magnet and
-//             the hub pulls it in to a ring of hatches that really turns
+//   Orbit     nothing falls; the courier drifts; the tap switches on the capsule's magnet and the
+//             wheel's field swings it round with the turning ring of hatches while it draws it in
 // Rules only; no browser here. Time is counted in whole steps everywhere: the page and the
 // referee run the same steps, and slow motion is only a matter of how fast steps are shown.
 
@@ -58,7 +58,7 @@ export const WORLDS: Record<WorldId, World> = {
     gap: [52, 38],
   },
   orbit: {
-    id: 'orbit', name: 'THE STAR RING', age: 'BEYOND THE MAP 2150', tapWord: 'MAGNET!', how: 'TAP: MAGNET ON', force: 'NO FALLING. THE RING TURNS.',
+    id: 'orbit', name: 'THE STAR RING', age: 'ORBIT 2150', tapWord: 'MAGNET!', how: 'TAP: MAGNET ON', force: 'TAP WITH A HATCH ON YOUR LINE',
     kick: { vx: 0, vy: 0 },
     throws: [{ vx: 100, vy: -57 }, { vx: 100, vy: -57 }, { vx: 99, vy: 59 }, { vx: 94, vy: 67 }, { vx: 99, vy: 59 }, { vx: 94, vy: 67 }, { vx: 94, vy: 67 }, { vx: 94, vy: 67 }, { vx: 94, vy: 67 }, { vx: 94, vy: 67 }],
     spares: [{ vx: 56, vy: -42 }, { vx: 69, vy: -49 }, { vx: 56, vy: 42 }, { vx: 69, vy: 49 }],
@@ -82,9 +82,11 @@ const MOUTHS: Record<WorldId, [number, number][]> = {
   // a blind hangs over the top window
   // the top window keeps its blind; the others are a little narrower than the frame (the owner found Chang'an too easy)
   earth: [[14, OPENING], [4, OPENING - 2], [3, OPENING - 2], [2, OPENING], [5, OPENING]],
-  sea: [[0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING]],
+  // each arch takes mail a little inside its frame (a stone sill above and below): by eye the Lagoon now sits between Chang'an and the Moon
+  sea: [[2, OPENING - 2], [2, OPENING - 2], [2, OPENING - 2], [2, OPENING - 2], [2, OPENING - 2]],
   // docking rings: narrow, and the two end ones narrower (tightened after the owner found the Moon too easy)
   moon: [[12, 28], [10, 31], [9, 31], [10, 31], [12, 28]],
+  // not used: the Star Ring's hatches ride a ring, and their opening is ringHalf(n)
   orbit: [[0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING]],
 };
 /** top and bottom (in screen units) of the part of pigeonhole i that takes mail */
@@ -197,11 +199,28 @@ export const magnetAt = (n: number, s: number, open: boolean[]): number => {
   return -1;
 };
 
-/** Orbit: the hub, its ring of five hatches, and how the ring has turned by now */
-export const RING = { x: 236, y: 292, r: 58, half: 0.25, pull: 300, drag: 0.8 };
-/** where the ring stands when each letter is thrown (radians): chosen so that an instant tap is not a free delivery */
-export const RING_PHASE = [0.377, 0.377, 1.131, 0.126, 0.628, 0.754, 1.131, 0.754, 0, 0.754];
-export const ringAt = (n: number, s: number): number => (RING_PHASE[n] ?? 0) + (1.7 + 0.04 * n) * s * STEP;
+/**
+ * Orbit: the hub and its ring of five hatches, which really turns. Once tapped, the capsule is swung round the hub
+ * at `carry` of the ring's own turning rate while it is drawn in at `draw` units a second: so it lands on what
+ * stood on its line to the hub when the magnet came on (one rule for all ten letters: tap when an open hatch
+ * stands on your line to the wheel). `r` is the docking rail the hatches ride round. A capsule that lands on
+ * the rail between hatches clings there for `grip` steps while the ring turns on under it; an open hatch that
+ * sweeps under it in that time takes it (LUCKY). A shut hatch stays shut.
+ */
+export const RING = { x: 236, y: 292, r: 58, draw: 100, carry: 1, grip: 9, rate: 1.7, gain: 0.04 };
+/** the hatches are irises that close through the level: half the opening, in radians, for letter n */
+export const RING_IRIS = [0.38, 0.27, 0.19];
+export const ringHalf = (n: number): number => RING_IRIS[n < 3 ? 0 : n < 6 ? 1 : 2] ?? 0.19;
+/** how fast the ring turns for letter n (radians a second): a little faster with every letter */
+export const ringRate = (n: number): number => RING.rate + RING.gain * n;
+/**
+ * Where the ring stands when each letter is thrown (radians). Hatch 1 has always just left the courier's line to the
+ * hub, by a margin that differs from letter to letter: so a tap at the instant of the throw never delivers, and the
+ * same hatch comes round first every time, which is no use to a thumb that taps on a count instead of looking
+ * (tools/rescue-check.mjs counts both).
+ */
+export const RING_PHASE = [3.563, 3.606, 3.752, 3.88, 3.571, 3.54, 3.897, 3.661, 3.713, 3.726];
+export const ringAt = (n: number, s: number): number => (RING_PHASE[n] ?? 0) + ringRate(n) * s * STEP;
 /** the angle of hatch i on the ring right now */
 export const hatchAngle = (n: number, s: number, i: number): number => ringAt(n, s) + (i * TAU) / HOLES;
 const turn = (a: number): number => {
@@ -213,9 +232,13 @@ const turn = (a: number): number => {
 
 /* ---------- one letter ---------- */
 
-/** `s` is whole steps since the throw. `knock` is the pigeonhole (or shelf) it last hit; `mag` the ring now pulling it. */
-export type Mail = { x: number; y: number; vx: number; vy: number; tapped: boolean; s: number; bounces: number; knock: number; mag: number };
-export type Miss = 'ground' | 'over' | 'away' | 'shut' | 'eaten';
+/**
+ * `s` is whole steps since the throw. `knock` is the pigeonhole (or shelf) it last hit; `mag` the ring now pulling it;
+ * `grip` the steps it has clung to the Star Ring's rail (0 = it is not on the rail).
+ */
+export type Mail = { x: number; y: number; vx: number; vy: number; tapped: boolean; s: number; bounces: number; knock: number; mag: number; grip: number };
+/** `hull`: on the Star Ring's rail between hatches, and no open hatch came by in time */
+export type Miss = 'ground' | 'over' | 'away' | 'shut' | 'eaten' | 'hull';
 export type End = { kind: 'in'; hole: number; perfect: boolean; lucky: boolean } | { kind: 'miss'; where: Miss };
 export const START = { x: 62, y: 452 };
 /** where the courier's hand is for letter n: fixed on his perch, except in orbit, where he floats */
@@ -224,7 +247,7 @@ export const startOf = (id: WorldId, n: number): { x: number; y: number } =>
 
 export const mailOf = (id: WorldId, n: number, l: Launch): Mail => {
   const p = startOf(id, n);
-  return { x: p.x, y: p.y, vx: l.vx, vy: l.vy, tapped: false, s: 0, bounces: 0, knock: -1, mag: -1 };
+  return { x: p.x, y: p.y, vx: l.vx, vy: l.vy, tapped: false, s: 0, bounces: 0, knock: -1, mag: -1, grip: 0 };
 };
 export const tap = (w: World, m: Mail): void => {
   if (m.tapped) return;
@@ -248,39 +271,74 @@ const knockBack = (m: Mail, hole: number): End | null => {
   return null;
 };
 
+/** the hatch nearest to angle `a` on the ring at step `s` of letter n, and how far off its centre (radians) */
+export const hatchNear = (n: number, s: number, a: number): { hole: number; off: number } => {
+  let hole = 0;
+  let off = 9;
+  for (let i = 0; i < HOLES; i++) {
+    const o = Math.abs(turn(a - hatchAngle(n, s, i)));
+    if (o < off) {
+      off = o;
+      hole = i;
+    }
+  }
+  return { hole, off };
+};
+const PERFECT_ARC = 0.05;
+
 const stepOrbit = (n: number, m: Mail, open: boolean[]): End | null => {
   const dx0 = m.x - RING.x;
   const dy0 = m.y - RING.y;
   const d0 = Math.hypot(dx0, dy0);
-  if (m.tapped && d0 > 1) {
-    m.vx -= (RING.pull * dx0 * STEP) / d0;
-    m.vy -= (RING.pull * dy0 * STEP) / d0;
-    // the field brakes it a little, so a capsule that is caught always comes in
-    m.vx -= m.vx * RING.drag * STEP;
-    m.vy -= m.vy * RING.drag * STEP;
+  const half = ringHalf(n);
+  if (m.grip > 0) {
+    // on the rail: it stays where it landed, and the ring turns on under it
+    m.s++;
+    const at = hatchNear(n, m.s, Math.atan2(dy0, dx0));
+    if (at.off <= half) {
+      m.knock = at.hole;
+      // the first hatch to come by settles it: an open one scoops the capsule up, a shut one does not
+      if (open[at.hole]) return { kind: 'in', hole: at.hole, perfect: false, lucky: true };
+      return { kind: 'miss', where: 'shut' };
+    }
+    if (++m.grip > RING.grip) return { kind: 'miss', where: 'hull' };
+    return null;
   }
-  m.x += m.vx * STEP;
-  m.y += m.vy * STEP;
+  if (m.tapped && d0 > RING.r) {
+    // the magnet is on: swung round the hub with the ring, and drawn in steadily
+    const a = Math.atan2(dy0, dx0) + RING.carry * ringRate(n) * STEP;
+    const d = Math.max(RING.r, d0 - RING.draw * STEP);
+    const x = RING.x + Math.cos(a) * d;
+    const y = RING.y + Math.sin(a) * d;
+    m.vx = (x - m.x) / STEP;
+    m.vy = (y - m.y) / STEP;
+    m.x = x;
+    m.y = y;
+  } else {
+    m.x += m.vx * STEP;
+    m.y += m.vy * STEP;
+  }
   m.s++;
   const dx = m.x - RING.x;
   const dy = m.y - RING.y;
   const d = Math.hypot(dx, dy);
   if (d0 > RING.r && d <= RING.r) {
-    const a = Math.atan2(dy, dx);
-    let best = 0;
-    let off = 9;
-    for (let i = 0; i < HOLES; i++) {
-      const o = Math.abs(turn(a - hatchAngle(n, m.s, i)));
-      if (o < off) {
-        off = o;
-        best = i;
-      }
+    const at = hatchNear(n, m.s, Math.atan2(dy, dx));
+    m.knock = at.hole;
+    if (at.off <= half) {
+      if (open[at.hole]) return { kind: 'in', hole: at.hole, perfect: at.off < PERFECT_ARC, lucky: false };
+      // a shut hatch stays shut: out here nothing gives that one back
+      m.bounces++;
+      return { kind: 'miss', where: 'shut' };
     }
-    if (off <= RING.half && open[best]) return { kind: 'in', hole: best, perfect: off < 0.05, lucky: m.bounces > 0 };
-    // the hull: out here nothing gives a second chance
-    m.bounces++;
-    m.knock = best;
-    return { kind: 'miss', where: 'shut' };
+    if (RING.grip <= 0) return { kind: 'miss', where: 'hull' };
+    // between hatches: it clings to the rail for a moment
+    m.x = RING.x + (dx / d) * RING.r;
+    m.y = RING.y + (dy / d) * RING.r;
+    m.vx = 0;
+    m.vy = 0;
+    m.grip = 1;
+    return null;
   }
   if (m.x > VW + 30 || m.x < -30 || m.y < -30 || m.y > VH + 30) return { kind: 'miss', where: 'over' };
   if (m.s > MAX_STEPS) return { kind: 'miss', where: 'away' };

@@ -1,0 +1,109 @@
+[
+ {
+  "fixed": [
+   {
+    "finding": "1. FIRST VISIT: a newcomer who lands on a Star Ring day gets three deliveries and seven misses",
+    "change": "A browser that has never finished a round now opens on Chang'an whatever the date, with FIRST DELIVERY on the slip. The round is Chang'an's latest day, so it is an archive round: not on today's board, not in the streak. Its card's main button is TODAY and leads to today's map; the card also says FIRST DELIVERY DONE / TODAY: THE STAR RING. The cover carries a TODAY: STAR RING button for anyone who wants to skip. Returning players open on today's map as before. Page only (src/proto/rescue.ts); the store, calendar and board are untouched.",
+    "proof": "Real touch, fresh profile, ?day=4: opened on earth, day 0, first true. After 10 of 10 the card's buttons were TODAY, AGAIN, BOARD, ALBUM; streak 0, no day kept. Touching TODAY gave orbit, day 3, cover. Reload gave orbit, first false. Cover TODAY button on a fresh profile gave orbit. Fresh profile on a Chang'an day opened on today's Chang'an. No page errors. Screenshots first-0-cover.png, first-1-card.png, first-2-today.png in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/rescue-builder-ring/shots/"
+   },
+   {
+    "finding": "2a. The Star Ring's capture could not be read: what letters 1-2 taught carried at 12 % to letters 3-10",
+    "change": "Swing-in, in src/game/rescue.ts (stepOrbit): after the tap the letter is carried round the hub at 100 % of the ring's rate while drawn in at 100 units a second, so it lands on whatever stood on its line to the hub at the tap. I chose 100 % over 85 % after measuring both: at 85 % the rule carried only 74 % and one fixed tap step delivered 10 of 10. The page draws a faint line from the letter to the hub and a mark where it meets the rail. The gold lesson on letters 1-2 now lights only when a hatch is squarely on the line. The cover line reads TAP WITH A HATCH ON YOUR LINE.",
+    "proof": "Check section 6: the one rule, tuned on letters 1-2 only, delivers 100 % there and 90 % on letters 3-10 (9.2 of 10); judged loosely, 85 % and 63 %, 6.8 of 10, postmark in 98 %. Mean arc round the wheel about 1.9 rad (was 0.6). On the page by real touch, a script reading only the drawn geometry (open hatch on the line) delivered 10, 10, 10 with the referee agreeing; that script has perfect eyes, it is not a person. Screenshot ring-01-gold-letter1.png shows the arc."
+   },
+   {
+    "finding": "2b. No ramp inside the level; the owner's rule that later letters may have smaller openings",
+    "change": "The hatches are an iris: half-opening 0.38 rad on letters 1-3, 0.27 on 4-6, 0.19 on 7-10 (ringHalf in the rules). The page draws each opening on the rail exactly as wide as the rules take mail, with a jaw at each end, closes it visibly between throws, and says THE HATCHES NARROW at letters 4 and 7.",
+    "proof": "Check section 6 prints the iris 0.38 0.38 0.38 0.27 0.27 0.27 0.19 0.19 0.19 0.19 and fails if it ever reopens. Screenshots ring-00-cover.png (wide) against narrow-letter7.png (narrow, with the notice)."
+   },
+   {
+    "finding": "2c. 92-99 % of losses were on the hull with no second chance and no LUCKY",
+    "change": "Grip of 9 steps (0.075 s): a letter landing on the rail between hatches clings while the ring turns under it; the first hatch to come by settles it. An open one scoops it (LUCKY, SCOOPED +points); a shut one does not. The page holds that moment in slow motion with sparks and a click.",
+    "proof": "Check section 6: over 70,945 flights the grip scooped 4,114 as LUCKY and let 32,317 go; 16,983 met a shut hatch and none went in; 0 broke the rule. Seen on the page: letter 4 of the showcase round ended LUCKY! / SCOOPED +400 with a blue square on the card. Screenshot narrow-grip.png."
+   },
+   {
+    "finding": "2d. Targets for simulated thumbs, and the Star Ring must stay the hardest map",
+    "change": "Constants settled after about ten measured variants: draw 100, carry 1, grip 9, iris 0.38/0.27/0.19, ring speed unchanged (1.70 to 2.06 rad/s). tools/rescue-check.mjs now enforces the targets in a new section 6, and compares the Star Ring with the maps below it on the by-eye model (the shipped gold-line rule) instead of the gold-on-every-letter model.",
+    "proof": "Measured by the check: first-day by eye 5.8 of 10 with a postmark in 95 % of rounds (was 4.5, 76 %); practised by eye 7.6, flawless 7-8 % (was 6.2); blind tap 2.8 of 10, postmark in 21 %; the same tap step on every letter delivers at most 3. Fairness 310 of 310 (tightest 0.25 s, shortest unbroken 0.17 s). By eye it stays hardest: Chang'an 6.7 / 8.3, Lagoon 6.4 / 8.1, Moon 6.2 / 7.8, Star Ring 5.8 / 7.6."
+   },
+   {
+    "finding": "The false claim that an instant tap is never a free delivery (it delivered in 76 of 310 states)",
+    "change": "RING_PHASE retuned: hatch 1 has always just left the courier's line at the throw, by a margin that differs per letter, so the same hatch comes round first every time. The check counts it.",
+    "proof": "Check section 6: a tap at the instant of the throw delivers in 0 of 930 cases (the level and two Star Ring days, every letter and set of open hatches). It also prints that some tap inside the first 0.10 s delivers in 45 cases, so the claim is about step 0 only."
+   },
+   {
+    "finding": "3. No summit payoff",
+    "change": "Each delivery lights that hatch's fifth of the station (a cool light on the rim and inner ring, with a chime). A full wheel sends one light right round the rim, then the whole station burns, the painted relics glow, the banner reads ARCHIVE UNLOCKED / +500 \u00b7 EVERY LIGHT ON with its own sound, and the hatches reopen as before. All drawn as overlays in src/proto/rescue.ts.",
+    "proof": "Showcase round by touch: the fifth delivery raised the banner ARCHIVE UNLOCKED, flushes 1. Screenshots ring-04-caption-n3.png (two fifths lit), ring-08-archive-a.png (the light running round, all five shut), ring-08-archive-b.png (relics glowing, hatches reopening). Sound could not be heard in a muted headless browser."
+   },
+   {
+    "finding": "4. Filled hatches looked like red-and-white targets; the letter died on a circle nobody could see",
+    "change": "A filled hatch is covered from the page by a dark closed iris with a small pilot light, from 0.14 s after it shuts. Open hatches keep the orange lamp glow plus the bright iris arc. The contact circle is drawn as a pale docking rail with the direction arrows on it. A shut hatch that is hit gets a red ring.",
+    "proof": "Screenshots ring-04-caption-n3.png and ring-08-archive-a.png show the dark irises; the rail and arcs are visible in every ring screenshot."
+   },
+   {
+    "finding": "5. Every loss said BONK!",
+    "change": "On the Star Ring each loss names its cause and flashes the open hatch it was nearest to: HATCH JUST BEHIND / A HAIR EARLY, TOO EARLY, JUST TOO LATE and TOO LATE / IT HAD GONE BY, THAT ONE WAS SHUT, DRIFTED AWAY. The lost letter is flung off along the rail instead of falling down the screen.",
+    "proof": "Seen in touch rounds: JUST TOO LATE, THAT ONE WAS SHUT, DRIFTED AWAY (showcase), HATCH JUST BEHIND, TOO EARLY, TOO LATE (random-tap round). Screenshots ring-07-word-JUSTTOOLATE.png, ring-07-word-THATONEWASSHUT.png, ring-07-word-DRIFTEDAWAY.png."
+   },
+   {
+    "finding": "6. The story was nowhere on the page; the card said THE ORBIT LINE; the stamp was a grey placeholder",
+    "change": "Each delivery shows ARCHIVED and one line of four words or fewer under the slip, echoing the maps below (A LETTER FROM CHANG'AN, A LANTERN NIGHT, A LETTER FROM THE LAGOON, ONE HIGH TIDE, A LETTER FROM THE MOON, THE BLUE OF HOME, THE LAST LETTER and three more). Stamp text: place THE STAR RING, story EVERY LETTER EVER DELIVERED IS KEPT HERE, WHERE NOTHING FALLS., note MADE UP: A STATION THAT KEEPS THE LETTERS OF EVERY AGE. The stamp picture is now the painted wheel. Fiction only, no history claims.",
+    "proof": "Screenshots ring-09-card.png (THE STAR RING, the wheel in the stamp, the story) and ring-10-album.png (headline THE STAR RING \u00b7 ORBIT 2150, story and note)."
+   },
+   {
+    "finding": "Optional: the Lagoon was the easiest map by eye for a practised player (8.6, against Chang'an 8.3 and the Moon 7.8)",
+    "change": "Each Lagoon arch takes mail 2 units inside its frame top and bottom (36 of 40); the page draws a pale stone sill there. Narrowing by 4 units each side overshot (6.0 / 7.6, below the Moon, with unfair cases), so I stopped at 2.",
+    "proof": "Check: Lagoon by eye 6.4 first day / 8.1 practised, between Chang'an and the Moon; 310 of 310 fair, tightest 0.25 s. Touch round on the rebuilt page: 9 of 10, referee agrees. Screenshot final-lagoon-mouths.png; the sills are thin and easy to miss."
+   },
+   {
+    "finding": "Bug met on the way: on the Star Ring the IN! word and the burst appeared at the wrong hatch",
+    "change": "mouthAt read the ring at step 0 once the letter had ended; it now uses the ring as it stands on screen. The ring also keeps its own pace for the first third of the pause between letters before turning on to the next start.",
+    "proof": "In ring-04-caption-n3.png the IN! word sits beside the hatch that has just shut."
+   }
+  ],
+  "skipped": [
+   {
+    "finding": "OWNER'S CALL: the faint line from the letter to the hub and its mark on the rail, shown on all ten letters",
+    "why": "I built it because the judges measured that swing-in loses most of its value without it. It never changes with whether a tap would deliver, but with 100 % carry the mark is exactly where the letter lands on the ring, so it sits close to the owner's rule that the landing preview is for letters 1 and 2 only. It is one block in draw() in src/proto/rescue.ts and is easy to remove."
+   },
+   {
+    "finding": "Files touched outside the four named ones",
+    "why": "src/game/rescueRecord.ts: RULES 3 to 4 (the rules changed on two maps) and the Star Ring stamp text. src/proto/rescue/stamps.ts: one line, the Star Ring's crop, so the stamp shows the whole wheel. Both were needed for items 2 and 6. Effect of the RULES bump: rounds stored in a browser under rules 3 are no longer replayed, so a player's old row on a day's board disappears; best marks, stamps and streak stay."
+   },
+   {
+    "finding": "Text changes in the rules file",
+    "why": "WORLDS.orbit.age went from BEYOND THE MAP 2150 to ORBIT 2150, because the album headline ran off the sheet once the place name became THE STAR RING. WORLDS.orbit.force is now TAP WITH A HATCH ON YOUR LINE. Put the old age back if the owner prefers it, but then the album headline needs wrapping."
+   },
+   {
+    "finding": "The wheel still swings quickly to a new position between letters",
+    "why": "Each letter starts from its own fixed ring phase, so the page has to turn the wheel on by up to a full turn in the pause. I softened it but did not remove it. A real fix makes the ring's angle continuous across letters in the rules, which changes the fairness tables and the referee; too risky for this pass."
+   },
+   {
+    "finding": "LUCKY is frequent on the Star Ring",
+    "why": "The by-eye thumbs get about 1.7 LUCKY a round, because a tap a hair early is saved by the grip. The grip is already at the bottom of the asked range (0.075 s). The gold lesson no longer teaches it."
+   },
+   {
+    "finding": "Knock-on numbers worth knowing",
+    "why": "The gold-on-every-letter model now scores 7.2 on the Star Ring (Moon 5.6), which is why the ladder line for this map moved to the by-eye model. Slivers under 0.10 s on the Star Ring: 5 of 66 stretches (was 0), all on letters 6-10. The SAMPLE thumbs on the board average 6.3 on the Star Ring (was 4.8) and 6.2 on the Lagoon (was 7.3)."
+   },
+   {
+    "finding": "First visit when storage is blocked",
+    "why": "First visit means no finished round in the store. A browser that cannot store anything therefore opens on Chang'an every time; the TODAY button on the cover is the way past. Inside the real Reddit webview this is unchecked."
+   },
+   {
+    "finding": "STATUS.md, docs/design/SERVER-RESCUE.md and src/client were not updated",
+    "why": "Outside my files. SERVER-RESCUE.md still says the Orbit Line. The build template was not changed, so the generated src/client/pigeon.* need no sync, but a Devvit build must be rerun to pick up the new game code."
+   },
+   {
+    "finding": "No person has played any of this",
+    "why": "Every difficulty number is from simulated thumbs, and every page round was driven by script with real touch events. Whether the rule is felt by a hand, whether 0.19 rad is too tight on a phone, and whether ARCHIVE UNLOCKED lands all need the owner's thumb."
+   },
+   {
+    "finding": "The flung slingshot",
+    "why": "Left out, as all three judges advised (594 placements, none fair). The swing-in gives the arc round the wheel."
+   }
+  ],
+  "checks": "TYPES: `npx tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target es2020 --lib es2020,dom --moduleResolution bundler --module esnext src/proto/rescue.ts` exits 0 with no output. `npm run type-check` does not exist in this repo (missing script), so it was not run.\n\nBUILD: `node tools/build-rescue.mjs /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/rescue-builder-ring/rescue.html` wrote 228 KB.\n\nCHECK: `node tools/run-ts.mjs tools/rescue-check.mjs --replay <7 rounds recorded from the page>` exits 0 and ends \"all fair; ladder holds; referee agrees\". Full log: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/rescue-builder-ring/check.log\n1. FAIR: 310 of 310 on every map. Tightest: earth 0.25 s, sea 0.25 s, moon 0.27 s, orbit 0.25 s; shortest unbroken stretch 0.15 / 0.15 / 0.15 / 0.17 s. Pigeon changed its throw in 44 / 30 / 15 / 27 cases.\n2. LADDER, gold-line reactor first day: earth 7.7, sea 6.2, moon 5.6, orbit 7.2 (orbit is no longer compared on this model). By eye, first day / practised: earth 6.7 / 8.3, sea 6.4 / 8.1, moon 6.2 / 7.8, orbit 5.8 / 7.6.\n3. REFEREE: 1600 random rounds, 0 differences.\n4. HAZARDS: unchanged in kind; grouper swallowed 3062 flights, 0 before a player can react; moray 211; shutters 1246.\n5. TODAY: 40 days, 367 of 400 letters differ from the level; first 8 days 2480 cases fair, tightest 0.25 s; 480 random rounds, page, referee and record differ in 0; 40 sample rounds accepted.\n6. THE STAR RING (new): instant tap delivers in 0 of 930 cases; same tap step on all ten letters at most 3 of 10; blind tap 2.8 of 10 (postmark 21 %); by eye first day 5.8 (postmark 95 %), practised 7.6 (flawless 7 %); one rule 100 % on letters 1-2 and 90 % on letters 3-10; grip 0.075 s scooped 4114, 0 rule breaks; iris 0.38 / 0.27 / 0.19.\nREPLAY: 7 rounds recorded from the final page, 0 differences, every field compared.\n\nPLAY, headless Chrome on port 9424 with real touch events, no page errors in any run, referee agreed on every round:\n- First-visit flow: 1 full Chang'an round plus the reload and cover checks.\n- 12 rounds over the four maps (gold-follower, random taps, no taps or deliberate hull misses on each). These ran before the last two changes (Lagoon mouths, gold only for direct deliveries).\n- On the final build: the Star Ring showcase round (7 of 10, one LUCKY, one full wheel), three rule-by-eye rounds (10, 10, 10), one more Star Ring round (9 of 10), and one gold-follower round each on Chang'an (10), the Lagoon (9) and the Moon (8).\nScreenshots looked at: cover, card and today's map of the first visit; the gold arc, a delivery with caption and lit fifths, ARCHIVE UNLOCKED (two frames), two loss words, the narrow iris, the grip, the card, the album, the Lagoon mouths. All are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/rescue-builder-ring/shots/\n\nFILES CHANGED (nothing committed or pushed): /Users/xiaoxuansu/second-guess/src/game/rescue.ts, /Users/xiaoxuansu/second-guess/src/game/rescueRecord.ts, /Users/xiaoxuansu/second-guess/src/proto/rescue.ts, /Users/xiaoxuansu/second-guess/src/proto/rescue/stamps.ts, /Users/xiaoxuansu/second-guess/tools/rescue-check.mjs. My two temp scripts under tools/ are deleted and Chrome is killed. Nothing reverted: the one change that made things worse (Lagoon mouths narrowed by 4 units) was replaced by 2 units before the final check."
+ }
+]

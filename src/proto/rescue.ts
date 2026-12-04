@@ -1,8 +1,8 @@
 // Pigeon Post, the rescue game, playable: the pigeon throws by itself; one tap rescues the letter in the air.
 // Ten letters a level, five pigeonholes that shut as they fill, one level per map. All rules live in
 // ../game/rescue.ts and time is counted in whole steps there; this page only decides how fast steps are shown.
-import { BRAZIER, FISH, GOLD_PERFECTS, GROUND, HOLES, LETTERS, MAGNET, RACK, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, VH, VW, WORLDS, emptyScore, fishAt, gustAt, hatchAngle, holeTop, magnetAt, mailOf, morayAt, mouthOf, ringAt, shutterAt, startOf, step, tally, tap, throwFor, tideAt } from '../game/rescue';
-import type { End, Fish, Mail, Score, World, WorldId } from '../game/rescue';
+import { BRAZIER, FISH, GOLD_PERFECTS, GROUND, HOLES, LETTERS, MAGNET, RACK, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, VH, VW, WORLDS, emptyScore, fishAt, gustAt, hatchAngle, holeTop, magnetAt, mailOf, morayAt, mouthOf, ringAt, ringHalf, ringRate, shutterAt, startOf, step, tally, tap, throwFor, tideAt } from '../game/rescue';
+import type { End, Fish, Mail, Miss, Score, World, WorldId } from '../game/rescue';
 import { PAL, R, hash, unitContext } from './art/base';
 import type { Ctx } from './art/base';
 import { paintLetter, paintPigeon } from './art/cast';
@@ -17,6 +17,7 @@ import { RULES, STAMPS, dateOf, daysUntil, lastDayOf, rankName, replay, seedOf, 
 import type { DayRound, Mark, Replayed } from '../game/rescueRecord';
 import { boardSheet, shareSheet } from './rescue/sheets';
 import { STAMP, paintStamp, wrap7 } from './rescue/stamps';
+import type { Painter } from './rescue/stamps';
 import { localStore } from './rescue/store';
 import type { Profile, Store, Today } from './rescue/store';
 
@@ -131,6 +132,18 @@ const SFX = {
   stamp: (i: number) => { tone(110, 0.12, 'sine', 0.24, -50, i * 0.28); hiss(0.06, 0.14, 700, i * 0.28); },
   seal: () => [24, 28, 31, 36].forEach((s, i) => tone(note(s), 0.5, 'sine', 0.1, 0, 0.9 + i * 0.07)),
   best: () => [7, 12, 16, 19, 24].forEach((s, i) => tone(note(s), 0.18, 'square', 0.06, 0, 1.3 + i * 0.07)),
+  // the Star Ring: the capsule catches the rail; a fifth of the station lights; the whole archive wakes
+  cling: () => { tone(1250, 0.05, 'square', 0.05); tone(180, 0.08, 'sine', 0.1, -40); },
+  light: (i: number) => tone(note(12 + ([0, 4, 7, 11, 14][i] ?? 0)), 0.5, 'sine', 0.07, 0, 0.1),
+  archive: () => {
+    tone(98, 1.4, 'sine', 0.2, 30);
+    tone(147, 1.4, 'triangle', 0.08, 20);
+    [0, 7, 12, 16, 19, 24, 28, 31, 36].forEach((k, i) => tone(note(k), 0.5, 'sine', 0.1, 0, 0.05 + i * 0.07));
+    tone(2093, 1.1, 'sine', 0.07, 0, 0.7);
+    tone(3136, 1.1, 'sine', 0.04, 0, 0.74);
+    hiss(0.6, 0.06, 5000, 0.05);
+    buzz([20, 30, 20, 30, 20, 30, 80]);
+  },
   pick: () => tone(660, 0.08, 'triangle', 0.1, 200),
   no: () => tone(140, 0.16, 'square', 0.08, -40),
 };
@@ -151,7 +164,7 @@ let seed = 0;
 type Bit = { x: number; y: number; vx: number; vy: number; life: number; max: number; col: string; size: number; g: number };
 type Phase = 'attract' | 'play' | 'done';
 type Sight = { pts: number[]; end: End; x: number; y: number; s: number };
-type Gag = { kind: 'goose' | 'fish' | 'poof' | 'bye' | 'drop'; x: number; y: number; t0: number };
+type Gag = { kind: 'goose' | 'fish' | 'poof' | 'bye' | 'drop' | 'fling'; x: number; y: number; t0: number; vx?: number; vy?: number };
 type Mood = 'idle' | 'cheer' | 'dismay' | 'flinch' | 'dance';
 type Record1 = { world: WorldId; taps: number[]; seed: number; day: number; score: Score };
 
@@ -202,6 +215,13 @@ let sheet: 'none' | 'board' | 'share' = 'none';
 let album: { open: boolean; pick: WorldId; at: number } = { open: false, pick: 'earth', at: -9 };
 let ringFrom = 0; // orbit: where the ring stood when the last letter ended, to turn on smoothly from
 let ringShown = 0;
+let irisShown = ringHalf(0); // orbit: half the opening of a hatch as it is drawn; it closes in step with the rules
+let gripAt = -9; // orbit: when the capsule last caught the rail
+let hint = { hatch: -1, t0: -9 }; // orbit: the open hatch a lost letter was nearest to, shown for a moment
+let caption = { head: '', text: '', t0: -9 }; // one short line under the slip: what was just archived
+let notice = { text: '', t0: -9 }; // and one for the place itself: the hatches narrow
+/** A first-ever visit plays Chang'an first, whatever the date: the day of that round while it is still the first, else -1. */
+let firstDay = -1;
 let courier = { x: 0, y: 0 };
 let courierFrom = { x: 0, y: 0 };
 let gapFull = 70;
@@ -232,11 +252,15 @@ const feel = (m: Mood) => {
 /** where the mouth of pigeonhole i is on screen right now */
 const mouthAt = (i: number): { x: number; y: number } => {
   if (world.id !== 'orbit') return { x: RACK.x, y: holeTop(i) + 20 };
-  const a = hatchAngle(n, mail ? mail.s : 0, i);
+  const a = ringShown + (i * Math.PI * 2) / HOLES; // the ring as it stands on screen: right in flight, between throws and at the moment a letter ends
   return { x: RING.x + Math.cos(a) * RING.r, y: RING.y + Math.sin(a) * RING.r };
 };
+/** the first round of a first-ever visit, when it is not today's own map: the card then leads on to today */
+const warming = (): boolean => firstDay >= 0 && playDay === firstDay && firstDay !== today.day;
+const short = (name: string): string => name.replace(/^THE /, '');
 
 const begin = (day: number, menu: boolean) => {
+  if (day !== firstDay) firstDay = -1;
   playDay = day;
   seed = seedOf(day);
   world = WORLDS[worldOfDay(day)];
@@ -265,6 +289,11 @@ const begin = (day: number, menu: boolean) => {
   courier = { ...startOf(world.id, 0) };
   courierFrom = { ...courier };
   ringFrom = ringShown = ringAt(0, 0);
+  irisShown = ringHalf(0);
+  gripAt = -9;
+  hint = { hatch: -1, t0: -9 };
+  caption = { head: '', text: '', t0: -9 };
+  notice = { text: '', t0: -9 };
   fishFrom = fishShown = FISH_AWAY;
   ateAt = -9;
   throwFor(world, 0, open, seed); // looked up now, so the throw itself costs nothing
@@ -279,6 +308,7 @@ const throwNext = () => {
   owed = 0;
   thrownAt = time;
   SFX.throwIt();
+  if (world.id === 'orbit' && phase === 'play' && n > 0 && ringHalf(n) < ringHalf(n - 1)) notice = { text: 'THE HATCHES NARROW', t0: time };
   if (n === LETTERS - 1 && phase === 'play') {
     // the tenth letter is announced: everything the place has is out for it
     SFX.last();
@@ -317,17 +347,65 @@ const nearest = (s: Score): string => {
   return need === 1 ? 'ONE MORE FOR A POSTMARK' : `${need} MORE FOR A POSTMARK`;
 };
 
+/** The Star Ring: what was archived, one line for each delivery of a round. Fiction; they echo the maps below. */
+const ARCHIVED = ["A LETTER FROM CHANG'AN", "A SOLDIER'S LETTER HOME", 'A LANTERN NIGHT', 'A LETTER FROM THE LAGOON', "THE BELL RINGER'S NEWS", 'ONE HIGH TIDE', 'A LETTER FROM THE MOON', "A CHILD'S BIRTHDAY CARD", 'THE BLUE OF HOME', 'THE LAST LETTER'];
+const arc = (a: number): number => {
+  let d = a % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return d;
+};
+/** The Star Ring: why this letter was lost, in a few words, and the open hatch it was nearest to. */
+const ringLoss = (m: Mail, where: Miss): { text: string; sub: string; hatch: number } => {
+  if (where === 'over' || where === 'away') return { text: 'DRIFTED AWAY', sub: m.tapped ? 'TOO FAR OUT' : 'NO TAP', hatch: -1 };
+  if (where === 'shut') return { text: 'THAT ONE WAS SHUT', sub: 'PICK A LIT ONE', hatch: -1 };
+  // on the rail between hatches: the nearest open one, and whether it was still coming or had gone by
+  const a = Math.atan2(m.y - RING.y, m.x - RING.x);
+  let hatch = -1;
+  let gap = 9;
+  let coming = false;
+  for (let i = 0; i < HOLES; i++) {
+    if (!open[i]) continue;
+    const d = arc(hatchAngle(n, m.s, i) - a);
+    const edge = Math.abs(d) - ringHalf(n);
+    if (edge < gap) {
+      gap = edge;
+      hatch = i;
+      coming = d < 0;
+    }
+  }
+  if (coming) return gap < 0.3 ? { text: 'HATCH JUST BEHIND', sub: 'A HAIR EARLY', hatch } : { text: 'TOO EARLY', sub: 'LET IT COME ROUND', hatch };
+  return gap < 0.3 ? { text: 'JUST TOO LATE', sub: 'IT HAD GONE BY', hatch } : { text: 'TOO LATE', sub: 'IT HAD GONE BY', hatch };
+};
+
 const resolve = (e: End) => {
   const m = mail;
   if (!m) return;
   mail = null;
-  ringFrom = ringAt(n, m.s);
+  ringFrom = ringShown = ringAt(n, m.s);
   courierFrom = { ...courier };
   fishFrom = { ...fishShown };
   const missWord = () => {
     const near = m.tapped && (m.bounces > 0 || (world.id !== 'orbit' && m.x > RACK.x - 46));
     if (e.kind !== 'miss') return;
-    if (e.where === 'eaten') {
+    if (world.id === 'orbit') {
+      // every loss up here says why, and shows the hatch that was nearest
+      const why = ringLoss(m, e.where);
+      if (e.where === 'hull' || e.where === 'shut') {
+        // the turning hull throws it off: along the rail and outward, with nothing to pull it down
+        const a = Math.atan2(m.y - RING.y, m.x - RING.x);
+        gag = { kind: 'fling', x: m.x, y: m.y, t0: time, vx: -Math.sin(a) * 90 + Math.cos(a) * 70, vy: Math.cos(a) * 90 + Math.sin(a) * 70 };
+        SFX.drop();
+        if (e.where === 'shut' && m.knock >= 0 && m.knock < HOLES) knockAt[m.knock] = time;
+        burst(m.x, m.y, 8, ['#ffffff', '#9fe8ff'], 90, 0, 0.4);
+      } else {
+        gag = { kind: 'bye', x: Math.max(20, Math.min(VW - 20, m.x)), y: Math.max(70, Math.min(VH - 80, m.y)), t0: time };
+        SFX.bye();
+      }
+      hint = { hatch: why.hatch, t0: time };
+      const far = e.where === 'over' || e.where === 'away';
+      shout(why.text, far ? Math.max(40, Math.min(VW - 40, m.x)) : m.x - 20, far ? Math.max(90, Math.min(VH - 120, m.y + 30)) : m.y - 34, '#ffffff', false, why.sub);
+    } else if (e.where === 'eaten') {
       // the grouper has it: he chews where he is, and a bubble or two comes up
       gag = null;
       ateAt = time;
@@ -380,15 +458,22 @@ const resolve = (e: End) => {
     freeze = e.perfect ? 0.11 : 0.06;
     SFX.inHole(combo, e.perfect);
     const label = e.perfect && e.lucky ? 'LUCKY PERFECT!' : e.perfect ? 'PERFECT!' : e.lucky ? 'LUCKY!' : 'IN!';
-    shout(label, at.x - 50, at.y - 44, e.perfect || e.lucky ? GOLD : '#ffffff', e.perfect, `+${t.gained - (t.flushed ? 500 : 0)}`);
+    const ringLucky = world.id === 'orbit' && e.lucky; // the rail held it until a hatch came by
+    shout(label, at.x - 50, at.y - 44, e.perfect || e.lucky ? GOLD : '#ffffff', e.perfect, `${ringLucky ? 'SCOOPED ' : ''}+${t.gained - (t.flushed ? 500 : 0)}`);
+    if (world.id === 'orbit') {
+      // the summit keeps what it is given: one line names it, and that hatch's fifth of the station lights
+      caption = { head: 'ARCHIVED', text: ARCHIVED[(score.delivered - 1) % ARCHIVED.length] ?? '', t0: time };
+      SFX.light(e.hole);
+    }
     feel('cheer');
     if (t.flushed) {
       // the tower is full: the biggest moment of a round. The fifth door shuts, a beat, then every door swings open in turn.
       fullAt = time;
       flushed = true;
       for (let i = 0; i < HOLES; i++) reopenAt[i] = time + 0.5 + i * 0.12;
-      banner = { text: 'TOWER FULL!', sub: '+500', t0: time + 0.12 };
-      SFX.towerFull();
+      banner = { text: world.id === 'orbit' ? 'ARCHIVE UNLOCKED' : 'TOWER FULL!', sub: '+500', t0: time + 0.12 };
+      if (world.id === 'orbit') SFX.archive();
+      else SFX.towerFull();
       feel('dance');
       wait += 132;
     }
@@ -433,10 +518,12 @@ type Box = { x: number; y: number; w: number; h: number };
 const CARD = { x: 20, y: 92, w: VW - 40, h: 432 };
 const inside = (b: Box, x: number, y: number) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 /** the four things to do with a finished round, in one row at the foot of the postcard */
-const CARD_ACTS = ['AGAIN', 'BOARD', 'COPY', 'ALBUM'];
+const cardActs = (): string[] => (warming() ? ['TODAY', 'AGAIN', 'BOARD', 'ALBUM'] : ['AGAIN', 'BOARD', 'COPY', 'ALBUM']);
 const actBox = (i: number, y0 = CARD.y): Box => ({ x: CARD.x + 11 + i * 76, y: y0 + 348, w: 70, h: 36 });
 /** on the cover: the album, one tap away */
 const COVER_ALBUM: Box = { x: 10, y: 587, w: 114, h: 40 };
+/** on the cover of a first visit's warm-up: straight to today's map instead */
+const COVER_TODAY: Box = { x: 132, y: 587, w: 218, h: 40 };
 /** the album: an aged sheet over the picture, four mounts, and the story of the one that is picked */
 const SHEET = { x: 10, y: 58, w: VW - 20, h: 574 };
 const ALBUM_CLOSE: Box = { x: SHEET.x + SHEET.w - 82, y: SHEET.y + 8, w: 72, h: 30 };
@@ -535,11 +622,23 @@ const press = (clientX: number, clientY: number) => {
   }
   if (phase === 'done') {
     if (time < cardAt + 0.45) return;
-    if (inside(actBox(1), x, y)) { SFX.pick(); openBoard(); return; }
-    if (inside(actBox(2), x, y)) { SFX.pick(); openShare(); return; }
-    if (inside(actBox(3), x, y)) { openAlbum(world.id); return; }
-    // AGAIN, or a touch anywhere off the postcard: straight back in. A touch on the card itself is only reading.
-    if (inside(actBox(0), x, y) || !inside(CARD, x, y) || clientX < 0) begin(playDay, false);
+    const acts = cardActs();
+    let act = '';
+    acts.forEach((label, i) => {
+      if (inside(actBox(i), x, y)) act = label;
+    });
+    // the main button, or a touch anywhere off the postcard: straight on. A touch on the card itself is only reading.
+    if (!act && (!inside(CARD, x, y) || clientX < 0)) act = acts[0] ?? 'AGAIN';
+    if (act === 'BOARD') { SFX.pick(); openBoard(); }
+    else if (act === 'COPY') { SFX.pick(); openShare(); }
+    else if (act === 'ALBUM') openAlbum(world.id);
+    else if (act === 'TODAY') { SFX.pick(); begin(today.day, true); } // the first delivery is done: on to today's map
+    else if (act === 'AGAIN') begin(playDay, false);
+    return;
+  }
+  if (phase === 'attract' && !mail?.tapped && warming() && inside(COVER_TODAY, x, y)) {
+    SFX.pick();
+    begin(today.day, true);
     return;
   }
   if (phase === 'attract' && !mail?.tapped && inside(COVER_ALBUM, x, y)) {
@@ -635,9 +734,16 @@ const advance = (dt: number) => {
     const to = startOf(world.id, n);
     courier = { x: courierFrom.x + (to.x - courierFrom.x) * k, y: courierFrom.y + (to.y - courierFrom.y) * k };
     // the ring turns on to where the next letter needs it, always forward
+    // the ring keeps its own pace through the pause (a loss is read on a wheel that turns as it did), and from a
+    // third of the way through it also turns on to where the next letter needs it, always forward
+    const done = gapFull - gapLeft;
+    const pace = ringRate(Math.max(0, n - 1));
+    const coast = ringFrom + pace * gapFull * STEP;
     let target = ringAt(n, 0);
-    while (target < ringFrom + 0.6) target += Math.PI * 2;
-    ringShown = ringFrom + (target - ringFrom) * k;
+    while (target < coast) target += Math.PI * 2;
+    ringShown = ringFrom + pace * done * STEP + (target - coast) * ease(Math.max(0, (done / Math.max(1, gapFull) - 0.35) / 0.65));
+    // the irises close to what the next letter will find, where the player can watch them do it
+    irisShown += (ringHalf(n) - irisShown) * Math.min(1, dt * 7);
     // the grouper swims on to where the next letter will find it (or in from the open lagoon, the first time)
     const ft = (world.id === 'sea' ? fishAt(n, 0) : null) ?? FISH_AWAY;
     const swum = Math.abs(ft.x - fishFrom.x) > 3 && k < 0.97;
@@ -651,12 +757,22 @@ const advance = (dt: number) => {
   const near = world.id === 'orbit' ? m0.tapped && dr > 0 && dr < 26 : m0.vx > 0 && RACK.x - m0.x < 34 && RACK.x - m0.x > 0;
   const doomed = m0.tapped ? fate?.kind === 'miss' : m0.s > lastSave;
   rate = doomed ? (m0.tapped && m0.bounces === 0 && near ? 1 : 3.2) : near ? 0.45 : 1;
+  // the Star Ring: the swing round the wheel is the show and is never hurried; on the rail, the moment is held
+  if (world.id === 'orbit' && m0.tapped) rate = m0.grip > 0 ? 0.3 : doomed ? 1 : near ? 0.45 : 1;
   owed += (dt * rate) / STEP;
   while (owed >= 1 && mail) {
     owed -= 1;
     const m = mail;
     const before = m.bounces;
+    const clung = m.grip;
     const e = step(world, n, m, open);
+    if (m.grip > 0 && clung === 0) {
+      // it has caught the rail between hatches: a beat of suspense while the ring turns on under it
+      gripAt = time;
+      SFX.cling();
+      burst(m.x, m.y, 6, ['#ffffff', '#9fe8ff'], 60, 0, 0.3);
+      owed = Math.min(owed, 1);
+    }
     if (m.bounces > before && !e) {
       // knocked back once, with a clear word; a second knock ends it
       const guarded = world.id === 'sea' && morayAt(n, m.s).at === m.knock;
@@ -758,7 +874,11 @@ const drawMail = (m: Mail) => {
       c.lineTo(RACK.x, holeTop(m.mag) + 20);
       c.stroke();
     }
-    if (world.id === 'orbit' && m.tapped) {
+    if (world.id === 'orbit' && m.grip > 0) {
+      // holding on to the rail: sparks, and a tight white ring
+      ring(x, y, 9 + Math.sin(time * 40) * 1.5, '#ffffff', 2);
+      for (let q = 0; q < 4; q++) R(c, x + Math.cos(time * 30 + q * 1.6) * 10 - 1, y + Math.sin(time * 30 + q * 1.6) * 10 - 1, 2, 2, q % 2 ? '#9fe8ff' : '#ffffff');
+    } else if (world.id === 'orbit' && m.tapped) {
       c.strokeStyle = 'rgba(120,220,255,0.55)';
       c.lineWidth = 1;
       c.setLineDash([3, 3]);
@@ -874,6 +994,14 @@ const drawHole = (i: number, lit: boolean) => {
       }
     }
   }
+  if (world.id === 'sea' && (lo > y || hi < y + h)) {
+    // the mouth is a little narrower than the arch: a pale stone sill above and below shows exactly what takes mail
+    for (const [sy, sh] of [[y, lo - y], [hi, y + h - hi]]) {
+      if ((sh ?? 0) <= 0) continue;
+      R(c, x, sy ?? y, RACK.w - 5, sh ?? 0, '#e6dcc0');
+      R(c, x, (sy ?? y) + (sy === y ? (sh ?? 0) - 0.5 : 0), RACK.w - 5, 0.5, '#6a5c48');
+    }
+  }
   if (world.id === 'sea') {
     const mo = morayAt(n, mail ? mail.s : 0);
     if (mo.at === i) {
@@ -917,57 +1045,143 @@ const drawTower = (lit: number) => {
   for (let i = 0; i < HOLES; i++) drawHole(i, lit === i);
 };
 
+const FIFTH = (Math.PI * 2) / HOLES;
+/** where the painted relics drift round the wheel (src/proto/scenes/starring.ts): they glow when the archive unlocks */
+const RELICS: [number, number][] = [[148, 232], [187, 190], [233, 180], [287, 190], [334, 226], [144, 352], [117, 402], [330, 360], [274, 398], [228, 401], [318, 402], [300, 432], [338, 316]];
+const sweep = (r: number, from: number, to: number, col: string, wide: number) => {
+  c.strokeStyle = col;
+  c.lineWidth = wide;
+  c.beginPath();
+  c.arc(RING.x, RING.y, r, from, to);
+  c.stroke();
+};
 /** Orbit: the hub and its ring of five hatches, which really turns */
 const drawRing = (lit: number) => {
   const a0 = ringShown;
+  const full = time - fullAt; // seconds since the wheel was last filled
+  const waking = full >= 0 && full < 1.7;
+  if (waking) {
+    // ARCHIVE UNLOCKED: everything the station keeps answers; the relics adrift round it glow
+    c.globalCompositeOperation = 'lighter';
+    const k = Math.min(1, full / 0.5) * (1 - Math.max(0, full - 1.2) / 0.5);
+    RELICS.forEach(([x, y], i) => {
+      const pulse = 0.6 + 0.4 * Math.sin(time * 9 + i * 1.9);
+      for (const [r, al] of [[15, 0.1], [10, 0.16], [6, 0.24]]) {
+        c.globalAlpha = (al ?? 0.1) * k * pulse;
+        disc(Math.round(x), Math.round(y), r ?? 8, i % 2 ? '#ffe2a8' : '#9fe8ff');
+      }
+    });
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+  }
   // the painted wheel, turned to where the rules have it
   starScene.ring(c, a0, time);
-  // which way it turns: arrowheads that ride round with the ring, and each open hatch drags a short wake of light
+  // THE STATION'S LIGHTS: every delivery lights that hatch's fifth of the wheel, a cool archive light on the rim and the inner ring
+  c.globalCompositeOperation = 'lighter';
   for (let i = 0; i < HOLES; i++) {
-    const b = a0 + ((i + 0.5) * Math.PI * 2) / HOLES;
+    const since = time - (doorAt[i] ?? -9);
+    // lit while the hatch holds its letter; when the wheel reopens the light lingers a moment and goes out
+    const level = doorShut[i] ? Math.min(1, since / 0.22) : fullAt > 0 && (doorAt[i] ?? -9) > fullAt && since < 0.6 ? 1 - since / 0.6 : 0;
+    if (level <= 0) continue;
+    const a = a0 + i * FIFTH;
+    const fresh = doorShut[i] && since < 0.45 ? 1 - since / 0.45 : 0;
+    const glow = 0.75 + 0.25 * Math.sin(time * 3 + i);
+    sweep(73, a - FIFTH / 2 + 0.03, a + FIFTH / 2 - 0.03, `rgba(90,220,255,${(0.42 * level * glow).toFixed(2)})`, 8);
+    sweep(73, a - FIFTH / 2 + 0.03, a + FIFTH / 2 - 0.03, `rgba(200,250,255,${(0.75 * level).toFixed(2)})`, 2);
+    sweep(46, a - FIFTH / 2 + 0.05, a + FIFTH / 2 - 0.05, `rgba(90,220,255,${(0.3 * level * glow).toFixed(2)})`, 6);
+    if (fresh > 0) sweep(73, a - FIFTH / 2, a + FIFTH / 2, `rgba(255,255,255,${(0.8 * fresh).toFixed(2)})`, 11);
+  }
+  if (waking) {
+    // the full wheel: one light runs right round the rim, and then the whole station burns bright for a breath
+    if (full < 0.55) {
+      const head = a0 - Math.PI / 2 + (full / 0.55) * Math.PI * 2;
+      for (let q = 0; q < 6; q++) sweep(73, head - 0.22 * (q + 1), head - 0.22 * q, `rgba(255,255,255,${(0.95 - q * 0.15).toFixed(2)})`, 11 - q);
+    } else {
+      const k = (1 - Math.max(0, full - 1.2) / 0.5) * (0.6 + 0.4 * Math.sin(time * 14));
+      sweep(73, 0, Math.PI * 2, `rgba(220,250,255,${(0.5 * k).toFixed(2)})`, 9);
+      sweep(46, 0, Math.PI * 2, `rgba(255,236,170,${(0.45 * k).toFixed(2)})`, 7);
+      c.globalAlpha = 0.16 * k;
+      disc(RING.x, RING.y, 30, '#9fe8ff');
+      c.globalAlpha = 1;
+    }
+  }
+  c.globalCompositeOperation = 'source-over';
+  // THE DOCKING RAIL: the circle the hatches ride round, and the line a capsule is judged on. Nothing is ever lost on a line nobody can see.
+  ring(RING.x, RING.y, RING.r, 'rgba(10,8,24,0.55)', 4);
+  ring(RING.x, RING.y, RING.r, 'rgba(150,232,255,0.85)', 1.5);
+  // which way it turns: arrowheads that ride round with the ring
+  for (let i = 0; i < HOLES; i++) {
+    const b = a0 + (i + 0.5) * FIFTH;
     const at = (ang: number, r: number): [number, number] => [RING.x + Math.cos(ang) * r, RING.y + Math.sin(ang) * r];
-    const tip = at(b + 0.11, RING.r + 10);
-    const up = at(b - 0.03, RING.r + 14.5);
-    const down = at(b - 0.03, RING.r + 5.5);
-    c.strokeStyle = '#c9d2e4';
+    const tip = at(b + 0.11, RING.r);
+    const up = at(b - 0.03, RING.r + 4.5);
+    const down = at(b - 0.03, RING.r - 4.5);
+    c.strokeStyle = '#eaf8ff';
     c.lineWidth = 2;
     c.beginPath();
     c.moveTo(up[0], up[1]);
     c.lineTo(tip[0], tip[1]);
     c.lineTo(down[0], down[1]);
     c.stroke();
-    if (!doorShut[i]) {
-      const h = a0 + (i * Math.PI * 2) / HOLES - RING.half;
-      for (let k = 0; k < 3; k++) {
-        c.strokeStyle = `rgba(255,179,71,${(0.34 - k * 0.1).toFixed(2)})`;
-        c.lineWidth = 4 - k;
-        c.beginPath();
-        c.arc(RING.x, RING.y, RING.r - 4, h - 0.1 * (k + 1), h - 0.1 * k);
-        c.stroke();
-      }
-    }
   }
+  const narrowing = Math.abs(irisShown - ringHalf(n)) > 0.004;
   for (let i = 0; i < HOLES; i++) {
-    const a = a0 + (i * Math.PI * 2) / HOLES;
+    const a = a0 + i * FIFTH;
     const hx = RING.x + Math.cos(a) * RING.r;
     const hy = RING.y + Math.sin(a) * RING.r;
     const since = Math.max(0, time - (doorAt[i] ?? -9));
     if (!doorShut[i]) {
-      // an open hatch is a lamp: it lights the rim around it and breathes; a shut one goes dark
+      // an open hatch is the brightest thing on the wheel: a lamp that lights the rim round it and breathes
       const breath = 0.75 + 0.25 * Math.sin(time * 2.2 + i * 1.3);
       c.globalCompositeOperation = 'lighter';
-      for (const [r, al] of [[19, 0.07], [14, 0.1], [10, 0.14]]) {
+      for (const [r, al] of [[21, 0.08], [15, 0.12], [10, 0.16]]) {
         c.globalAlpha = (al ?? 0.1) * breath;
         disc(Math.round(hx), Math.round(hy), r ?? 10, '#ff9a3c');
       }
       c.globalAlpha = 1;
       c.globalCompositeOperation = 'source-over';
+      // THE IRIS: the opening itself, drawn on the rail exactly as wide as the rules take mail, so it can be seen to narrow
+      const h = irisShown;
+      sweep(RING.r, a - h - 0.03, a + h + 0.03, '#2a1408', 10);
+      sweep(RING.r, a - h, a + h, narrowing ? '#ffffff' : '#ffb347', 7);
+      sweep(RING.r, a - h + 0.02, a + h - 0.02, '#fff6d8', 2.5);
+      for (const e of [a - h, a + h]) {
+        // a jaw at each end of the opening
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(RING.x + Math.cos(e) * (RING.r - 7), RING.y + Math.sin(e) * (RING.r - 7));
+        c.lineTo(RING.x + Math.cos(e) * (RING.r + 7), RING.y + Math.sin(e) * (RING.r + 7));
+        c.stroke();
+      }
     }
     starScene.hatch(c, i, hx, hy, a, !doorShut[i], since, time);
-    if (!doorShut[i] && lit === i) {
-      ring(hx, hy, 11 + Math.sin(time * 16) * 1.5, Math.floor(time * 12) % 2 ? '#ffffff' : GOLD, 2.5);
+    if (doorShut[i] && since >= 0.14) {
+      // a filled hatch is shut and dark: a closed iris over the letter, never a target
+      const x = Math.round(hx * 2) / 2;
+      const y = Math.round(hy * 2) / 2;
+      disc(x, y, 8, '#0f0c1a');
+      ring(x, y, 7.5, '#3a3552', 1.5);
+      c.strokeStyle = '#2c2842';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      for (let q = 0; q < 3; q++) {
+        const b = a + 0.5 + (q * Math.PI) / 3;
+        c.moveTo(x - Math.cos(b) * 6.5, y - Math.sin(b) * 6.5);
+        c.lineTo(x + Math.cos(b) * 6.5, y + Math.sin(b) * 6.5);
+      }
+      c.stroke();
+      R(c, x - 1, y - 1, 2, 2, '#5ad8ff'); // a pilot light: kept
     }
-    if (time - (knockAt[i] ?? -9) < 0.25) ring(hx, hy, 12, PAL.redLight, 2.5);
+    if (!doorShut[i] && lit === i) {
+      ring(hx, hy, 13 + Math.sin(time * 16) * 1.5, Math.floor(time * 12) % 2 ? '#ffffff' : GOLD, 2.5);
+    }
+    if (time - (knockAt[i] ?? -9) < 0.3) ring(hx, hy, 12, PAL.redLight, 2.5);
+    if (hint.hatch === i && !doorShut[i] && time - hint.t0 < 0.9 && Math.floor((time - hint.t0) * 10) % 2 === 0) {
+      // the hatch a lost letter was nearest to: this is the one it was about
+      sweep(RING.r, a - irisShown, a + irisShown, '#ffffff', 9);
+      ring(hx, hy, 15, '#ffffff', 2);
+    }
   }
 };
 
@@ -1274,6 +1488,14 @@ const drawGag = () => {
     if (world.id === 'earth') paintLetter(c, bx, by, t * 6);
     else disc(bx, by, Math.max(1, Math.round(5 * k)), '#d9dde4');
     ring(bx, by, 10 + t * 18, `rgba(255,255,255,${(0.5 * k).toFixed(2)})`, 1);
+  } else if (g.kind === 'fling') {
+    // thrown off the turning hull: away along the rail and out, smaller and smaller; nothing falls up here
+    const k = Math.max(0, 1 - t / 1.1);
+    const fx = g.x + (g.vx ?? 0) * t;
+    const fy = g.y + (g.vy ?? 0) * t;
+    disc(Math.round(fx), Math.round(fy), Math.max(1, Math.round(5 * k)), '#d9dde4');
+    if (k > 0.4) R(c, fx - 5 * k, fy - 0.5, 10 * k, 1.5, PAL.red);
+    ring(g.x, g.y, 8 + t * 26, `rgba(255,120,110,${(0.7 * Math.max(0, 1 - t / 0.5)).toFixed(2)})`, 2);
   } else {
     // knocked twice: it tumbles down the face of the tower
     const fy = Math.min(world.id === 'orbit' ? VH + 20 : GROUND - 4, g.y + 400 * t * t);
@@ -1301,7 +1523,18 @@ const button = (b: { x: number; y: number; w: number; h: number }, label: string
   text7(c, label, b.x + b.w / 2, b.y + b.h / 2 - 7, hot ? '#fff3c4' : PAL.line, 2, 'center');
 };
 /** the place's painted scene, for the picture inside its stamp (a map with no painting yet gets a plain one) */
-const painterOf = (id: WorldId): Scene | undefined => SCENES[id];
+const RING_STAMP = 0.32; // how the wheel stands inside its stamp
+const ringPainter: Painter = {
+  back: (cx, t) => {
+    starScene.back(cx, t);
+    starScene.ring(cx, RING_STAMP, t);
+  },
+  hole: (cx, i, isOpen, since, t) => {
+    const a = RING_STAMP + (i * Math.PI * 2) / HOLES;
+    starScene.hatch(cx, i, RING.x + Math.cos(a) * RING.r, RING.y + Math.sin(a) * RING.r, a, isOpen, since, t);
+  },
+};
+const painterOf = (id: WorldId): Painter | undefined => (id === 'orbit' ? ringPainter : SCENES[id]);
 const SQ: Record<Mark, string> = { in: '#2f8f5a', perfect: '#e0a52a', lucky: '#3f7fc4', miss: '#3a3340' };
 /** one of the ten squares of a round: green in, gold dead centre, blue off a lucky bounce, dark lost */
 const square = (x: number, y: number, size: number, m: Mark) => {
@@ -1383,10 +1616,16 @@ const drawCard = () => {
     text7(c, hadStamp ? 'ALREADY IN YOUR ALBUM' : '4 LETTERS IN EARNS IT', mid, y0 + 290, '#7d6e58', 2, 'center');
   }
   if (t > 0.45) {
-    CARD_ACTS.forEach((label, i) => button(actBox(i, y0), label, i === 0));
+    cardActs().forEach((label, i) => button(actBox(i, y0), label, i === 0));
     const own = playDay === today.day;
-    text7(c, own ? streakLine() : 'FROM THE ARCHIVE', mid, y0 + 392, own && profile.streak > 0 ? PAL.red : '#7d6e58', 2, 'center');
-    text7(c, `TOMORROW: ${WORLDS[today.nextWorld].name}`, mid, y0 + 410, '#7d6e58', 2, 'center');
+    if (warming()) {
+      // the first delivery is made: the main button goes on to today's map
+      text7(c, 'FIRST DELIVERY DONE', mid, y0 + 392, PAL.red, 2, 'center');
+      text7(c, `TODAY: ${WORLDS[today.world].name}`, mid, y0 + 410, PAL.line, 2, 'center');
+    } else {
+      text7(c, own ? streakLine() : 'FROM THE ARCHIVE', mid, y0 + 392, own && profile.streak > 0 ? PAL.red : '#7d6e58', 2, 'center');
+      text7(c, `TOMORROW: ${WORLDS[today.nextWorld].name}`, mid, y0 + 410, '#7d6e58', 2, 'center');
+    }
   }
 };
 
@@ -1446,6 +1685,7 @@ const drawAlbum = () => {
 
 let sightNow: Sight | null = null;
 let litNow = -1;
+let goldNow = -1; // the pigeonhole the gold lesson is pointing at right now (-1 = it is not showing)
 /** how many letters of a level are taught with the gold line */
 const TAUGHT = 2;
 const draw = () => {
@@ -1468,7 +1708,11 @@ const draw = () => {
   // letter are lessons, shown for letters 1 and 2 of a level only. From letter 3 the player reads the place
   // itself; the grey no-tap path, its red cross and every warning of the place stay for all ten.
   const taught = n < TAUGHT;
-  const showLit = taught ? litNow : -1;
+  // on the Star Ring the lesson is the plain rule (an open hatch ON your line): the gold does not come on for a tap
+  // that would only be saved by the rail's grip, so that stays a stroke of luck and is never taught as the way in
+  const direct = !!gold && gold.end.kind === 'in' && !(world.id === 'orbit' && gold.end.lucky && !m?.tapped);
+  const showLit = taught && direct ? litNow : -1;
+  goldNow = showLit;
   if (world.id === 'orbit') drawRing(showLit);
   else drawTower(showLit);
   drawFish();
@@ -1481,7 +1725,7 @@ const draw = () => {
     cross(gx, gy - 4, 6 + Math.sin(time * 9));
   }
   if (gold && m && (taught || m.tapped)) {
-    const good = gold.end.kind === 'in';
+    const good = direct;
     if (good) {
       dots(gold.pts, '#14101c', 5, 0.55);
       dots(gold.pts, GOLD, 3.5, 1);
@@ -1507,6 +1751,37 @@ const draw = () => {
   }
   drawCourier();
   drawGag();
+  if (m && world.id === 'orbit' && !m.tapped) {
+    // the capsule's line to the hub, and the mark where it meets the rail: the magnet will swing it round WITH the
+    // ring, so what stands on this mark when the magnet comes on is what it lands on. Part of the place, on all ten
+    // letters; it never changes with whether a tap would deliver.
+    const a = Math.atan2(m.y - RING.y, m.x - RING.x);
+    const d = Math.hypot(m.x - RING.x, m.y - RING.y);
+    if (d > RING.r + 10) {
+      c.strokeStyle = 'rgba(150,232,255,0.42)';
+      c.lineWidth = 1;
+      c.setLineDash([2, 4]);
+      c.beginPath();
+      c.moveTo(RING.x + Math.cos(a) * (RING.r + 9), RING.y + Math.sin(a) * (RING.r + 9));
+      c.lineTo(m.x - Math.cos(a) * 9, m.y - Math.sin(a) * 9);
+      c.stroke();
+      c.setLineDash([]);
+      const px = RING.x + Math.cos(a) * RING.r;
+      const py = RING.y + Math.sin(a) * RING.r;
+      c.strokeStyle = '#14101c';
+      c.lineWidth = 4.5;
+      c.beginPath();
+      c.moveTo(px - Math.cos(a) * 8, py - Math.sin(a) * 8);
+      c.lineTo(px + Math.cos(a) * 9, py + Math.sin(a) * 9);
+      c.stroke();
+      c.strokeStyle = '#eaf8ff';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(px - Math.cos(a) * 7, py - Math.sin(a) * 7);
+      c.lineTo(px + Math.cos(a) * 8, py + Math.sin(a) * 8);
+      c.stroke();
+    }
+  }
   if (m) {
     drawMail(m);
     if (!m.tapped) {
@@ -1547,7 +1822,11 @@ const draw = () => {
     R(c, 0, by, VW, 58, 'rgba(20,16,28,0.78)');
     R(c, 0, by, VW, 3, GOLD);
     R(c, 0, by + 55, VW, 3, GOLD);
-    if (banner.text === 'LOCKED') {
+    if (banner.text === 'ARCHIVE UNLOCKED') {
+      // the summit's own words: too long for one row with the points beside them
+      text7Edged(c, banner.text, VW / 2, by + 6 - (pop - 4) * 2, Math.floor(bt * 10) % 2 ? '#ffffff' : '#9fe8ff', DARK, 3, 'center');
+      text7(c, `${banner.sub} · EVERY LIGHT ON`, VW / 2, by + 36, GOLD, 2, 'center');
+    } else if (banner.text === 'LOCKED') {
       text7(c, banner.text, VW / 2, by + 7, '#ffffff', 3, 'center');
       text7(c, banner.sub, VW / 2, by + 35, GOLD, 2, 'center');
     } else {
@@ -1562,7 +1841,7 @@ const draw = () => {
   R(c, 6, 6, 3, 46, PAL.red);
   text7(c, world.name, 14, 11, PAL.line, 2);
   // on the cover the slip says which day this is; in play it carries the one score
-  if (phase === 'attract') text7(c, `${playDay === today.day ? 'TODAY' : 'ARCHIVE'} · DAY ${playDay + 1}`, VW - 12, 11, PAL.red, 2, 'right');
+  if (phase === 'attract') text7(c, firstDay >= 0 && playDay === firstDay ? 'FIRST DELIVERY' : `${playDay === today.day ? 'TODAY' : 'ARCHIVE'} · DAY ${playDay + 1}`, VW - 12, 11, PAL.red, 2, 'right');
   else text7(c, String(score.points), VW - 12, 11, PAL.line, 2, 'right');
   for (let i = 0; i < LETTERS; i++) {
     const x = 14 + i * 19;
@@ -1574,21 +1853,38 @@ const draw = () => {
     else { R(c, x + 4, 37, 7, 3, '#ffffff'); }
   }
   if (combo >= 2 && phase !== 'done') text7(c, `×${combo}`, VW - 12, 32, PAL.red, 2, 'right');
+  // one short line under the slip: what the Star Ring has just archived; and, when they do, that the hatches narrow
+  const ct = time - caption.t0;
+  if (ct >= 0 && ct < 1.7 && caption.text && phase !== 'done') {
+    c.globalAlpha = Math.min(1, ct / 0.12) * (1 - Math.max(0, ct - 1.3) / 0.4);
+    text7Edged(c, caption.head, VW / 2, 60, '#9fe8ff', DARK, 2, 'center');
+    text7Edged(c, caption.text, VW / 2, 78, '#ffffff', DARK, 2, 'center');
+    c.globalAlpha = 1;
+  }
+  const nt = time - notice.t0;
+  if (nt >= 0 && nt < 1.5 && notice.text && phase === 'play') {
+    c.globalAlpha = (1 - Math.max(0, nt - 1.1) / 0.4) * (nt < 0.5 && Math.floor(nt * 12) % 2 ? 0.55 : 1);
+    text7Edged(c, notice.text, VW / 2, 100, GOLD, DARK, 2, 'center');
+    c.globalAlpha = 1;
+  }
 
   if (phase === 'attract') {
     R(c, 0, GROUND + 2, VW, VH - GROUND - 2, 'rgba(20,16,28,0.86)');
     text7(c, world.how, VW / 2, GROUND + 9, GOLD, 2, 'center');
     text7(c, world.force, VW / 2, GROUND + 28, '#ffffff', 2, 'center');
-    const lead = canHelp ? (litNow >= 0 ? 'TAP NOW!' : 'WAIT FOR GOLD') : 'TOO LATE';
-    text7(c, lead, VW / 2, GROUND + 47, litNow >= 0 && canHelp ? (Math.floor(time * 8) % 2 ? '#ffffff' : GOLD) : '#b8b0c0', 2, 'center');
+    const lead = canHelp ? (showLit >= 0 ? 'TAP NOW!' : 'WAIT FOR GOLD') : 'TOO LATE';
+    text7(c, lead, VW / 2, GROUND + 47, showLit >= 0 && canHelp ? (Math.floor(time * 8) % 2 ? '#ffffff' : GOLD) : '#b8b0c0', 2, 'center');
     // one tap to the album; beside it the streak, and tomorrow's map as a teaser
     const stamps = ORDER.filter((id) => (profile.maps[id]?.postmarks ?? 0) >= 1).length;
     button(COVER_ALBUM, `ALBUM ${stamps}/${ORDER.length}`, false);
-    text7(c, streakLine(), VW - 10, 590, profile.streak > 0 ? GOLD : '#b8b0c0', 2, 'right');
-    text7(c, `NEXT: ${WORLDS[today.nextWorld].name}`, VW - 10, 610, '#ffffff', 2, 'right');
+    if (warming()) button(COVER_TODAY, `TODAY: ${short(WORLDS[today.world].name)}`, false); // a first visit starts here; today's map is one tap away
+    else {
+      text7(c, streakLine(), VW - 10, 590, profile.streak > 0 ? GOLD : '#b8b0c0', 2, 'right');
+      text7(c, `NEXT: ${WORLDS[today.nextWorld].name}`, VW - 10, 610, '#ffffff', 2, 'right');
+    }
   } else if (phase === 'play' && m && !m.tapped && taught && canHelp) {
     // said only while a tap can still help, and never on top of the letter
-    const good = litNow >= 0;
+    const good = showLit >= 0;
     text7Edged(c, good ? 'TAP!' : 'WAIT', VW / 2, GROUND + 30, good ? GOLD : '#d8d0e0', DARK, good ? 4 : 3, 'center');
   }
   if (phase === 'done') drawCard();
@@ -1617,7 +1913,12 @@ const frame = (now: number) => {
 void Promise.all([store.today(), store.profile()]).then(([td, pf]) => {
   today = td;
   profile = pf;
-  begin(td.day, true);
+  // FIRST VISIT: somebody who has never finished a round starts on Chang'an, the gentlest map, whatever the date
+  // (its latest day, so the round is an archive round: it is not on today's board and not in the streak); the
+  // card then leads on to today's map. Everybody else opens on today's map.
+  const fresh = Object.keys(pf.maps).length === 0 && Object.keys(pf.days).length === 0;
+  firstDay = fresh ? lastDayOf('earth', td.day) : -1;
+  begin(firstDay >= 0 ? firstDay : td.day, true);
   last = performance.now();
   requestAnimationFrame(frame);
 });
@@ -1627,8 +1928,10 @@ Object.assign(window, {
     state: () => ({
       world: world.id, phase, n, combo, points: score.points, flying: !!mail, tapped: !!mail?.tapped, s: mail ? mail.s : -1, t: mail ? +(mail.s * STEP).toFixed(3) : -1,
       open: open.map((o) => (o ? 1 : 0)).join(''), doors: doorShut.map((o) => (o ? 0 : 1)).join(''), marks: marks.join(','), score, judged, agree,
-      lit: litNow, canHelp: !!mail && !mail.tapped && mail.s <= lastSave, lastSave, rate, card: phase === 'done' && time >= cardAt + 0.45, newBest, word: time - word.t0 < 0.9 ? word.text : '', banner: time - banner.t0 < 1.5 && time >= banner.t0 ? banner.text : '',
+      lit: litNow, gold: goldNow, canHelp: !!mail && !mail.tapped && mail.s <= lastSave, lastSave, rate, card: phase === 'done' && time >= cardAt + 0.45, newBest, word: time - word.t0 < 0.9 ? word.text : '', banner: time - banner.t0 < 1.5 && time >= banner.t0 ? banner.text : '',
       sight: sightNow ? sightNow.end : null, day: playDay, today: today.day, seed, next: today.nextWorld, profile, sheet, album: album.open ? album.pick : '', marks10: replayed ? replayed.marks.join(',') : '', savedWhy, gust: gustAt(n, mail ? mail.s : 0), tide: tideAt(n, mail ? mail.s : 0), moray: morayAt(n, mail ? mail.s : 0).at, magnet: magnetAt(n, mail ? mail.s : 0, open), time,
+      first: firstDay >= 0 && playDay === firstDay, warming: warming(), acts: cardActs(), grip: mail ? mail.grip : 0, iris: irisShown, half: ringHalf(n), caption: time - caption.t0 < 1.7 ? caption.text : '', notice: time - notice.t0 < 1.5 ? notice.text : '', sub: time - word.t0 < 0.9 ? word.sub : '',
+      ring: ringShown, x: mail ? mail.x : -1, y: mail ? mail.y : -1, lit5: doorShut.map((d) => (d ? 1 : 0)).join(''), fullFor: time - fullAt,
       fish: world.id === 'sea' ? fishAt(n, mail ? mail.s : 0) : null, fishShown, ate: time - ateAt < 0.9, shutter: world.id === 'earth' ? shutterAt(n, mail ? mail.s : 0, open) : null, mag: mail ? mail.mag : -1,
     }),
     tapNow: doTap,
@@ -1646,6 +1949,6 @@ Object.assign(window, {
     album: () => openAlbum(world.id),
     comment: commentNow,
     boardRows: async () => (await store.board(playDay)).map((e) => ({ who: e.who, sample: e.sample, mine: e.mine, points: e.t.score.points, perfect: e.t.score.perfect, tapSum: e.t.tapSum, marks: e.t.marks.join(','), says: e.round.says, legal: e.t.legal })),
-    boxes: () => ({ acts: CARD_ACTS.map((_, i) => actBox(i)), coverAlbum: COVER_ALBUM, albumClose: ALBUM_CLOSE, mounts: ORDER.map((_, i) => mountBox(i)), card: CARD }),
+    boxes: () => ({ acts: cardActs().map((_, i) => actBox(i)), coverToday: COVER_TODAY, coverAlbum: COVER_ALBUM, albumClose: ALBUM_CLOSE, mounts: ORDER.map((_, i) => mountBox(i)), card: CARD }),
   },
 });

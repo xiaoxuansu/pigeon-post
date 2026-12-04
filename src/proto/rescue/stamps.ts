@@ -28,7 +28,7 @@ const CROPS: Record<WorldId, Crop> = {
   earth: { x: 200, y: 100, w: 160, h: 210 },
   sea: { x: 222, y: 92, w: 138, h: 181 },
   moon: { x: 232, y: 128, w: 128, h: 168, inset: { x: 66, y: 129, w: 44, h: 44, size: 17 } },
-  orbit: { x: 200, y: 100, w: 160, h: 210 },
+  orbit: { x: 148, y: 176, w: 176, h: 231 }, // the whole wheel
 };
 
 /** what paints a place: the scene's own back layer and its five windows, or nothing where a map has no painting yet */
