@@ -56,3 +56,10 @@ The owner decided map 02 is Atlantis and asked for Star Ring references. Picks a
 | courier_starring_poses.png | outfit_starring_a1 | the courier at the Star Ring: indigo suit with cyan piping and a gold star, bubble helmet, jet pack, a horseshoe-magnet gauntlet; six floating poses |
 
 scene_lagoon.png and courier_lagoon_poses.png (Venice) are superseded for map 02 and kept only as history.
+
+## scene_steam.png, scene_beat.png (locked 2026-12-04, second composition)
+
+- `scene_steam.png` = `refs/candidates/rescue_steam_b2.png`, prompt `refs/prompts/rescue_steam.txt`. Steam City, about 1850: the inside of a mail-sorting engine house as one machine. The courier rides a small locomotive on a gantry at the top left; five brass mailboxes are separate objects on conveyor belts, a gear arm, a piston and in a pit; forked brass pipes with valves, steam vents; an open diagonal band for the letter. NO tower, NO column of windows.
+- `scene_beat.png` = `refs/candidates/rescue_beat_b1.png`, prompt `refs/prompts/rescue_beat.txt`. Beat City, the present: the playfield of a music pinball machine built from a street at night. The courier rides a skateboard on a half-pipe at the top left; three speaker bumpers and a turning record in the middle; five instruments as targets (boombox, cymbal, snare, drum pad, kick drum low at the left); skateboard flippers at the bottom.
+- Owner's reason for the new composition: "the art made different ages but not different levels" (docs/design/PIGEON_POST_SPACES.md). The first candidates (`*_a1`, `*_a2`: a clock tower and a block of flats with five stacked windows) are rejected. Owner approved the second set and asked for Beat City and Steam City first; the choice between the two versions of each is the assistant's and can be swapped (`rescue_steam_b1`, `rescue_beat_b2`).
+- The Wormhole Post Office has candidates `rescue_wormhole_b1/b2` (three linked mouths, a small black hole, five doors of different ages on drifting fragments); not locked yet.
