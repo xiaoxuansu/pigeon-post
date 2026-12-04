@@ -1,0 +1,254 @@
+[
+ {
+  "perMap": [
+   {
+    "map": "Chang'an",
+    "proposedForm": "Keep the vertical tower of five windows, entered from the side",
+    "fun": 7,
+    "differentJudgement": 5,
+    "readable": 9,
+    "fitsThePlace": 8,
+    "hours": 0,
+    "verdict": "keep the tower",
+    "note": "This is the baseline the other maps are measured against, and the owner already delivers about 7 of 10 on it and likes the feel. A stacked tower is the clearest possible teaching target on a portrait phone. Spend nothing here."
+   },
+   {
+    "map": "The Lagoon (Venice)",
+    "proposedForm": "Five arches of a drowned bridge in a row, each entered from below by a rising bubble",
+    "fun": 7,
+    "differentJudgement": 7,
+    "readable": 6,
+    "fitsThePlace": 6,
+    "hours": 6,
+    "verdict": "keep the tower",
+    "note": "The idea is sound (a bubble rises, so entry from below is natural), but this is the worst trade of the three changes. The Lagoon is the one sea map that is already tuned, fairness-checked and published with a tide, a grouper and a moray; the moray lives at the tower windows and the grouper phases are hand-set per letter, so all of it would be redone. The bell tower is the whole right half of the painted scene. Five arch undersides in about 230 px of width are small targets partly hidden by the bridge deck. With Atlantis and the Moon changed, Venice and Chang'an are the only two towers left, which is acceptable. Do this after the contest."
+   },
+   {
+    "map": "Atlantis",
+    "proposedForm": "Five giant clams on stepped sea-bed terraces, mouths up, opening and closing on a rhythm; the bell tolls a ripple; entered from above",
+    "fun": 8,
+    "differentJudgement": 8,
+    "readable": 7,
+    "fitsThePlace": 7,
+    "hours": 5,
+    "verdict": "do it",
+    "note": "This map needs the new form most, and it is the cheapest place to do it. The locked Atlantis reference is the Venice reference recoloured: same tower, same five arched windows, same column, same gondola. Atlantis also has no rules entry yet (ORDER in rescue.ts has four worlds, and the 'sea' world is still labelled ATLANTIS), so nothing tuned is thrown away. One flaw in the proposal: the sea tap blows a bubble that rises for the rest of the flight, so a one-tap letter can never come down into a mouth-up clam. Invert the verb: the letter starts inside a bubble drifting on the current and about to float away, and the tap POPS it so it sinks into a clam. That is a release-timing judgement, clearly unlike Venice. Keep the painted bell tower as scenery and as the source of the ripple, with dark windows, and put the clams on the sea bed, so most of the 1,500 painted lines survive. Clam rhythm from letter 3, bell ripple only from letter 7; not both at once early. Art round 3 is right now polishing the tower windows as targets: redirect it before more time goes there."
+   },
+   {
+    "map": "The Moon",
+    "proposedForm": "A row of five lander hatches or craters on the ground at different distances, mouths up; long slow lob, jet as brake or boost, one lit magnet pad pulls down",
+    "fun": 7,
+    "differentJudgement": 8,
+    "readable": 8,
+    "fitsThePlace": 6,
+    "hours": 5,
+    "verdict": "do a smaller version",
+    "note": "Range instead of height is a real second judgement, and a slow low-gravity lob into an upward mouth is the most readable arc in the game. Costs: it discards the best-looking tower of the five references, and craters as letterboxes are weak for the place, so use hatch pads built from the existing module shapes rather than craters. Smaller version: no new reference round; five pads on the ground across about x = 120 to 340, the jet stays as it is (it adds range), the magnet becomes a pull-down over the lit pad. Do it only after the game runs in a Reddit post. If that slips past Dec 5, the Moon keeps its tower."
+   },
+   {
+    "map": "The Star Ring",
+    "proposedForm": "Keep the turning wheel of five hatches",
+    "fun": 7,
+    "differentJudgement": 9,
+    "readable": 6,
+    "fitsThePlace": 8,
+    "hours": 0,
+    "verdict": "keep the tower",
+    "note": "Read this verdict as 'keep the wheel': no change of form. It is already the one map that differs. The zero hours are for the form only; the painted scene is still not wired into the game page (roughly 1.5 hours, already planned). Readability is its weak point: check on a real phone that the open hatches are distinguishable while the ring turns."
+   }
+  ],
+  "isTheOwnerRight": "Yes on the diagnosis, no on the size of the fix the lead proposes. Four of five maps are a tower on the right edge with five stacked windows, and step() tests the same thing on three of them: did the mail cross x = 296 at the right height. The forces differ, but the player aims at the same thing, so the maps read as skins. The worst case is Atlantis, whose locked reference is the Venice picture recoloured. A judge would see that pair as one map shown twice.\n\nBut a judge gives an entry one or two minutes, mostly on the first map, inside a Reddit post. The game has never run in one; devvit.json, src/client and src/server are still the old game. Target variety on maps 3 and 4 is worth nothing if the post does not load or there is no daily post and comment loop. So: change two maps (Atlantis, then the Moon), keep three, and do it after the Reddit gate, not instead of it. Repainting all three scenes is not worth the days left.",
+  "cheapestWayToMostVariety": "Atlantis only, as clams. It has no rules yet, so a play builder round is owed anyway, and it removes the Venice twin. Keep the painted Atlantis scene and its bell tower as scenery (windows dark, bell tolls the ripple), paint five clams on the sea-bed terraces, and make the tap pop the bubble so the letter drops into a clam. That is one rules round that turns the rack into a list of mouths (position, width, entry direction, open clock) plus one art round on the sea bed only: about five hours of agent time, realistically a half day with review. The result is three target forms across five maps (tower, clams, wheel) and three verbs in the sea and sky (rise, drop, pull).\n\nOne free addition: let the daily post rotate which map is the day's map. Otherwise most players and judges only ever see the Chang'an tower, whatever is built behind it.",
+  "order": [
+   "Dec 4 morning, before anything else: the Reddit walking skeleton. The owner confirms the app name, the first upload happens, and the rescue page runs inside a post in r/pigeonpost_dev on a real phone. Nothing about target forms starts until this passes.",
+   "Dec 4, in parallel and already in flight: let the daily builder finish (seeded ten letters, storage, stamps, smaller mouths on later maps, gold line only for letters 1 and 2). Redirect Atlantis art round 3 now: stop polishing the tower windows as targets; the tower becomes scenery.",
+   "Dec 4 afternoon to evening: Reddit integration proper. A daily post created by the scheduled job, the day's map rotating, the result posted as a comment (postcard text with stamp, score, date), the splash or cover. Test on the Reddit phone app, not only desktop.",
+   "Dec 5 morning: one rules round that replaces the single rack with a list of mouths (position, width, entry direction, open clock), with Chang'an, the Lagoon and the Moon reproducing today's behaviour exactly. Proof: the referee agrees with the page and rescue-check still passes on the old maps before any new form is added.",
+   "Dec 5 afternoon: Atlantis as its own world. Clams on the sea bed, tap pops the bubble, clam rhythm from letter 3, bell ripple from letter 7; sea-bed art round; fairness check; wire the Atlantis and Star Ring scenes; pigeons at 1.5x.",
+   "Dec 6 morning, only if steps 1 to 5 are done: the Moon as a ground row of five hatch pads (smaller version, no new reference). If anything above is late, skip this and the Moon keeps its tower.",
+   "Dec 6 afternoon: real people play on phones inside Reddit. Tune so delivered letters fall from map to map. Freeze the rules that night.",
+   "Dec 7: polish only. Last-letter and full-rack celebrations, sound, load time in the webview, the submission text and video or screenshots. No new forms, no new maps.",
+   "Dec 8: submit by noon PT, six hours ahead of the 18:00 deadline. The Lagoon arches wait until after the contest."
+  ],
+  "risks": [
+   "Reddit is still the top risk: nothing has been uploaded, the app name is unconfirmed, and the server and client folders are the old game. Every hour on target forms before the first working post is borrowed against the submission.",
+   "Generalising step() from one rack to a list of mouths touches the referee, the fairness check, the daily seed variation and the page preview at once. If the old maps do not reproduce exactly, the three tuned maps break together. Require an identical-result check on old maps before any new form goes in.",
+   "Atlantis as proposed contradicts its own verb: a bubble that rises cannot enter a mouth-up clam with one tap. If the tap is not inverted (pop to drop), the builder will burn a round discovering it.",
+   "Clam rhythm, bell ripple and current together is three things to read on one tap. Stage them by letter or the map turns into luck, which the earlier panels already punished.",
+   "A horizontal row of five mouths has only about 230 px of the 360 px screen to the right of the pigeon: roughly 34 px per mouth, with the pigeon growing to 1.5x. Check that a thumb does not cover the near mouths and that the fairness windows (0.15 s unbroken) survive.",
+   "Art time is being spent in the wrong place right now: Atlantis round 3 is closing the gap to a reference whose tower would stop being the target. Decide today, or about an hour of art is wasted and then redone.",
+   "Scope keeps growing (four maps became five, and the proposal lists six) while the builders have already hit the five-hour usage limit once and lost a full critic round. Plan for one lost round per day.",
+   "Most judges and players will only see map 1. Unless the daily post rotates the map or a map picker is visible on the first screen, the variety built on maps 3 and 4 will not be noticed.",
+   "The Moon change discards the strongest tower painting for pads that fit the place less well. If the pad art lands below the 7 the tower scored, the map gets more different and worse-looking; that is why it is last and optional.",
+   "Code-drawn scenes of about 1,500 lines each have never been measured inside the Reddit webview on a mid-range phone. A slow first frame costs more with judges than any target shape gains."
+  ],
+  "summary": "The owner's complaint is correct: four of five maps aim at the same right-edge tower, and Atlantis's locked reference is the Venice picture recoloured. But the lead's plan to give three maps a new form and repaint three scenes is too much for the 4.5 days left, with a game that has never run in a Reddit post.\n\nMy verdict is two changes, in this order, after Reddit works:\n\n- **Atlantis: do it (about 5 hours).** Clams on the sea bed, entered from above. It has no rules yet, so nothing tuned is lost. The tap must be inverted to \"pop the bubble so the letter drops\", because a rising bubble cannot enter a mouth-up clam. Keep the painted bell tower as scenery.\n- **The Moon: do a smaller version (about 5 hours), only if time allows.** Five hatch pads in a ground row, no new reference round. The judgement becomes range instead of height.\n- **Chang'an, the Lagoon and the Star Ring: no change.** The Lagoon arches are a good idea but would redo the one sea map that is already tuned and published (about 6 hours); leave them for after the contest.\n\nThat gives four target forms across five maps (tower, clams, pads, wheel), or three if the Moon is cut.\n\nIf only half a day can be spent: Atlantis alone, plus letting the daily post rotate the map so the variety is actually seen.\n\nOrder: Reddit skeleton and first upload on Dec 4 morning as a hard gate, then the daily post and comment loop, then the rules change and Atlantis on Dec 5, the Moon on Dec 6 morning if on schedule, real-phone playtests and rules freeze on Dec 6, polish on Dec 7, submit by noon on Dec 8.\n\nThis is a read-only judgement from the status file, the proposal, rescue.ts and three of the five locked references (Lagoon, Atlantis, Moon); I did not play the build or run anything. Hours are estimates from the lead's stated round times (about 30 minutes per art round, 45 per play round) with rework allowed for."
+ },
+ {
+  "perMap": [
+   {
+    "map": "Chang'an",
+    "proposedForm": "Keep the vertical tower of five windows, entered from the side (teaching map)",
+    "fun": 7,
+    "differentJudgement": 5,
+    "readable": 9,
+    "fitsThePlace": 9,
+    "hours": 0,
+    "verdict": "keep the tower",
+    "note": "It is the baseline the other maps are measured against, and the owner has played it and likes the feel. Judgement: at what moment do I open the umbrella so the letter is at the right height when it reaches the wall. Do not touch it."
+   },
+   {
+    "map": "The Lagoon (Venice)",
+    "proposedForm": "Five arches of a drowned bridge in a horizontal row, each entered from below by the rising bubble",
+    "fun": 8,
+    "differentJudgement": 8,
+    "readable": 8,
+    "fitsThePlace": 7,
+    "hours": 4.5,
+    "verdict": "do it",
+    "note": "The best of the proposals and the cheapest real change. The sea physics in step() stay as they are (untapped bottle sinks with drag, tapped bubble rises at 175 and drifts with the tide); only the target and the throws change. The judgement becomes horizontal: which arch am I under, corrected for drift, and the ebb reverses the correction. The grouper already patrols a horizontal line, so it becomes a gate the bubble must pass. Far arches are reached late and deep, so they need a longer rise with more drift, which gives a difficulty slope for free. Smallest version: arches 48 apart with mouths about 36 wide, piers knock back once, tide and grouper kept, moray cut. Fiction needed: air collects under the vault, so the bubble lodges there; the Doge's arcade is already in the backdrop. Hours: about 1.5 rules (mouths as position, width, entry direction), 1 throws and fairness, 1.5 art plus review, 0.5 page. Grey-box it and let the owner play before any painting."
+   },
+   {
+    "map": "Atlantis",
+    "proposedForm": "Five giant clams on stepped terraces, mouths up, opening and closing on a rhythm; the bell's ripple pushes mail; entered from above",
+    "fun": 8,
+    "differentJudgement": 6,
+    "readable": 6,
+    "fitsThePlace": 8,
+    "hours": 5,
+    "verdict": "do a smaller version",
+    "note": "The proposal never says what the tap does, and a rising bubble cannot enter a mouth from above. My fix: the letter is thrown already inside a bubble, floating up and away with the current; the tap POPS it and the bottle sinks into a clam. The Lagoon is tap to rise, Atlantis is tap to sink. Smallest version: clams at three heights, all open for letters 1 to 4, then one clam at a time yawns shut on the bell's toll (reuse the logic of shutterAt); cut the ripple push and the current bands. As proposed, five clams at five heights plus a rhythm plus a ripple is too much to read at phone size, and a side-on clam mouth is a thin slit: draw it gaping at least 40 wide. The painted tower stays as the bell that keeps the beat, so art round 3 is not wasted; add terraces and clams on the sea bed. Atlantis has no rules entry at all today, so about 1.5 of the 5 hours are owed whatever form it takes. It must not ship as a tower with a bubble: that is the Lagoon twice. If time runs out, leave it out."
+   },
+   {
+    "map": "The Moon",
+    "proposedForm": "A row of five lander hatches or craters on the ground at different distances, mouths up; jet as brake or boost; one lit magnet pad; judgement is range",
+    "fun": 5,
+    "differentJudgement": 4,
+    "readable": 5,
+    "fitsThePlace": 6,
+    "hours": 5,
+    "verdict": "keep the tower",
+    "note": "This would be the third horizontal row in a row (arches, clams, hatches) and the same shape as the Atlantis clams: it swaps one sameness for another. Where a lob lands after a kick at an arbitrary moment is the hardest thing in the set to read once the gold line is gone from letter 3. Lunar gravity of 110 makes ground lobs 4 to 6 seconds each, which breaks the ten-letters-in-under-a-minute rhythm. It also throws away the best-looking tower of the five. The Moon already has the most distinct tower judgement (no air, a kick, a magnet ring that takes turns). With the Lagoon and Atlantis changed, the ladder reads column, row from below, clams from above, column, wheel, with no two neighbours alike. Optional later, rules only, about 1 hour: hatches that open and close on indicator lights, as in the owner's own text."
+   },
+   {
+    "map": "The Star Ring",
+    "proposedForm": "Keep the turning wheel of five hatches",
+    "fun": 7,
+    "differentJudgement": 9,
+    "readable": 6,
+    "fitsThePlace": 9,
+    "hours": 0,
+    "verdict": "do it",
+    "note": "The only truly moving target and the only map where the tap is an attraction, not a change of fall. Keep it. Its weak point is size: a ring of radius 58 with five hatches is small on a phone, and the hull gives no second chance. Zero hours for the form; the painted scene still has to be wired in, which is owed anyway."
+   }
+  ],
+  "isTheOwnerRight": "Yes on the complaint, no on the scale of the lead's cure. Four of five maps ask the same question: when do I tap so the letter is at the right height as it crosses x = 296. The forces differ, but the target and the entry axis do not, and a player sees the target first. The worst pair is the Lagoon and Atlantis: same tap, same tower, same side of the screen. But the fix is two maps, not three. A new building that is still entered from the side would be cosmetic; what must change is the entry axis and what the tap does. The lead's set also creates a new sameness: three horizontal rows of mouths in a row (arches, clams, lunar hatches). Change the Lagoon and Atlantis, leave Chang'an, the Moon and the Star Ring alone. None of this comes before the game runs inside a Reddit post.",
+  "cheapestWayToMostVariety": "Convert the Lagoon to the row of five arches entered from below; nothing else. It is map 2, the second thing every player and judge sees, and it is the cheapest conversion because the sea physics do not change at all: only the target geometry, the ten throws and the fairness run. Build it grey-box first (about 2.5 hours of rules and tuning), have the owner play it, and paint the bridge only if the owner confirms it feels like a different game (about 1.5 hours of art plus review). With only that done, a four-map ladder already reads column, row, column, wheel. Atlantis stays out of the ladder until it has its own form.",
+  "order": [
+   "Dec 4, first: Reddit walking skeleton. Get today's four-map build running inside a post in r/pigeonpost_dev on a real phone. The owner must confirm the app name before the first upload. Nothing below outranks this.",
+   "Dec 4, in parallel, after the current builder hands in rescue.ts: generalise the target in the rules from one RACK to a list of mouths (position, width, entry direction, open/close clock) with no change of behaviour. Gate: rescue-check and the referee give identical results on all four existing maps.",
+   "Dec 4, afternoon: Lagoon arches in grey-box (target, ten throws, spares, fairness, the narrower-mouth rule expressed as width). The owner plays it. If it does not feel different, revert to the tower and stop.",
+   "Dec 5: owner locks a bridge reference; paint the Lagoon bridge and review it. Same day: the daily and community layer inside the post (seeded ten letters, best score, board, a result worth a comment), the 1.5x pigeon, and wiring the Star Ring scene.",
+   "Dec 6: Atlantis as pop-to-sink clams, smallest version, grey-box then art on top of the existing scene. Only if the Reddit post works end to end by then; otherwise Atlantis does not ship and four maps go in.",
+   "Dec 7: play freezes at noon. Real people play on phones inside the Reddit app; fix what they hit; last-letter and full-rack celebration, sound, cover, submission text and video.",
+   "Dec 8: submit by noon PT, six hours before the deadline. No new features. The Moon and Chang'an are not touched at any point."
+  ],
+  "risks": [
+   "Reddit integration is still unproven and four days remain. Every hour on target forms before the game runs in a post is borrowed against the top risk.",
+   "Collision: a builder is editing src/game/rescue.ts now. RACK.x is hard-wired in step(), knockBack() and the Moon magnet; the mouths refactor must wait for that hand-in and must reproduce today's results exactly before any new form is added.",
+   "Art built before play is proven. Three scenes were painted to a fixed tower; repeat that with the bridge and clams and a failed playtest wastes the art round. Grey-box and an owner playtest come first.",
+   "The Atlantis tap is undefined in the lead's proposal (a rising bubble cannot enter a mouth from above). If it is not settled as pop-to-sink or similar before building, the builder will invent a two-phase path nobody can read.",
+   "A clam's rhythm and its position are both chosen by the same single tap. The fair window is the overlap of the two and can shrink to a sliver; the check of 0.25 s total and 0.15 s unbroken must be run for every set of shut clams and every clam phase.",
+   "From letter 3 the gold line is gone. Each new form must be learnable from two taught letters; only simulated thumbs have measured this so far, not a person.",
+   "Knock-on work the lead did not count: the scene contract and the page assume a tower (shut doors, lit target, grey path); the locked stamp rule says each stamp shows that map's own tower; daily-seed variations and spares must be re-derived; saved best scores for the Lagoon become incomparable and should be reset.",
+   "The owner must lock new references for the bridge and the clams; the locked-reference workflow stalls on that.",
+   "Five maps is beyond the owner's own scope rule (first three maps first). A fifth map that is a clone or half-tuned lowers the average the judges see.",
+   "Naming is unsettled in the working rules file: world id sea is still named ATLANTIS, while STATUS.md says the Lagoon's name goes back. Adding an Atlantis entry on top of that invites mixed-up texts and stamps."
+  ],
+  "summary": "The owner is right: four of the five maps pose the same question at the same wall, and a new facade would not fix it; the entry axis and the tap's meaning must change. The lead's plan over-corrects: it rebuilds three maps and ends with three horizontal rows in succession. Change two. The Lagoon becomes five arches entered from below; the sea physics stay, the judgement turns horizontal, about 4.5 hours. Atlantis becomes clams, but smaller than proposed and with the tap defined as popping a bubble so the letter sinks; about 5 hours, and only after Reddit works. Chang'an, the Moon and the Star Ring keep their forms; the lunar ground row is the weakest idea (unreadable range judgement, slow lobs, same shape as the clams, discards the best tower). The ladder then reads column, row from below, clams from above, column, wheel. If only half a day: the Lagoon arches alone, grey-box first, owner plays before any painting. First of all, tomorrow morning, the existing build must run inside a Reddit post. Read only: /Users/xiaoxuansu/second-guess/STATUS.md, /Users/xiaoxuansu/second-guess/docs/design/PIGEON_POST_ROUND02.md, /Users/xiaoxuansu/second-guess/src/game/rescue.ts (working copy) and the lagoon, atlantis and moon references in /Users/xiaoxuansu/second-guess/refs/locked/. Nothing was built or run; hours are estimates from the lead's stated round times."
+ },
+ {
+  "perMap": [
+   {
+    "map": "Chang'an",
+    "proposedForm": "Keep the vertical tower of five windows, entered from the left (the teaching map).",
+    "fun": 7,
+    "differentJudgement": 6,
+    "readable": 9,
+    "fitsThePlace": 8,
+    "hours": 0.5,
+    "verdict": "do it",
+    "note": "No form change. The only cost is moving its rack into the new mouth data and proving nothing moved: dump offerOf for every letter x 31 open-sets before and after, and require identical numbers. It is the baseline the other maps must differ from, so its 'different' score is by definition middling."
+   },
+   {
+    "map": "The Lagoon (Venice)",
+    "proposedForm": "Five arches of a drowned bridge in a horizontal row, each entered from below by the rising bubble; tide drifts the bubble sideways, the grouper patrols under the arches.",
+    "fun": 8,
+    "differentJudgement": 8,
+    "readable": 7,
+    "fitsThePlace": 8,
+    "hours": 8,
+    "verdict": "do it",
+    "note": "Best value of the five. The physics already exists unchanged: an untapped bottle sinks, a tapped bubble rises at about 175 units/s while the tide carries it at up to 85 units/s, so the tap moment already chooses an x. Today that choice is wasted on a wall. The grouper (y 286-318, x 152-264) already swims exactly where 'under the arches' would be. 8 h = about 4.5 h for the shared mouth model (paid once, here) + 0.5 h data + 2 h tuning + 1.5 h bridge art. Tuning is real: at today's throw speeds (vx 240-340) a 34-unit arch gives roughly 0.23 s per arch, under the 0.25 s fairness floor when one arch is left; needs slower throws or arches about 40 wide on a 48 pitch (240 units, fits). Not simulated; reasoned from the constants. Art: do NOT repaint the scene. Only lagoonTower.ts (402 lines) holds the target; back, bed, courier and kit (about 1,700 lines) stay. Keep the bell tower as scenery with its windows visibly bricked up, and add the bridge in front. The moray becomes 'blocks one arch', same index logic."
+   },
+   {
+    "map": "Atlantis",
+    "proposedForm": "Five giant clams on stepped terraces, mouths up, opening and closing on a rhythm, entered from above; the bell tolls a ripple that pushes mail.",
+    "fun": 7,
+    "differentJudgement": 6,
+    "readable": 6,
+    "fitsThePlace": 7,
+    "hours": 7,
+    "verdict": "do a smaller version",
+    "note": "As written it does not work with the sea's tap: a bubble only rises, so nothing tapped can enter a mouth from above. And it stacks four new things (new entry side, staggered heights, five independent clocks, a ripple force) on a map that has NO rules entry at all yet. Smaller version: reverse the verb. The pigeon releases the letter already in a bubble, it drifts up and away (the miss); the tap is POP and the letter sinks (terminal 130 units/s) into a clam. That is the two existing sea branches swapped, about five lines, and it is the mirror of the Lagoon, so the two sea maps stop being one map. Clams: all open, and from about letter 5 ONE clam yawns shut at a time with a warning, reusing shutterAt's pattern; five independent clocks on a one-tap game multiply two timings and will fail the 31-set fairness check. Bell ripple: cut, or later as a reuse of gustAt. 7 h = 2 h adding the world id everywhere (WORLDS, MOUTHS, ORDER, rescueRecord.isWorld, page branches, sounds, checker calendar; owed whatever form is chosen) + 1 h pop and yawn + 2 h tuning + 1.5 h clam and terrace art + 0.5 h wiring. The full proposal is nearer 10 h. Art round 3 is not wasted: the bell tower stays as scenery (it is the bell), only its windows stop being targets. Clam mouths about 36 wide are smaller than today's windows, hence readable 6. This map is the cut line: if it is not passing by the end of 12-05, ship four maps."
+   },
+   {
+    "map": "The Moon",
+    "proposedForm": "A row of five lander hatches or craters on the ground at different distances, mouths up; long slow lob, jet as brake or boost, one lit magnet pad pulls the capsule down. Judgement is range.",
+    "fun": 6,
+    "differentJudgement": 5,
+    "readable": 7,
+    "fitsThePlace": 6,
+    "hours": 8,
+    "verdict": "keep the tower",
+    "note": "This would make the Moon the same shape as the Atlantis proposal (mouths up on the ground at different distances, judged by range), so the lead's plan replaces four alike with two alike. A magnet that pulls down only adds to gravity; the current sideways capture into a narrow docking ring is the more distinct idea and is already tuned. The stacked-module tower is the strongest of the five references and moonTower.ts is the largest target file (674 lines). With the Lagoon and Atlantis changed, the towers left are maps 1 and 4, not adjacent, in different physics. Revisit only if the game has run in Reddit, Atlantis has shipped and a full day is spare; none of that is likely."
+   },
+   {
+    "map": "The Star Ring",
+    "proposedForm": "Keep the turning wheel of five hatches.",
+    "fun": 8,
+    "differentJudgement": 9,
+    "readable": 6,
+    "fitsThePlace": 9,
+    "hours": 0,
+    "verdict": "do it",
+    "note": "No form change; stepOrbit stays its own special case (a moving radial target does not fit axis-aligned mouths and should not be forced to). Separately owed and not counted here: wiring the painted starring.ts scene into the page, about 1.5 h. Readable 6 because a hatch is about 29 units of arc on a 58-radius ring; the 1.5x pigeon will not help that."
+   }
+  ],
+  "isTheOwnerRight": "Yes, with a limit. The code agrees with the owner: four maps literally share one object, RACK = { x: 296, top: 168, pitch: 46 }, and one MOUTHS table; the only per-map difference at the target is a few units of mouth offset. The Lagoon and Atlantis locked references are the same composition: same tower, same column, same gondola. Forces differ, but the eye and the thumb aim at the same place on four screens. Two cautions. First, this reverses the owner's own Round 02 constraint (\"five windows in fixed positions; variation comes from doors, shutters, hatches or forces, not from moving the windows\") and strains \"do not rewrite the main system inside four days\"; it is a scope change and costs about two working days of agent time. Second, the owner is not right if this is read as \"change all of them\": two changes (Lagoon, Atlantis) give tower, arches from below, clams from above, tower, wheel, which is enough. The lead's five-form plan overshoots and makes Atlantis and the Moon alike.",
+  "cheapestWayToMostVariety": "Change the Lagoon only: five arches entered from below. About 5 h if done narrowly. It needs no new physics (the bubble already rises and drifts), it flips both the orientation and the entry side so it is visible in a thumbnail, and because Atlantis is not in the rules yet the playable ladder becomes tower, bridge, tower, wheel: no two neighbours alike. To fit half a day: (1) rules, 1 h: let the rack lie down, i.e. give each world a rack with an axis and an entry direction instead of the single global RACK; the entry test at lines 337-350 of rescue.ts is the same code with x and y swapped, and knockBack pushes back along that axis. (2) Page, 1 h: replace the hard-wired anchor at src/proto/rescue.ts line 231 and the near-miss tests at 325 and 640 with a mouth-centre helper. (3) Tuning, 2 h: ten throws plus spares until tools/rescue-check.mjs passes for all 31 open-sets. (4) Art, 1.5 h: paint the bridge in front of the existing scene and brick up the tower's windows; no repaint. Do not spend the half day on the Moon or on clam clocks.",
+  "order": [
+   "Tonight (12-03): start no rules surgery. The daily builder is editing src/game/rescue.ts and src/proto/rescue.ts right now; wait for his commit. Let Atlantis art round 3 finish (pigeon, perch, sea bed, far layers and light all survive a clam decision; only the window trim is at risk).",
+   "Tonight, in parallel and code-free: generate reference candidates for the drowned bridge and the clam terraces, each as an ADDITION in front of the existing locked scene. The owner locks them and confirms the app name (Pigeon Post / Pigeon Mail / Par Avion); the name blocks the first upload.",
+   "12-04 morning, before any form work: REDDIT walking skeleton. devvit.json still says second-guess and src/client, src/server are still the old game. Rename, load the rescue page in a post, upload to r/pigeonpost_dev, deliver one letter inside the Reddit app on a real phone. Gate: no form work merges until this passes.",
+   "12-04 afternoon: the shared mouth model in rescue.ts with a before/after parity dump for Chang'an, the current Lagoon and the Moon (identical offers for every letter x open-set; referee 1600 rounds, 0 differences). Then the Lagoon bridge: data, throws, rescue-check green, bridge painted, owner plays it on the phone.",
+   "12-05: Reddit daily layer on the server (seed of the day, score store, board, result comment) run inside a post. In parallel Atlantis as map 3: world id, pop-to-sink, clams with one yawning at a time, tuning, clam art. End-of-day cut line: if Atlantis is not green in rescue-check and played by the owner, it ships as a painted 'coming next' card and the game has four maps.",
+   "12-06: wire the painted Star Ring scene; pigeon at 1.5x on all maps; re-measure the difficulty ladder with simulated thumbs (delivered letters must fall map to map); the four-critic panel on the real build inside Reddit. The Moon keeps its tower. Feature freeze at night.",
+   "12-07: phone playtests in the Reddit app on iOS, Android and desktop; fix only bugs; load time, splash and cover; submission text and video.",
+   "12-08: submit by noon PT, six hours of buffer. No rules or art changes this day."
+  ],
+  "risks": [
+   "Reddit is still the top risk and form work competes with it. The game has never run in a post; the server and client folders are the old game; the app name is undecided. Every hour on arches before the skeleton runs is borrowed against that.",
+   "Fairness regressions. offerOf, isFair, throwFor, tally, judge and the record are form-agnostic (they see only a hole index), but every throw and spare is tuned to the tower. A horizontal row makes the lone-far-hole sets hard; expect several tuning passes per map.",
+   "Paint and rules can disagree in a new way. A sideways-entered tower needs one wall; a bridge needs a deck top and piers, clams need shells. Without those segments mail flies through painted stone; the checker cannot see that, only a person can.",
+   "Leftover towers mislead. If the Lagoon and Atlantis bell towers stay as scenery, their five dark windows still read as targets. They must be visibly shut (bricked, overgrown, unlit) or the player aims at them.",
+   "Merge conflict. Two builders already have uncommitted edits in rescue.ts (138 lines changed) and the page. A mouth-model refactor on top of that, started early, will collide.",
+   "Hard-wired geometry outside step(): knockBack sets m.x = RACK.x - 1; the Moon magnet aims at RACK.x + 4; the page uses RACK in about 60 places (anchor, lit target, near-miss, magnet beam, hole painter, fallback tower); the checker bounds the grouper by RACK.x. Missing one gives a wrong highlight or a letter that teleports.",
+   "Phone performance. offerOf flies every tap step of a throw (up to about 780 flights of up to 780 steps) and throwFor runs it on the page per letter; looping over five mouths plus walls per step makes that several times heavier. Needs a bounding-box early-out and a timing on a real phone.",
+   "Owner in the loop. New references must be locked by the owner, and the earlier 5-hour usage limit already killed one round. Two new references plus two play rounds plus reviews is a full day of wall-clock even if agent time is 15 h.",
+   "Estimates are unverified. Hours are my reading of the code against the lead's round times (art about 30 min plus review, play about 45 min); the arch and clam feasibility is reasoned from constants, not simulated, because this was read-only.",
+   "Sunk-cost pull on Atlantis. Its reference is a re-tint of the Lagoon's. If the clam version slips, the temptation will be to ship it with the tower; that ships the exact sameness the owner complained about, on adjacent maps. Better four maps than that."
+  ],
+  "summary": "The owner is right: four of five maps share one RACK object and the Lagoon and Atlantis references are the same picture. The lead's five-form plan is too much and makes Atlantis and the Moon alike. Change two targets, not four: the Lagoon gets five arches entered from below, Atlantis gets clams entered from above with a POP tap, the Moon keeps its tower, Chang'an and the Star Ring stay. Nothing was built or simulated; this is from reading the code, and the hours are estimates.\n\n**What must change in `/Users/xiaoxuansu/second-guess/src/game/rescue.ts`**\n- **Data model:** replace the global `RACK`, `holeTop` and `MOUTHS` with five mouths per world: `{ axis: 'x' | 'y', at, lo, hi, dir: 1 | -1 }`, plus a short list of wall segments carrying a hole index for the knock. The tower becomes generated data in this shape.\n- **`step()`:** lines 337-350 become a loop: a swept crossing of the plane `at` in direction `dir`, with the other coordinate inside `[lo, hi]`, is a delivery; a crossing in the lip or a wall is a knock.\n- **`knockBack` (240-248):** reverse along the mouth's axis instead of setting `m.x = RACK.x - 1`.\n- **Moon magnet (318-319):** aim at the mouth centre instead of `RACK.x + 4`.\n- **Shut clocks:** `shutterAt` and `morayAt` are already index-based; unify them as one per-world \"one mouth shut at a time, with a warning\" clock that clams reuse.\n- **Unchanged:** `flight`, `offerOf`, `isFair`, `throwFor`, `dailyThrow`, `tally`, `judge`, and the record and samples files; they see only a hole index. The live gold preview and grey no-tap path run `step()` on a copy, so they follow for free.\n- **Stays special:** `stepOrbit`. A turning radial target should not be forced into this model.\n\n**Outside the rules**\n- **Page (`src/proto/rescue.ts`):** about 60 uses of `RACK`: the anchor at line 231, near-miss tests at 325 and 640, the magnet beam at 747, the hole painter at 773-890, the fallback tower at 898-904. All need a mouth-centre helper.\n- **Scene contract:** `hole(c, i, open, since, t)` in `src/proto/scenes/types.ts` is already index-only and needs no change.\n- **Checker (`tools/rescue-check.mjs`):** the grouper bound at line 233 uses `RACK.x`; add a parity dump so the three migrated tower maps give identical offers before and after.\n\n**Cost and sharing**\n- The mouth model is paid once: about 4.5 h (rules 2, parity 0.5, page 1.5-2, checker 0.5).\n- It covers the side tower, arches from below, and mouths-up at any height; only the ring is outside it.\n- A new form then costs about 2 h of throw tuning plus 1.5 h of art.\n- The lead's \"repaint three scenes of 1,500 lines\" is wrong. Only the `*Tower.ts` files (about 400-670 lines) hold targets, and the new target can be painted in front of the existing scene with the tower demoted to shut scenery.\n\n**Sequence:** Reddit skeleton first on 12-04 morning, Lagoon that afternoon, Atlantis on 12-05 with a hard cut line, freeze 12-06, submit by noon on 12-08."
+ }
+]
