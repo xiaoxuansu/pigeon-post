@@ -20,6 +20,19 @@ export default defineConfig([
     },
   },
   {
+    // the game's rules and pages (shared by the client page and the server's referee)
+    extends: [js.configs.recommended, ...tseslint.configs.recommended],
+    files: ['src/game/**/*.ts', 'src/proto/**/*.ts'],
+    languageOptions: {
+      ecmaVersion: 2023,
+      globals: globals.browser,
+      parserOptions: {
+        project: ['./tools/tsconfig.game.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+  {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['src/shared/**/*.{ts,tsx,mjs,cjs,js}'],
     languageOptions: {
@@ -77,5 +90,13 @@ export default defineConfig([
     },
     plugins: { js },
     extends: ['js/recommended'],
+  },
+  {
+    // older pages and the frozen art kit stay as they are: these two style rules only warn there
+    files: ['src/game/**/*.ts', 'src/proto/**/*.ts'],
+    rules: {
+      'no-useless-assignment': 'warn',
+      'prefer-const': 'warn',
+    },
   },
 ]);

@@ -4,7 +4,6 @@ import { dayOf, worldOfDay } from '../../game/rescueRecord';
 import {
   dayKeyFor,
   dayNumberFor,
-  LEVEL_META,
   levelForDay,
 } from '../../shared/levels';
 
@@ -15,7 +14,6 @@ export const createDailyPost = async (nowMs: number = Date.now()) => {
   const levelId = levelForDay(dayNumber);
   await redis.set(`calendar:${dayKey}`, levelId);
 
-  const meta = LEVEL_META[levelId];
   return await reddit.submitCustomPost({
     title: `Pigeon Post · Day ${dayOf(nowMs) + 1} · ${WORLDS[worldOfDay(dayOf(nowMs))].name}: ten letters, one tap each`,
   });
