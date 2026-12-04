@@ -1,0 +1,508 @@
+[
+ {
+  "lens": "fun",
+  "scores": [
+   {
+    "metric": "Second-round pull (retry, round length, the card naming the gap)",
+    "score": 7.5,
+    "evidence": "By real touch at 390x844 on a fresh profile: a thumb that follows the gold on letters 1-2 and then repeats the same timing landed 3 of 10 in 18 s (seven THAT ONE WAS FULL in a row). The main button was PLAY CHANG'AN AGAIN. A thumb that then moved its timing the way the loss words said (TOO EARLY / A HAIR LATE) landed 7 of 10 with a full tower in round two. Rounds last 18-30 s, the card is ready 1.5-2.5 s after the last letter, and the referee agreed in all 10 touch rounds with no page errors."
+   },
+   {
+    "metric": "Curve inside a level (generous start, tight end, relief at the reopening)",
+    "score": 6.5,
+    "evidence": "900 rounds per player per map. By eye at 0.10 s, per-letter delivery is 96 100 100 99 82 95 92 87 94 96 on Chang'an, 99 96 80 73 73 88 70 69 73 69 on the Moon and 100 100 83 68 80 77 63 62 63 66 on the Star Ring, so the start is generous, the end tight, and letter 6 is roomier than its neighbours. But the relief is tied to letter 6, not to the reopening. A 0.15 s thumb meets the reopening on letter 6 in only 20-26% of rounds on the Lagoon, Moon and Star Ring. The letter after TOWER FULL lands 55% on the Moon (its letters 3-10 average 58%) and 45% on the Star Ring (52%). Chang'an (92% against 83%) and the Lagoon (80% against 71%) do give relief. The Lagoon's two taught letters are its weak start: a thumb following the gold lands them 78% and 84%, against 96-100% on the other maps (roomiest stretch 0.28 and 0.27 s)."
+   },
+   {
+    "metric": "Difficulty rises from map to map for every kind of thumb",
+    "score": 6.5,
+    "evidence": "Letters delivered, Chang'an / Lagoon / Moon / Star Ring: random 4.05 / 3.38 / 2.34 / 2.61; repeats what worked 5.05 / 3.37 / 2.99 / 3.23; by eye 0.15 s 8.58 / 7.35 / 6.55 / 6.14; 0.10 s 9.40 / 8.28 / 7.90 / 7.60; 0.06 s 9.85 / 9.32 / 9.51 / 9.20. It rises for the middle thumbs. It inverts for the random tapper (Moon below Star Ring), for the precise thumb (Moon easier than the Lagoon), and for a thumb that learns a rule in screen space (three days of practice: 7.53 / 6.48 / 5.10 / 7.59, so the Star Ring is easiest and the Moon hardest). Chang'an sits at 8.6-9.9 for anyone who aims, against the owner's 6-8; one fixed count of 1.10 s after every throw lands 6.7 of 10 there."
+   },
+   {
+    "metric": "Maps ask for different judgement",
+    "score": 7,
+    "evidence": "One count for all ten letters lands at best 6.7 / 5.7 / 5.3 / 3.7. Repeating the timing that worked on letters 1-2 lands 39% / 21% / 13% / 15% of letters 3-10. The middle of the roomiest stretch moves from 0.4 s to 2.3 s between letters on the Moon and from 2.8 s to 3.8 s on the Star Ring. Losses differ by place: full windows on Chang'an, POP and GULP on the Lagoon, ground and DRAGGED on the Moon, hull on the Star Ring. Screenshots show a separate cue for each (flags, TIDE arrow and grouper, lit ring, turning wheel)."
+   },
+   {
+    "metric": "Can each map's rule be learned with the gold line on letters 1-2 only",
+    "score": 5.5,
+    "evidence": "A learner that keeps only what the two taught letters showed (where on screen a tap leads) and plays an unseen day lands 33% / 32% / 19% of letters 3-10 on Chang'an, the Lagoon and the Moon. That equals the random tapper (36% / 28% / 19%). On the Star Ring the lesson carries (65%; 7.23 of 10). What does teach is the new flown path with its reason: in my touch rounds the loss words alone took a naive thumb from 3 to 7 on Chang'an. On first visits to the other maps the same thumb landed 4, 3 and 3, with no postmark on the Moon or the Star Ring. The path is drawn in dark red and is nearly invisible on the Moon's and the Star Ring's black sky (S-b.png)."
+   },
+   {
+    "metric": "A skill that grows over a week, and something to chase after a good round",
+    "score": 6,
+    "evidence": "Growth is real on three maps. The rule learner on an unseen day, with only the lesson / after one day / after three days: Chang'an 4.58 / 6.14 / 7.53; Lagoon 4.22 / 5.73 / 6.48; Moon 3.45 / 4.16 / 5.10; Star Ring flat at 7.23 / 7.64 / 7.59. The chase after a good round is luck. The roomiest stretch of PERFECT taps is 0.02-0.07 s on every letter except Chang'an's first (0.24 s). A 0.06 s thumb is flawless in 43-87% of rounds but gets the gold seal in 2.4-4.1%, while its points sit at p50 6650, p90 6950. The ceiling is 8000 on 14 of 16 days tested and 7850 on the other two. The cards after my two 10-of-10 touch rounds said ONE PERFECT FROM GOLD and 3 PERFECTS FROM GOLD."
+   },
+   {
+    "metric": "Fairness: no impossible or superhuman letter",
+    "score": 8,
+    "evidence": "tools/rescue-check.mjs ends 'all fair; ladder holds; referee agrees' (1240 states, tightest 0.25 s of delivering taps, 0.15 s unbroken). In my runs a 0.03 s thumb delivers 10.00 / 10.00 / 10.00 / 9.97, and no letter falls under 96% for it. The tightest letters met are 0.15-0.17 s (Moon and Star Ring, letters 7-10), which a 0.10 s thumb lands 62-73%. Only PERFECT is beyond a human thumb. Slivers remain: the check reports 24 of 69 Lagoon stretches under 0.10 s. By touch, a thumb pressing about 0.1 s after a tap first works lost three letters in a row after the reopening on Chang'an (HIT THE FRAME, A HAIR EARLY) and on the Star Ring (JUST TOO LATE)."
+   },
+   {
+    "metric": "Come back tomorrow",
+    "score": 5.5,
+    "evidence": "Day 5 by touch (the page opened with ?day=5): the cover is day 1's picture with TODAY · DAY 5, STREAK 1 DAY and NEXT: THE LAGOON. Half of the ten roomiest-stretch middles are within 0.1 s of day 1's, and nothing names what is different today. The album read 4 OF 4 STAMPS; my profile had been taken through all four maps with the test hook, so I did not check how fast a real player fills it. What is left per map is three postmark rings and BEST 2600. The card does show POINTS · BEST 2600 and TOMORROW. The board in this local build is five SAMPLE rows scoring 200-3600 on the Star Ring against my 6650; the Reddit board was not judged here."
+   }
+  ],
+  "overall": 6.6,
+  "wouldPlayAgain": "A second round: yes, and more firmly than in round 3. The flown path with a reason on every loss is the best change in this build. My naive first round was 3 of 10 with seven full windows in a row; the words TOO EARLY and A HAIR LATE were enough to make round two 7 of 10 with a full tower. The main button is now the same map again.\n\nTomorrow: yes for the first visit to each new place, not yet for the return to a place. The first visit to the Lagoon, the Moon or the Star Ring gives a thumb that learned on Chang'an 3-4 letters and often no postmark, because the two taught letters do not carry to the next eight. On a return day the cover looks the same as last time and nothing names what is new. After a flawless round the only thing left is the gold seal, which depends on PERFECT windows of 0.02-0.07 s and so falls by luck (2-4% of rounds for a practised thumb). With seven maps the week has seven first visits, which helps; the second week depends on whether a return has something to aim at.\n\nNot judged: sound, the real Reddit webview and the real board.",
+  "findings": [
+   {
+    "title": "The two taught letters do not carry: a first visit to the Lagoon, the Moon or the Star Ring usually ends with no postmark",
+    "severity": "major",
+    "evidence": "A thumb that repeats what worked on letters 1-2 gets no postmark in 64% of rounds on the Lagoon, 89% on the Moon and 73% on the Star Ring (15% on Chang'an); its letters 3-10 land 21% / 13% / 15%. A learner keeping only what the two gold letters showed plays letters 3-10 no better than a random tapper on Chang'an, the Lagoon and the Moon (33 / 32 / 19% against 36 / 28 / 19%). By touch, a thumb that corrects by the loss words got 7 on Chang'an and then 4, 3 and 3 on the other three maps. The Lagoon's own lesson is tight: its two taught letters have 0.28 and 0.27 s roomiest stretches (Chang'an 0.61 and 0.47 s), and a gold-following thumb lands them only 78% and 84%.",
+    "fix": "Keep the gold line on letters 1 and 2 only. Make letters 3 and 4 of every map the same two throws again, flown without the line and with no hazard yet (first grouper, gust and ring narrowing from letter 5). The timing just learned then earns letters 3 and 4, which is the first postmark and the stamp. Give the Lagoon's two taught letters a roomiest stretch of at least 0.45 s. Add to rescue-check: the repeat-what-worked thumb must reach one postmark in at least 60% of rounds on every map.",
+    "cost": "medium"
+   },
+   {
+    "title": "The relief belongs to letter 6, not to the reopening, so most players meet the reopened tower in the tightest stage",
+    "severity": "major",
+    "evidence": "A 0.15 s thumb meets the reopening on letter 6 in 20-26% of rounds on the Lagoon, Moon and Star Ring; otherwise on letters 7-10. For that thumb the letter after TOWER FULL lands 55% on the Moon (its letters 3-10 average 58%) and 45% on the Star Ring (52%); at 0.10 s it is 73% against 74% and 68% against 70%. A thumb reacting to the hidden 'a tap now delivers' signal lands it 40% on the Moon and 25% on the Star Ring. By touch, both practised rounds that filled the tower lost the next three letters (Chang'an letters 6-8 CLANG, Star Ring letters 7-9 JUST TOO LATE).",
+    "fix": "Tie the breather to the event. The letter thrown right after a full tower (tally already returns `flushed`) always uses stage-0 mouths and iris and the level's breather throw, whichever letter it is; the referee derives it the same way from the taps. In rescue-check, replace the letter-6 test with one on the letter after the reopening: for the 0.15 s thumb it must land at least 10 points above that thumb's letters 3-10 average on every map.",
+    "cost": "medium"
+   },
+   {
+    "title": "After ten of ten the chase is luck: PERFECT cannot be aimed, and every day has the same ceiling",
+    "severity": "major",
+    "evidence": "The roomiest unbroken stretch of PERFECT taps is 0.02-0.07 s on every letter of every map except Chang'an letter 1 (0.24 s). A 0.06 s thumb is flawless in 87 / 50 / 65 / 43% of rounds and gets the gold seal in 2.4 / 2.9 / 4.1 / 3.7%; its points are p50 6650, p90 6950 on Chang'an and the Moon. Only a 0.03 s thumb aiming at PERFECT reaches gold often (96 / 58 / 45 / 57%). Best possible points are 8000 on 14 of 16 days and 7850 on two. My flawless touch rounds ended on ONE PERFECT FROM GOLD and 3 PERFECTS FROM GOLD, with nothing I could do differently.",
+    "fix": "Keep PERFECT as a rare flourish and take it out of the gold seal. Add one aimable goal per tower filling, set by the day's seed and counted by the referee: one pigeonhole wears a gold rim (EXPRESS, +300), and a letter delivered there counts toward gold; stretches for a single named hole are 0.15-0.6 s, so this is skill. Gold seal = ten in and both EXPRESS holes hit. Print the day's ceiling on the card ('6950 OF 8600 TODAY'). Assert in rescue-check that the 0.06 s thumb gets gold in 10-20% of rounds and the 0.15 s thumb under 2%.",
+    "cost": "medium"
+   },
+   {
+    "title": "A return day has nothing new to see or aim at",
+    "severity": "major",
+    "evidence": "Day 5 by touch: same cover as day 1 with TODAY · DAY 5 and STREAK 1 DAY; the album read 4 OF 4 STAMPS (my profile had played all four maps through the test hook). The middles of the roomiest stretches on Chang'an day 1 against day 5 are 0.80 0.79 0.95 0.99 1.10 1.02 1.31 0.57 0.88 1.53 and 0.80 0.79 1.02 0.92 1.04 1.02 1.11 1.18 0.88 1.05 s. The check itself reports that 128 of 400 daily letters are the level's own.",
+    "fix": "Cheapest first: on a return, put the last visit on the cover slip ('LAST TIME 7 IN · 2600') and make the card's goal line the personal one ('2 MORE THAN LAST TIME'). Then one named, visible difference per day drawn from the seed in the place's own force and printed on the slip and the cancellation mark (WEST WIND, SPRING TIDE, RINGS IN REVERSE, WHEEL TURNS BACK), accepted only if it passes isFair.",
+    "cost": "medium"
+   },
+   {
+    "title": "The flown path, which now replaces the gold line, is almost invisible on the Moon and the Star Ring",
+    "severity": "major",
+    "evidence": "S-b.png, frames 6 and 8: the TAP mark and the path of the last letter are dark red on black space; on Chang'an and the Lagoon the same path reads well (S-a.png, S-b.png frames 2 and 4). These are the two maps where the naive thumb scored 3 of 10 by touch. Also on the Moon THE RINGS NARROW is printed across BYE! OVER THE TOP (S-b.png frame 5), and the path ahead of a tapped letter is drawn in gold dots (S-c.png, last frame) while on Chang'an it is white.",
+    "fix": "Draw the flown path in cream with a dark edge on every map, with red only at a miss end and green at a delivery; keep it until the next tap. Move the stage notice (THE RINGS NARROW, THE HATCHES NARROW) to the gap before the throw. Make the after-tap path white on the Moon so no gold line appears after letter 2.",
+    "cost": "small"
+   },
+   {
+    "title": "Chang'an is still above the owner's target, and one count nearly clears it",
+    "severity": "minor",
+    "evidence": "By eye at 0.15 / 0.10 / 0.06 s: 8.58 / 9.40 / 9.85 of 10, flawless in 26 / 61 / 87% of rounds (owner's target for a practised player: 6 to 8). Tapping 1.10 s after every throw lands 6.7 of 10. The check's Chang'an target is met only by its 0.22 s thumb.",
+    "fix": "Leave letters 1-6 as they are. On letters 7-10 narrow the mouths to about 0.75 (the owner's rule allows it; draw the half-closed shutter) and raise the late gust from 0.7 to about 1.0 so the flags change the answer. Aim for 8.5 at 0.10 s and under 6 for the best single count; put both numbers in rescue-check.",
+    "cost": "small"
+   },
+   {
+    "title": "The Moon's rule does not carry from day to day, and the Star Ring's is finished after one day",
+    "severity": "minor",
+    "evidence": "Rule learner on an unseen day after three days of practice: Moon 5.10 against 7.16 when it has replayed that very day, so what is learned is the day, not the place. Star Ring: 7.23 with the lesson only, 7.64 after one day, 7.59 after three. The 0.06 s thumb finds the Moon easier than the Lagoon (9.51 against 9.32). This rests on my learner model (screen cells of 12 units, timing 0.08 s).",
+    "fix": "Moon: show which docking ring lights next (a dim pre-glow 0.4 s ahead) and keep the top-to-bottom order the same every day, so the turn of the magnet is readable. Star Ring: from letter 7 let the seed pick one hatch that stays dark until the wheel has turned once, so late letters need a choice as well as timing.",
+    "cost": "medium"
+   },
+   {
+    "title": "The first card can still read RETURN TO SENDER",
+    "severity": "minor",
+    "evidence": "a-naive1-card.png: fresh profile, warm-up round, 3 of 10, titled RETURN TO SENDER with four empty rings and ONE MORE FOR A POSTMARK.",
+    "fix": "On the warm-up round use a title that does not scold (FIRST DAY ON THE JOB) and keep the goal line; with finding 1 fixed, most first rounds will reach the first postmark.",
+    "cost": "small"
+   }
+  ],
+  "keep": [
+   "The path really flown after every tap with a reason on every loss (THAT ONE WAS FULL / TOO EARLY, POP! UP AND AWAY, DRAGGED ONTO THE RIM, HATCH JUST BEHIND): it took a naive thumb from 3 to 7 on Chang'an in one round, with no gold line after letter 2.",
+   "PLAY CHANG'AN AGAIN as the main button after a weak first round, and PLAY TODAY once the warm-up has gone well.",
+   "Rarity is now right for PERFECT and LUCKY: about 1 PERFECT and under 0.4 LUCKY a round for by-eye thumbs on every map (round 3 had 4.0 and 3.4 on the Moon).",
+   "The ladder for ordinary thumbs: 8.58 / 7.35 / 6.55 / 6.14 at 0.15 s and 9.40 / 8.28 / 7.90 / 7.60 at 0.10 s, with the Moon now clearly above the Lagoon in difficulty for them.",
+   "Skill pays everywhere: random 2.3-4.1 letters, a practised thumb 9.2-9.9, and no single count beats 6.7.",
+   "Letter 6 as a roomier letter and the generous two first letters on Chang'an, the Moon and the Star Ring (96-100%).",
+   "The Star Ring's one rule: it carries from the two taught letters to the other eight (65% with the lesson only), which no other map manages.",
+   "TOWER FULL and ARCHIVE UNLOCKED at the foot of the screen, clear of the courier, and the per-letter archive lines on the Star Ring.",
+   "The fairness floor and the referee: 0.15 s unbroken everywhere, and the referee agreed in all 10 touch rounds."
+  ],
+  "summary": "Fun and replay lens, round 4: overall 6.6 against a bar of 7 (round 3 was 6.2), no blocker. The build earns a second round; a return to the same map does not yet have a reason.\n\nEvidence: about 43,000 simulated rounds at rules level (four maps, three days each, 300 rounds per player per day, plus a rule-learning thumb tested on a fourth, unseen day) and 10 full rounds by real touch in headless Chrome at 390x844. The fairness check ends \"all fair; ladder holds; referee agrees\". The rules and page I measured are the working tree, which was committed as bba2dde while I worked; STEP is 1/120. Sound, the real Reddit webview and the real board were not judged.\n\nLetters delivered of 10, with postmark split 0/1/2/3 in percent:\n\n| Player | Chang'an | Lagoon | Moon | Star Ring |\n|---|---|---|---|---|\n| Random tapper | 4.05 (34/62/4/0) | 3.38 (58/41/1/0) | 2.34 (87/13/0/0) | 2.61 (84/16/0/0) |\n| Repeats what worked on letters 1-2 | 5.05 (15/67/18/0) | 3.37 (64/36/0/0) | 2.99 (89/11/0/0) | 3.23 (73/27/0/0) |\n| Reacts 0.20 s after \"a tap now delivers\" (hidden after letter 2) | 7.54 (9/8/82/1) | 6.60 (0/42/57/0) | 6.21 (2/55/41/2) | 4.94 (13/79/8/0) |\n| By eye, 0.15 s | 8.58 (0/5/69/26) | 7.35 (0/23/73/4) | 6.55 (2/46/50/2) | 6.14 (2/59/39/0) |\n| By eye, 0.10 s | 9.40 (0/0/39/61) | 8.28 (0/5/80/15) | 7.90 (0/14/74/12) | 7.60 (0/21/73/6) |\n| By eye, 0.06 s | 9.85 (0/0/13/87) | 9.32 (0/0/50/50) | 9.51 (0/0/35/65) | 9.20 (0/0/57/43) |\n| Learned the map, 0.03 s | 10.00 | 10.00 | 10.00 | 9.97 |\n\nPERFECT / LUCKY per round and gold seal:\n\n| Player | Chang'an | Lagoon | Moon | Star Ring |\n|---|---|---|---|---|\n| Random | 0.68 / 0.11, 0% | 0.39 / 0.32, 0% | 0.25 / 0.02, 0% | 0.32 / 0.19, 0% |\n| By eye, 0.15 s | 1.18 / 0.04, 1.0% | 0.86 / 0.38, 0.1% | 0.91 / 0.02, 0% | 0.85 / 0.25, 0% |\n| By eye, 0.10 s | 1.36 / 0.02, 1.9% | 1.08 / 0.38, 0.2% | 1.19 / 0.02, 0.6% | 1.13 / 0.31, 0.1% |\n| By eye, 0.06 s | 1.43 / 0.00, 2.4% | 1.54 / 0.34, 2.9% | 1.69 / 0.00, 4.1% | 1.65 / 0.24, 3.7% |\n| Learned, 0.03 s | 2.68 / 0.00, 19.7% | 2.45 / 0.33, 21.2% | 3.38 / 0.00, 47.1% | 2.99 / 0.03, 34.6% |\n\nThe by-eye thumbs are told where the roomiest stretch is, so they are an upper bound on judgement.\n\n- **Curve inside a level:** generous start and tight end hold, and letter 6 is roomier. But the relief is fixed to letter 6; most players meet the reopened tower on letters 7-10, in the tightest stage. On the Moon and the Star Ring the letter after TOWER FULL lands below that thumb's average. The Lagoon's two taught letters land only 78% and 84% for a thumb following the gold.\n- **Map to map:** rises for ordinary aiming thumbs. It does not for the random tapper (Moon below Star Ring), the precise thumb (Moon easier than the Lagoon) or the rule learner (Star Ring easiest). Chang'an is still 8.6-9.9 against the owner's 6-8.\n- **Different judgement:** yes. One count lands at most 6.7 / 5.7 / 5.3 / 3.7, and each map loses letters in its own way.\n- **Learning without the gold line:** the two taught letters alone are worth no more than random tapping on three maps; they carry only on the Star Ring. The flown path and loss words do teach (3 to 7 on Chang'an by touch), but that path is nearly invisible on the Moon and the Star Ring.\n- **Skill over a week:** the rule learner goes 4.6 to 7.5 on Chang'an, 4.2 to 6.5 on the Lagoon and 3.5 to 5.1 on the Moon over three days; the Star Ring is flat from day one.\n- **Something to chase:** weak. PERFECT windows are 0.02-0.07 s, so the gold seal is luck (2-4% for a practised thumb who is flawless in 43-87% of rounds), and the ceiling is 8000 on almost every day.\n- **Impossible or superhuman:** no letter. Only PERFECT is beyond a thumb.\n\nThe three changes most likely to raise the owner's test:\n1. Repeat the two taught throws as letters 3 and 4, without the line, so the first visit to each map earns its first postmark.\n2. Tie the breather to the reopening itself instead of to letter 6.\n3. Replace PERFECT-by-luck in the gold seal with one aimable gold-rimmed pigeonhole per tower filling.\n\nEverything is in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/r4-critic-fun. The simulation output is sim-earth.txt, sim-sea.txt, sim-moon.txt and sim-orbit.txt; the script is sim-players.mjs; the touch driver is drive.mjs; the contact sheets are S-a.png, S-b.png, S-c.png and S-e.png. Nothing under src or existing tools was edited, my tools/tmp-r4fun.mjs is deleted, and Chrome on port 9451 is stopped. tools/tmp-r4feel.mjs is another critic's file and I left it."
+ },
+ {
+  "lens": "first30",
+  "scores": [
+   {
+    "metric": "Seconds to first reaction and first delivery",
+    "score": 8,
+    "evidence": "Fresh profile, real touch, 390x700. The picture is moving at first paint and the pigeon throws 0.74-0.79 s after load (idle throws at 793, 3256, 5758 ms, a loop every 2.47 s). A tap 1.36 s after load gave IN! +100 at 2.68 s. Untouched flights end SPLAT! NO TAP and count nothing. A first visit opens on Chang'an although today is day 4, the Star Ring. Lost points: the first-ever tap can be a counted miss (see findings)."
+   },
+   {
+    "metric": "'About to miss, a tap saves it' understood",
+    "score": 7.5,
+    "evidence": "n390-idle-a.png and n390-idle-b.png: grey dotted path to a red cross at the brazier, gold dotted path into a lit window, gold ring on the letter, TAP NOW! in gold. The grey path now reads on the sunset sky. The cover line changes with the moment: TAP NOW!, TOO LATE in grey (f320-cover.png), WAIT FOR GOLD on the Star Ring (f320-today-cover.png). The Lagoon and Moon covers read the same way (sweep-w1-cover.png, sweep-w2-cover.png)."
+   },
+   {
+    "metric": "Cause and effect of the tap (why this hole)",
+    "score": 7,
+    "evidence": "Better than round 3. After every tap the path to where the letter will end is drawn (gold into a window in a360-tap-n2.png; white dots to a red cross on a shut window in n390-tap-n3.png). After a miss a TAP marker stays where the thumb came down with the path it led to, the open windows flash white, and two lines say why (n390-word-4-THATONEWASFULL.png: THAT ONE WAS FULL / A HAIR EARLY). It still does not carry a newcomer: tapping 0.7 s into every flight gave 4 of 10 at 390x700 and 3 of 10 at 320x568 and in two further rounds. Following the advice lines literally gave 6 of 10 (a360 run)."
+   },
+   {
+    "metric": "Shut holes, the knock, the reopening",
+    "score": 7,
+    "evidence": "Shut windows are red shutters with a sealed slip against dark open ones (n390-letter3-flight.png). The knock is now FULL! in large white for about 0.2 s, then THAT ONE WAS FULL with advice for about 1 s (frame log 20573 to 20776 ms and on). The reopening reads: TOWER FULL! +500 on a gold-ruled band (a360-banner-TOWERFULL.png). Weak points: in the naive round the last five letters all ended THAT ONE WAS FULL with only the top window open; after the reopening, with all five open, the advice-following thumb got HIT THE FRAME three times in a row (letters 7-9)."
+   },
+   {
+    "metric": "Pips, combo and the card",
+    "score": 7,
+    "evidence": "Ten pips with green ticks and red bars, combo x2/x3 in red under the score. Card (n390-card.png, a360-card.png, f320-card.png): rank, place, day and date, points, NEW BEST!, struck stamp, ten squares, N OF 10 IN, the stamp line and one story line. Buttons respond 1.6 s after the last letter. Confusions: '3 MORE FOR A POSTMARK' beside a postmark already struck; four rings with the fourth never named; DELIVERED as the rank for 4 of 10; a gold square with no key on the card."
+   },
+   {
+    "metric": "Where the card's buttons lead a newcomer, today and the album",
+    "score": 5.5,
+    "evidence": "Round 1 card: red main button PLAY CHANG'AN AGAIN, and it does restart Chang'an; the round-3 blocker is fixed. Round 2 card, after 3 of 10 twice (second-card2.png): rank RETURN TO SENDER, red main button PLAY TODAY: STAR RING, line READY FOR TODAY. Pressing it put the same thumb on the Star Ring, which scored 1 of 10. Album (album-390.png, album-pick-lagoon.png): mounts carry stamp names (LAMP NIGHT, HIGH WATER), not place names; stamps are faded to near blank; a map needs two touches (pick, then PLAY DAY 2). Wording: cover NEXT: THE STAR RING, album TOMORROW: CHANG'AN, card TODAY: THE STAR RING, slip ARCHIVE · DAY 2."
+   },
+   {
+    "metric": "Text sizes (measured)",
+    "score": 7,
+    "evidence": "Stage scale 1.083 at 390x700 (canvas 390x693), 1.0 at 360x640, 0.886 at 320x568 (319x568), 0.8 in a 512-high Reddit post (288x512). Smallest canvas lettering is font scale 2, 14 units of cap height: 15.2 / 14 / 12.4 / 11.2 px. Board sheet is DOM text of 10 to 16 px with 36 px-high buttons. Mute key 39x38 px at 320 wide. Card side buttons about 85x27 px at 320 wide, under a comfortable touch height."
+   },
+   {
+    "metric": "No scrolling, nothing cut off at 390x700, 360x640, 320x568",
+    "score": 8.5,
+    "evidence": "Document size equals the window at all three (390x700, 360x640, 320x568); canvas rects y 3.5-696.5, 0-640, 0-568. Cover, card and album are complete at 320x568 (f320-cover.png, f320-card.png, f320-album-cover.png). The round-3 blocker (28 px cut off) is gone and the test row of map buttons is no longer in the page or the Reddit client. One fault: at 320x568 the board's list scrolls inside the sheet and the player's own row opens below the fold as a thin yellow strip (f320-board.png); at 390x700 it is visible (row y 313-334 inside a list ending at 340)."
+   },
+   {
+    "metric": "Reddit feed card (built client, layout only)",
+    "score": 7.5,
+    "evidence": "npm run build passed; dist/client/pigeon.html served locally. With the feed mark at 343x512 and 718x512 (feed343-a.png, feed718-a.png): today's place moving, slip THE STAR RING / TODAY · DAY 4, DAY 4 · THE STAR RING, TEN LETTERS · ONE TAP EACH, a red TAP TO PLAY button; the 288x512 stage is centred with the scene blurred at the sides at 718 wide; a tap plays nothing (phase stays attract); no test buttons, no errors. Without the mark the post opens on Chang'an as a first visit. Lettering is 11.2 px cap height at this size; at 718 wide the stage uses 40% of the width."
+   }
+  ],
+  "overall": 6.8,
+  "wouldPlayAgain": "A second round: yes. The opening works without reading a word, the first card offers the same place again on the big red button, and the TAP marker after a miss made me want to correct my last tap. A third round is where it breaks: after two rounds of 3 of 10 the same red button says PLAY TODAY: STAR RING under READY FOR TODAY, and that round scored 1 of 10. Tomorrow: not yet on what I played. What would bring me back is a round I felt I was learning, and the naive thumb got 3-4 of 10 three times without the game changing what it showed. The stamp and its story line are a real pull, but four stamps do not last a week. Sound was muted and no person other than a script played this build, which contains the play builder's uncommitted changes.",
+  "findings": [
+   {
+    "title": "Confusion 6 (second card, about 60 s in): the main button moves a player who has not learned Chang'an to the hardest map",
+    "severity": "major",
+    "evidence": "Two naive rounds at 390x700 scored 3 of 10 each. Card 2 (second-card2.png): RETURN TO SENDER, red button PLAY TODAY: STAR RING, line READY FOR TODAY; AGAIN is now the small grey button in the place TODAY had. Pressing the red button a second time by habit gave world orbit, and round 3 scored 1 of 10 (miss, miss, in, then seven misses). In src/proto/rescue.ts line 296, warmedUp() is true after two warm-up rounds whatever the score.",
+    "fix": "Promote TODAY to the main button only on skill: two postmarks (7 in) in a warm-up round. Otherwise keep PLAY CHANG'AN AGAIN in red with a goal line such as 'BEAT 450' or '1 MORE FOR A POSTMARK', and keep TODAY as the second button on every card. Never show READY FOR TODAY under RETURN TO SENDER. The main button's position should never change meaning between two cards in a row.",
+    "cost": "small"
+   },
+   {
+    "title": "Confusion 3 (letter 3 onward, about 12 s): the tap moment that just worked stops working, and the last five letters fail the same way",
+    "severity": "major",
+    "evidence": "Naive round at 390x700 (tap 0.7 s into every flight): in, in, in, miss, in, then five misses, each THAT ONE WAS FULL with A HAIR EARLY or TOO EARLY; only the top window was open from letter 6 on. Same thumb at 320x568 and twice more at 390x700: 3 of 10. Page log for letter 4 with two windows open: no delivering tap at all before 0.7 s. The TAP marker and flashing open windows are the right idea, but the advice words are the same on five letters in a row and give no size.",
+    "fix": "Keep the gold line on letters 1-2 only. Make the after-miss lesson point at the open window: draw a short arrow from the TAP marker along the flight path to where the tap should have been (the nearest moment that reaches an open window), and hold it faintly through the next throw. Replace A HAIR EARLY / TOO EARLY with TAP LATER / TAP MUCH LATER (and SOONER). When only one window is left, pulse that window for the first 0.3 s of the flight, as part of the place and not as a tap-now light.",
+    "cost": "medium"
+   },
+   {
+    "title": "Confusion 1 (first touch, 1-3 s): the very first tap can be a counted miss",
+    "severity": "major",
+    "evidence": "Chang'an letter 1, sampled over untouched flights: a tap delivers during 72% of the 1.96 s flight; dead at 0.07-0.13, 0.44-0.49, 1.11-1.17, 1.54-1.57 s and after 1.66 s. A first-ever tap at 0.467 s gave CLANG! (first-B-2.png); one at 1.767 s gave BONK! and the state after it was n 1, marks 'miss', points 0. In the built Reddit page a blind first tap gave HIT THE FRAME / A HAIR LATE with a red first pip (post718-b.png). The cover does say TOO LATE in grey for the late case, at 12-15 px.",
+    "fix": "A first-ever tap should not cost a letter. Either do not start the round on a tap that cannot deliver while the cover is showing (play the bonk, keep the loop going, count nothing), or on a first visit close the gaps on letter 1 so any tap before the last moment reaches a window. Limit this to the cover of the first visit so the rules and the referee are unchanged for counted letters.",
+    "cost": "small"
+   },
+   {
+    "title": "Confusion 4 (letter 7, after TOWER FULL): every window is open, yet three letters in a row hit the frame",
+    "severity": "major",
+    "evidence": "360x640, a thumb that shifts its timing as the advice says: after TOWER FULL! +500 (all five open) letters 7, 8, 9 ended HIT THE FRAME with A HAIR EARLY, TOO EARLY, A HAIR EARLY (a360-word-7-HITTHEFRAME.png). Page log: on letter 9 a delivering stretch ran 0.758-1.017 s and the tap at 1.067 s, 0.05 s after it closed, was told A HAIR EARLY. The moment that should feel like a reward is the longest losing streak of the round.",
+    "fix": "Let the letter right after the reopening be the roomy one in practice as well as in the check: widen its gaps between windows so a tap between two stretches still slides into one. For frame hits, word the advice by the nearest delivering moment in either direction, and draw the frame the letter struck in white for the 1 s the words stay, so 'frame' has a picture.",
+    "cost": "medium"
+   },
+   {
+    "title": "Confusion 7 (first seconds on the Star Ring): the cover's rule is jargon and letter 3 is thrown from somewhere else",
+    "severity": "major",
+    "evidence": "f320-today-cover.png: TAP: MAGNET ON / TAP WITH A HATCH ON YOUR LINE / WAIT FOR GOLD. Following the gold delivered letters 1 and 2 (taps at 1.69 s and 0.37 s). Letter 3 leaves on a different heading (f320-today-pre2.png); the same 0.37 s tap gave TOO LATE / IT HAD GONE BY twice. On letter 1 a tap delivers during 43% of the flight, in three separate stretches.",
+    "fix": "Keep WAIT FOR GOLD. Reword the rule as what the eye does: 'TAP WHEN A LIT HATCH CROSSES THE LINE'. On letters 3-10 thicken the letter's dashed line to the hub and its mark on the rail (already part of the place) so the crossing is easy to see at 12 px scale. Do not change letter 3's heading from letter 2's; start changing the throw from letter 4.",
+    "cost": "small"
+   },
+   {
+    "title": "Confusion 8 (album and cover): places are hidden behind stamp names and four different words for the calendar",
+    "severity": "minor",
+    "evidence": "album-390.png and album-pick-lagoon.png: mounts read LAMP NIGHT, HIGH WATER, BLUE HOME, RING ARCHIVE; the place name appears only after a mount is picked; unearned stamps are faded to near blank; playing the Lagoon takes a touch on the mount and a second on PLAY DAY 2. Cover says NEXT: THE STAR RING and WARM-UP ROUND, album says TOMORROW: CHANG'AN, card says TODAY: THE STAR RING, slip says ARCHIVE · DAY 2. The owner has already reported that changing map is too hidden.",
+    "fix": "The queued MAPS entry should show the place name first (CHANG'AN, with the stamp name small), one touch to play, and difficulty as one to four pips. Use two words only: TODAY and TOMORROW. On the first-visit cover say 'WARM-UP · THEN TODAY: THE STAR RING'. Show unearned stamps as a clear grey silhouette rather than a faded colour print.",
+    "cost": "medium"
+   },
+   {
+    "title": "Confusion 5 (first card): the postmark goal and the rank do not match what is shown",
+    "severity": "minor",
+    "evidence": "n390-card.png: one red postmark, three empty rings, '3 MORE FOR A POSTMARK', rank DELIVERED for 4 of 10. a360-card.png: 'ONE MORE FOR A POSTMARK' beside one already struck. The fourth ring is drawn differently and never named. A gold square appears with no key (second-card2.png).",
+    "fix": "Word it '3 MORE LETTERS FOR POSTMARK 2'. Put 4, 7, 10 under the three rings and a small star in the fourth. Use a modest rank under 5 of 10 (for example 'A START'). Add a one-line key only when a gold or blue square is on the card.",
+    "cost": "small"
+   },
+   {
+    "title": "Confusion 9 (board on a small phone): the player's own row opens out of sight",
+    "severity": "minor",
+    "evidence": "f320-board.png at 320x568: the list shows five SAMPLE rows and then a thin yellow strip; the row '6 You 300' is only seen after scrolling the inner list (f320-board-bottom.png). The header says ARCHIVE BOARD · DAY 1 for a first delivery. Smallest text on the sheet is 10 px.",
+    "fix": "On opening, scroll the player's row into view (or pin it above the list). Call the first-visit board WARM-UP BOARD or DAY 1 BOARD. Raise the 10 px text to 12 px.",
+    "cost": "small"
+   },
+   {
+    "title": "Confusion 10 (played inside a 512-high Reddit post): lettering is 11 px and the stage is 288 px wide",
+    "severity": "minor",
+    "evidence": "Built client at 343x512 and 718x512: canvas 288x512, scale 0.8, so scale-2 lettering has 11.2 px cap height (feed343-a.png, post718-b.png). Since 0.0.4 a tap can start play inside the small post when it does not open full size, so whole rounds may be played at this size. Judged outside Reddit; the real webview height was not measured.",
+    "fix": "On the feed card and when playing in the small post, draw the two cover lines and the miss words at font scale 3 where they fit (TEN LETTERS · ONE TAP EACH fits at scale 2 only; split it over two lines). Measure the real post height on a phone and confirm which path the owner's tap takes.",
+    "cost": "small"
+   },
+   {
+    "title": "For the owner to rule on: a gold path is drawn after the tap on letters 3 to 10",
+    "severity": "minor",
+    "evidence": "a360-tap-n2.png (letter 3) and a360-tap-n9.png (letter 10): once the tap is made, a gold dotted path runs from the letter into the window it will reach. It appears only after the tap, so it does not tell the player when to tap, and it makes cause and effect clear. The owner's rule says the gold preview line shows on letters 1 and 2 only and must not come back in any colour; whether an after-tap path counts is the owner's call. src/proto/rescue.ts draws it under `taught || m.tapped`.",
+    "fix": "Ask the owner. If it counts as the preview, keep only the white trail behind the letter after letter 2 and the TAP marker after a miss. If it does not, keep it: it is the clearest link between the tap and the window.",
+    "cost": "small"
+   }
+  ],
+  "keep": [
+   "The opening: no menu, a throw 0.75 s after load, and a first delivery 2.7 s after load from a tap made on sight.",
+   "The gold line, lit window and gold ring on letters 1 and 2 only, with the cover line that switches between TAP NOW!, TOO LATE and WAIT FOR GOLD.",
+   "The TAP marker left where the thumb came down after a miss, with its path and the open windows flashing: the right replacement for the gold line.",
+   "FULL! in large white followed by THAT ONE WAS FULL: the shut rule now has a word that stays on screen.",
+   "TOWER FULL! +500 on its gold-ruled band.",
+   "The first card's main button: PLAY CHANG'AN AGAIN, and a first visit opening on Chang'an whatever the date.",
+   "The layout: no scrolling and nothing cut off at 390x700, 360x640 and 320x568, and the test row of map buttons gone from the shipped pages.",
+   "The feed card: today's place moving, day and place, TEN LETTERS · ONE TAP EACH, one red TAP TO PLAY, the scene blurred at the sides on a wide post.",
+   "The postcard with its struck stamp and one story line, and '4 LETTERS IN EARNS IT' when the stamp is not earned.",
+   "The cover's whole bottom band now rescues; only the ALBUM corner is a button."
+  ],
+  "summary": "First thirty seconds and clarity score 6.8, just under the bar of 7, with no blocker; both round-3 blockers in this lens are fixed. The fairness check ends \"all fair; ladder holds; referee agrees\", and there were no page errors in any run.\n\n**How it was played:** headless Chrome with real touch at 390x700, 360x640 and 320x568, fresh profile each time. Runs covered idle loops, six full rounds (four with a fixed-timing thumb, one following the game's advice, one on the Star Ring), first-tap tests, the card, board, album and the TODAY path. The built Devvit client was opened at 343x512 and 718x512 with and without the feed mark. Sound was muted. The build under test includes the play builder's uncommitted changes, and `npm run build` rewrote `dist/client` as the task asked.\n\n**What clears the bar:**\n- **Opening:** throw at 0.75 s, first delivery at 2.7 s, nothing to read.\n- **Layout:** nothing scrolls or is cut off at the three phone sizes.\n- **Feed card:** reads correctly at both widths and plays nothing on a tap.\n- **Miss feedback:** the TAP marker, the path and the flashing open windows are a real answer to \"why this hole\".\n\n**What holds it under 7, in the order a newcomer meets it:**\n1. **First tap:** it can be a counted miss. A tap delivers during 72% of letter 1's flight, and a late or between-windows tap puts a red pip on letter 1.\n2. **Letter 3 onward:** the timing that just worked stops working. The fixed-timing thumb scored 4, 3, 3 and 3 of 10, with the last five letters failing the same way.\n3. **After TOWER FULL:** with every window open, the advice-following thumb hit the frame three times running.\n4. **First card:** the postmark line contradicts the rings beside it.\n5. **Second card:** after two rounds of 3 of 10 the red button becomes PLAY TODAY: STAR RING under READY FOR TODAY. The next round scored 1 of 10.\n6. **Star Ring cover:** the rule is jargon, and letter 3 is thrown on a new heading.\n7. **Album:** it shows stamp names instead of places, needs two touches per map, and the calendar goes by four different words.\n8. **Board at 320 wide:** the player's own row opens out of sight.\n9. **Inside a 512-high Reddit post:** lettering is 11 px.\n10. **After-tap gold path on letters 3-10:** needs the owner's ruling against the gold-line rule.\n\nThe cheapest gains are items 5 and 1; item 2 is the one that decides whether a player comes back tomorrow.\n\nScreenshots and drivers are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/r4-critic-first30"
+ },
+ {
+  "lens": "feel",
+  "scores": [
+   {
+    "metric": "Timing integrity: referee agreement and true speed on any frame rate",
+    "score": 8.5,
+    "evidence": "13 full rounds by real touch at 390x844 (Chang'an 4, Lagoon 3, Moon 3, Star Ring 3; clean and sloppy thumbs): the page's agree flag was true and JSON of score equalled JSON of judged (every field) in all 13; 12 more rounds through tapNow on a replaced requestAnimationFrame also agreed; no page errors. STEP is 1/120 in src/game/rescue.ts. Nine untapped letters of Chang'an took 20.96 / 20.98 / 21.01 / 21.04 / 21.16 s of wall time at 250 / 125 / 60 / 30 / 20 fps (Moon 25.04 to 25.42 s), so speed holds within 1%. At 15 fps it took 27.86 s (1.33x slow) because advance() caps a frame at 50 ms. tools/rescue-check.mjs ends 'all fair; ladder holds; referee agrees'."
+   },
+   {
+    "metric": "Tap response and the rescue moment",
+    "score": 6.5,
+    "evidence": "Frame strip f-tap.png (60 fps recording): the word UMBRELLA!, a burst and the opened canopy are on the first frame after the touch lands; code gives a 70 ms hold and shake 3. But the rescued thing is still the smallest object on screen: the opened umbrella is about 14 px wide under a word five times its width (s-e1-zoom.png), and on the Star Ring the capsule is a 10 px dot for a 2 s swing (f-swing.png). Round 3's finding 'the rescue itself is the smallest thing on screen' is not addressed. Input: a touch about 80 ms before throw 2 was dropped (tapped=false after the throw); a touch on the first frame of letter 3 was taken as the tap at step 4 (0.03 s), which wastes the letter; a touch 0.2 s into the card was dropped."
+   },
+   {
+    "metric": "Tempo across the round",
+    "score": 7,
+    "evidence": "Measured per letter by touch. The pause between letters now falls through the round: Chang'an 0.70, 0.62, 0.56, 0.53 s then 0.47, 0.46, 0.38, 0.34 s; Moon down to 0.24 s (0.18 s in a sloppy round); flight rate rises 1.00 to 1.12. The reopening takes 1.6 s. Round length with ten delivered: Chang'an 26.3 s, Moon 30.5 s, Lagoon 32.7 s, Star Ring 40.5 s. A doomed letter is hurried at up to 7.7x. Weak point: on the Star Ring letters 3 to 10 the widest window comes 2.8 to 4.0 s after the throw and the swing adds about 2 s, so letters 3, 8 and 10 lasted 5.7, 5.3 and 5.6 s; the hardest map is also the slowest and its last letter is its longest, so tempo does not rise there."
+   },
+   {
+    "metric": "Slow motion",
+    "score": 6.5,
+    "evidence": "Now rationed and only after the tap. A clean Chang'an round used 0.92 s in total, on letters 5 (last open pigeonhole) and 10 only; the Lagoon 1.85 s, the Moon 0.90 s, the Star Ring 1.08 s. Round 3's 'slow motion on every letter' is fixed for a good round. In sloppy rounds it comes back on the losses: Moon sloppy round, slow motion on 6 of 10 letters (2.47 s), five of them letters that then struck a rim and were lost (DRAGGED ONTO THE RIM x4, HIT THE FRAME); Lagoon sloppy 2.83 s. nearThing() counts any knock on an open frame as tense, so a struggling player watches most of his failures slowly while a good player gets almost none."
+   },
+   {
+    "metric": "Suspense of the approach",
+    "score": 5.5,
+    "evidence": "On every letter, not only 1 and 2, a dotted forecast of the whole remaining path is drawn the instant the letter is tapped: gold when it will go in, white when it will not (src/proto/rescue.ts: `if (gold && m && (taught || m.tapped))`; seen on letters 3 and 7 in e1-L3-tap.png, e1-L7-tap.png, s-e1-zoom.png, and for the whole 2 s Star Ring swing in f-swing.png). The outcome is therefore known 0.7 to 2 s before the letter arrives; the approach, the slow motion on a near thing and the last-pigeonhole letter carry no doubt. It also sits close to the owner's rule that the gold line is not to come back after letter 2 in any colour (it is after the tap, so it is not a tap aid, but it is the same gold dots)."
+   },
+   {
+    "metric": "Entering, knock and miss",
+    "score": 7,
+    "evidence": "Entry (f-entry.png): hold, flash, burst, door shuts with a letter slot, word and points. The path really flown stays for about a second with a TAP ring where the touch was (white when in, red when lost), which reads at a glance in s-moon.png and s-orbit.png. Every loss gave a cause and a direction: HIT THE FRAME / A HAIR EARLY, GULP! FISH FOOD / A HAIR LATE, DRAGGED ONTO THE RIM / TOO LATE, HATCH JUST BEHIND / A HAIR EARLY, DRIFTED AWAY / NO TAP. Faults: the word PERFECT! at scale 4 is drawn over the pigeonhole the letter is entering (f-entry.png); the reason of a loss shares one text slot with everything else, so with pauses of 0.2 to 0.3 s late in a round the next throw's LAST LETTER! or the next tap word replaces it after about 0.3 to 0.7 s of its 1.35 s; the TAP label is cut by the screen edge on the Star Ring (s-orbit.png)."
+   },
+   {
+    "metric": "Peaks: full tower, letter 10, card, gold",
+    "score": 7,
+    "evidence": "f-full.png: fifth door shuts, picture holds, banner TOWER FULL! +500 at the foot of the screen (no longer over the courier), doors swing open one by one from 0.55 to 1.1 s, next throw at 1.6 s. f-last.png: LAST LETTER! on the throw, then ALL TEN IN!, two showers, a longer hold; the card arrives 2.1 s later (2.56 s to usable; 1.9 s with no reopening), points count up for 0.8 s. f-goldcard.png: the fourth ring is struck as a large gold coin with a white flash 0.85 to 1.06 s after the card, then settles. Code now calls fanfare, seal and best. Remaining: after 1.3 s the card is a still picture and it covers the courier, so the dance exists only in the 1.5 to 2.1 s before the card; when letter 10 also fills the tower its picture is the same band and door sequence as letter 5."
+   },
+   {
+    "metric": "Is the pigeon alive",
+    "score": 6.5,
+    "evidence": "f-windup.png: between throws he turns, takes a letter in hand about 250 ms before release, swings and releases, then looks after it. s-e1-zoom.png: cheer hop on a delivery, wings-up pose in the full-tower dance, drawn 1.2x. While the letter flies (two thirds of every round) he holds one pose with a fixed lean of 0.25; he does not follow the letter, does not react to slow motion, and combo 9 looks like combo 1. On the three scene-drawn maps the dance is the single 'cheer' pose (code: pose = dancing ? 'cheer'), so stomp-twirl-bow exists on Chang'an only."
+   },
+   {
+    "metric": "Sound (read from code; headless Chrome is muted)",
+    "score": 6,
+    "evidence": "SFX in src/proto/rescue.ts: a tap sound per map, a delivery note that climbs a pentatonic scale with the combo (the one audible tempo signal), a wooden knock, per-cause losses (honk, gulp, chomp, poof), a bell and one rising note per reopening door, two drum strokes for the last letter, fanfare, stamp thuds, seal and best. Missing: any bed for the place, any sound when slow motion begins, any sound for a broken combo. Every voice goes straight to ac.destination with no compressor; on a tenth letter that fills the tower inHole (gains 0.18+0.13+0.2), fanfare (0.15 x4), towerFull (0.12+0.08+0.2) and five door notes (0.16) start within a second, so clipping is likely on a phone speaker. Not heard by me."
+   }
+  ],
+  "overall": 6.8,
+  "wouldPlayAgain": "A second round: yes. A round is 26 to 33 seconds on the first three maps, the tap answers on the next frame, every loss tells me early or late, the pauses shorten audibly and visibly toward letter 10, and a letter is flying again about 2.1 s after the last one lands if I touch through the card. Tomorrow: probably, for a few days, and more for the new place than for the feel. What holds the feel under the bar is that the best second of each letter has no doubt in it: the gold or white dotted line tells me the result the instant I tap, on all ten letters, so the approach is a wait and not a held breath; the thing I rescue is a 14 px umbrella; and the Star Ring, the map that should be the summit, is the slowest (40 s, last letter 5.6 s). Fix those three and I would call it 7.5.",
+  "findings": [
+   {
+    "title": "The outcome is shown the instant the letter is tapped, on all ten letters, so the approach has no suspense",
+    "severity": "major",
+    "evidence": "src/proto/rescue.ts draw(): `if (gold && m && (taught || m.tapped))` draws the rest of the tapped letter's path as gold dots when it will go in and white dots when it will miss. Seen by touch on letters 3 and 7 of Chang'an (e1-L3-tap.png, e1-L7-tap.png, s-e1-zoom.png) and through the whole 2 s swing on the Star Ring (f-swing.png). The result is known 0.7 to 2 s before the letter lands; slow motion on a near thing then slows something already decided. It is also the same gold dotted line the owner limited to letters 1 and 2 ('do not bring it back later, in any colour'), though here it appears after the tap and is in the build the owner played.",
+    "fix": "After the tap, draw the forecast on letters 1 and 2 only (the lesson). From letter 3 draw nothing ahead of the letter: the trail behind it and the after-the-fact trace with the TAP ring already explain the result once it has happened. On the Star Ring keep only the short carried arc behind the capsule. Then the near-thing slow motion and the last-pigeonhole letter become real held breaths. Ask the owner to confirm, since it touches his rule.",
+    "cost": "small"
+   },
+   {
+    "title": "The rescue is still the smallest thing on screen",
+    "severity": "major",
+    "evidence": "s-e1-zoom.png and f-tap.png: the opened umbrella is about 14 px wide and the envelope about 12 px, under the word UMBRELLA! at about 100 px. On the Star Ring the tapped capsule is a 10 px dot for the whole swing (f-swing.png). Unchanged from round 3. This is the one action of the game and the moment the owner's proposal calls 'enjoy every tap'.",
+    "fix": "Picture only, rules untouched: draw the tapped letter and its carrier at 2x to 2.5x with a three-frame pop that overshoots (canopy to 130% then settle, bubble swell, jet flare, magnet halo), and keep it large until it lands. Drop the tap word to scale 2 and put it beside the path, not above the letter. This is also the place for the owner's oil-paper umbrella (vermilion canopy, bamboo ribs), which is not readable at 14 px.",
+    "cost": "medium"
+   },
+   {
+    "title": "The Star Ring is the slowest map and its last letters are its longest",
+    "severity": "major",
+    "evidence": "Ten delivered by touch: Chang'an 26.3 s, Moon 30.5 s, Lagoon 32.7 s, Star Ring 40.5 s and 41.1 s. Star Ring letters 3, 6, 8, 10 lasted 5.67, 4.76, 5.28, 5.57 s; the widest window opens 2.8 to 4.0 s after the throw (rules table: tap at 3.74, 3.61, 3.67, 3.08, 3.40, 2.81, 3.17 s) while the capsule drifts to the bottom corner of the screen, then the swing takes about 2 s. An untapped capsule takes 3.3 to 4.0 s to leave. Pauses shorten here as elsewhere (0.58 to 0.28 s) but they are a tenth of the letter.",
+    "fix": "Keep the form. Retune RING_PHASE for letters 3 to 10 so the first fair window with five hatches open comes within about 1.5 s of the throw (the wheel is already faster late: 1.85 to 2.30 rad/s), and raise the draw-in speed late in the level (RING.draw 100 toward 140 on letters 7 to 10) so the swing shortens as the level climbs. Once the capsule has passed its last saving step, end it within 0.5 s as on the other maps (now 1.5x only after a tap). Target: a ten-letter Star Ring round near 32 s, each of letters 8 to 10 shorter than letter 3. Keep rescue-check passing.",
+    "cost": "medium"
+   },
+   {
+    "title": "Slow motion now falls mostly on the losses of a struggling player",
+    "severity": "major",
+    "evidence": "nearThing() returns true for any forecast knock on the frame of an open pigeonhole. Moon, sloppy thumb (taps within 0.22 s of the best step): slow motion on 6 of 10 letters, 2.47 s, five of them lost (DRAGGED ONTO THE RIM x4, HIT THE FRAME x1). Lagoon sloppy: 2.83 s and 2.18 s. Clean rounds: 0.9 to 1.85 s, on letters 5 and 10 almost only. So a beginner's round is slower and dwells on each failure, and an expert's round has almost no slow moments at all.",
+    "fix": "Slow only what can still go either way to the eye and ends well, or is the round's own peak: a delivery within 4 px of a mouth edge, a LUCKY, an in-off-a-knock, the last open pigeonhole, letter 10. A knock that ends in a loss plays at flying speed with its 90 ms hit-stop, which is already there. With the forecast line gone (first finding) the near-in slow motion will carry real doubt.",
+    "cost": "small"
+   },
+   {
+    "title": "Touches just before a throw are dropped, and a touch on the first frames of a flight burns the letter",
+    "severity": "minor",
+    "evidence": "input.mjs by real touch: a touch about 80 ms before throw 2 left the letter untapped; a touch on the first frame of letter 3 was recorded as the tap at step 4 (0.03 s), before any window on that letter. Late in a round the pause is 0.18 to 0.34 s, so an eager thumb lands in exactly these two places. A touch 0.2 s into the card (0.45 s lock) was dropped, and one 0.2 s after the last letter did nothing (0.5 s guard).",
+    "fix": "Ignore touches in the first 0.08 s of a flight where no map has a window that early (check the Moon's letter 8, whose window is centred at 0.14 s, and exempt it or shift it), with a small shake of the courier as the answer. Do not buffer a pre-throw touch into a tap. On the card, remember a touch made during the lock and apply it when the lock ends.",
+    "cost": "small"
+   },
+   {
+    "title": "The reason for a loss is overwritten when the tempo is high",
+    "severity": "minor",
+    "evidence": "One text slot (`word`) holds the tap word, the delivery word, the loss reason and LAST LETTER!. A reason is given 1.35 s, but with pauses of 0.18 to 0.34 s on letters 8 to 10 the next throw's LAST LETTER! replaces a ninth-letter reason after about 0.3 s, and any tap replaces it with UMBRELLA!/JET!. Moon sloppy round: letter 9 lost with DRAGGED ONTO THE RIM / TOO LATE, pause 0.29 s, then LAST LETTER!.",
+    "fix": "Give the loss reason its own slot, drawn low near where the letter was lost, so it lives its full 1.35 s beside the next throw; put LAST LETTER! in the banner band at the foot of the screen.",
+    "cost": "small"
+   },
+   {
+    "title": "The courier is still while the letter flies, and the card hides him",
+    "severity": "minor",
+    "evidence": "drawCourier(): during a flight the only state is lean 0.25. f-last.png and f-goldcard.png: from 1.3 s after the card nothing on screen moves, and the card (y 80 to 538) covers the courier, so the postmark dance is seen only in the 1.5 to 2.1 s before the card. On the Lagoon, Moon and Star Ring the dance is one 'cheer' pose handed to the scene.",
+    "fix": "From the clock only: head or lean follows the letter's height while it flies; a cocky foot-tap between throws from combo 5 and a slump when a combo of 3 or more breaks; on the card, draw the dancing courier small on the card's empty lower-left corner or beside the stamp, looping, and keep him going after the seal is struck. The scenes are not to be edited by play builders, so on the three scene-drawn maps vary hop, squash and facing around the pose the scene already draws.",
+    "cost": "small"
+   },
+   {
+    "title": "Sound has no bed, no cue for slow motion or a broken combo, and no limiter",
+    "severity": "minor",
+    "evidence": "Read from code (not heard): SFX has no ambient voice, nothing is played when rate drops to 0.45, nothing marks a combo of 3 or more breaking; every tone and hiss connects straight to ac.destination. On a tenth letter that fills the tower, inHole, fanfare, towerFull or archive (nine notes plus two bells) and five door notes start inside one second.",
+    "fix": "Route everything through one DynamicsCompressor. Add a falling filter sweep when slow motion begins, a two-note fall when a combo of 3 or more breaks, and one quiet generated bed per place ducked on events. Then one pass on a real phone inside the Reddit app with sound on, which nobody has done yet.",
+    "cost": "small"
+   },
+   {
+    "title": "Small picture faults in the moments that matter",
+    "severity": "minor",
+    "evidence": "f-entry.png: PERFECT! at scale 4 is drawn over the pigeonhole being entered. s-orbit.png: the TAP label of the trace is cut by the right edge. f-last.png against f-full.png: when letter 10 also fills the tower, its picture is the same band and door sequence as letter 5. Chang'an with taps up to 0.22 s off still gave 10 of 10 three times, once with four accidental PERFECTs and a gold seal (x0), so the first map's top mark can still arrive by chance.",
+    "fix": "Place the delivery word on the side of the mouth away from the letter's path. Clamp the TAP label inside the screen. On an all-ten finish add one thing the mid-round reopening does not have (every lantern or light of the tower on at once, the courier's bow). Leave Chang'an's forgiveness to the fun critic, but check the gold rate there again.",
+    "cost": "small"
+   }
+  ],
+  "keep": [
+   "The rising tempo: pauses fall from 0.70 s to 0.34 s (0.24 s on the Moon) and flights quicken to 1.12x, with a 1.6 s breath at the reopening.",
+   "Slow motion rationed to 0.5 s a letter (0.8 s on the tenth), never before the tap; a clean round uses about one second in total.",
+   "The path really flown, left for a second with a ring where the tap was, white for in and red for lost, and a two-line reason with A HAIR EARLY / A HAIR LATE on every loss.",
+   "A doomed letter leaves at up to 7.7x; an untapped round costs about 2.3 s a letter.",
+   "The full-tower beat: hold, banner at the foot of the screen clear of the courier, doors opening one by one with a rising note each.",
+   "LAST LETTER!, ALL TEN IN!, the fanfare, and the gold seal struck large on the card with its own sound.",
+   "The delivery note that climbs a scale with the combo.",
+   "Fixed 1/120 s steps counted as whole steps for flights and pauses: speed is true from 20 to 250 fps and the referee agreed on every field in 25 rounds.",
+   "The courier's wind-up with the letter in hand, release, cheer hop and wings-up dance.",
+   "Retry speed: touch through the dance and the card and a letter is flying about 2.1 s after the last one landed."
+  ],
+  "summary": "Feel, juice and pacing, round 4: overall 6.8, up from 6.3, still just under the bar of 7. No blocker.\n\nI tested the build made at 13:53 from the working tree, which is the same source later committed as bba2dde. The play builder's work turned out to be complete, not half done: the fairness check ends \"all fair; ladder holds; referee agrees\". Sound was read from code only, because headless Chrome is muted.\n\n**What I did**\n- 13 full rounds by real touch at 390x844 over all four maps, with clean and sloppy thumbs.\n- Two rounds recorded at every frame (1,870 and 2,789 frames) and cut into strips of the wind-up, tap, entry, full tower, tenth letter, card, gold seal and the Star Ring swing.\n- 12 rounds on a replaced frame clock at 250, 125, 60, 30, 20 and 15 fps.\n- A touch test for dropped inputs.\n\n**What is now solid**\n- **Timing integrity (8.5):** the referee agreed with the page on every field in all 25 rounds, with no page errors. Speed holds within 1% from 20 to 250 fps; at 15 fps it runs 1.33x slow because of the 50 ms frame cap.\n- **Tempo (7):** the pause between letters falls from 0.70 s to 0.34 s on Chang'an and to 0.24 s on the Moon. Rounds with ten delivered take 26 s (Chang'an), 31 s (Moon) and 33 s (Lagoon).\n- **Slow motion in a clean round:** about 0.9 s in total, on the last open pigeonhole and the tenth letter.\n- **Peaks (7):** the full tower, the tenth letter and the gold seal each have their own beat, and the banner no longer covers the courier.\n- **Losses (7):** every one says why, and whether the tap was early or late.\n\n**What keeps it under 7**\n1. **No suspense on the approach (5.5).** The instant a letter is tapped, its whole remaining path is drawn in gold if it will go in and white if it will miss, on all ten letters. It is also the same gold dotted line the owner limited to letters 1 and 2, so the fix needs his word.\n2. **The rescue is tiny.** The opened umbrella is about 14 px wide and the Star Ring capsule a 10 px dot; this round-3 finding was not addressed.\n3. **The Star Ring is the slowest map.** A round takes 40 s and its tenth letter 5.6 s, so tempo does not rise on the summit.\n4. **Slow motion lands on a struggling player's losses.** A sloppy Moon round had it on 6 of 10 letters, five of them lost.\n\nSmaller: touches just before a throw are dropped and one on the first frame burns the letter; a late loss reason is overwritten after about 0.3 s; the courier is still during flights and hidden by the card; sound has no limiter.\n\nEverything is in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/r4-critic-feel — per-letter timings in runs.jsonl, frame strips f-*.png, contact sheets s-*.png, drivers play.mjs, cast.mjs, fps.mjs and input.mjs. I edited nothing under src or existing tools; my one temporary script in tools is deleted and Chrome is stopped."
+ },
+ {
+  "lens": "judge",
+  "scores": [
+   {
+    "metric": "Hook (first 60 seconds)",
+    "score": 7,
+    "evidence": "Built Reddit client served locally against the real /api/pp routes, 390x844, real touch. One second after load Chang'an was moving with a letter in flight, the gold line, a lit window and TAP: OPEN THE UMBRELLA (reddit1/cover-1s.png). The first tap delivered. It then drops: a first-timer thumb (follows gold on letters 1-2, repeats that timing) landed 3 of 10 in 19 s, with THAT ONE WAS FULL / TOO EARLY seven times in a row, and the first card was RETURN TO SENDER (reddit1/r1-card.png)."
+   },
+   {
+    "metric": "Delightful UX (criterion)",
+    "score": 6.8,
+    "evidence": "Rounds took 15-36 s. The main card button put a new letter in the air 0.66 s after the touch. After a tap a dotted trail shows where the letter went (r1-L3.png), and every miss names its cause (HIT THE FRAME / A HAIR LATE, THE SHUTTER WAS SHUT, JUST TOO LATE / IT HAD GONE BY). After a weak warm-up the red button is now PLAY CHANG'AN AGAIN; after 7 of 10 it becomes PLAY TODAY: STAR RING. Against it: the first card still says RETURN TO SENDER, the Star Ring miss caption is grey on the ring and nearly unreadable (r4-L5.png), and there is still no visible way to pick a map except through the album. Sound not heard (muted)."
+   },
+   {
+    "metric": "Polish (criterion)",
+    "score": 7,
+    "evidence": "The test row of map buttons is gone and nothing is clipped: the canvas fills 360x640 exactly, sits whole at 390x844 and 936x684 (post-360x640.png, post-desktop-936x684.png). The feed card is a designed state: DAY 4 · THE STAR RING / TEN LETTERS · ONE TAP EACH / TAP TO PLAY over the moving scene with blurred side bands (feed-375x512.png). 14 full rounds with no page errors, and the referee agreed every time. Types pass and lint has 0 errors (20 warnings). Faults: 10 of 10 is still titled DO THAT AGAIN! (ladder-2-card.png), and the album reads 4 OF 4 STAMPS after one sitting (album.png)."
+   },
+   {
+    "metric": "Reddit-like and community-minded (criterion)",
+    "score": 5.5,
+    "evidence": "The board is now real: with three other players seeded through the real /round route it showed ann 3600, bob 3200, cat 500 and judge_r4 YOU 450, with their lines, and no SAMPLE rows or 'not people' notice (board-line.png). My line was saved by POST /line. Outside the board, nothing from other people reaches the screen: /today returned crowd (3 players, 21 letters), office, week, yesterday and the daily question, and src/proto/rescue.ts reads none of them (grep: no office, crowd, yesterday, question or presence). COPY AS COMMENT only copied text; the mock recorded 0 comments and the page never calls store.comment. No flair, snoovatar or other Reddit feature is used."
+   },
+   {
+    "metric": "Fresh recurring content (criterion)",
+    "score": 5,
+    "evidence": "Four maps cycle by day % 4. Playing the three archive days in one sitting earned every stamp: the album read 4 OF 4 STAMPS and the cover ALBUM 4/4 on day 4 (album.png, post-360x640.png). The rescue-check output says 272 of 400 letters differ from the level's own over 40 days, but no day has a visible, named difference. The seven-map week is a plan, not a build."
+   },
+   {
+    "metric": "Daily retention",
+    "score": 5.5,
+    "evidence": "Seen working on the server path: STREAK 1 DAY and TOMORROW: CHANG'AN on the card (r3-card.png), streak and next map on the cover, per-map best in the album. The server keeps streak, best per day and a post-office count per day and week (32 server tests pass), but the count is not shown. Nothing on screen changes because other people played, and nothing is left to collect after day four."
+   },
+   {
+    "metric": "Originality",
+    "score": 6.5,
+    "evidence": "Played, it is not Knife Hit or aa: the throw is automatic and the one tap is a rescue whose meaning changes by place (umbrella in wind, bubble in a tide with a grouper at the window in ladder-1-100-L7.png, a magnet on a turning ring). Against Hookline the places, stamps and postcard are the difference; the one-button timing core is the same family."
+   },
+   {
+    "metric": "Portrait fit",
+    "score": 7.5,
+    "evidence": "Measured canvas boxes: 360x640 fills the window exactly; 390x844 gives 390x693 with 75 px bands above and below; 936x684 (the owner's desktop inline box) gives 384x684 centred; 375x512 gives 288x512 centred, whole, with no scroll at any size. Card buttons are 30-36 units tall, slightly small for a thumb."
+   },
+   {
+    "metric": "Launch readiness (scored apart, not in overall)",
+    "score": 6,
+    "evidence": "Up from 3. The server is real code: routes today / round / board / line / comment, a referee that replays taps, one row per player in a Redis sorted set, rate limits, a word filter, moderator line removal, a daily post with lock and pinned question, and a frozen calendar. `npm run test:unit` passes 32 of 32; types pass; my 14 rounds were all accepted by POST /round with the referee agreeing. Open risks: the working tree (rules version 5, about 540 changed lines) is uncommitted and not uploaded, while Reddit runs 0.0.4 on version 4; nobody has confirmed a real user name on the real board; the comment route is unreachable from the page; an archive post plays today's map, not its own; no video exists; the demo subreddit is private."
+   }
+  ],
+  "overall": 6.5,
+  "wouldPlayAgain": "A second round: yes. The red button is now the same map again, the letter is back in the air in 0.66 s, and the miss words told me what to change (3 of 10, then 7 of 10 on Chang'an). Tomorrow: yes for the next three days, because the next place is named and looks different. After that, not yet: I filled the album to 4 of 4 in one sitting, and outside the board nothing on the cover or card tells me anyone else is playing, although the server already knows. One crowd line on the cover and card, and a stamp that can only be earned on its own day, would change that answer.",
+  "findings": [
+   {
+    "title": "The server knows the crowd and the page shows none of it",
+    "severity": "blocker",
+    "evidence": "GET /api/pp/today returned crowd {players 3, letters 21, firstIn per letter}, office {21 letters, 3 couriers, stage 10 to 25}, week, yesterday's top line and the day's question. src/proto/rescue.ts uses none of them. Cover, feed card and postcard were identical with or without other players (today-cover.png, r3-card.png, feed-375x512.png). A judge sees other people only by opening BOARD.",
+    "fix": "Page wiring only; the server is done and tested. (1) Cover and feed card: one line from officeLines(), e.g. '21 LETTERS · 3 COURIERS TODAY' or BE THE FIRST COURIER TODAY. (2) Postcard, in its empty lower third: 'YOU ARE 4TH OF 4 TODAY' from crowd.rank, plus one line from firstIn ('LETTER 3 BEAT 2 OF 3 COURIERS'). (3) Yesterday's top line with its author on the cover slip. (4) The day's question as the placeholder of the line input, and move that input onto the postcard.",
+    "cost": "medium"
+   },
+   {
+    "title": "The comment button never posts; the tested /comment route is unreachable",
+    "severity": "blocker",
+    "evidence": "Pressing COPY AS COMMENT showed 'Copied. Paste it under today's post.' and the mock recorded 0 comments. openShare in src/proto/rescue.ts calls store.post (clipboard) and nothing calls store.comment. In Reddit's webview the clipboard may be refused, leaving 'press and hold the text'. Comments are a named bonus feature in the official rules.",
+    "fix": "On Reddit (store.kind 'reddit') make the sheet's main button 'POST AS u/NAME' calling store.comment(day), with 'Posted under today's letters' on success and copy as the fallback. Keep it an explicit button, once a day, as the server already enforces. Then test on r/pigeon_post_dev with a second account: whether runAs USER posts in the player's name for a non-owner before app approval is not verified. If it posts as the app, put 'u/name:' at the head of the text.",
+    "cost": "small"
+   },
+   {
+    "title": "The submission is not yet shippable: uncommitted unplayed rules, no video, private subreddit",
+    "severity": "major",
+    "evidence": "git status shows about 540 changed lines in rescue.ts, rescueRecord.ts (RULES 4 to 5), the page and the check, none committed or uploaded; Reddit runs 0.0.4. STATUS.md says no person has played these changes. docs/submission has a description and feedback draft but no video, and the rules say judges may judge on text and video alone. r/pigeon_post_dev is private and relies on devvit-dev-bot.",
+    "fix": "In order: the owner plays the working tree on Chang'an and the Star Ring for ten minutes; commit; upload; confirm on Reddit that the board shows the real user name and the daily job posts at 00:05 UTC. Record a 50-second phone video on 6 Dec (feed card, tap, three letters, TOWER FULL, postcard, board with names, comment posted). Make the demo subreddit public, or confirm devvit-dev-bot access with a second account.",
+    "cost": "medium"
+   },
+   {
+    "title": "An older daily post plays today's map, not the one in its title",
+    "severity": "major",
+    "evidence": "The server sends postDay and postOffice for an archive post, but the page never reads postDay (grep). A judge opening the linked demo post days later sees a title naming one place and plays another. The round-3 advice to link the demo to a Chang'an post therefore does not work as built.",
+    "fix": "When postDay is set and earlier than today, begin on postDay's map with the slip reading 'DAY 5 · FROM THE ARCHIVE' and a second card button PLAY TODAY: PLACE. The server already accepts archive rounds as practice. Then link the Devpost demo to a Chang'an-day post.",
+    "cost": "small"
+   },
+   {
+    "title": "A newcomer's first card is still RETURN TO SENDER, and the deadline day is the Star Ring",
+    "severity": "major",
+    "evidence": "First-timer thumb on Chang'an: 3 of 10, the same FULL window hit seven times, card RETURN TO SENDER with NEW BEST under it (r1-card.png). On the Star Ring the same thumb got 1 of 10; a thumb tapping 180 ms after a tap would first deliver got 2 of 10, with no tap possible on letters 7-10; at 100 ms it got 6 of 10. Day 7 (8 Dec), day 11 and day 15 are the Star Ring. These are scripted thumbs, not people.",
+    "fix": "Keep the gold line on letters 1-2 only. (1) Never title a first-ever round RETURN TO SENDER: use FIRST DAY ON THE JOB with the same squares. (2) After two FULL misses in a row, pulse the open windows for half a second at the next throw (windows only, no line). (3) On a player's first visit to the Star Ring, hold the iris at its widest (0.29) through letter 6. (4) Shift the calendar so 8 and 9 Dec are Chang'an and the Lagoon; only days already served are frozen.",
+    "cost": "small"
+   },
+   {
+    "title": "The collection is finished in one sitting and the cycle repeats every four days",
+    "severity": "major",
+    "evidence": "After playing the three archive days from the album, the album read 4 OF 4 STAMPS and the cover ALBUM 4/4 on day 4. Nothing visible marks one day of a map from its last.",
+    "fix": "Earn a stamp only in a round finished on that map's own day (the server already knows d === today); archive rounds give practice and a best. Add a strip of the last seven days' cancellation marks to the card and album from profile.days. Print one named daily difference from the seed on the slip and post title ('DAY 5 · WEST WIND'). Add Atlantis only if its rules pass the check by 6 Dec.",
+    "cost": "medium"
+   },
+   {
+    "title": "No Reddit-native bonus feature beyond the board",
+    "severity": "minor",
+    "evidence": "The official rules give bonus points for flair, comments, snoovatars and streaks. Streaks exist. Nothing in src/server sets flair or reads a snoovatar.",
+    "fix": "After the comment button works: set user flair from the server on a kept round (e.g. '3-day courier · 2 stamps') via reddit.setUserFlair in the demo subreddit, behind a try/catch. Skip snoovatars. Verify the permission in a playtest first.",
+    "cost": "small"
+   },
+   {
+    "title": "Small faults a judge will notice",
+    "severity": "minor",
+    "evidence": "The Star Ring miss caption is grey over the ring and hard to read (r4-L5.png). Ten of ten is titled DO THAT AGAIN! (ladder-2-card.png). In single rounds at 100 ms the Moon gave 10 of 10 and the Lagoon 7 of 10, so the ladder still inverts there. The only way to change map is through the album.",
+    "fix": "Give miss captions the white fill and dark outline of UMBRELLA!. Use FLAWLESS for 10 of 10 and keep 'N PERFECTS FROM GOLD' as the next goal. Retune the Moon below the Lagoon with the fixed-noise thumb in rescue-check. Add the queued MAPS entry beside ALBUM.",
+    "cost": "small"
+   }
+  ],
+  "keep": [
+   "The opening: no menu, the place moving with a letter in flight, gold line and red cross within one second.",
+   "The feed card: today's place moving, DAY n · PLACE, TEN LETTERS · ONE TAP EACH, TAP TO PLAY, with no controls to mis-tap.",
+   "The warm-up logic: first visit on Chang'an, PLAY CHANG'AN AGAIN as the red button until two postmarks, then PLAY TODAY.",
+   "The server design: tap steps only, referee replay, outcome stored beside each row, frozen calendar, one best row per player, rate limits, 32 passing tests over a fake Redis.",
+   "The real board sheet: names, ten squares, points, the player's line, own row highlighted, no sample rows on Reddit.",
+   "The comment text: squares, rank, a closing question chosen by how the round went, written without 'I' so it reads right from either account.",
+   "Miss words that name the cause, the dotted trail after a tap, LAST LETTER! on the tenth.",
+   "The four painted scenes and dressed couriers, and the postcard with its struck stamp and one story line.",
+   "The layout fix: whole canvas at 360x640, 390x844, 936x684 and 375x512 with no clipping or scroll."
+  ],
+  "summary": "Hackathon-judge lens, round 4: overall 6.5 (round 3 was 6.0), still under the bar of 7. Launch readiness, scored apart, is 6 (was 3).\n\n**How it was tested.** I served the built Reddit client (dist/client) from a local server that mounted the real src/server/routes/pp.ts over the repo's fake Redis, with three other players seeded through the real /round route. I then played 14 full rounds by real touch in headless Chrome at 390x844 and took screenshots at 360x640, 936x684 and 375x512 (feed card). No page errors; the referee agreed on every round. Server tests pass 32 of 32, types pass, lint has 0 errors, and the fairness check ends \"all fair; ladder holds; referee agrees\". Sound and the real Reddit webview were not judged.\n\n**The four criteria.** Delightful UX 6.8, polish 7, Reddit-like and community 5.5, fresh daily content 5. Also: hook 7, daily retention 5.5, originality 6.5, portrait fit 7.5.\n\n**What improved since round 3.** Both shell blockers are gone: no test buttons, no clipping, and a designed feed card. The server is real and tested, and the board shows real names and lines with no sample rows. The card no longer pushes a newcomer to the hardest map.\n\n**What holds it under 7.**\n- **Community is half-wired (two blockers).** The server sends crowd, post-office, week, yesterday's line and the daily question; the page shows none of them. The comment button only copies text, so the tested /comment route is never called.\n- **Submission state.** About 540 lines of rules and page changes are uncommitted, not uploaded and not played by a person. There is no video, and the demo subreddit is private.\n- **Archive posts.** An older post plays today's map, not the one in its title.\n- **First-timer result.** My first-timer thumb got 3 of 10 and RETURN TO SENDER on Chang'an, then 1 of 10 on the Star Ring, which is the map on 8 Dec.\n- **Content depth.** The album was full after one sitting.\n\n**Order for the four days.**\n1. Owner plays the working tree, then commit and upload.\n2. Show the crowd on cover, feed card and postcard; make the comment button post.\n3. Archive posts play their own day; move the calendar so 8-9 Dec are easy maps; rename the first card.\n4. Stamps only on their own day, plus a seven-day strip.\n5. Video on 6 Dec; public subreddit; flair if time allows.\n\nNothing under src or existing tools was edited. My temporary tools/tmp-r4judge.mjs is deleted, and Chrome (port 9454) and the mock server (port 9455) are stopped. Evidence is in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/r4-critic-judge/reddit1 (screenshots) and /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/r4-critic-judge/server.log (route calls)."
+ }
+]
