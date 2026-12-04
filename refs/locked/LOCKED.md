@@ -31,3 +31,15 @@ The owner approved the style of these candidates ("参考图风格可以"). The 
 | courier_moon_poses.png | outfit_moon_a2 | the courier on the Moon: white pressure suit with orange trim, clear bubble helmet, pack; six poses |
 
 Not yet locked (no place in the game yet): outfit_iceage_a*, outfit_persia_a*.
+
+## Locked references — stamps, 2026-12-03
+
+The owner asked the lead to choose "by theme" ("邮票你也选一下 根据主题"); provisional, the owner may swap.
+
+| File | From candidate | What it fixes |
+|---|---|---|
+| stamps.png | stamps_a2 | the single stamp: toothed cream paper edge, a thin frame in the map's colour, a small flat picture, an empty value box in the top right corner, one round red cancellation mark over the lower right corner. IGNORE the captions on its second row (no lettering on stamps) |
+| stamp_album_sheet.png | stamps_a1 | the album page: stamps mounted in rows on an aged paper sheet, cancellation marks overlapping the mounts |
+
+The picture INSIDE each stamp is not taken from these sheets: it must show that map's own locked scene. In both sheets the deep-sea stamp shows a Chinese bell pavilion and the Moon stamp a small rocket; the game's maps are a drowned Venetian bell tower (scene_lagoon.png) and a lunar post tower with five hatches (scene_moon.png). Chang'an's stamp may follow the sheet (red tower, lanterns, the pigeon flying past) but with the post tower of scene_changan.png.
+Frame colours by theme: Chang'an vermilion and warm gold; the lagoon teal; the Moon silver and orange; the Orbit Line indigo and violet.
