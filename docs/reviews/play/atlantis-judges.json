@@ -1,0 +1,117 @@
+[
+ {
+  "lens": "fun",
+  "scores": [
+   {
+    "variant": "A: POP on the clam stair",
+    "score": 5,
+    "why": "Verified with my own thumbs: a naive 'tap when the bubble is over an open clam' rule (lead 0 to 10 units) delivers 91% of cases on every letter, because tap to landing drift is only 4 to 6 units and the fall is 0.46 s. It is readable in one letter but it is the Lagoon tap turned upside down (stop it and drop), with no new judgement. Skill barely grows: a steady eye (sd 0.05 s) scores 10.0 and 0.10 s noise drops only 0.99 to 0.79 across ten letters. The only growth comes from the bell, which is the Chang'an shutter pattern. Letters 6 to 10 sit at the 0.25 to 0.30 s fairness floor. Targets are a rising row of five static clams, which is a form difference but not a motion one, and the owner asked for movers."
+   },
+   {
+    "variant": "B: LET GO out of the whirlpool",
+    "score": 5,
+    "why": "The most original tap (a real sling, the whirlpool is Atlantis), but I did not rebuild or re-measure it. Per the designer, inner windows are 0.20 to 0.35 s stripes with no gold line after letter 2 (the shape the Star Ring panel called unreadable), flights are 4 to 5 s, tap to landing is up to 1.13 s, and a tap in the first 0.30 s wastes the letter. High fun ceiling, too risky to read in two letters and too much to paint and build with four days left."
+   },
+   {
+    "variant": "C: DROP on the swimming scallops",
+    "score": 7,
+    "why": "The only variant with a new judgement and the owner's moving targets: intercept a file of scallops swimming the other way. My thumbs show the lead rule is learnable and the right lead grows. A tap-when-under rule (lead 0) delivers 100% on letter 1 and 90% on letter 2 (both with the gold line), then 0% from letter 3. A lead of 10 units holds to about letter 5 and 15 to about letter 9, and 20 units works for all ten letters (100%). Both are close to A on the simulated by-eye thumbs (sd 0.10 s: 8.7 against 8.6; 0.20 s: 5.9 against 5.9). It is the same family as the Star Ring but with a lead of 0.2 to 0.6 of a spacing, not 1.6. Weaknesses: every flight is 3.38 s, so the first window opens 2.2 to 3.1 s in and there is dead waiting. Late letters show 8 or 9 stripes with all open, and the lead stops growing once a player learns about 20 units."
+   }
+  ],
+  "pick": "C (drop onto the swimming scallops), grey-box first, with A's stair kept as the fallback if the scallop file cannot be made readable by Sunday.",
+  "changes": [
+   "Make the needed lead keep growing: raise SWIM to [24,28,36,44,52,60,68,76,84,92] (or the gentler [24,28,34,42,50,58,66,72,78,84]). I re-ran fairness for both: 310 of 310 fair, tightest 0.25 or 0.26 s, shortest unbroken stretch 0.17 s (above the 0.15 s floor). Practised thumb falls from 9.4 to 8.4 or 8.6 and reactive from 5.6 to 4.9 or 5.0. Reactive then sits just under the Moon's 5.5 (the check's ladder line is judged by eye for these maps), but by-eye numbers stay between Chang'an and the Moon (0.10 s noise: 8.1 or 8.2, 0.22 s noise: 5.8 or 5.9).",
+   "Teach the lead on letters 1 and 2: the gold preview line should be drawn as a ghost bottle dropping ahead of the scallop (a visible lead), not a vertical line under the bottle. Otherwise the 'tap when it is under me' rule learned there goes from 100% and 90% on letters 1 and 2 to 0% on letter 3 with no cue.",
+   "Cut the dead wait: start the bottle nearer the file or lengthen FILE_PHASE so the first window opens before about 2 s, not 2.2 to 3.1 s. Optionally vary the throw per letter so the flight is not an identical 3.38 s every time.",
+   "Show each scallop's state at a glance: fed or shut scallops should be visibly clamped and dim, and the file should be drawn emerging from and going behind the column so that a scallop coming round does not read as new. A thumb that ignores which are fed succeeds in only 52% of open sets.",
+   "Vary the order or spacing of the file between letters (or a daily-seed phase) so that the late letters, which have 8 or 9 delivering stripes with all open, do not become a rote count.",
+   "Keep the tap code and landing shared with A so that the swap to the stair stays one function."
+  ],
+  "blockers": [
+   "Nobody has played any variant: every number is a simulated thumb, and C's readability (a moving target with no gold line after letter 2) is the main risk; grey-box test it on a real thumb before painting anything.",
+   "tools/rescue-check.mjs rules need a list of mouths entered from above instead of the single RACK. A builder is editing src/game/rescue.ts and src/proto/rescue.ts now, so integration must wait for or coordinate with that work.",
+   "The tower windows on the painted scene must be painted shut, and the scene already has scallops painted on the bed that must be reconciled with the moving file.",
+   "The check's ladder line (a reactive first-day thumb must not beat the previous map) will fail A and, with the steeper SWIM, will sit slightly under the Moon for C. Atlantis must be judged by eye like the Star Ring."
+  ]
+ },
+ {
+  "lens": "clarity",
+  "scores": [
+   {
+    "variant": "A: POP! on the clam stair",
+    "score": 7.5,
+    "why": "Best on clarity. Tap, burst, plumb fall, 0.46 s later it is in or out, so a player who reads nothing can see what the tap did. The painted bell is the hazard, already glowing at the top of the tower. Static targets give a clean gold preview line on letters 1 and 2. The stair runs gondola prow to tower foot, along the diagonal the painting already has. It costs scene work: clam art and pedestals, clearing the trident and the coral at the tower foot, and contrast against the pale city. I ran the designer's code: 310/310 cases fair, worst 0.25 s, shortest unbroken stretch 0.192 s, no tap before 0.30 s delivers."
+   },
+   {
+    "variant": "B: LET GO! out of the whirlpool",
+    "score": 4,
+    "why": "Weakest on clarity. The player must read a tangent plus a droop with no gold line after letter 2, and a wasted early tap needs its own on-screen word. Nothing in the painting hints at a whirlpool, and the fish, whirlpool and ring of clams over the gondola, trident and head would be a new, dense painting at the busiest part of the scene. Landing is 0.79 s after the tap and up to 1.13 s, so cause and effect are further apart. It is fair (310/310, unbroken stretch exactly 0.150 s, the floor) but has no slack. I did not read its rendering further after the overlay checks on A and C."
+   },
+   {
+    "variant": "C: DROP! on the swimming scallops",
+    "score": 6,
+    "why": "Good fit for the story and weaker on reading. The painted lantern jellyfish beside the pigeon is the carrier, and the tap makes it let go. It is the only variant with moving targets, and it ties to the painted giant scallops on the sand. But the player must lead five identical moving shells with no gold line after letter 2, fed and open shells swim together, and scallops must pass behind the perch capital and the tower foot, which needs a new foreground layer the scene does not have. The two painted bed scallops at y 581 to 593 would read as targets. The lane (y 482) runs across the capital's body at x 66 to 100 and through the coral at x 265 to 306. Verified 310/310 fair, worst 0.25 s, shortest unbroken stretch 0.20 s. The practised thumb scores 9.4 (too easy) while the reactive thumb scores 5.6 (hard)."
+   }
+  ],
+  "pick": "A: POP! on the clam stair, grey-box first. Keep C as the swap if the owner wants moving targets, and ship it with a single drop-line preview on letters 1 and 2.",
+  "changes": [
+   "Do not copy refs/locked/scene_atlantis.png coordinates. The coded scene differs from it: the perch is about 40 units lower, with the capital slab at y 470 and START (62,452) at the courier's hand. I overlaid A's and C's geometry on the coded render (scene-atlantis-r3/final2-open.png), not the reference. Overlays are in the judge directory (sceneA.png, sceneC.png).",
+   "The tower's five arched windows are the old targets, drawn dark and glowing when open. A's bubble ends at the wall at y 385 to 395, on the lowest window (y 355 to 395), and a letter going into a dark arch reads as going into a target. Make Scene.hole always draw the bronze doors shut with no postmark, or invent a new look. Do this first.",
+   "Pedestals: lips 508, 496, 484, 472 and 460 over a sand floor near y 560 need broken-column stubs about 50 to 100 units tall. Clams 1 to 3 stand over the gondola (x 100 to 205, hull top about y 520 to 535). Set clam 1 on the gondola prow, or put the stubs behind the hull in the paint order, or raise the lips.",
+   "Move or delete the painted trident, which crosses clams 2 and 3 (x 185 to 210, y 470 to 570). It is baked in the back layer through paintTrident.",
+   "Clear the coral and kelp garden around clam 5 (x 246 to 278, lip 460). The tower-foot KELP entries at x 275 to 288 are 60 to 84 tall, and the coral clump sits at about x 250 to 290, y 440 to 490, and would hide that mouth.",
+   "Contrast: the city arches behind clams 1 to 4 (x 120 to 240, y 440 to 500) are the palest area of the screen. Draw clams in a warm coral-pink or gold lip, with a dark mouth interior and a 1-unit ink outline like the other sprites, so an open mouth is the darkest, warmest thing there. Draw them about 36 wide so they stay readable at 360x640. Keep the gape at 23 to 30.",
+   "Three clearly different clam states: open (gaping, dark inside), quivering (shake for 0.55 s, mouth still open), clapped or fed (shut). A fed clam gets the postmark. A clapped clam does not, and its shell is visibly cracked or flicked back to open so the player can tell temporary from fed.",
+   "Bubble sprite around the bottle, a pop burst, then the bottle sinking with a short trail. Bubble speed should look like the current: add drift motes or kelp lean pointing at the tower.",
+   "Hazard link: the bell is about 330 units above the clams, so the toll must be drawn. Make the bell flash and send one ring or drip of light down to the quivering clam, and a bell-note cue. The clam's own quiver is the thing the player reads.",
+   "Gold preview (letters 1 and 2 only): a drop line from the bubble's current position, bent by the 30% carry-over, ending on a clam so the plumb relation reads. After letter 2 it disappears and the bubble's x against the clam's x does the job.",
+   "Rules (the builder's job): accept a list of mouths entered from above in place of the single RACK, and adopt the designer's clamHit, STEP-based rates and whole steps. Re-check the bell phase after any STEP change. Vary TOLL_PHASE so the same clams do not clap on letters 6 to 10.",
+   "Make clam 5's right edge clear of the wall: its shell edge (278) is 3 units from WALL 281 and the tower base starts at x 257 at y 490, so shift the stair left by 8 to 10 units or shrink the shell.",
+   "Keep letter 1 and 2 current at 60 to 64 and 30 gape as taught, and consider narrowing PERFECT_X (2.5) as the designer suggested."
+  ],
+  "blockers": [
+   "tools/rescue-check.mjs fails A as written (reactive thumb 8.2 against the Lagoon's 6.2). The check must judge Atlantis by eye, as it does the Star Ring. I confirmed A's reactive thumb at 8.2 and C's at 5.6, but C passes the ladder as written and B fails by 0.5.",
+   "The rescue rules have no list of mouths entered from above, only the single RACK. Needed before any variant is playable.",
+   "The coded scene paints the five tower windows as live targets (hole() draws glowLayer open, doors plus postmark shut). Without a change they stay dark and inviting, and the untapped bubble ends on the lowest one.",
+   "Nobody has played any variant. All numbers come from simulated thumbs. A's late-letter difficulty comes only from the bell and speed (letters 6 to 10 sit at 0.25 to 0.29 s), so a human grey-box play test is needed before painting.",
+   "Perch and START do not match the locked reference image. Confirm with the owner which is authoritative before placing sprites by the reference."
+  ]
+ },
+ {
+  "lens": "cost",
+  "scores": [
+   {
+    "variant": "A",
+    "score": 6.5,
+    "why": "Cheapest and safest to build: static clams, so the referee and `mouthOf` stay fixed-position and the bell copies Chang'an's `shutterAt` pattern. Rerun here: 310/310 fair, tightest 0.25 s, tap-to-land 0.46 s. It fails the ladder as written: reactive first-day thumb 8.2 against Chang'an 7.7 (check allows +0.05). By eye it holds the rung: 6.2 against Chang'an 6.7 and Moon 6.2, but with almost no gap to the Moon. Letters 3-5 sit at 0.96 reactive, so the middle is flat. Fixing it means a change to the check, or a retune."
+   },
+   {
+    "variant": "B",
+    "score": 4,
+    "why": "Most work: whirlpool paint and animation, a rail path that is not a force, an anglerfish, an early-tap-wasted rule, and 4-5 s letters that slow the round. Rerun: 310/310 fair but the shortest unbroken stretch is exactly the 0.15 s floor. Reactive 6.7 fails the ladder against the Lagoon (6.2) if Atlantis sits after it. The inner windows are 0.20-0.35 s stripes, the shape the Star Ring panel called unreadable. Highest chance of breaking the check and of missing the deadline."
+   },
+   {
+    "variant": "C",
+    "score": 6.5,
+    "why": "The best fit for the ladder and for the owner's moving targets. Rerun: 310/310 fair, shortest unbroken stretch 0.20 s, reactive 5.6 passes the check unchanged, eye 6.1 sits at the Moon's rung. The scene already paints giant scallops, so the art is partly reusable. Risk: `mouthOf(id,i)` becomes a function of time, and it has only two call sites (rescue.ts:399 and proto/rescue.ts:944) in files the builder is editing now. The gold preview, lit hole, referee and isFair open-sets all need the moving mouth. About 0.10 s per letter of delivering taps fall before 0.30 s. Practised 9.4 is too easy, and a shut scallop coming round can read as a new target."
+   }
+  ],
+  "pick": "A grey-box first, as the designer recommends, on cost and risk: it is the only variant with static targets, so it cannot break the referee's geometry. Keep C as the planned swap, since it shares A's tap and sink code. Do not build B. If the owner insists on moving targets, build C. Its move happens in the rules file as a pure function of step count, so it stays deterministic.",
+  "changes": [
+   "Before building, decide where Atlantis sits in ORDER. The Lagoon leaves the rotation, so Atlantis goes between Chang'an and the Moon. Run the check on that order, because the ladder rule compares each map's first-day reactive result with the one before it.",
+   "Ladder fix for A (the check, as it runs today, gives Chang'an 7.7 / 6.7 by eye, Lagoon 6.2 / 6.4, Moon 5.6 / 6.2, Orbit judged by eye): give Atlantis the Orbit branch's treatment, meaning judged by eye. Require eye first-day in [6.2, 6.7] and practised eye below Chang'an's 8.3, and keep the 0.25 s / 0.15 s fairness floors unchanged. Better: try one cheap retune first, tightening letters 3-5 (gape 30 to 27, a faster current) so the reactive number falls from 8.2 toward 7.5 and the check needs no relaxing.",
+   "Vary TOLL_PHASE per day seed so the same clams do not clap on letters 6-10 every round (designer risk 3). Check `dailyThrow` stays fair for all 8 sample days x 10 letters x 31 open sets.",
+   "Narrow the perfect band (designer risk 5: 2-4 perfects a round) and keep the gold line, the lit clam and the gold ring on letters 1-2 only. The grey path and the bell's quiver stay for all ten.",
+   "Art and page, estimated: paint 5 clams (open, quiver, shut, fed glow) in the kit style, 2-3 h; paint the tower's five windows shut and move the targets to the clam stair, 1 h; bubble and POP effect, sink trail and the tolling bell ripple, 2 h; wire a new world into WORLDS, mouthOf, the HUD cue (POP!) and loss words (CRUSHED / DRIFTED), 3-4 h; stamp and album entry, 1 h. About 9-11 h in all, one working day.",
+   "Add Atlantis to the check's section 3 (page and referee agreement) and section 4 (a bell quiver is always shown 0.55 s before a clap, never active on letters 1-2, never shut at the throw). Run `rescue-check` with its own esbuild output, not `tools/run-ts.mjs`.",
+   "For C's swap: make `mouthOf(id, i, step)` the only moving part, with positions as a closed-form function of step and letter, so the referee replays from the tap step alone. Hide the column occlusion or the wrap-around by letting a scallop leave the lane and come back as a visibly new, shut one."
+  ],
+  "blockers": [
+   "The ladder line in tools/rescue-check.mjs (section 2) fails A as written (reactive 8.2 against Chang'an 7.7). Either retune A or give Atlantis an eye-judged branch. Another builder is editing src/game/rescue.ts and src/proto/rescue.ts now, so the check and the world table should be changed by one person only, after that builder finishes.",
+   "`tools/run-ts.mjs` writes one shared file (.artcheck/run-ts.mjs). Two runs at the same time overwrite each other and give wrong numbers. My first three-way parallel run printed B's results three times. Run the check and the measures one at a time, or bundle each to its own output file.",
+   "Nobody has played any variant. All figures are simulated thumbs: the by-eye 0.22 s and the practised thumbs are guesses at human timing. A grey-box is the only way to test the 'pop over an open clam' rule with a person.",
+   "Rerun here: the full check currently ends `all fair; ladder holds; referee agrees` (rc 0), run on the current repo state while the builder's edits may be incomplete. Rerun after the builder lands.",
+   "Lagoon (Venice) is now an easter egg but still has the world id `sea` and runs in the ORDER and day%4 calendar. Removing it from the weekly rotation changes the calendar tests in section 5 (day d plays ORDER[d % 4]). This is a larger change than adding Atlantis and should be done together with the weekly calendar."
+  ]
+ }
+]

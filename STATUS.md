@@ -227,3 +227,10 @@ NEXT: critics' round 3; the owner's `devvit login` and a test subreddit; then `r
 - Owner's plan: docs/design/PIGEON_POST_WEEK.md. Monday Atlantis, Tuesday Chang'an 750, Wednesday Steam City 1850 (new), Thursday Beat City 2026 (new), Friday Moon Base 2080, Saturday Galactic City 2500 (the Star Ring merged with the alien night market), Sunday the Wormhole Post Office (new). Order by time, not difficulty; a first visit still starts on Chang'an.
 - OWNER'S DECISION: the Lagoon (Venice 1500) stays out of the weekly rotation and is kept as an easter egg ("不进一周轮换,留作彩蛋"). Delete nothing of it.
 - Running in addition: design + judges for Steam City and Beat City. The gravity-flip market design feeds Saturday's merged map, not a map of its own.
+
+## 2026-12-04 (later) — first play on real Reddit
+
+- Version 0.0.3 installed on r/pigeon_post_dev. Owner: "reddit上可以了" (the post can be played). 0.0.2 could not be tapped: the feed card's request to open full size did nothing for the owner; 0.0.3 adds the way out in src/client/pigeon.ts (an error, or a second tap, plays in the post). Not yet known which of the two paths the owner went through, nor whether the real board shows.
+- Atlantis: designer's three variants (docs/reviews/play/atlantis-design.json), judges split (docs/reviews/play/atlantis-judges.json): clarity and cost pick A (clam stair), fun picks C (swimming scallops, the owner's moving targets); B rejected. Plan: grey-box A and C on shared code, the owner plays and picks.
+- Tool fault found by a judge: tools/run-ts.mjs writes one shared file (.artcheck/run-ts.mjs); two runs at once give wrong numbers. Fix before the next parallel measuring.
+- /usage: read-only panels on Sonnet, lookups on Haiku, at most two workflows at once. ~/.claude/agents/lookup.md proposed, not created (needs the owner's explicit yes).
