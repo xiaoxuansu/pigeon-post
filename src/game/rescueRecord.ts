@@ -7,7 +7,7 @@ import { HOLES, LETTERS, ORDER, WORLDS, emptyScore, flight, tally, throwFor } fr
 import type { Miss, Score, WorldId } from './rescue';
 
 /** the rules these records were made under: a record with another number is not replayed */
-export const RULES = 4;
+export const RULES = 5;
 
 /* ---------- the calendar ---------- */
 

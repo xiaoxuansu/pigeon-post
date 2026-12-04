@@ -3,7 +3,7 @@
 // hole by hole. Every map has its own force of nature and its own behaviour at the tower:
 //   Chang'an  a parachute in the wind; gusts come and go; hot air stands over the brazier; late on, shutters close in turn
 //   Lagoon    a bubble in the tide, which turns; a grouper patrols the water and swallows mail; late on, a moray at the windows
-//   Moon      a jet kick and no air; the hatches are narrow docking rings, magnetised in turn
+//   Moon      a jet kick and no air; the hatches are docking rings that narrow after the third letter, magnetised in turn
 //   Orbit     nothing falls; the courier drifts; the tap switches on the capsule's magnet and the
 //             wheel's field swings it round with the turning ring of hatches while it draws it in
 // Rules only; no browser here. Time is counted in whole steps everywhere: the page and the
@@ -39,22 +39,22 @@ export const WORLDS: Record<WorldId, World> = {
   earth: {
     id: 'earth', name: "CHANG'AN", age: 'TANG CHINA 750', tapWord: 'UMBRELLA!', how: 'TAP: OPEN THE UMBRELLA', force: 'GUSTS PUSH. HOT AIR LIFTS.',
     kick: { vx: 0, vy: 0 },
-    throws: [{ vx: 80, vy: -505 }, { vx: 60, vy: -475 }, { vx: 60, vy: -535 }, { vx: 80, vy: -435 }, { vx: 60, vy: -435 }, { vx: 60, vy: -535 }, { vx: 100, vy: -395 }, { vx: 60, vy: -395 }, { vx: 120, vy: -395 }, { vx: 120, vy: -355 }],
-    spares: [{ vx: 60, vy: -505 }, { vx: 60, vy: -435 }],
+    throws: [{ vx: 100, vy: -380 }, { vx: 80, vy: -380 }, { vx: 80, vy: -450 }, { vx: 100, vy: -480 }, { vx: 100, vy: -490 }, { vx: 120, vy: -460 }, { vx: 100, vy: -395 }, { vx: 80, vy: -410 }, { vx: 120, vy: -395 }, { vx: 100, vy: -400 }],
+    spares: [{ vx: 60, vy: -505 }, { vx: 60, vy: -435 }, { vx: 120, vy: -455 }, { vx: 70, vy: -485 }],
     gap: [58, 44],
   },
   sea: {
     id: 'sea', name: 'THE LAGOON', age: 'VENICE 1500', tapWord: 'BUBBLE!', how: 'TAP: BLOW THE BUBBLE', force: 'TIDE TURNS. MIND THE FISH.',
     kick: { vx: 0, vy: 0 },
-    throws: [{ vx: 240, vy: -240 }, { vx: 315, vy: -200 }, { vx: 340, vy: -360 }, { vx: 340, vy: -240 }, { vx: 340, vy: -200 }, { vx: 340, vy: -280 }, { vx: 340, vy: -360 }, { vx: 290, vy: -200 }, { vx: 290, vy: -160 }, { vx: 315, vy: -160 }],
-    spares: [{ vx: 340, vy: -360 }, { vx: 315, vy: -360 }, { vx: 290, vy: -360 }, { vx: 340, vy: -200 }, { vx: 240, vy: -320 }, { vx: 315, vy: -200 }],
+    throws: [{ vx: 240, vy: -240 }, { vx: 240, vy: -200 }, { vx: 340, vy: -360 }, { vx: 340, vy: -240 }, { vx: 340, vy: -200 }, { vx: 340, vy: -280 }, { vx: 340, vy: -360 }, { vx: 290, vy: -200 }, { vx: 290, vy: -160 }, { vx: 315, vy: -160 }],
+    spares: [{ vx: 340, vy: -360 }, { vx: 315, vy: -360 }, { vx: 290, vy: -360 }, { vx: 340, vy: -200 }, { vx: 240, vy: -320 }, { vx: 315, vy: -200 }, { vx: 230, vy: -380 }, { vx: 260, vy: -380 }],
     gap: [54, 40],
   },
   moon: {
     id: 'moon', name: 'THE MOON', age: 'TRANQUILLITY 2069', tapWord: 'JET!', how: 'TAP: FIRE THE JET', force: 'NO AIR. A LIT RING PULLS.',
     kick: { vx: 26, vy: -130 },
-    throws: [{ vx: 82, vy: -125 }, { vx: 76, vy: -155 }, { vx: 64, vy: -185 }, { vx: 76, vy: -140 }, { vx: 70, vy: -125 }, { vx: 76, vy: -170 }, { vx: 64, vy: -125 }, { vx: 70, vy: -110 }, { vx: 76, vy: -110 }, { vx: 64, vy: -110 }],
-    spares: [{ vx: 64, vy: -185 }],
+    throws: [{ vx: 80, vy: -120 }, { vx: 84, vy: -110 }, { vx: 64, vy: -185 }, { vx: 76, vy: -140 }, { vx: 70, vy: -125 }, { vx: 76, vy: -170 }, { vx: 72, vy: -140 }, { vx: 84, vy: -130 }, { vx: 76, vy: -110 }, { vx: 64, vy: -170 }],
+    spares: [{ vx: 64, vy: -185 }, { vx: 82, vy: -160 }],
     gap: [52, 38],
   },
   orbit: {
@@ -79,20 +79,29 @@ const rackBottom = RACK.top + RACK.holes * RACK.pitch;
 
 /** The part of each opening that takes mail, as offsets from the opening's top: holes are unequal on purpose. */
 const MOUTHS: Record<WorldId, [number, number][]> = {
-  // a blind hangs over the top window
-  // the top window keeps its blind; the others are a little narrower than the frame (the owner found Chang'an too easy)
-  earth: [[14, OPENING], [4, OPENING - 2], [3, OPENING - 2], [2, OPENING], [5, OPENING]],
+  // a blind hangs over the top window; the others are a little narrower than the frame
+  earth: [[13, OPENING], [3, OPENING - 1], [2, OPENING - 1], [2, OPENING], [3, OPENING]],
   // each arch takes mail a little inside its frame (a stone sill above and below): by eye the Lagoon now sits between Chang'an and the Moon
   sea: [[2, OPENING - 2], [2, OPENING - 2], [2, OPENING - 2], [2, OPENING - 2], [2, OPENING - 2]],
-  // docking rings: narrow, and the two end ones narrower (tightened after the owner found the Moon too easy)
-  moon: [[12, 28], [10, 31], [9, 31], [10, 31], [12, 28]],
+  // docking rings: wide at the start of the level; they close in two stages (see TIGHTEN), the two end ones a little narrower
+  moon: [[5, 35], [5, 35], [5, 35], [5, 35], [7, 33]],
   // not used: the Star Ring's hatches ride a ring, and their opening is ringHalf(n)
   orbit: [[0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING]],
 };
-/** top and bottom (in screen units) of the part of pigeonhole i that takes mail */
-export const mouthOf = (id: WorldId, i: number): [number, number] => {
+/**
+ * OWNER'S RULE: later letters may have narrower holes. The share of its full height a mouth still has on letter n:
+ * three stages of a level (letters 1-3, 4-6, 7-10). Only the Moon's docking rings do it (the Star Ring's hatches
+ * have their own iris, ringHalf); the page draws the rings exactly this wide, and says when they narrow.
+ */
+const TIGHTEN: Record<WorldId, [number, number, number]> = { earth: [1, 1, 1], sea: [1, 1, 1], moon: [1, 0.66, 0.66], orbit: [1, 1, 1] };
+/** the stage of the level letter n is in. The sixth letter is the breather: the one thrown as the tower reopens after a clean first five finds everything wide open again. */
+export const stageOf = (n: number): 0 | 1 | 2 => (n < 3 || n === 5 ? 0 : n < 5 ? 1 : 2);
+/** top and bottom (in screen units) of the part of pigeonhole i that takes mail on letter n */
+export const mouthOf = (id: WorldId, i: number, n = 0): [number, number] => {
   const m = MOUTHS[id][i] ?? [0, OPENING];
-  return [holeTop(i) + m[0], holeTop(i) + m[1]];
+  const mid = holeTop(i) + (m[0] + m[1]) / 2;
+  const half = ((m[1] - m[0]) / 2) * TIGHTEN[id][stageOf(n)];
+  return [mid - half, mid + half];
 };
 
 /* ---------- each place's own force: all of it a function of the letter and its step ---------- */
@@ -184,7 +193,7 @@ const eaten = (f: Fish, x: number, y: number): boolean => {
 };
 
 /** Moon: which docking ring's magnet is on right now: the open hatches take turns, top to bottom (-1 = none left). */
-export const MAGNET = { reach: 64, pull: 430 };
+export const MAGNET = { reach: 56, pull: 430, after: 0.35 };
 export const magnetAt = (n: number, s: number, open: boolean[]): number => {
   let count = 0;
   for (let i = 0; i < HOLES; i++) if (open[i]) count++;
@@ -205,11 +214,11 @@ export const magnetAt = (n: number, s: number, open: boolean[]): number => {
  * stood on its line to the hub when the magnet came on (one rule for all ten letters: tap when an open hatch
  * stands on your line to the wheel). `r` is the docking rail the hatches ride round. A capsule that lands on
  * the rail between hatches clings there for `grip` steps while the ring turns on under it; an open hatch that
- * sweeps under it in that time takes it (LUCKY). A shut hatch stays shut.
+ * sweeps under it in that time takes it (LUCKY: a hair's breadth, so it stays rare). A shut hatch stays shut.
  */
-export const RING = { x: 236, y: 292, r: 58, draw: 100, carry: 1, grip: 9, rate: 1.7, gain: 0.04 };
+export const RING = { x: 236, y: 292, r: 58, draw: 100, carry: 1, grip: 2, rate: 1.85, gain: 0.05 };
 /** the hatches are irises that close through the level: half the opening, in radians, for letter n */
-export const RING_IRIS = [0.38, 0.27, 0.19];
+export const RING_IRIS = [0.29, 0.24, 0.19];
 export const ringHalf = (n: number): number => RING_IRIS[n < 3 ? 0 : n < 6 ? 1 : 2] ?? 0.19;
 /** how fast the ring turns for letter n (radians a second): a little faster with every letter */
 export const ringRate = (n: number): number => RING.rate + RING.gain * n;
@@ -257,8 +266,16 @@ export const tap = (w: World, m: Mail): void => {
 };
 
 export const LETTERS = 10;
+/** the sixth letter (counted from 0): thrown as the tower reopens after a clean first five, it is the level's breather, never its hardest */
+export const BREATHER = 5;
 const MAX_STEPS = 780;
-const PERFECT = 4;
+/**
+ * PERFECT is rare: dead centre of the mouth, within this share of its half-height, and never off a knock.
+ * LUCKY is rarer: a letter that has been knocked back once is tumbling, and goes in only if it comes back to the
+ * very middle of an open mouth (within `second` of its half-height); anything else is its second knock.
+ */
+export const PERFECT_SHARE: Record<WorldId, number> = { earth: 0.14, sea: 0.12, moon: 0.1, orbit: 0 };
+export const SECOND_SHARE: Record<WorldId, number> = { earth: 0.6, sea: 0.35, moon: 0.5, orbit: 0 };
 
 /** a shut door, a shelf edge, the moray: the mail is knocked back once; a second knock and it drops */
 const knockBack = (m: Mail, hole: number): End | null => {
@@ -284,7 +301,7 @@ export const hatchNear = (n: number, s: number, a: number): { hole: number; off:
   }
   return { hole, off };
 };
-const PERFECT_ARC = 0.05;
+const PERFECT_ARC = 0.03;
 
 const stepOrbit = (n: number, m: Mail, open: boolean[]): End | null => {
   const dx0 = m.x - RING.x;
@@ -378,7 +395,8 @@ export const step = (w: World, n: number, m: Mail, open: boolean[]): End | null 
       const dy = holeMid(p) - m.y;
       const d = Math.hypot(dx, dy);
       if (d < MAGNET.reach && d > 0.5) {
-        const a = MAGNET.pull * (1 - d / MAGNET.reach) + 120;
+        // a capsule that has been knocked has a bent catch plate: the ring holds it far less
+        const a = (MAGNET.pull * (1 - d / MAGNET.reach) + 120) * (m.bounces > 0 ? MAGNET.after : 1);
         m.vx += (a * dx * STEP) / d;
         m.vy += (a * dy * STEP) / d;
         m.mag = p;
@@ -396,9 +414,13 @@ export const step = (w: World, n: number, m: Mail, open: boolean[]): End | null 
   if (px < RACK.x && m.x >= RACK.x) {
     if (m.y >= RACK.top && m.y <= rackBottom) {
       const i = Math.min(HOLES - 1, Math.floor((m.y - RACK.top) / RACK.pitch));
-      const [lo, hi] = mouthOf(w.id, i);
+      const [lo, hi] = mouthOf(w.id, i, n);
       const guarded = (w.id === 'sea' && morayAt(n, m.s).at === i) || (w.id === 'earth' && shutterAt(n, m.s, open).at === i);
-      if (m.y >= lo && m.y <= hi && open[i] && !guarded) return { kind: 'in', hole: i, perfect: Math.abs(m.y - (lo + hi) / 2) < PERFECT, lucky: m.bounces > 0 };
+      if (m.y >= lo && m.y <= hi && open[i] && !guarded) {
+        const off = Math.abs(m.y - (lo + hi) / 2) / ((hi - lo) / 2);
+        if (m.bounces === 0) return { kind: 'in', hole: i, perfect: off < PERFECT_SHARE[w.id], lucky: false };
+        if (off <= SECOND_SHARE[w.id]) return { kind: 'in', hole: i, perfect: false, lucky: true };
+      }
       const e = knockBack(m, i);
       if (e) return e;
     } else if (m.y > rackBottom) {
@@ -474,24 +496,31 @@ export const rngOf = (seed: number): (() => number) => {
   };
 };
 /** how far a day's throw may stray from the level's own, as a share of its speed, and how many it may try */
-const DAILY = { spread: 0.14, tries: 6, band: 0.3 };
+const DAILY = { spread: 0.14, tries: 10, band: 0.3 };
 const ALL_OPEN = Array.from({ length: HOLES }, () => true);
 const daily = new Map<string, Launch>();
 /**
  * Letter n of the day with this seed (a whole number above zero; no seed, or zero, is the level as written).
  * The level's own throw for that place in the round is varied by the seed, and a variation is kept only if it
  * passes the same test every throw must pass (isFair, with the tower open) AND keeps the round's shape: one of
- * the first five letters may only be as generous as the level's own or more so, one of the last five only as
- * tight or tighter, never by more than `band`. So a day's ten letters run easy to hard like the level does, and
- * if no variation passes, the level's own throw is thrown. Letter n depends on nothing but (map, n, seed).
+ * the first five letters, and the breather after them, may only be as generous as the level's own or more so,
+ * one of the others only as tight or tighter, never by more than `band`; and the same holds for its roomiest
+ * unbroken stretch, which is what a thumb aiming by eye lives on. So a day's ten letters run easy to hard like the
+ * level does, and if no variation passes, the level's own throw is thrown. THE TWO TAUGHT LETTERS (the ones flown
+ * under the gold line) are the map's own lesson and are the same every day: a day's variation could leave them
+ * fair and still hard to read, and the lesson is what the other eight are learned from.
+ * Letter n depends on nothing but (map, n, seed).
  */
+export const TAUGHT = 2;
 export const dailyThrow = (w: World, n: number, seed: number): Launch => {
   const own = w.throws[n % w.throws.length] ?? { vx: 100, vy: -300 };
-  if (!Number.isInteger(seed) || seed <= 0) return own;
+  if (!Number.isInteger(seed) || seed <= 0 || n < TAUGHT) return own;
   const key = `${w.id}/${n}/${seed}`;
   const had = daily.get(key);
   if (had) return had;
-  const base = offerOf(w, n, own, ALL_OPEN).fair;
+  const level = offerOf(w, n, own, ALL_OPEN);
+  const base = level.fair;
+  const gentle = n < LETTERS / 2 || n === BREATHER;
   const r = rngOf(seed * 7919 + n * 104729 + w.id.length * 1299709 + w.id.charCodeAt(0));
   let out = own;
   for (let k = 0; k < DAILY.tries; k++) {
@@ -499,7 +528,7 @@ export const dailyThrow = (w: World, n: number, seed: number): Launch => {
     if (l.vx === own.vx && l.vy === own.vy) continue;
     const o = offerOf(w, n, l, ALL_OPEN);
     if (!isFair(o)) continue;
-    const ok = n < LETTERS / 2 ? o.fair >= base && o.fair <= base * (1 + DAILY.band) : o.fair <= base && o.fair >= base * (1 - DAILY.band);
+    const ok = gentle ? o.fair >= base && o.fair <= base * (1 + DAILY.band) && o.run >= level.run : o.fair <= base && o.fair >= base * (1 - DAILY.band) && o.run <= level.run;
     if (ok) {
       out = l;
       break;

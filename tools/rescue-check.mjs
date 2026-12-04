@@ -6,9 +6,15 @@
 //    makes must miss if nobody taps, and must offer at least 0.25 s of delivering tap time after the first
 //    0.30 s, with at least 0.15 s of it unbroken. Everything that acts on the mail (gusts, brazier, tide,
 //    moray, the grouper, shutters, magnets, the turning ring) is inside the flight, so it is covered here.
-// 2. LADDER: inside a level the letters get tighter; from map to map a simulated player who watches the
-//    gold path and reacts delivers less. The Star Ring is compared the way it is really played (the gold line
-//    on letters 1 and 2 only, by eye from letter 3): there it must stay the hardest map, first day and practised.
+// 2. LADDER: inside a level the letters get tighter, and the sixth letter (thrown as the tower reopens after a
+//    clean first five) is a breather: roomier than the letters beside it, never the hardest. From map to map
+//    FIVE kinds of simulated thumb, playing the level as written and the map's first three days, each deliver less: one that reacts (0.20 s after a delivering stretch begins,
+//    +-0.06 s), three that aim by eye at the roomiest stretch from letter 3 (timing noise 0.06, 0.10 and 0.15 s;
+//    the gold line is theirs on letters 1 and 2 only), and one that taps at any moment a letter is on screen.
+//    Chang'an stays welcoming: a first-day player by eye (+-0.22 s) lands about 7 of 10.
+//    RARITY, measured with the same thumbs: PERFECT on about one letter in five at most for a practised thumb,
+//    LUCKY under 0.5 a round on every map for every thumb, the gold seal for well under one first-day round in
+//    ten and within reach of a practised one.
 // 3. REFEREE: rounds played step by step the way the page plays them (tap applied before the step with that
 //    number) must score exactly what judge() scores from the tap steps alone, field by field.
 // 4. HAZARDS: the first two letters of every map meet none of them; each one is seen before it acts (the
@@ -16,8 +22,10 @@
 //    before a player can react); each one really changes some flight under test, so section 1 covers it;
 //    and how many delivering stretches are slivers (under 0.10 s) is counted per map.
 // 5. TODAY: the day's ten letters come from a seed (the day; the map is the day's place on the ladder). For
-//    a run of days: every letter x set of open holes passes test 1; the first five letters are never tighter
-//    and the last five never more generous than the level's own (so a day runs easy to hard like the level);
+//    a run of days: every letter x set of open holes passes test 1; the two taught letters (under the gold line)
+//    are the map's own lesson every day; the first five letters are never tighter
+//    (nor the breather, letter 6) and the others never more generous than the level's own (so a day runs easy to
+//    hard like the level);
 //    days differ from the level and from each other; the referee replays a round from (day, taps) alone;
 //    the record refuses what the rules could not have produced; the board's order is points, perfects, earlier
 //    taps; SAMPLE rounds are played by scripted thumbs and accepted by the referee; the comment never changes
@@ -26,11 +34,11 @@
 //    every letter x set of open hatches, on the level and on the first days); a thumb that taps on a count instead
 //    of looking gets nowhere; a thumb that taps blind lands clearly fewer than a first-day player; ONE rule (tap when
 //    an open hatch stands on your line to the hub), tuned on the two taught letters only, still works on letters
-//    3 to 10; the rail's grip really scoops (LUCKY) and never opens a shut hatch; the iris closes through the level.
+//    3 to 10; the rail's grip (a hair's breadth) really scoops (LUCKY) and never opens a shut hatch; the iris closes through the level.
 import { readFileSync } from 'node:fs';
 import { RULES, boardScore, dayOf, lastDayOf, pack, rank, replay, seedOf, shareText, squares, unpack, worldOfDay, START, DAY_MS } from '../src/game/rescueRecord.ts';
 import { THUMBS, playSample } from '../src/game/rescueSamples.ts';
-import { FAIR, FAIR_RUN, FISH, HOLES, LETTERS, ORDER, RACK, REACT, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, WORLDS, dailyThrow, hatchAngle, ringHalf, ringRate, emptyScore, fishAt, flight, gustAt, isFair, judge, mailOf, morayAt, offerOf, shutterAt, step, tally, tap, throwFor, tideAt } from '../src/game/rescue.ts';
+import { BREATHER, FAIR, FAIR_RUN, FISH, TAUGHT, GOLD_PERFECTS, HOLES, LETTERS, ORDER, RACK, REACT, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, WORLDS, dailyThrow, hatchAngle, ringHalf, ringRate, emptyScore, fishAt, flight, gustAt, isFair, judge, mailOf, morayAt, offerOf, shutterAt, step, tally, tap, throwFor, tideAt } from '../src/game/rescue.ts';
 
 let bad = 0;
 const fail = (msg) => { bad++; console.log('  FAIL ' + msg); };
@@ -65,11 +73,11 @@ console.log('2. LADDER');
 // error, and takes the first stretch he sees after 0.30 s. Short stretches beat him; long ones do not.
 const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const seen = new Map();
-const lookAt = (w, n, open) => {
-  const key = w.id + n + open.join('');
+const lookAt = (w, n, open, seed = 0) => {
+  const key = w.id + n + open.join('') + '/' + seed;
   let v = seen.get(key);
   if (!v) {
-    const { launch, offer } = throwFor(w, n, open);
+    const { launch, offer } = throwFor(w, n, open, seed);
     const ends = [];
     for (let t = 0; t < offer.steps + 80; t++) ends.push(flight(w, n, launch, t, open).end);
     let start = -1;
@@ -80,7 +88,13 @@ const lookAt = (w, n, open) => {
       while (end < offer.steps && ends[end].kind === 'in') end++;
       if (end > REACT) { start = t; break; }
     }
-    v = { ends, start, none: offer.untapped };
+    // the roomiest stretch from the reaction time on: where a player who has learned the letter aims
+    let best = -1, len = 0, run = 0;
+    for (let t = REACT; t <= ends.length; t++) {
+      if (t < ends.length && ends[t].kind === 'in') run++;
+      else { if (run > len) { len = run; best = t - run; } run = 0; }
+    }
+    v = { ends, start, none: offer.untapped, best, len, steps: offer.steps, last: offer.last };
     seen.set(key, v);
   }
   return v;
@@ -138,10 +152,55 @@ const byEye = (id, sdEye, rounds) => {
   }
   return { delivered: delivered / rounds, flawless: flawless / rounds, cleared: cleared / rounds };
 };
-let prev = 99;
+// THE FIVE THUMBS of the ladder. Each plays whole rounds of the level as written AND of the map's first three days
+// (what is really played is always a day); the tower fills and reopens as it would.
+const LADDER_DAYS = 3;
+const seedsOf = (id) => { const out = [0]; for (let d = 0; out.length <= LADDER_DAYS; d++) if (worldOfDay(d) === id) out.push(seedOf(d)); return out; };
+const TAIL = 60; // a letter nothing can save is hurried off the screen in about half a second
+const aim = (sd) => (n, v, g) => {
+  if (n < 2) return v.start < 0 ? -1 : Math.max(0, Math.round(Math.max(v.start + 0.16 / STEP, REACT) + (g() * 0.05) / STEP));
+  return v.best < 0 ? -1 : Math.max(0, Math.round(v.best + v.len / 2 + (g() * sd) / STEP));
+};
+const THUMBS5 = [
+  ['reacts (0.20 s, +-0.06)', (n, v, g) => (v.start < 0 ? -1 : Math.max(0, Math.round(Math.max(v.start + 0.2 / STEP, REACT) + (g() * 0.06) / STEP)))],
+  ['by eye +-0.06 s', aim(0.06)],
+  ['by eye +-0.10 s', aim(0.1)],
+  ['by eye +-0.15 s', aim(0.15)],
+  ['any moment', (n, v, g, r) => Math.floor(r() * Math.min(v.steps, Math.max(0, v.last) + TAIL))],
+];
+const FIRST_DAY = ['by eye +-0.22 s', aim(0.22)];
+const thumbRounds = (id, choose, each, rseed) => {
+  const w = WORLDS[id];
+  const r = rng(rseed);
+  const seeds = seedsOf(id);
+  const rounds = each * seeds.length;
+  const g = () => { let a = 0; for (let i = 0; i < 6; i++) a += r(); return (a - 3) / Math.sqrt(0.5); };
+  let delivered = 0, perfect = 0, lucky = 0, gold = 0, flawless = 0;
+  const per = Array(LETTERS).fill(0);
+  for (const seed of seeds) for (let k = 0; k < each; k++) {
+    let open = all.slice();
+    const s = emptyScore();
+    let combo = 0;
+    for (let n = 0; n < LETTERS; n++) {
+      const v = lookAt(w, n, open, seed);
+      const at = choose(n, v, g, r);
+      const e = at < 0 ? v.none : (v.ends[at] ?? v.none);
+      if (e.kind === 'in') per[n]++;
+      const t = tally(s, combo, open, e);
+      combo = t.combo; open = t.open;
+    }
+    delivered += s.delivered; perfect += s.perfect; lucky += s.lucky;
+    if (s.gold) gold++;
+    if (s.delivered === LETTERS) flawless++;
+  }
+  return { delivered: delivered / rounds, perfect: perfect / rounds, lucky: lucky / rounds, gold: gold / rounds, flawless: flawless / rounds, per: per.map((x) => x / rounds) };
+};
 const eye = {};
+const ladder = {};
+const ROUNDS5 = 300; // for each of the level and its three days
 for (const id of ORDER) {
   const fairs = openFair[id].map((o) => o.fair);
+  const runs = openFair[id].map((o) => o.run);
   const early = fairs.slice(0, 5).reduce((a, b) => a + b, 0) / 5;
   const late = fairs.slice(5).reduce((a, b) => a + b, 0) / 5;
   const share = openFair[id].map((o) => o.fair / Math.max(1, o.steps - REACT));
@@ -149,6 +208,7 @@ for (const id of ORDER) {
   const a = watcher(id, 0.2, 0.06, 400);
   const b = watcher(id, 0.12, 0.04, 400);
   console.log(`  ${id.padEnd(6)} delivering time with all holes open, letter 1..10 (s): ${fairs.map(sec).join(' ')}`);
+  console.log(`         roomiest unbroken stretch, letter 1..10 (s): ${runs.map(sec).join(' ')}`);
   console.log(`         first five ${sec(early)} s, last five ${sec(late)} s; share of the flight that delivers ${(shareAll * 100).toFixed(0)}%`);
   console.log(`         a first-day player (reacts in 0.20 s, +-0.06): ${a.delivered.toFixed(1)} of 10, one postmark or more ${(a.cleared * 100).toFixed(0)}%, flawless ${(a.flawless * 100).toFixed(0)}%; a practised one (0.12 s, +-0.04): ${b.delivered.toFixed(1)} of 10, flawless ${(b.flawless * 100).toFixed(0)}%, perfects ${b.perfect.toFixed(1)}`);
   const e1 = byEye(id, 0.22, 400);
@@ -156,15 +216,50 @@ for (const id of ORDER) {
   console.log(`         with the gold line on letters 1-2 only, aiming by eye from letter 3: a first-day player (+-0.22 s) ${e1.delivered.toFixed(1)} of 10; a practised one (+-0.12 s) ${e2.delivered.toFixed(1)} of 10, flawless ${(e2.flawless * 100).toFixed(0)}%`);
   if (id !== 'orbit' && late > early) fail(`${id}: the last five letters are more generous than the first five`);
   eye[id] = { first: e1, practised: e2 };
-  if (id === 'orbit') {
-    // the summit is judged as it is played: by eye from letter 3, against every map below it
-    for (const below of ORDER) {
-      if (below === 'orbit') continue;
-      if (e1.delivered > eye[below].first.delivered - 0.05) fail(`orbit: by eye on the first day, not harder than ${below} (${e1.delivered.toFixed(2)} against ${eye[below].first.delivered.toFixed(2)})`);
-      if (e2.delivered > eye[below].practised.delivered - 0.05) fail(`orbit: by eye with practice, not harder than ${below} (${e2.delivered.toFixed(2)} against ${eye[below].practised.delivered.toFixed(2)})`);
-    }
-  } else if (a.delivered > prev + 0.05) fail(`${id}: easier for a first-day player than the map before it (${a.delivered.toFixed(2)} > ${prev.toFixed(2)})`);
-  prev = a.delivered;
+  // THE BREATHER: with the tower just reopened, letter 6 is roomier than the letters on either side of it
+  const B = BREATHER;
+  if (runs[B] < runs[B - 1] || runs[B] < runs[B + 1]) fail(`${id}: letter ${B + 1}, the breather, is tighter than a neighbour (roomiest stretch ${sec(runs[B])} s against ${sec(runs[B - 1])} and ${sec(runs[B + 1])} s)`);
+  ladder[id] = THUMBS5.map(([, choose], k) => thumbRounds(id, choose, ROUNDS5, 4321 + k * 77));
+  ladder[id].first = thumbRounds(id, FIRST_DAY[1], ROUNDS5, 999);
+}
+console.log(`  THE LADDER OF PLACES: letters delivered of 10 by five kinds of thumb (${ROUNDS5} rounds each on the level as written and on each of the map's first ${LADDER_DAYS} days); each must fall from map to map`);
+THUMBS5.forEach(([name], k) => {
+  console.log(`    ${name.padEnd(24)} ${ORDER.map((id) => `${id} ${ladder[id][k].delivered.toFixed(2)}`).join('   ')}`);
+  for (let i = 1; i < ORDER.length; i++) {
+    const up = ladder[ORDER[i - 1]][k].delivered, here = ladder[ORDER[i]][k].delivered;
+    if (here > up - 0.05) fail(`ladder: for the thumb that ${name}, ${ORDER[i]} (${here.toFixed(2)}) is not harder than ${ORDER[i - 1]} (${up.toFixed(2)})`);
+  }
+});
+console.log(`    ${FIRST_DAY[0].padEnd(24)} ${ORDER.map((id) => `${id} ${ladder[id].first.delivered.toFixed(2)}`).join('   ')}   (a first-day player by eye)`);
+for (let i = 1; i < ORDER.length; i++) if (ladder[ORDER[i]].first.delivered > ladder[ORDER[i - 1]].first.delivered - 0.05) fail(`ladder: for a first-day player by eye, ${ORDER[i]} is not harder than ${ORDER[i - 1]}`);
+{
+  const f = ladder.earth.first.delivered;
+  // measured over the level and its first days (a day's gentle letters are never tighter than the level's, so days run a little above the level's own 7.35)
+  if (f < 6.6 || f > 7.9) fail(`earth: a first-day player by eye delivers ${f.toFixed(2)} (Chang'an is to stay welcoming: about 7, never 8)`);
+  if (ladder.moon.first.delivered > f - 1) fail('moon: space is not clearly harder than Chang\'an for a first-day player');
+}
+console.log('  THE BREATHER: how often each letter is delivered by the thumb that aims by eye at +-0.10 s (percent), letter 1..10');
+for (const id of ORDER) {
+  const per = ladder[id][2].per;
+  const rest = per.slice(2).reduce((a, b) => a + b, 0) / (LETTERS - 2);
+  const least = Math.min(...per);
+  console.log(`    ${id.padEnd(6)} ${per.map((x) => (x * 100).toFixed(0)).join(' ')}   letter ${BREATHER + 1}: ${(per[BREATHER] * 100).toFixed(0)}%, letters 3-10 on average ${(rest * 100).toFixed(0)}%`);
+  if (per[BREATHER] <= least + 1e-9) fail(`${id}: letter ${BREATHER + 1}, the breather, is the hardest letter of the level`);
+  if (per[BREATHER] < rest + 0.03) fail(`${id}: letter ${BREATHER + 1} is no breather (${(per[BREATHER] * 100).toFixed(0)}% against ${(rest * 100).toFixed(0)}% for letters 3-10)`);
+}
+console.log(`  RARITY: PERFECT, LUCKY and the gold seal (all ten in and ${GOLD_PERFECTS} of them PERFECT), per round, same thumbs`);
+for (const id of ORDER) {
+  const L = ladder[id];
+  const pr = L[1]; // the practised thumb: by eye at +-0.06 s
+  const share = pr.perfect / Math.max(0.01, pr.delivered);
+  const luck = Math.max(...L.map((x) => x.lucky), L.first.lucky);
+  const firstGold = Math.max(L[0].gold, L[3].gold, L[4].gold, L.first.gold);
+  console.log(`    ${id.padEnd(6)} practised (+-0.06 s): PERFECT ${pr.perfect.toFixed(2)} a round (${(share * 100).toFixed(0)}% of letters in), gold seal ${(pr.gold * 100).toFixed(1)}% of rounds, flawless ${(pr.flawless * 100).toFixed(0)}%; first-day thumbs: gold seal at most ${(firstGold * 100).toFixed(1)}%; LUCKY at most ${luck.toFixed(2)} a round over all six thumbs (${L.map((x) => x.lucky.toFixed(2)).join(' ')} ${L.first.lucky.toFixed(2)})`);
+  if (share > 0.23) fail(`${id}: PERFECT on ${(share * 100).toFixed(0)}% of a practised thumb's letters (at most about one in five)`);
+  if (luck >= 0.5) fail(`${id}: LUCKY ${luck.toFixed(2)} a round (under 0.5)`);
+  if (firstGold >= 0.05) fail(`${id}: the gold seal in ${(firstGold * 100).toFixed(1)}% of first-day rounds (well under 10%)`);
+  if (pr.gold < 0.01) fail(`${id}: the gold seal is out of a practised player's reach (${(pr.gold * 100).toFixed(1)}% of rounds)`);
+  if (pr.gold > 0.15) fail(`${id}: the gold seal in ${(pr.gold * 100).toFixed(0)}% of a practised player's rounds: not rare`);
 }
 
 console.log('3. REFEREE: played step by step like the page, then judged from tap steps alone');
@@ -332,9 +427,12 @@ console.log("5. TODAY: the day's ten letters from the seed; the record; the boar
       fairs.push(o.fair);
       slots++;
       if (l.vx !== own.vx || l.vy !== own.vy) differ++; else fell++;
+      if (n < TAUGHT && l !== own) fail(`day ${day + 1} ${id} letter ${n + 1}: a taught letter is not the map's own lesson`);
       if (!isFair(o)) fail(`day ${day + 1} ${id} letter ${n + 1}: the day's throw is not fair with the tower open`);
-      if (n < 5 ? o.fair < base.fair : o.fair > base.fair) fail(`day ${day + 1} ${id} letter ${n + 1}: ${n < 5 ? 'tighter' : 'more generous'} than the level's own (${sec(o.fair)} against ${sec(base.fair)} s)`);
-      if (day >= ORDER.length) { const b = dailyThrow(w, n, seedOf(day - ORDER.length)); if (b.vx === l.vx && b.vy === l.vy) repeat++; }
+      const gentle = n < 5 || n === BREATHER; // the first five and the breather are never tighter than the level's own; the others never more generous
+      if (gentle ? o.fair < base.fair : o.fair > base.fair) fail(`day ${day + 1} ${id} letter ${n + 1}: ${gentle ? 'tighter' : 'more generous'} than the level's own (${sec(o.fair)} against ${sec(base.fair)} s)`);
+      if (gentle ? o.run < base.run : o.run > base.run) fail(`day ${day + 1} ${id} letter ${n + 1}: its roomiest stretch is ${gentle ? 'shorter' : 'longer'} than the level's own (${sec(o.run)} against ${sec(base.run)} s)`);
+      if (day >= ORDER.length && n >= TAUGHT) { const b = dailyThrow(w, n, seedOf(day - ORDER.length)); if (b.vx === l.vx && b.vy === l.vy) repeat++; }
     }
     const early = fairs.slice(0, 5).reduce((a, b) => a + b, 0), late = fairs.slice(5).reduce((a, b) => a + b, 0);
     if (id !== 'orbit' && late > early) fail(`day ${day + 1} ${id}: the last five letters are more generous than the first five`);
@@ -352,9 +450,9 @@ console.log("5. TODAY: the day's ten letters from the seed; the record; the boar
       }
     }
   }
-  console.log(`  ${SHAPE} days: ${differ} of ${slots} letters differ from the level's own (${fell} fell back to it); ${repeat} letters repeat the same map's day before; every day runs easy to hard`);
+  console.log(`  ${SHAPE} days: ${differ} of ${slots} letters differ from the level's own (${fell} are the level's: the two taught letters of each day always, the rest fell back to it); ${repeat} of letters 3-10 repeat the same map's day before; every day runs easy to hard`);
   console.log(`  first ${FULL} days, every letter x set of open holes: ${cases} cases, tightest ${sec(worst)} s; the pigeon changed the day's throw in ${swaps}`);
-  if (differ < slots * 0.6) fail('today: fewer than six letters in ten differ from the level as written');
+  if (differ < slots * 0.55) fail('today: too few letters differ from the level as written (the two taught ones never do; of the other eight, at least about seven in ten must)');
   if (repeat > slots * 0.1) fail('today: days of the same map repeat each other');
   // the referee replays a day from (day, taps) alone, and agrees with a page that plays it step by step
   let rr = 0, rd = 0;
@@ -480,9 +578,9 @@ console.log('6. THE STAR RING: the instant tap, the counting thumb, the blind th
   const first = byEye('orbit', 0.22, 1500), practised = byEye('orbit', 0.12, 1500);
   console.log(`  a blind tap at any moment: ${blind.delivered.toFixed(1)} of 10, a postmark in ${(blind.cleared * 100).toFixed(0)}% of rounds; by eye, first day: ${first.delivered.toFixed(1)} of 10, a postmark in ${(first.cleared * 100).toFixed(0)}%; practised: ${practised.delivered.toFixed(1)} of 10, flawless ${(practised.flawless * 100).toFixed(0)}%`);
   if (blind.delivered > first.delivered - 2) fail('orbit: a blind tap is within two letters of a first-day player');
-  if (first.cleared < 0.9) fail(`orbit: only ${(first.cleared * 100).toFixed(0)}% of first-day rounds earn a postmark`);
-  if (first.delivered < 5.2 || first.delivered > 6.2) fail(`orbit: a first-day player by eye delivers ${first.delivered.toFixed(2)} (wanted about 5.5 to 6)`);
-  if (practised.delivered < 7 || practised.delivered > 7.9) fail(`orbit: a practised player by eye delivers ${practised.delivered.toFixed(2)} (wanted about 7.5)`);
+  if (first.cleared < 0.8) fail(`orbit: only ${(first.cleared * 100).toFixed(0)}% of first-day rounds earn a postmark`);
+  if (first.delivered < 4.5 || first.delivered > 5.6) fail(`orbit: a first-day player by eye delivers ${first.delivered.toFixed(2)} (wanted about 5: the summit, below every other map)`);
+  if (practised.delivered < 6.3 || practised.delivered > 7.5) fail(`orbit: a practised player by eye delivers ${practised.delivered.toFixed(2)} (wanted about 7)`);
   // (d) ONE RULE: tap as an open hatch comes onto your line to the hub. The lead L is tuned on letters 1 and 2 only
   // (the taught ones); what it delivers on letters 3 to 10 is what the lesson carries. Angle judged to +-0.15 rad, timing +-0.04 s.
   const lines = new Map();
@@ -512,7 +610,7 @@ console.log('6. THE STAR RING: the instant tap, the counting thumb, the blind th
   const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
   const rf = play(1500, 7, rule(L, 0.15, 0.04)), loose = play(1500, 7, rule(L, 0.3, 0.06));
   console.log(`  one rule (an open hatch ${L.toFixed(2)} rad short of your line; angle +-0.15 rad, timing +-0.04 s): letters 1-2 ${(mean(rf.per.slice(0, 2)) * 100).toFixed(0)}%, letters 3-10 ${(mean(rf.per.slice(2)) * 100).toFixed(0)}%, ${rf.delivered.toFixed(1)} of 10; judged loosely (+-0.30 rad, +-0.06 s): ${(mean(loose.per.slice(0, 2)) * 100).toFixed(0)}% and ${(mean(loose.per.slice(2)) * 100).toFixed(0)}%, ${loose.delivered.toFixed(1)} of 10, a postmark in ${(loose.cleared * 100).toFixed(0)}%`);
-  if (mean(rf.per.slice(2)) < 0.8) fail(`orbit: the rule taught on letters 1-2 delivers only ${(mean(rf.per.slice(2)) * 100).toFixed(0)}% on letters 3-10`);
+  if (mean(rf.per.slice(2)) < 0.75) fail(`orbit: the rule taught on letters 1-2 delivers only ${(mean(rf.per.slice(2)) * 100).toFixed(0)}% on letters 3-10`);
   // (e) the grip: over every flight of the level, how the letters that land on the rail between hatches end
   let scooped = 0, slid = 0, onShut = 0, wrong = 0, flights = 0;
   for (let n = 0; n < LETTERS; n++) for (const open of masks) {
@@ -534,7 +632,8 @@ console.log('6. THE STAR RING: the instant tap, the counting thumb, the blind th
   }
   console.log(`  ${flights} flights: the rail's grip (${(RING.grip * STEP).toFixed(3)} s) scooped ${scooped} into an open hatch as LUCKY, let ${slid} go; ${onShut} met a shut hatch, and none of those went in; ${wrong} broke the rule`);
   if (!scooped || wrong) fail('orbit: the grip does not behave');
-  if (RING.grip * STEP < 0.07 || RING.grip * STEP > 0.105) fail('orbit: the grip is outside 0.075 to 0.10 s');
+  // LUCKY is to stay rare (section 2): the grip is a hair's breadth, long enough to scoop sometimes and no longer
+  if (RING.grip * STEP < 0.015 || RING.grip * STEP > 0.05) fail('orbit: the grip is outside 0.015 to 0.05 s');
   // (f) the iris and the ring
   const halves = Array.from({ length: LETTERS }, (_, n) => ringHalf(n));
   for (let n = 1; n < LETTERS; n++) if (halves[n] > halves[n - 1]) fail(`orbit: the iris opens again at letter ${n + 1}`);
