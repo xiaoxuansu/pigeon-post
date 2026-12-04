@@ -1,0 +1,12 @@
+Use the first input image as the STYLE reference (its pixel density, palette richness, lighting, outline rule and level of ornament) and the second input image as the character reference for the small courier pigeon. Paint a NEW scene in that exact style, of a different place.
+
+STRICTLY FLAT 2D, NO PERSPECTIVE: a pure orthographic view like a classic 2D pixel-art game screen. Everything is drawn face-on or in flat side elevation; no vanishing points, no isometric view, nothing foreshortened. Depth only by flat parallel layers.
+
+PORTRAIT 9:16 game screen for a phone. Place: STEAM CITY, an industrial city of about 1850 in the north of England: brick mills, iron and glass, gaslight, steam. Composition, exactly:
+- LEFT, low (about three quarters of the way down): the courier pigeon stands in profile facing right on an iron gantry beside a steam pipe, drawn small (about one fourteenth of the frame height). He wears a Victorian post-boy's coat in scarlet with brass buttons, a small dark top hat with a brass band, a leather satchel across the chest, and round brass goggles pushed up on the hat.
+- RIGHT, filling the right third from one fifth down to four fifths down: THE CLOCK TOWER POST OFFICE in flat front elevation: red and ochre brick with cast-iron trim, a great clock face near the top with exposed brass gears beside it, a slate roof with a weathervane. In its face, one above another, exactly FIVE arched pigeonhole windows with brass frames, each a dark opening with warm gaslight inside and a small brass flap. Copper pipes run up the side of the tower with pressure valves and little whistles of white steam.
+- Far background, low contrast: a skyline of mill chimneys with soft smoke, a viaduct with a small steam train in flat side view, gasometers, rows of terraced roofs, a sky of amber dusk turning to smoky violet.
+- Foreground bottom: cobbles, an iron footbridge silhouette, a gas lamp at each bottom corner, a few brass cogwheels and a pressure gauge as ornament at the edges.
+- The space between the pigeon and the tower is OPEN and uncluttered so a small flying letter can be read against it.
+- The top one tenth of the frame is calm sky.
+Palette: brick red, soot black, brass and copper, amber gaslight, smoky violet, steam white. Crisp hard pixels, no anti-aliasing, banded and dithered shading only, one darkest outline colour. LAVISH at the edges, calm in the middle. No text, no UI, no letters, no numbers, no readable signs, no logos, no watermark, no borders.
