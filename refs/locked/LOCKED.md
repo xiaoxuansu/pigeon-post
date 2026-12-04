@@ -43,3 +43,16 @@ The owner asked the lead to choose "by theme" ("邮票你也选一下 根据主�
 
 The picture INSIDE each stamp is not taken from these sheets: it must show that map's own locked scene. In both sheets the deep-sea stamp shows a Chinese bell pavilion and the Moon stamp a small rocket; the game's maps are a drowned Venetian bell tower (scene_lagoon.png) and a lunar post tower with five hatches (scene_moon.png). Chang'an's stamp may follow the sheet (red tower, lanterns, the pigeon flying past) but with the post tower of scene_changan.png.
 Frame colours by theme: Chang'an vermilion and warm gold; the lagoon teal; the Moon silver and orange; the Orbit Line indigo and violet.
+
+## Locked references — Atlantis and the Star Ring, 2026-12-03 (late)
+
+The owner decided map 02 is Atlantis and asked for Star Ring references. Picks are the lead's, provisional; the owner may swap.
+
+| File | From candidate | What it fixes |
+|---|---|---|
+| scene_atlantis.png | rescue_atlantis_a1 | REPLACES scene_lagoon.png for map 02: the bell tower of Atlantis in pale marble with fluted pilasters, verdigris bronze bands, trident and shell ornament, a domed top with a bell glowing turquoise, five single arched windows; pigeon on a broken column with a shell capital; a colossal sea-god head with a coral crown, a trident, scallop shells, a galley wreck; temples, a tholos and a stepped citadel as pale layers with points of light |
+| courier_atlantis_poses.png | outfit_atlantis_a1 | the courier in Atlantis: round brass diving helmet with a porthole, seaweed-green tunic with a wave hem and shell clasp; six poses |
+| scene_starring.png | rescue_starring_a2 | map 04, the Star Ring: a wheel station seen exactly face-on (a perfect circle) with hub, spokes and FIVE round hatches lit from inside on the rim; violet nebula; small relics of old civilisations and cyan constellation lines around it; the pigeon floating on a tether at the left; the edge of a dark planet and girder silhouettes at the bottom |
+| courier_starring_poses.png | outfit_starring_a1 | the courier at the Star Ring: indigo suit with cyan piping and a gold star, bubble helmet, jet pack, a horseshoe-magnet gauntlet; six floating poses |
+
+scene_lagoon.png and courier_lagoon_poses.png (Venice) are superseded for map 02 and kept only as history.
