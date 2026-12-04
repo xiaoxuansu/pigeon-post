@@ -1,0 +1,420 @@
+[
+ {
+  "scores": [
+   {
+    "metric": "First minute for a newcomer who lands on a Star Ring day",
+    "score": 4,
+    "evidence": "Scripted first-visit round on the built page (?day=4): IN, IN, IN, then BONK seven times in a row, card reads RETURN TO SENDER, 3 of 10, no postmark, 23 s. In simulation the first-day player's per-letter delivery rate is 1.00, 0.40, 0.64, 0.56, then 0.19-0.26 on letters 5-10."
+   },
+   {
+    "metric": "Skill versus luck (does a good tap beat a blind one)",
+    "score": 4,
+    "evidence": "A uniformly random tap delivers 2.8 of 10 and earns a postmark in 24% of rounds. On letters 5-10 a random tap lands 0.19-0.25 per letter, the same as the first-day player (0.19-0.26). Only the practised models separate (6.2 by eye, 8.4 with the gold line on every letter)."
+   },
+   {
+    "metric": "Learnability of letters 3-10 from the two taught letters",
+    "score": 4,
+    "evidence": "Letters 1-2 offer one long stretch (1.09 s and 1.22 s). From letter 3 the delivering time is 7-8 stripes of 0.10-0.23 s with 0.25-0.30 s gaps. Between tap and landing (mean 0.98 s, up to 1.88 s) the ring turns a median 1.61 hatch spacings (10th-90th percentile 0.90-2.50), so the lamp you land on is not the one you were looking at. A thumb using the single best visual rule gets 5.4 of 10 steady and 4.9 shaky."
+   },
+   {
+    "metric": "Spectacle and screenshot value",
+    "score": 8,
+    "evidence": "Screenshots of the built page: the painted wheel, nebula, relics and floating courier are the best-looking screen in the ladder and read at thumbnail size. Marked down because filled hatches are drawn as red-and-white bullseyes that look more like targets than the open ones."
+   },
+   {
+    "metric": "Distinct mechanic within the ladder",
+    "score": 7,
+    "evidence": "The only map with no fall, a target that really moves and a throw point that drifts. The tap-then-arc is visibly different from umbrella, bubble and jet. The mean swing round the hub after a tap is only 35 degrees, so it reads as 'sucked in', not as a manoeuvre."
+   },
+   {
+    "metric": "Summit payoff and story",
+    "score": 3,
+    "evidence": "Nothing on the page says archive or memory. A delivery says IN!, a loss says BONK!. The stamp on the card is a grey placeholder, and the card names the place THE ORBIT LINE while the header says THE STAR RING. There is no station-lights or archive-unlock moment."
+   },
+   {
+    "metric": "Retention and comment value as built",
+    "score": 5,
+    "evidence": "A hard day can drive comments, but only when the loss feels earned. Here a newcomer cannot tell a good tap from a bad one after letter 4, so the likely comment is 'it's random'. The first-day tower refills 0.29 times per round, so most newcomers never see the full-tower moment."
+   },
+   {
+    "metric": "Fit to the owner's proposal",
+    "score": 5,
+    "evidence": "It matches the proposal's physics line (pigeon and mail float, hatches ride a rotating ring, the tap starts magnetic capture to dock with a moving target). It does not have the 'slingshot' diagram (deflected and flung out), the station lights or the archive."
+   }
+  ],
+  "overall": 5.5,
+  "measurements": [
+   "Sanity: my parameterised copy of stepOrbit against src/game/rescue.ts on 1410 flights (10 letters, taps every 3 steps): 0 differences, same throw chosen on 10 of 10 letters. Every variant number below comes from that copy, not from the shipped rules.",
+   "As built, 2000 simulated rounds per model (the rescue-check thumb models): first-day watcher 3.9 of 10 (55% earn a postmark, 12% deliver 2 or fewer, 5% reach 7); practised watcher 8.4; by eye first-day 4.5 (76% postmark); by eye practised 6.2; uniformly random tap 2.8 (24% postmark).",
+   "Per-letter delivery rate, as built: first-day watcher 1.00 0.40 0.64 0.56 0.24 0.26 0.23 0.20 0.21 0.19; random tap 0.54 0.44 0.26 0.29 0.25 0.26 0.21 0.19 0.20 0.20.",
+   "Tap windows with all hatches open: letters 1-2 have 4 stretches, the longest 1.09 s and 1.22 s; letters 3-10 have 7-8 stretches each, the longest 0.17-0.23 s, separated by gaps of about 0.25-0.30 s. Untapped flight lasts 3.3-3.8 s.",
+   "Share of tap time that delivers as the wheel fills, over every letter and open set: 5 open 40%, 4 open 32%, 3 open 24%, 2 open 16%, 1 open 10%.",
+   "Tap to landing, over delivering taps: mean 0.98 s, longest 1.88 s. In that time the ring turns a median 1.61 hatch spacings on letters 3-10 (10th percentile 0.90, 90th 2.50). Mean angle swept round the hub after the tap: 35 degrees.",
+   "Lead-rule thumb (my model: from letter 3, tap when an open lamp is L radians behind the rim point nearest the letter, best L and distance found by grid, 150 rounds): as built 5.4 of 10 with 0.05 s noise, 4.9 with 0.10 s.",
+   "Variant A, hatch half-width 0.40 on letters 1-3 then 0.25: first-day watcher 5.2 (91% postmark), by eye 5.0 / 6.8, random 3.1; 0 of 310 letter-by-open-set cases unfair.",
+   "Variant B, half-width 0.32 on all letters: first-day watcher 5.3 (90%), by eye 5.4 / 7.1, random 3.3 (41% postmark); 0 unfair.",
+   "Variant C, slower ring 1.1+0.07n rad/s: first-day watcher 6.0 (92%), by eye 5.3 / 7.2, random 2.6; 3 of 310 cases unfair with the current RING_PHASE.",
+   "Variant D, hull gives one bounce on any rim miss: first-day watcher 6.6, by eye 5.9 / 7.5, random tap 4.1 with 69% postmark.",
+   "Variant E, only a shut hatch bounces once: first-day watcher 3.7 (50%), by eye 4.6 / 6.2. No help.",
+   "Variant P1, pull 700 (was 300): tap to landing 0.59 s mean, ring turns a median 0.88 spacings, sweep 26 degrees; first-day watcher 4.8 (79%), by eye 4.8 / 6.7, lead-rule 5.8 / 5.5, random 2.8; 0 unfair.",
+   "Variant P1 + A (pull 700, half-width 0.40 on letters 1-3): first-day watcher 5.6 (95% postmark, 1% deliver 2 or fewer), by eye 5.1 / 7.0, lead-rule 6.0 / 5.7, random 3.1; 0 of 310 unfair.",
+   "Variant P1 + A + slower ring 1.2+0.06n: first-day watcher 6.2 (94%), by eye 5.7 / 7.6, random 2.8; 0 unfair. Practised by eye 7.6 is nearly level with the Moon's 7.8.",
+   "Variant P2, pull 1200 and drag 1.5: tap to landing 0.45 s, ring turns a median 0.67 spacings, lead-rule 6.6 / 5.8, sweep only 18 degrees.",
+   "'Curl' variants (the nearest thing to a slingshot under one tap): drag 0.3 and pull 220 gives a 67 degree sweep, but the ring turns a median 2.14 spacings before landing, lead-rule falls to 5.0 / 4.4 and practised watcher to 6.3; drag 0.15 and pull 260 gives a 75 degree sweep and practised watcher 5.4. Curl + slower ring + wide early gives a 66 degree sweep, by eye 5.9 / 8.0, 0 unfair, but 8.0 is above the Moon's 7.8.",
+   "Page run: headless Chrome, real touch events, fresh profile, ?day=4. It opens on THE STAR RING, TODAY, DAY 4. A scripted newcomer (reacts to the lit hatch on letters 1-2, then taps at a fixed guess of 0.9-1.6 s) scored in, in, in, then 7 misses; 600 points, 0 postmarks, 23.3 s, referee agreed, no page errors. This is one round, not a distribution.",
+   "Screenshots are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/judge7/ring/ (0-open.png, 1-letter2-gold.png, 3-letter4-pulled.png, 5-card.png). From them: the judged circle (r 58) sits roughly 27 units inside the painted outer hull (about 85 units, measured off one frame), and filled hatches are drawn as bullseyes.",
+   "Limits: every thumb is a model, not a person; nobody has played this map. My fairness count covers 'untapped misses, at least 0.25 s of delivering taps after 0.30 s, at least 0.15 s unbroken'; it does not re-check that an instant tap is not a free delivery. The real tools/rescue-check.mjs must be rerun after any constant change. My temp script tools/tmp-ring-judge7.mjs is deleted; nothing under src or the existing tools was edited."
+  ],
+  "onTheThreeConcerns": {
+   "tooHardForNewcomers": "Yes, and the problem is that it is unreadable more than that it is hard. From letter 5 a first-day player delivers 0.19-0.26 per letter and a blind random tap delivers 0.19-0.25, so skill buys nothing. The cause is measurable: the ring turns about 1.6 hatch spacings between tap and landing, and the windows are 0.17-0.23 s stripes. Two fixes are needed. First, a first-ever visit should not start here: play Chang'an first, with today's Star Ring offered straight after. Second, make the capture readable with a stronger pull (700) and wider hatches on letters 1-3 (0.40). Tested together, that lifts the first-day postmark share from 55% to 95% and leaves practised by eye at 7.0, still the hardest map (Moon 7.8). Do not fix it with a hull bounce: that hands a random tapper a postmark 69% of the time.",
+   "slingshot": "The build matches the proposal's physics sentence ('starts magnetic capture to dock with a moving target') but not its signature diagram. A true slingshot, flung out toward a target, cannot be done with one tap on this target, because the thing that attracts is the thing you deliver to. It would need a release, which breaks the settled one-tap form. The closest one-tap version is a 'curl' (less drag, so the letter swings 65-75 degrees round the hub). I tested it and it makes the map less learnable: the ring turns 2.1 spacings before landing, the lead-rule thumb drops to 5.0 / 4.4 and the practised watcher to 5.4-6.3, unless the ring is also slowed, and then the map becomes easier than the Moon (8.0 against 7.8). Do not build the slingshot before 8 December. Call this map 'magnetic capture' in the write-up and keep the slingshot for the post-deadline maps the proposal already lists.",
+   "story": "Agreed, and it matters more here than on any other map because this is the summit. Today the page says IN! and BONK!, the stamp is a grey placeholder, and the result card calls the place THE ORBIT LINE under a header that says THE STAR RING. The relics are already painted (bell, column, pagoda, hourglass, tablets) but nothing connects them to a delivery. It needs three things: each delivery lights that hatch's fifth of the station, a full wheel turns all the lights on with ARCHIVE UNLOCKED, and each success shows a line of four words or fewer naming what was archived. A judge will remember that; nobody remembers a rule."
+  },
+  "changes": [
+   {
+    "change": "A first-ever visit starts on Chang'an whatever the date, labelled as the first delivery. Its result card's main button is TODAY: THE STAR RING (or whichever map is today's). Returning players open on today's map as now. The Chang'an warm-up does not go on the day's board.",
+    "why": "Judges and feed visitors play once, for about a minute. On a Star Ring day that minute is three deliveries and seven BONKs. Chang'an gives a first-day player 7.7 of 10 by eye against 4.5 here, and teaches the grey line, the tap and the shutting holes before the hardest map asks for all three plus a moving target.",
+    "cost": "small",
+    "priority": 1,
+    "testedResult": "Not simulated: the thumb models cannot learn across maps. Evidence is the gap between the maps (first-day by eye 7.7 against 4.5; first-day postmark 55% here) and the scripted page round (3 of 10, no postmark, 23 s)."
+   },
+   {
+    "change": "Make the capture readable: RING.pull 300 to about 700, and hatch half-width 0.40 on letters 1-3, 0.25 afterwards. Keep the ring speed, the fatal hull and the drifting courier. Then rerun tools/rescue-check.mjs and re-pick RING_PHASE if an instant tap becomes free.",
+    "why": "As built the ring turns a median 1.61 hatch spacings between tap and landing, so no rule of thumb exists and a newcomer equals a random tapper from letter 5. With pull 700 the landing comes 0.59 s after the tap and the ring turns about 0.9 spacings: 'tap as the next lamp comes round to where the letter is heading' becomes a rule a person can learn.",
+    "cost": "small",
+    "priority": 2,
+    "testedResult": "Pull 700 + wide early: first-day watcher 3.9 to 5.6, postmark share 55% to 95%, 2 or fewer delivered 12% to 1%; by eye 5.1 first-day and 7.0 practised (Moon 7.8, so the ladder holds); lead-rule thumb 5.4 / 4.9 to 6.0 / 5.7; random tap 3.1; 0 of 310 cases unfair in my copy of the rules. Sweep falls from 35 to 25 degrees, so it looks a little more direct."
+   },
+   {
+    "change": "Build the summit payoff. Each delivery lights that hatch's fifth of the station. The fifth delivery (full wheel) sweeps every light on, the relics glow, the banner reads ARCHIVE UNLOCKED, then the hatches reopen. Letter 10 delivered gets the finale.",
+    "why": "This is the last rung of the ladder and nothing marks it as the top. The owner's proposal names exactly this climax. As built a first-day player refills the wheel 0.29 times per round, so pair this with change 2 (0.77 refills) or most newcomers never see it.",
+    "cost": "medium",
+    "priority": 3,
+    "testedResult": "Payoff not built or tested. The refill rates come from the simulations: 0.29 per round as built, 0.77 with pull 700 + wide early."
+   },
+   {
+    "change": "Put the story on the page: a line of four words or fewer per delivery naming what was archived, tied to the relics already painted and to the earlier maps (a letter from Chang'an, from the Lagoon, from the Moon). Paint the real RING ARCHIVE stamp in place of the grey placeholder. Fix the card's place name THE ORBIT LINE to THE STAR RING (src/game/rescueRecord.ts line 145).",
+    "why": "The premise ('a station that keeps humanity's memories') appears nowhere in play. The name mismatch on the result card is the kind of loose end a judge reads as unfinished.",
+    "cost": "small",
+    "priority": 4
+   },
+   {
+    "change": "Make the hatch states read the right way round. An open hatch must be the brightest thing on the wheel; a filled one should go dark or show a small closed iris, not a red-and-white bullseye. Draw a clear line where the letter is judged, or move the lamps to the painted outer edge.",
+    "why": "In the screenshots the filled hatches look like targets and the open ones like dark holes. The letter also visibly flies over the painted outer hull before it is judged on an inner circle (about 27 units inside, measured off one frame), so 'where is the rim' is unclear.",
+    "cost": "small",
+    "priority": 5
+   },
+   {
+    "change": "Make every loss explain itself. On a hull hit, hold for a beat, flash the nearest open hatch and show the gap ('HATCH JUST BEHIND', 'TOO EARLY', 'THAT ONE WAS SHUT'). Vary the word instead of BONK! every time.",
+    "why": "The owner's own playtest target is that a new player can explain one failure. Seven identical BONKs explain nothing, and they are what turns 'hard' into 'random' in the comments.",
+    "cost": "small",
+    "priority": 6
+   },
+   {
+    "change": "Do not add a hull bounce or a second chance, and do not slow the ring on top of change 2.",
+    "why": "The fatal hull is this map's identity and the bounce rewards luck. Slowing the ring as well erases the gap to the Moon.",
+    "cost": "small",
+    "priority": 7,
+    "testedResult": "Bounce on any rim miss: random tap 4.1 of 10 with 69% postmark. Bounce on shut hatches only: no gain (first-day 3.7). Pull 700 + wide early + slower ring: practised by eye 7.6 against the Moon's 7.8."
+   },
+   {
+    "change": "Leave the slingshot out until after the deadline. Describe the map as 'magnetic capture' in the submission.",
+    "why": "A fling toward a target needs a release, which is a second input. The one-tap curl is the only version that fits the form.",
+    "cost": "small",
+    "priority": 8,
+    "testedResult": "Curl (drag 0.3, pull 220): sweep 67 degrees, but lead-rule 5.0 / 4.4 and practised watcher 6.3 (as built 5.4 / 4.9 and 8.4). With a slower ring and wide early hatches it is fair (0 unfair) but practised by eye reaches 8.0, above the Moon."
+   }
+  ],
+  "keep": [
+   "One tap, nothing else. The tap turns the magnet on and the letter arcs in.",
+   "No gravity: the straight drift with the grey line and the red cross at the edge of the screen. It teaches 'this will miss' in one second.",
+   "A wheel that really turns, five hatches that shut as they fill and reopen when full. It is the only moving target in the ladder.",
+   "The fatal hull with no bounce. It is why this map is the summit, and the bounce variant measurably rewards luck.",
+   "The drifting courier and the changing throw side, so no timing can be memorised.",
+   "The ring getting a little faster each letter, and the gold line on letters 1 and 2 only (the owner's rule).",
+   "The painted scene: nebula, relics, wheel, courier on a tether. It is the best cover frame in the game.",
+   "The fairness check (0 unfair cases in 310) and the referee agreeing with the page.",
+   "The round length of about 25-35 s, and its place as the hardest map: practised by eye should stay under the Moon's 7.8."
+  ],
+  "summary": "The Star Ring scores 5.5 as built: the best-looking screen in the ladder with a distinct mechanic, but for a newcomer it plays as a lottery and it has no summit payoff. No person has played it; every number is from simulated thumbs or one scripted page round.\n\n- **Luck, not difficulty, is the fault.** From letter 5 a first-day player delivers 0.19-0.26 per letter and a blind random tap delivers 0.19-0.25. A random tapper earns a postmark in 24% of rounds.\n- **Why.** The ring turns about 1.6 hatch spacings between tap and landing, and the tap windows from letter 3 are 0.17-0.23 s stripes. The two taught letters each have a window over a second long, so they teach nothing about the other eight.\n- **On the page.** A scripted first visit on a Star Ring day went IN, IN, IN, then BONK seven times: RETURN TO SENDER, no postmark, 23 s.\n\nFixes, in order:\n1. A first-ever visit starts on Chang'an, with today's map offered straight after.\n2. Raise the pull to about 700 and widen the hatches on letters 1-3 to 0.40. Tested: the first-day postmark share goes from 55% to 95%, practised by eye lands at 7.0 (still under the Moon's 7.8), and all 310 letter-by-open-set cases stay fair in my copy of the rules.\n3. Build the payoff: each delivery lights a fifth of the station, and a full wheel turns everything on with ARCHIVE UNLOCKED.\n4. Put the story on the page, paint the real stamp, and fix the card that still says THE ORBIT LINE.\n5. Make open hatches the brightest thing on the wheel, and make each loss say why.\n\nDo not add a hull bounce (a random tapper then earns a postmark 69% of the time). Do not build the slingshot before the deadline: the one-tap 'curl' version made the map less learnable unless the ring is slowed, and then it is easier than the Moon.\n\nThe 30-second clip I would want:\n- **0-4 s:** the courier floats, a letter drifts toward the red cross, one tap, MAGNET!, the arc into a glowing hatch, and that fifth of the station lights.\n- **4-14 s:** three more in a row with the combo climbing and the wheel visibly turning under each catch.\n- **14-18 s:** one readable near miss on the hull that says why.\n- **18-24 s:** the fifth hatch fills, every light on the station sweeps on, the relics glow, ARCHIVE UNLOCKED.\n- **24-30 s:** the last letter, then the postcard with the RING ARCHIVE stamp struck and the ten squares.\n\nScreenshots are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/judge7/ring/. Nothing under src or the existing tools was edited, and my temp script is deleted."
+ },
+ {
+  "scores": [
+   {
+    "metric": "Fairness and solvability (every state has a real window, no dead ends, no exploit)",
+    "score": 8,
+    "evidence": "All 310 states (10 letters x 31 sets of open hatches) pass: tightest 0.25 s of delivering taps, shortest unbroken run 0.15 s, 0 of 70 stretches under 0.10 s with all hatches open. The untapped line never touches the hull (0/310). No degenerate strategy: the same tap step on all ten letters delivers at most 3 (0 of 420 steps reach a postmark), on 4 seeds. One wrong claim: a tap at step 0 does deliver in 76 of 310 states (all-open on letters 3, 4, 6, 7, 10), so 'an instant tap is not a free delivery' is not true as stated; it is harmless because tapping at once on all ten delivers only 2."
+   },
+   {
+    "metric": "Referee and determinism",
+    "score": 9,
+    "evidence": "My copy of stepOrbit matched the real rules on 2658 flights with 0 differences; tools/rescue-check.mjs still ends 'all fair; ladder holds; referee agrees'. Page and referee share one step function, so any change inside stepOrbit stays in agreement by construction."
+   },
+   {
+    "metric": "Timing tolerance on a phone (50-100 ms touch latency)",
+    "score": 3,
+    "evidence": "Letters 3-10: the landing error moves 3.0-3.3 rad/s against a hatch 0.50 rad wide, so centre-to-edge is 76-84 ms. Each letter offers 7-8 separate windows of 0.10-0.23 s with 0.2-0.3 s gaps (a strobe at 36 % duty). A tap that would deliver still delivers when 50 ms late in 65-70 % of cases, 75 ms late 47-55 %, 100 ms late 30-40 %. Letters 1-2 are fine (164 ms margin, 77-78 % at +100 ms)."
+   },
+   {
+    "metric": "Learnability: do the two taught letters teach the other eight",
+    "score": 3,
+    "evidence": "Letters 1-2 are thrown with the ring's turn and have one window of 1.09 / 1.22 s. From letter 3 the throw goes against the turn exactly when the gold line disappears: longest window 0.17-0.23 s, error rate doubled. Between tap and rim (0.93-1.29 s) the ring turns 1.3-2.1 hatch spacings and the letter swings 0.6-0.7 rad round the hub, so the hatch you must aim at is not the one near the letter. Near-centre deliveries occur with the target hatch at almost any angle from the letter (-3.1..+3.1 rad). The best 'tap when a hatch stands at angle A' rule I could find delivers 6 of 10 with perfect timing and 4.3-5.1 with a +-0.06-0.12 s thumb."
+   },
+   {
+    "metric": "Difficulty curve inside the level",
+    "score": 3,
+    "evidence": "A cliff, not a ramp. Delivering seconds, all open, letters 1-10: 1.72 1.79 1.14 1.24 1.11 1.34 1.22 1.14 1.27 1.22; longest window 1.09 1.22 0.23 0.22 0.17 0.18 0.22 0.17 0.17 0.17. Letters 3-10 are flat; the ring going from 1.78 to 2.06 rad/s changes almost nothing. The by-eye first-day model lands letters 1-10 at 1.00 0.68 0.45 0.40 0.34 0.36 0.34 0.33 0.31 0.33."
+   },
+   {
+    "metric": "Skill range (does practice pay)",
+    "score": 6,
+    "evidence": "Uniform random tap 2.9 of 10 (postmark 25 %); first-day by eye 4.5; practised by eye 6.2 (two postmarks 43 %, flawless 2 %). There is a range, but for a +-0.22 s thumb letters 3-10 land at 0.31-0.36, the same as the 36 % of the flight that delivers: a first-day player is drawing lots on eight of ten letters."
+   },
+   {
+    "metric": "First-day outcome",
+    "score": 3,
+    "evidence": "Gold-line reactor model 3.9 of 10, postmark 52 %; by-eye model (the shipped gold-line rule) 4.5, postmark 76-79 %, two postmarks 11-12 %. Moon on the same models: 5.6 (97 %) and 6.2. With hatches shutting, a random tap delivers 40 / 32 / 24 / 16 / 10 % with 5 / 4 / 3 / 2 / 1 open."
+   },
+   {
+    "metric": "Match to the owner's proposal",
+    "score": 5,
+    "evidence": "The proposal's rule sentence ('pigeon and mail float; pigeonholes ride a rotating ring; the tap fires a jet or starts magnetic capture to dock with a moving target') is what was built. The 'magnetic slingshot' (deflected, swung round, flung out) is not: the letter swings only 0.5-0.7 rad and comes straight in."
+   },
+   {
+    "metric": "Cost and risk of fixing before 8 Dec",
+    "score": 8,
+    "evidence": "Wider hatch, slower ring and one bounce each pass all 310 states with no retuning of throws or RING_PHASE (0 failures each; slower ring alone 1-3 failures). They are constants or about 8 lines in stepOrbit; the page draws hatch arcs from RING.half already."
+   }
+  ],
+  "overall": 5,
+  "measurements": [
+   "Method: a parametric copy of stepOrbit/offerOf/throwFor in a temporary script (now deleted), checked against the real rules on 2658 flights with 0 differences. Thumbs are the models from tools/rescue-check.mjs (gold-line reactor 0.20 s +-0.06; by eye +-0.22 s first-day, +-0.12 s practised, gold line on letters 1-2 only) plus a uniform random tap; 400-600 simulated rounds each. I did not play the page in Chrome and no person has played it; variants used the existing RING_PHASE and throws without retuning.",
+   "Windows, all hatches open, from 0.30 s (start+length, seconds). L1: 0.47+1.09, then 0.22, 0.20, 0.21. L2: 0.38+1.22, then 0.19, 0.19, 0.19. L3: 0.23 0.13 0.12 0.14 0.16 0.17 0.19. L5: 0.17 0.13 0.14 0.16 0.17 0.17 0.17. L8: 0.17 0.13 0.13 0.14 0.15 0.16 0.17 0.11. L10: 0.17 0.13 0.13 0.14 0.14 0.16 0.17 0.17. Flight length 3.3-3.8 s.",
+   "By number of open hatches (all letters): mean delivering time 1.32 / 1.05 / 0.79 / 0.56 / 0.42 s for 5 / 4 / 3 / 2 / 1 open; mean longest window 0.38 / 0.34 / 0.30 / 0.27 / 0.29 s (minimum 0.15-0.17 s); share of the flight a random tap delivers 40 / 32 / 24 / 16 / 10 %; a spare throw replaces the level's own in 38 of 310 states (28 of them with one hatch open).",
+   "Sensitivity: landing error moves 1.52 rad/s on letters 1-2 and 2.98-3.29 rad/s on letters 3-10; centre-to-edge margin 164 ms versus 76-84 ms. Averaged over the level, a delivering tap survives +50 ms in 72 % and +100 ms in 44 % of cases.",
+   "Tap to rim: 0.68-0.78 s on letters 1-2, 0.93-1.29 s on letters 3-10; in that time the ring turns 0.94-1.06 and 1.32-2.07 hatch spacings.",
+   "As built, of 10: random 2.9 (postmark 25 %); reactor first-day 3.9 (52 %); by eye first-day 4.5 (76-79 %); by eye practised 6.2 (two postmarks 43 %, flawless 2 %). Today's seed (day 4) is the same shape: longest windows 0.87 1.22 0.21 0.23 0.19 0.19 0.20 0.17 0.17 0.18 s.",
+   "Existing check, other maps: reactor first-day / by eye first-day / by eye practised = Chang'an 7.7 / 6.7 / 8.3, Lagoon 6.8 / 7.1 / 8.6, Moon 5.6 / 6.2 / 7.8, Star Ring 3.9 / 4.5 / 6.2. The check's ladder rule fails any Star Ring whose reactor number exceeds the Moon's 5.6.",
+   "RING.half 0.30: 0/310 unfair; random 3.2; reactor 4.8 (postmark 81 %); by eye 5.2 (91 %) / 6.8; +100 ms survives 53 %. Half 0.35: reactor 6.5; by eye 5.8 (97 %) / 7.5; +100 ms 59 %. Half 0.40: reactor 7.7; by eye 6.3 / 8.0.",
+   "Iris 0.40 / 0.34 / 0.28 (letters 1-3 / 4-6 / 7-10): 0/310 unfair; reactor 5.8 (93 %); by eye 5.5 (93 %) / 7.1; per letter by eye first-day 1.00 1.00 0.65 0.46 0.43 0.50 0.38 0.42 0.35 0.37.",
+   "Slower ring: 1.30+0.04n: 3/310 unfair, by eye 5.2 / 7.0. 1.00+0.06n: 2/310 unfair, 5.6 / 7.6. 0.90+0.10n: 1/310 unfair, 5.4 / 7.3. Slower ring alone needs RING_PHASE retuned (letters 1-2 lose their long window at 1.30).",
+   "Combinations: half 0.30 + ring 0.90+0.10n: 0/310, reactor 7.3, by eye 6.0 / 7.9. Iris 0.36/0.31/0.27 + ring 1.10+0.08n: 0/310, reactor 6.9, by eye 5.9 (95 %) / 7.7, +100 ms 57 %. Iris 0.40/0.34/0.28 + ring 0.90+0.10n: reactor 7.2, by eye 6.2 / 8.0.",
+   "One bounce off the hull (restitution 0.6, then the magnet brings it back): 0/310 unfair, spare throws drop from 38 to 3; delivering share of flight 40 % -> 63 %; random 4.1 (postmark 73 %); reactor 6.7; by eye 6.0 (95 %) / 7.5; +100 ms survives 67 %. With half 0.30 as well: random 4.5, by eye 6.8 / 8.2 (above the Moon).",
+   "Capture zone (an open hatch tugs sideways within 22 px of the rim, k 400): by eye 5.2 / 6.9 but all-open delivering time on letters 3-10 FALLS to 0.94-1.21 s and +50 ms survival falls to 68 %; stronger zone (30 px, k 700): 0.68-0.88 s, +50 ms 59 %, 63 spare swaps. It widens some windows and deletes others.",
+   "Stronger pull (shorter fall): pull 450: tap to rim 0.78 s, by eye 4.7 / 6.4. Pull 600 drag 1.2: 0.67 s, 4.8 / 6.5. No real gain on these models.",
+   "Throws that go with the ring's turn: on letters 1-5: by eye 4.7 / 6.4; all ten: reactor 5.9, by eye 5.1 / 7.0, median longest window 0.30 s (0.18 as built).",
+   "Slingshot as a separate magnetic buoy (tap switches it on, letter curves inside its zone and flies on to the rim): 594 placements x strengths with the level's ten throws: 0 pass the fair test on all ten letters, 2 pass on eight. Best one, full check: 94 of 310 states unfair, one letter with 0.00 s of delivering taps, random tap 1.4 of 10, by eye 4.5 / 5.4.",
+   "Slingshot-lite (same hub, weaker pull and brake so the letter swings round before coming in): pull 150 drag 0.30: 0/310 unfair, tap to rim 2.03 s, by eye 5.3 / 6.9. Pull 120 drag 0.15: 0/310 unfair but 102 spare swaps, tap to rim 2.87 s, delivering share 24 %, reactor 6.7, by eye 6.0 / 8.1."
+  ],
+  "onTheThreeConcerns": {
+   "tooHardForNewcomers": "Yes, and the reason is narrower than 'hard'. Letters 1-2 are generous (one window over a second long). From letter 3 the throw direction flips, the gold line goes, and every letter becomes 7-8 windows of about 0.17 s with an 80 ms margin: a first-day thumb lands them at 31-36 %, which is the random rate. So a newcomer is taught one thing for two letters and then draws lots for eight. The '52 % earn a postmark' figure is the gold-line-on-every-letter model; under the shipped rule the by-eye model says 76-79 %, still far below the Moon's 97 %. Do both: route a first-time player to Chang'an first, and soften letters 3-10 (see changes 2 and 3).",
+   "slingshot": "The build matches the proposal's rule sentence (magnetic capture, dock with a moving target) and not its signature picture. Do not build the true slingshot before the deadline: a separate deflecting field failed the fairness test in every one of 594 placements I tried (best: 94 of 310 states unfair). The cheap half-step is available and passes the check with constants only: weaken the hub's pull and brake so the letter visibly swings round before coming in (pull 150, drag 0.30: by eye 5.3 / 6.9). It costs about one more second per letter and is 'swing in', not 'flung out'. I would ship the current capture rule, name it honestly, and keep the slingshot for after the contest.",
+   "story": "Not measured by me; it is text and stamp work with no effect on rules, the fairness check or the referee. It is cheap and should go in: the delivery line and the RING ARCHIVE stamp story. It ranks below the two play fixes because a newcomer who delivers 3 of 10 never sees it."
+  },
+  "changes": [
+   {
+    "change": "Send a first-time player to Chang'an for one round before today's map when today's map is the Moon or the Star Ring (page and store only; the daily map and board stay as they are).",
+    "why": "Today's map is the Star Ring. A first-day player gets 3.9-4.5 of 10 there against 6.7-7.7 on Chang'an, and only 52-79 % leave with a postmark.",
+    "cost": "small",
+    "priority": 1,
+    "testedResult": "Not a rules change, so not simulated. Supporting numbers: first-day by eye Chang'an 6.7, Star Ring 4.5; reactor postmark 100 % against 52 %."
+   },
+   {
+    "change": "Widen the hatches as an iris that closes through the level: RING.half 0.40 on letters 1-3, 0.34 on 4-6, 0.28 on 7-10 (or, as a one-constant fallback, a flat 0.30).",
+    "why": "The margin on letters 3-10 is 76-84 ms, inside phone touch latency, and the level is a cliff at letter 3 then flat. An iris gives a real ramp and follows the owner's rule that openings tighten late in a level.",
+    "cost": "small",
+    "priority": 2,
+    "testedResult": "Iris: 0/310 unfair with no retuning; by eye 5.5 first-day (postmark 93 %) / 7.1 practised; +100 ms survival 44 % -> 55 %. Its reactor number is 5.8 against the Moon's 5.6, so the check's ladder line trips by 0.2: either trim to about 0.38/0.33/0.28 or compare the ladder on the by-eye model, which is the shipped gold-line rule (5.5 / 7.1 against the Moon's 6.2 / 7.8 holds). Flat 0.30: 0/310 unfair, reactor 4.8, by eye 5.2 (91 %) / 6.8, ladder check passes as is. Work: RING.half becomes a function of the letter (rules, and the hatch arc in drawRing); bump RULES in src/game/rescueRecord.ts."
+   },
+   {
+    "change": "Start the ring slower and speed it up more: about 1.10+0.08n rad/s instead of 1.70+0.04n, together with the iris.",
+    "why": "The present speed-up (1.78 to 2.06) changes nothing measurable; a slower start lengthens the windows on the first untaught letters.",
+    "cost": "small",
+    "priority": 3,
+    "testedResult": "Iris 0.36/0.31/0.27 + ring 1.10+0.08n: 0/310 unfair, median longest window 0.18 -> 0.28 s, by eye 5.9 (postmark 95 %) / 7.7, +100 ms survival 57 %. Reactor 6.9, so the reactor-based ladder line fails and practised 7.7 sits level with the Moon's 7.8: take this only if the owner accepts the Star Ring as about as hard as the Moon, or stop at change 2. Slower ring without wider hatches leaves 1-3 unfair states and needs RING_PHASE retuned."
+   },
+   {
+    "change": "Fix the claim and the check about the instant tap: either retune RING_PHASE so a tap at step 0 never delivers, or drop the claim; add a line to tools/rescue-check.mjs that counts it.",
+    "why": "A tap at step 0 delivers in 76 of 310 states today, including all-open on letters 3, 4, 6, 7 and 10. Not exploitable (tapping at once on all ten delivers 2), but the comment in the rules and what the owner was told are wrong, and nothing checks it.",
+    "cost": "small",
+    "priority": 4,
+    "testedResult": "Measured 76/310; best same-step-every-letter strategy delivers 3 of 10 on four seeds."
+   },
+   {
+    "change": "Write the story in: one short line on delivery, the RING ARCHIVE stamp text, the album line.",
+    "why": "Concern 3; no rules risk.",
+    "cost": "small",
+    "priority": 5
+   },
+   {
+    "change": "Optional, owner's call: one bounce off the hull (restitution 0.6), after which the magnet brings the letter back for a second landing.",
+    "why": "It is the strongest single easing and gives the LUCKY moment the other maps have, but it removes 'no second chance', which is this map's identity, and it lifts the random tap most of all.",
+    "cost": "medium",
+    "priority": 6,
+    "testedResult": "0/310 unfair, spare throws 38 -> 3; by eye 6.0 (95 %) / 7.5; +100 ms survival 67 %; but random tap 2.9 -> 4.1 with a 73 % postmark, and reactor 6.7 fails the ladder line. With half 0.30 as well it becomes easier than the Moon (6.8 / 8.2). Work: about 8 lines in stepOrbit, a bounce sound and picture on the ring (the page already tracks bounces and LUCKY), RULES bump; referee stays correct because it runs the same step."
+   },
+   {
+    "change": "Do not add a capture zone near the hatches.",
+    "why": "It reads as help but removes windows.",
+    "cost": "medium",
+    "priority": 7,
+    "testedResult": "All-open delivering time on letters 3-10 fell from 1.11-1.34 s to 0.94-1.21 s (weak zone) and 0.68-0.88 s (strong zone); +50 ms survival fell from 72 % to 68 % and 59 %."
+   },
+   {
+    "change": "Do not build the true magnetic slingshot before 8 Dec. If the owner wants a visible swing, try the hub with weaker pull and brake (pull 150, drag 0.30) as a constants-only experiment and play it on a phone first.",
+    "why": "A separate deflecting field needs a new target geometry, new throws and spares, and a new preview; it failed fairness everywhere I placed it.",
+    "cost": "large",
+    "priority": 8,
+    "testedResult": "Buoy slingshot: 0 of 594 placements fair on all ten letters; best 94/310 unfair, random tap 1.4 of 10. Hub swing (150 / 0.30): 0/310 unfair, by eye 5.3 / 6.9, tap to rim 2.03 s (about 10 s more per round). Hub swing (120 / 0.15): 102 spare swaps, delivering share 24 %, tap to rim 2.87 s."
+   }
+  ],
+  "keep": [
+   "One shared step function for page, preview line and referee, in whole steps: it is why every variant I tried kept referee agreement for free.",
+   "The fairness test over all 310 states and its thresholds (0.25 s total, 0.15 s unbroken); the Star Ring is the only map with zero slivers under 0.10 s.",
+   "The magnet's brake (RING.drag): it guarantees a caught letter comes in; weakening it far (0.15) pushed spare-throw swaps from 38 to 102.",
+   "The courier's drift and the per-letter ring phase: together they defeat a memorised tap step (best fixed step delivers 3 of 10).",
+   "Letters 1-2 thrown with the ring's turn: their 1.1-1.2 s window is the only gentle part of the level.",
+   "The Star Ring as the hardest map: any easing should stay at or under the Moon (6.2 first-day, 7.8 practised by eye).",
+   "The owner's gold-line rule (letters 1-2 only): the fixes above work without touching it."
+  ],
+  "summary": "The Star Ring is fair and exact but not yet a good level: 5 of 10. It passes every fairness and referee test (310 states, 0 failures; my copy matched the real rules on 2658 flights), and it has no exploit. Its problem is the shape of the ten letters. Letters 1-2 give one window over a second long; from letter 3 the throw goes against the ring's turn, the gold line disappears, and every letter becomes 7-8 windows of about 0.17 s with a 76-84 ms centre-to-edge margin, which is inside phone touch latency. A first-day thumb lands those eight letters at 31-36 %, the same as a random tap, and the two taught letters do not teach them.\n\nShip three small things: a Chang'an warm-up for first-time players; hatches that start wide and close through the level (0.40 / 0.34 / 0.28, or a flat 0.30 as the one-constant fallback, which passes the existing check unchanged at 5.2 first-day and 6.8 practised); and the story text. A slower-starting ring on top brings a first-day player to 5.9 with a 95 % postmark rate but puts the level level with the Moon, so that is the owner's call. The existing ladder check compares maps on a gold-line-on-every-letter model that no longer matches the shipped rule; it will reject any easing beyond 5.6 on that model until it is switched to the by-eye model.\n\nDo not build the magnetic slingshot before the deadline: a separate deflecting field was unfair in all 594 placements tried. A bounce off the hull is the strongest easing I measured (6.0 / 7.5) but raises a random tap to 4.1 of 10 and gives up 'no second chance'. A capture zone near the hatches made things worse.\n\nLimits: all player numbers come from simulated thumbs, not people; I did not play the page; variants were not retuned. My temporary script is deleted; another judge's file tools/tmp-ring-gd.mjs is still in /Users/xiaoxuansu/second-guess/tools and I left it alone."
+ },
+ {
+  "scores": [
+   {
+    "metric": "The one-tap judgement: can the player see what the tap will do",
+    "score": 4,
+    "evidence": "The landing depends on a curved pull, a fall of 0.45-1.9 s and 0.8-3.8 rad of ring turn in that time (up to three hatch spacings). No constant visual rule exists: the angle between the letter and the hatch that will take it varies with a spread of 2.47 rad on letters 3-10, against a hatch of +-0.25 rad. The best single 'tap when a hatch stands at angle L' rule delivers only 4.4 of 10. After letter 2 the page draws nothing before the tap that says where the pull will land."
+   },
+   {
+    "metric": "Learnable from the two taught letters",
+    "score": 3,
+    "evidence": "Letters 1-2 are thrown with the turn and offer one window of 1.09-1.22 s. From letter 3 the throw passes against the turn and the windows are 0.12-0.23 s with 0.25 s of hull between; the answer moves at 3.0 rad per second of tap delay instead of 1.5. The gold line goes away on the same letter. A thumb using the rule that works best on letters 1-2 (77% there) delivers 12% on letters 3-10; a random tapper gets about 24% on those letters."
+   },
+   {
+    "metric": "Fairness in the strict sense (always solvable, no free letter, referee agrees)",
+    "score": 7,
+    "evidence": "All 310 letter x open-hatch cases keep at least 0.25 s of delivering taps; an instant tapper delivers 0.11 of 10; my parameterised copy of the orbit rules matched the real flight() on 3010 flights with 0 differences. The pigeon has to change its throw in 38 of 310 cases."
+   },
+   {
+    "metric": "Difficulty for a newcomer and the curve inside the level",
+    "score": 4,
+    "evidence": "Random tapping 2.97 of 10 (27% earn a postmark); first-day by eye 4.5; a reactor with the gold line on every letter 3.95, delivering only 18-24% on letters 5-10 because the windows (about 0.15 s) are shorter than his 0.20 s reaction, and 83% of his misses are late. A first-day player is 1 to 1.5 letters above chance. Random tappers on the other maps: Chang'an 4.95, Lagoon 4.62, Moon 3.11."
+   },
+   {
+    "metric": "Quality of failure (hull, no second chance)",
+    "score": 4,
+    "evidence": "92-99% of all losses are on the hull; shut hatches account for 0-6%; 8-9% fly away untapped or too late. 42% of a practised player's rim losses land within 0.10 rad (about 6 px) of an open hatch's edge. No LUCKY can happen on this map. Since the miss could not be read beforehand, the instant loss teaches nothing."
+   },
+   {
+    "metric": "Skill ceiling and replay depth",
+    "score": 7,
+    "evidence": "A timing error of +-0.12 s gives 6.2 of 10 with 1% flawless rounds; +-0.07 s gives 8.3 with 19% flawless. There is real room to improve, but only by timing feel."
+   },
+   {
+    "metric": "Thrill, spectacle and difference from the other three maps",
+    "score": 7,
+    "evidence": "Played headless (9 of 10 by a script reading the lit hatch, referee agreed) and looked at screenshots. The target genuinely moves, nothing falls, the courier drifts, the painted wheel and lamps are strong. Two picture problems: a filled hatch is drawn as a red-and-white bullseye, more inviting than an open one; and the contact circle (r 58) lies inside the drawn wheel (outer edge roughly r 85 by my reading of the screenshot), so the capsule dies on an edge that is not drawn."
+   },
+   {
+    "metric": "Faithfulness to the owner's proposal (slingshot, story)",
+    "score": 4,
+    "evidence": "'Magnetic capture to dock with a moving target' is built. The swing-round is not: as built a tapped letter travels only 0.3-1.0 rad round the wheel before landing. No delivery lines or archive story are in the level."
+   }
+  ],
+  "overall": 5,
+  "measurements": [
+   "All numbers come from a temporary script (tools/tmp-ring-gd.mjs, now deleted) that imported src/game/rescue.ts and a parameterised copy of stepOrbit; the copy matched the real flight() on 3010 flights with 0 differences. Thumbs are the models of tools/rescue-check.mjs plus three of mine (random, instant, rule-follower). No person played. Differences under about 0.5 letters between variants are model noise.",
+   "Geometry as built: every throw is 115 px/s; untapped it passes 13-80 px outside the rim; ring 1.70 to 2.06 rad/s; tap-to-rim 0.31-1.88 s; the ring turns 0.5-3.8 rad during the fall.",
+   "Windows as built, all hatches open, after 0.30 s: letter 1 [1.09, 0.22, 0.20, 0.21] s; letter 2 [1.22, 0.19, 0.19, 0.19] s; letters 3-10 have 7-8 windows of 0.10-0.23 s each with about 0.25 s of hull between; delivering share of the flight 33-57%.",
+   "Speed of the answer: on letters 1-2 the offset to the hatches moves 1.5 rad per second of tap delay (a hatch is 0.33 s wide in tap time); on letters 3-10 it moves 3.0-3.3 rad/s (a hatch is 0.15-0.17 s wide).",
+   "Letter 1's big window all goes to hatch 1, which then shuts; on letter 2 the reactor with the gold line delivers 43% and the by-eye thumb 70%.",
+   "Simulated thumbs as built (2000 rounds): random tapper 2.97 of 10, 27% earn a postmark; instant tapper 0.11; reactor with gold line on every letter 3.95, 55% earn a postmark, 5% earn two; first-day by eye 4.51, 76% a postmark; practised by eye 6.14, 40% two postmarks, 1.0% flawless; sharp (+-0.07 s) 8.3, 19% flawless.",
+   "Per-letter delivery, practised by eye: 100, 70, 64, 65, 53, 54, 54, 52, 49, 53 %. First-day by eye: 100, 70, 42, 39, 32, 35, 36, 34, 33, 32 %.",
+   "Where they fail: hull 85-99% of misses, shut hatch 0-6%, flew away 0-9%. The reactor is late on 83% of misses (hatch already past on 81%). By-eye thumbs miss about evenly early and late (46-54%).",
+   "Near misses: of 7126 rim losses by the practised thumb, 42% were within 0.10 rad of an open hatch's edge and 22% were more than a hatch-width away.",
+   "Rule-follower (taps when an open hatch stands at lead angle L from the letter seen from the hub; angle judged to +-0.15 rad, timing +-0.04 s). As built: best L over all ten letters 4.4 of 10; the L that is best on letters 1-2 (77%) gives 12% on letters 3-10, 2.5 of 10.",
+   "Hull variants on the built pull (600 rounds; first-day by eye / practised by eye / share with a postmark): knock back once e=0.5: 5.5 / 7.2 / 94%; cling 0.075 s: 5.5 / 7.1 / 95%; cling 0.10 s: 5.8 / 7.5 / 97%, flawless 7%, sharp thumb flawless 51%; cling 0.15 s: 6.3 / 8.1; cling 0.25 s: 7.1 / 8.7. All 310 cases stay fair. With cling 0.10 s the taught rule still carries at only 12%.",
+   "Other dials on the built pull: hatches +-0.30 throughout 5.3 / 6.8; +-0.32 on letters 1-4 only 5.0 / 6.4; ring 1.3 to 2.02 rad/s 4.9 / 6.6 (2 unfair cases); ring 1.0 to 1.9 5.2 / 6.9 (3 unfair); letters 1-6 thrown with the turn 4.9 / 6.4; letter 2 thrown down-right 4.2 / 5.8.",
+   "Straight pull (tap stops the capsule, drawn straight to the hub): at a steady 260 px/s 5.0 / 6.6 by eye; the taught rule carries 82% to 60%, 6.4 of 10. Pull 900 from rest: 5.2 / 6.9; rule 86% to 72%, 7.5 of 10.",
+   "Swing-in (after the tap the capsule is carried round the hub at the ring's own rate and drawn in at 90 px/s): by eye 4.3 / 6.2; rule 'tap when an open hatch is on your line' carries 87% to 84%, 8.4 of 10, 17% flawless; judged loosely (+-0.30 rad) 5.7 of 10 with 93% earning a postmark; the capsule swings 0.6-3.4 rad round the wheel; 2 of 310 cases unfair.",
+   "Swing-in carried at 85% of the ring's rate plus cling 0.075 s: by eye 5.9 / 7.7, 94% earn a postmark; reactor 6.7, 99%; rule carries 90% to 86%, 8.7 of 10, 24% flawless; loose rule 6.5 of 10, 97% a postmark; 0 of 310 unfair, tightest 0.25 s.",
+   "Swing-in with hatches +-0.20: rule 7.5 of 10, by eye 4.9 / 6.5, but 6 of 310 cases unfair (tightest 0.18 s).",
+   "Low drag on the built pull (drag 0.2, pull 220): the capsule does swing 1-2 rad round the wheel, but the landing jumps between branches for neighbouring taps (letter 3: wrap -1.04 rad after 0.6 s, then +1.98 rad after 2.4 s, 0.3 s of tap delay apart). With no drag many taps never land.",
+   "Flung slingshot, separate buoy at (212,120), swing of 143 degrees at the capsule's own speed, magnet reach 95 px, one geometry, not tuned further. Release on the tangent: 5% of taps reach the wheel, 3% deliver, median window 0.03 s, no letter passes the fairness rule, practised 1.8 of 10. Rigid version (landing point fixed, tap only changes arrival time): 44% reach, 20% deliver, median window 0.12 s, tap-to-rim 1.1-3.9 s, 3.8-5.0 letters per round with no fair window, first-day 2.9, practised 3.6, random 1.7."
+  ],
+  "onTheThreeConcerns": {
+   "tooHardForNewcomers": "Yes, and the cause is that it is unreadable, not that it is tight. A first-day player delivers 4.5 of 10 where random tapping delivers 3.0, so skill barely shows; with the gold line on every letter a reactor still gets only 3.9 because the windows from letter 3 on (about 0.15 s) are shorter than a reaction. The warm-up on Chang'an for a first visit should be added, but it only moves the problem to day two. The level itself needs the two rule changes at the top of the list. I did not test the warm-up; it is not a rules question.",
+   "slingshot": "The builder was right not to build the flung slingshot, and I would not build it before the deadline. My one quick version with a separate buoy was unfair: release on the tangent delivered on 3% of taps, and the fixed-landing version left 4-5 letters a round with no fair window. That is one untuned geometry, so it shows the idea is expensive to make fair, not that it is impossible. Lowering the drag so the capsule swings round the wheel makes the landing jump for neighbouring taps. What can be had cheaply is the swing itself: let the caught capsule be carried round with the ring while it is drawn in. It then arcs up to half a turn round the wheel and lands on the hatch that was on its line at the tap. That is the 'swing round, then deliver' half of the owner's picture, without the fling, and it is the most learnable variant I measured (taught rule carries 87% to 84%, against 12% as built).",
+   "story": "Agreed that it is missing, and it is the cheapest of the three to fix: one short archive line per delivery, the RING ARCHIVE story on the postcard, and the station's lights coming on at a full rack. It changes no rules. Do it after the pull and hull changes, because a story on a level that feels like a lottery will not be read."
+  },
+  "changes": [
+   {
+    "priority": 1,
+    "change": "Hull grip: a capsule that lands on the hull stays stuck to that spot for 0.075-0.10 s while the ring turns under it; if an open hatch sweeps under it in that time it is taken as LUCKY (a word like SCOOPED!). Otherwise lost as now. A shut hatch stays final.",
+    "why": "As built 92-99% of losses are on the hull, 42% of them within about 6 px of an open hatch, and the map has no LUCKY at all. This gives the near miss a visible half-beat of suspense and one honest second chance, and keeps the Star Ring the hardest map.",
+    "cost": "small",
+    "testedResult": "On the built pull, grip 0.10 s: first-day by eye 4.5 to 5.8, share earning a postmark 76% to 97%, practised 6.2 to 7.5, flawless 1% to 7%; 310 of 310 cases still fair. Grip 0.075 s: 5.5 / 7.1, 95%. Grip 0.15 s or more is too generous (practised 8.1+). It does not fix readability: the taught rule still carries at 12%."
+   },
+   {
+    "priority": 2,
+    "change": "A first-time player's first round is Chang'an whatever the date, then today's map.",
+    "why": "On Star Ring day a newcomer is 1.5 letters above random tapping and about half earn nothing. Chang'an gives a random tapper 4.95 of 10.",
+    "cost": "small",
+    "testedResult": "Not tested; it changes no rules."
+   },
+   {
+    "priority": 3,
+    "change": "Change the pull to a swing-in: after the tap the capsule is carried round the hub at 85-100% of the ring's turning rate while it is drawn in at about 90 px/s (a few lines in stepOrbit, replacing pull and drag). Draw a faint field line from the hub to the untapped capsule on all ten letters so the player can see which spoke he is on.",
+    "why": "This is the real fix for 'learnable from two letters', and it is the owner's swing-round in a form one tap controls. The judgement becomes 'tap as an open hatch comes up to my line', which is the same on every letter and in both throw directions. Blind timing stays as hard as now.",
+    "cost": "medium",
+    "testedResult": "At 85% with hull grip 0.075 s: by eye 5.9 first-day / 7.7 practised, 94% earn a postmark; the rule learned on letters 1-2 carries 90% to 86% (8.7 of 10, 24% flawless); judged loosely 6.5 of 10; 0 of 310 cases unfair. At 100% with no grip: rule 87% to 84%, by eye 4.3 / 6.2, 2 of 310 cases need a throw retuned. Two cautions: the field line is close to a landing preview, so the owner must say whether it fits the gold-line rule; and the judgement moves nearer to pin-the-wheel, which earlier judges marked down for originality."
+   },
+   {
+    "priority": 4,
+    "change": "If priority 3 ships, tighten the finale afterwards with narrower hatches on the later letters (the owner's 'smaller openings up the ladder'), not with ring speed.",
+    "why": "With a readable rule a careful player reaches 8.4-8.7 of 10, which is above the Moon's 7.8. Hatch width is the honest dial once the rule is visible.",
+    "cost": "medium",
+    "testedResult": "Swing-in with +-0.20 hatches on all letters: rule 7.5 of 10, by eye 4.9 / 6.5, but 6 of 310 cases fall below the fairness rule (tightest 0.18 s), so throws need retuning. Not tested on late letters only, and not tested together with the hull grip."
+   },
+   {
+    "priority": 5,
+    "change": "Redraw a filled hatch as plainly shut (dark iris or dim lamp) instead of a red-and-white bullseye, and draw the contact circle as a visible docking rail where the hatches sit.",
+    "why": "In the screenshots the filled hatches are the brightest targets on the wheel, and the capsule is lost on a circle (r 58) that lies inside the painted wheel, so the player cannot see what he hit.",
+    "cost": "small",
+    "testedResult": "Seen in screenshots of the built page; no measurement. The r 85 outer edge is my estimate from the image."
+   },
+   {
+    "priority": 6,
+    "change": "Put the story in: one archive line per delivery, the RING ARCHIVE story on the postcard, station lights coming on at a full rack.",
+    "why": "The owner's proposal makes the station a keeper of memories; the level currently says nothing.",
+    "cost": "small",
+    "testedResult": "Not tested."
+   },
+   {
+    "priority": 7,
+    "change": "Do not build the flung slingshot with a separate magnet body before the deadline. Keep it as a sketch for a later map.",
+    "why": "It adds a second prediction on top of the turning target and needs screen room the wheel does not leave (the wheel spans x 178-294 of 360).",
+    "cost": "large",
+    "testedResult": "Tangent release: 3% of taps deliver, no letter fair, practised 1.8 of 10. Fixed-landing version: median window 0.12 s, 4-5 letters a round with no fair window, practised 3.6 of 10. One geometry, not tuned further."
+   },
+   {
+    "priority": 8,
+    "change": "Do not spend time on: a slower ring, wider hatches on the built pull, throwing more letters with the turn, or making letter 2 a down-right throw.",
+    "why": "Each moved the thumbs by half a letter or less, or made things worse, and none made the taught rule carry.",
+    "cost": "small",
+    "testedResult": "Ring 1.3 to 2.02: 4.9 / 6.6 with 2 unfair cases. Hatches +-0.30: 5.3 / 6.8. Letters 1-6 with the turn: 4.9 / 6.4. Letter 2 down-right: 4.2 / 5.8, rule carries 13%."
+   }
+  ],
+  "keep": [
+   "Nothing falls: the straight grey drift line with its red cross, and the letter leaving the screen if untouched.",
+   "A target that really turns, five hatches that shut as they fill and reopen together, and the ring speeding up a little each letter.",
+   "The floating courier with a different start point each letter, and ring phases chosen so an instant tap is never free (instant tapper: 0.11 of 10).",
+   "A shut hatch is final, and the Star Ring stays the hardest map; the proposed changes keep it below the Moon for a player aiming by eye.",
+   "The fairness floor and the referee: 310 of 310 cases with at least 0.25 s of delivering taps, and the page and judge agreeing.",
+   "The owner's gold-line rule (letters 1 and 2 only) and the MAGNET! verb with the line of force after the tap.",
+   "The painted wheel, the lamps for open hatches and the turn-direction arrows; the page looks like a finale."
+  ],
+  "summary": "The Star Ring scores 5 of 10 as designed now: it is solvable and good-looking, but it plays as a timing lottery, not a judgement. The numbers below come from simulated thumbs; no person has played it.\n\n- **Where players fail:** from letter 3 on, and almost always on the hull (92-99% of losses; shut hatches 0-6%). A practised thumb delivers 100 and 70% on letters 1-2, then 49-65% on the rest. 42% of its hull losses land within about 6 px of an open hatch.\n- **Not learnable from the two taught letters:** letters 1-2 are thrown with the turn and offer a window of 1.1-1.2 s. Letter 3 flips the throw against the turn, cuts the windows to 0.12-0.23 s and removes the gold line, all at once. The rule that works on letters 1-2 delivers 12% on letters 3-10, which is worse than random tapping (about 24%).\n- **Newcomers:** a first-day player delivers 4.5 of 10 against 3.0 for random tapping. The level is hard because the tap cannot be read, not because it is tight.\n- **No second chance:** right for a finale only if the miss was readable. As built it is simply harsh.\n- **Slingshot:** the flung version with a separate magnet was unfair in my one quick, untuned test (3% of taps deliver on a tangent release). The builder was right to leave it out.\n\nThe smallest changes that make it hard but fair, in order:\n1. **Hull grip of 0.075-0.10 s**, so a hatch sweeping under a near miss scoops it as LUCKY. First-day 4.5 to 5.8, share earning a postmark 76% to 97%, practised 6.2 to 7.5.\n2. **Chang'an warm-up** for a first visit (not tested; no rules change).\n3. **Swing-in pull:** the caught capsule is carried round with the ring while drawn in, with a faint line from hub to capsule. The taught rule then carries 90% to 86%, by-eye play is 5.9 / 7.7, and no case is unfair. This is also the owner's swing-round in a form one tap controls.\n\nDecision for the owner: the faint field line in change 3 is close to a landing preview, so it may conflict with the gold-line rule. The swing-in also moves the judgement nearer to pin-the-wheel, which earlier judges marked down. Without the line, change 3 loses most of its value; change 1 stands on its own either way.\n\nThe story is missing and cheap to add, after the rule changes. My temporary script is deleted and nothing under src or the existing tools was touched. Screenshots are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/gd-ring."
+ }
+]
