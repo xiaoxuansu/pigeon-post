@@ -8,3 +8,6 @@ refs/study/
 refs/candidates/*.png
 refs/candidates/*.jpg
 .artcheck/
+
+# third-party skill (MIT, xikhar/pixelcore @ 0f42933), installed locally
+.claude/skills/pixelcore/

@@ -1,0 +1,390 @@
+[
+ {
+  "done": [
+   "Star Ring scene painted in /Users/xiaoxuansu/second-guess/src/proto/scenes/starring.ts, with helpers in /Users/xiaoxuansu/second-guess/src/proto/scenes/starringKit.ts and /Users/xiaoxuansu/second-guess/src/proto/scenes/starringCourier.ts. No other files edited, nothing committed. tsc reports zero errors in these files; the specimen page shows no runtime errors.",
+   "back(): one baked 360x640 sky. Navy with a violet nebula river (upper right to lower left) in eight flat bands dithered on the unit grid, colours sampled from the reference. The top 50 units and the letter corridor are deliberately damped. Fine stars, 13 four-point sparkles, 11 cyan constellation figures, three small ringed star charts, the planet limb as concentric flat bands with a lit rim line and dithered violet breath, a static dithered halo, and a violet tint seen through the wheel's middle.",
+   "Relics (14 baked sprites, each bobbing slowly): Ionic column drum, Tang roof length with chiwen finials and tile ends, bronze chime bell with bosses and arched mouth (x2), hourglass with falling sand (x2), Chinese handscroll with red seal, papyrus roll, cuneiform tablet, four archive cards, and an Inca quipu (my addition, not in the reference).",
+   "ring(): the wheel is baked once and drawn with one rotated drawImage at the given angle. Pale metal outer rim with rivets, a band of 75 small windows (lit cream, amber or dark) between ribs, violet glass panes, five riveted mounting plates each with a dark socket and an amber lamp, pale inner ring, four collared spokes, bolted hub. A few windows blink and the hub beacon pulses at runtime. Sockets sit at i*2pi/5 on RING.r, matching the page's hatch positions.",
+   "hatch(): baked sprites about 20 units across. Open is a copper collar round a dark mouth with a furnace-orange pool of light, a pulsing core and a rising mote. Shut is a letter-paper lid with a red postmark (ring, cross, wavy cancel lines). The first 0.2 s animates as a three-stage iris closing or opening, then a plain lid, then the stamp with a brief red ring. Checked on a strip of since values.",
+   "courier(): painted in starringCourier.ts, about 35 units tall, one baked sprite per pose. Indigo suit with cyan piping, gold star badge, teal-rimmed bubble helmet with glints, pigeon head with orange eye ring and neck sheen, jet pack with antenna and flickering cyan jet, satchel on strap, horseshoe-magnet gauntlet with red poles, tucked legs with orange feet. All five poses: idle, windup (fist back), release (arm thrust, magnet sparking), cheer (both wings fanned up, open beak), dismay (head dropped, tear, magnet hanging). The tether makes one loop and runs off the left edge, swaying; he bobs gently.",
+   "front(): two baked laced-truss girder silhouettes in the bottom corners, each with a blinking red riding light.",
+   "Other life: twinkling stars, flaring sparkles, an occasional meteor, drifting dust.",
+   "Performance: about 0.3 ms per frame steady state (per-function profile: back 0.11, ring 0.08, five hatches 0.03, courier 0.05, front 0.02). The specimen page's msPerFrame reads about 1.4 after 78 frames because it averages in the one-off bake of roughly 100 ms; in live mode it falls to 0.43 after 360 frames.",
+   "Final screenshots saved: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-starring/final-open.png, /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-starring/final-mixed.png, /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-starring/final-windup.png. Headless Chrome on port 9441 killed and its profile removed."
+  ],
+  "notDone": [
+   "The wheel is not hard-pixel when turned. It is baked at 3 px per unit and drawn with image smoothing on, so its edges are antialiased. The nearest-neighbour version shredded the small windows and would crawl as it turns; this is a deliberate departure from pure rectangles for that one layer.",
+   "Hatch sprites and their light direction do not rotate with the wheel; the `facing` argument is unused. They stay upright and crisp while the sockets and lamps turn under them.",
+   "No second critic round against the reference. I did two look-and-fix passes plus a side-by-side; the nebula shape and relic sizes were not iterated further.",
+   "Not tested inside the real game page (src/proto/rescue.ts), only in the specimen page and my own strip/profile pages. The scratch directory still holds my working files (shot.mjs, go.sh, prof.*, strip.*, intermediate PNGs)."
+  ],
+  "selfCritique": "Where it still differs from the locked reference:\n\n1. Scale. In the reference the wheel fills about half the width (hatch circle about 67 units, outer radius about 89) and the courier is about 60 units tall. The contract fixes RING.r at 58 and the courier at about 34 units, so both read smaller and the picture is emptier around them.\n2. Relics are about 12-18 units against roughly 25 in the reference, so they read as small tokens. They are tinted (bronze-green bells, amber sand, red seals) where the reference keeps them nearly monochrome slate.\n3. Nebula. Mine is blobbier, with broad flat violet patches lower left; the reference is wispier, with dark lanes and much denser tiny stars inside the dust. The star dust I added is sparse and barely shows.\n4. Wheel detail. The reference lamps are small lantern shapes; mine are round amber studs. The reference hatches are larger relative to the rim (about 23 units at this scale) with a thicker copper lip; mine are 20. The reference rim has an upper-left highlight and lower-right shade; mine is shaded only radially so it stays correct while turning. My halo is more saturated and harder-edged than the reference's soft glow.\n5. Courier. At 34 units the face is only a few pixels; the reference has more facial character and softer suit shading. The release pose's pointing wing-hand reads as a grey wedge. The windup fist overlaps the helmet rim. The star badge is partly crossed by the satchel strap.\n6. Planet. My lit rim line is brighter and more uniform than the reference's, which fades unevenly, and my bands are slightly more violet.\n7. Girders. Mine are thinner, with strut-and-diagonal lacing rather than the reference's heavier X-braced truss, and they reach less far into the frame.\n8. A cuneiform tablet sits at about (128, 268), the column at (138, 224) and two archive cards at about (135, 325), all on the wheel side of the letter corridor. The reference has objects there too, but if letters read poorly near the wheel's left edge these are the first things to move.",
+  "msPerFrame": 0.43,
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-starring/final-open.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-starring/final-mixed.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-starring/final-windup.png"
+  ]
+ },
+ {
+  "done": [
+   "Note on scope: the relayed user request was \"\u51fa\u661f\u73af\u7684\u53c2\u8003\u56fe\" (produce the Star Ring reference image); this step was the workflow's Atlantis scene build, which I did and nothing else. I did not touch the Star Ring.",
+   "Atlantis Scene painted in code (rectangles and scan-converted paths only, no image files, no network), all static art baked once to offscreen canvases. Files: /Users/xiaoxuansu/second-guess/src/proto/scenes/atlantis.ts (scene, holes, front, life), atlantisBack.ts (water, city layers, sea bed, galley, trident, shells, drums, perch, lantern), atlantisTower.ts, atlantisHead.ts, atlantisCourier.ts, atlantisKit.ts (helpers copied from the lagoon kit so Atlantis does not depend on lagoon files).",
+   "Type check: zero errors in my files (only the known src/proto/art/cast.ts errors remain). No casts; `as const`/`satisfies` removed in favour of typed constants.",
+   "Paint cost: msPerFrame 0.45-0.7 ms in headless Chrome, both frozen and live=1 (budget 2 ms). No runtime exceptions.",
+   "Water and far layers: calm top band with the surface line at y=40, seven depth bands with dithered steps, baked plus two live light shafts; great temple (half pediment, fluted porch, podium arcade), stepped citadel with stair flights and summit shrine, small temple, round tholos with ribbed dome, hall with oculus, leaded arched window, shell-roundel frieze and arcade, and a bright broken viaduct with lit arches; 16 bioluminescent points that breathe.",
+   "Ground and objects: white sand with drifts, ripples and contact shadows; galley wreck (curled stern-post, strakes, oar ports, thwarts, painted eye, bronze ram, mast stump); verdigris trident planted in the sand; colossal bearded sea-god head with heavy brow, blank eyes, carved waving beard and a bronze band with red coral tines; two scallop shells, two fallen fluted drums, a half-sunk jar.",
+   "Tower: pale blue-white marble, fluted pilasters with bronze collars, verdigris bronze wave bands with shell bosses between storeys, corbel table, ledge, belfry with turquoise glowing bell (pulsing halo, slight sway), dolphin spandrels, wave-frieze cornice with shell, ribbed dome and finial, base storey with shell medallion, sealed bronze door and trident reliefs, ashlar plinth; coral, anemones, weed pads and swaying kelp on cornice, ledge and plinth. The five openings sit exactly on the contract rectangles (x=296, y=holeTop(i), 47 x 40) with an arched head inside the rectangle and the moulded frame outside it.",
+   "hole(): open = deep navy-to-sea-green interior with a pearl lamp in a shell (breathing glint), scroll niches and one object per room (amphora, balance, nautilus, chest, message bottles); shut = pair of verdigris bronze doors with trident reliefs, studs and ring pulls that swing in over the first 0.2 s, then a red pigeon postmark stamps down.",
+   "Perch: broken column with abacus slab, corner volutes, two rows of acanthus, a large scallop shell on the capital and a shell boss on the slab, fluted leaning shaft; brass lantern with flickering flame and halo; a pulsing lantern-jellyfish hovering beside it.",
+   "Courier (about 34 units, feet at the given point): round brass diving helmet with rivetted porthole, grey face and orange beak through it, side grille, brass collar, shell clasp, seaweed-green tunic with wave-foam hem, belt, satchel, grey wings and tail, orange legs; five poses (idle, windup with letter raised, release, cheer with hop, dismay with bowed helmet and closed eye), two frames each, dark outline, breath bubbles.",
+   "front(): dark coral, rock and wreck-timber silhouettes in both bottom corners with swaying dark kelp; the middle is left open.",
+   "Life: shafts, surface glints, bubbles from four vents, 20 glowing motes, fish lanes and a school low over the sand, kelp sway, bell pulse, lantern flicker, jellyfish, city lights.",
+   "Final screenshots (720x1280): /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis/final-open.png, /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis/final-mixed.png, /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis/final-windup.png. Headless Chrome on port 9440 was killed and its profile directory removed."
+  ],
+  "notDone": [
+   "The 0.2 s shutter animation and the postmark drop were not seen mid-motion: the specimen page always passes since=9, so only the settled open and shut states were screenshotted. The timing logic is the same as the lagoon scene's.",
+   "live=1 was only checked for errors and paint cost with one frame grab; I did not review the motion over time.",
+   "No independent critic pass; only my own three look-and-fix rounds (whole picture, then zooms on tower top, sea bed/head, perch and the five poses).",
+   "Not committed, as instructed. STATUS.md not updated (outside my files)."
+  ],
+  "selfCritique": "Where it still differs from the locked reference:\n1. Window proportion. The reference has small arched windows set in broad marble wall with a trident relief either side of the top one. The contract rectangles (47 wide in a 53-wide face) nearly fill each storey, so the tower reads as arcaded openings with thin frames; the tridents moved to the base storey beside the door and onto the shut doors. Bands between storeys are only 3 units tall, so their wave ornament is finer and less legible than the reference's.\n2. Tower layout. The contract leaves about 100 units between the lowest opening and the ground that the reference does not have; I filled it with an invented base storey (shell medallion, sealed bronze door). The belfry and dome are compressed to stay below the score band, so the dome is smaller and less glassy than the reference and partly hidden by weed and coral.\n3. Far city. The reference's background is in fact Venetian Gothic (ogee arches, quatrefoils, crenellation) and its wreck is a gondola. Following the brief, I painted classical temples, a tholos, a hall with round arches and a galley instead, so silhouettes differ on purpose. The hall's antefix row and corner finial still read a little Gothic at a glance. The great temple on the left is flatter and plainer than the reference's left palace.\n4. Sea-god head. Recognisable (brow, blank eyes, nose, moustache, waving beard, coral crown) but stiffer and more frontal than the reference's three-quarter, softly modelled head; the eyes are still somewhat rectangular and the beard is a regular wave pattern, not hand-shaped curls. It is also slightly smaller relative to the tower.\n5. Capital. The reference has a tall, lavish Corinthian capital with deep scrolling acanthus on a visibly leaning shaft; mine is shorter (43 units against about 63) because the perch height is fixed, with blockier leaves and volutes that read closer to Ionic. The scallop shell is there but the leaf carving is the weakest ornament in the picture.\n6. Sand. Whiter and flatter than the reference, with hard-edged lens drifts; the reference has softer blue banding and more shadow under objects.\n7. Light. The reference's shafts are broader and brighter in the upper water and the lower city glows more; mine is a touch darker and more even in the top half.\n8. Courier. Matches the pose sheet's elements, but at 34 units the helmet's grille and bolts are a few pixels each, the tunic is mostly hidden by satchel and wing in idle, and the windup holds the game's letter, not the sheet's bottle. The sheet's sixth (hanging) pose is not part of the contract and was not drawn.\n9. The lantern-jellyfish sits right of the courier at head height, close to where letters leave; it is small and turquoise so the cream letter still reads, but it is inside the flight zone's left edge.",
+  "msPerFrame": 0.6,
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis/final-open.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis/final-mixed.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis/final-windup.png"
+  ]
+ },
+ {
+  "scores": [
+   {
+    "metric": "Composition matches the reference",
+    "score": 7,
+    "evidence": "Side by side (c-side.png): same layout. Wheel right of centre, courier on a curling tether at the left edge, relics and cyan constellations orbiting the wheel, planet limb as a flat band at the bottom, girders in both bottom corners, violet nebula running upper right to lower left. Differences: the wheel is about 155 units across against about 187 in the reference, and the courier about 34 units against about 70; both are fixed by the contract. The relics are about half the reference size (12-16 units against 25-30), so the ring of relics reads as scattered specks rather than a crown around the wheel."
+   },
+   {
+    "metric": "Palette and light",
+    "score": 7,
+    "evidence": "Deep navy, dithered violet nebula, cyan lines and amber hatches all match. Three drifts: (1) the wheel metal is cold near-white where the reference inner ring is warm cream-grey and the outer rim lilac-grey; (2) the halo is a thick saturated violet glow, where the reference has a thin pale lilac ring line standing off the rim with dark space between; (3) the courier suit is royal blue where the sheet is dusky indigo-violet. The bell is verdigris green while every reference relic is monochrome slate-blue; this is a pleasant cultural touch but off-palette."
+   },
+   {
+    "metric": "Flatness (no perspective)",
+    "score": 9,
+    "evidence": "Wheel is a perfect face-on circle at every angle tested (0.4, 1.3, 2.1, -0.26, live). Planet is flat concentric bands, girders are flat silhouettes, relics are elevations. The only depth cues are the off-centre concentric glow inside each hatch (also in the reference) and the sheared parallelogram archive cards, which read as tilted paper rather than perspective."
+   },
+   {
+    "metric": "Ornament and pixel precision versus the reference",
+    "score": 7,
+    "evidence": "Wheel crop (c-wheel-ours.png) is rich: window ring of about 100 lit panes with a few dark ones, bolted pale plates, ribbed violet glass panels, collared spokes, layered hub, rimmed hatches. Relics are crisp and identifiable at 3x: Ionic capital with fluted drum, tiled Tang roof, bianzhong bell with bosses, scroll with red seal, hourglass with gold sand, archive cards, abacus-like tray. Short of the reference in: star-dust density (reference has dense fine clusters inside the nebula, ours is sparse), the dark 1px outlines that separate the reference's rim bands, the lantern-shaped lamps beside each hatch (ours are round orange dots), and relic size."
+   },
+   {
+    "metric": "The wheel reads as this place's architecture; five openings clear, also while turning",
+    "score": 8,
+    "evidence": "Five copper-rimmed hatches on pale plates between violet glass panels are obvious at a glance at all four static angles and in both live frames (live-a, live-b). Rotation is clean with no shimmer or seams visible. Spokes, hub and halo are present. Loses points for the over-bright halo and for missing the reference's dark outlines, which make its wheel look heavier and more engineered."
+   },
+   {
+    "metric": "Courier (dress matches the sheet, poses read, still a pigeon)",
+    "score": 6.5,
+    "evidence": "c-couriers2.png: bubble helmet with cyan rim and glint, grey pigeon head with orange eye and beak, gold star, cyan piping, satchel on a strap, jet pack with antenna, red-tipped cyan magnet, grey tail, orange feet; unmistakably the same bird. Cheer reads at once (both wings fanned up, eye closed, sparkles). Faults: suit is too blue; legs hang straight down in every pose (brief and reference: legs tucked, body tilted in a float); dismay is nearly idle with a slightly lowered head and two red-tipped sticks under the feet that read as rocket flames; windup and idle differ only by a small grey fist behind the helmet; the satchel covers most of the torso at this size and hides the belt and piping."
+   },
+   {
+    "metric": "Readability for play",
+    "score": 8,
+    "evidence": "Open hatches (dark bore with an orange-yellow glow) versus shut (cream disc with red postmark rings and cross) are told apart instantly, including in the all-shut and mixed frames. The top 100 px is calm: zero changed pixels between live frames and only faint stars. The specimen letter at (130,270) reads clearly on navy. Risks: the pale grey archive cards at about (130,322) and the lower-right cards are the letter's size and close to its value, sitting in the flight corridor; the nebula's brightest violet patch (lower left, y 400-470 units) is under the courier-to-wheel lane's lower edge but still dark enough."
+   },
+   {
+    "metric": "Life and motion",
+    "score": 7,
+    "evidence": "Frame diffs (t 2.5 vs 9, and live 3 s apart): the wheel turns, every relic bobs or rotates slightly, the tether curls, the courier drifts with jet sparks, a few stars twinkle, and some rim windows flicker. Static: nebula, planet limb, constellations, the girders' red lights (6 changed pixels in the whole planet band). The halo does not pulse and the hatch glow has no visible breathing in the stills."
+   },
+   {
+    "metric": "Paint cost",
+    "score": 10,
+    "evidence": "window.__scene.msPerFrame in live mode at 360x640 with deviceScaleFactor 2: 1.17 ms averaged over the first 91 frames (includes baking), 0.47 ms over 277 frames, 0.31 ms over 517 frames. No page errors."
+   }
+  ],
+  "overall": 7,
+  "findings": [
+   {
+    "where": "Courier, all five poses, around (46, 300) units",
+    "problem": "Legs hang straight down with feet flat as if standing on a floor, and the body is upright. The brief and the locked scene show him floating: body tilted forward, legs tucked back, tail trailing. This is the biggest gap from the sheet at a glance.",
+    "fix": "Tilt the whole body about 12-15 degrees forward. Draw the legs bent, with the thighs angled back and the feet tucked under the tail, 3-4 units shorter than now. Vary the tuck per pose: tighter in windup, kicked back in release.",
+    "severity": "major"
+   },
+   {
+    "where": "Courier, dismay pose (screenshot shut-dismay.png)",
+    "problem": "Dismay is almost identical to idle: the head is 2-3 units lower and the arms are down. Two red-tipped cyan sticks appear under the feet and read as rocket flames, which is the opposite of drooping.",
+    "fix": "Make the silhouette change: head sunk and tilted down with a half-closed eyelid, both wings hanging limp below the body with their tips past the feet, shoulders dropped, the magnet dangling on its cord from the wrist. Remove the red-tipped sticks under the feet or redraw them clearly as the hanging magnet (horseshoe shape, off to one side). Let the tether go slack.",
+    "severity": "major"
+   },
+   {
+    "where": "Courier suit colour, all poses",
+    "problem": "The suit is a saturated royal blue (about #3a40b0). The locked sheet is a dusky indigo-violet (about #3b3a78 with #2a2958 shade), so the dress reads as a different uniform.",
+    "fix": "Move the suit base to about #3d3c7c, shade #2b2a5a, light #5552a0. Keep the cyan piping at full brightness so it carries the contrast as in the sheet.",
+    "severity": "major"
+   },
+   {
+    "where": "Relics around the wheel (column at 138,225; roof at 180,186; bell at 229,175; scroll at 283,188; hourglasses; cards)",
+    "problem": "Each relic is 12-16 units, about half the reference size relative to the wheel, and they are pale grey-white. The 'memories of every civilisation' read as specks, and the pale cards are the same size and value as a letter.",
+    "fix": "Scale the six hero relics (column drum, Tang roof, bell, scroll, hourglass, one more) to 20-24 units and keep only the cards small. Recolour all to the reference's slate-blue range (#4a5878 body, #6a7a98 light, #2a3350 outline) so they sit behind a cream letter. Keep verdigris on the bell only as a faint tint. Move the card pile at about (130, 322) out of the courier-to-wheel lane, for example below y 380.",
+    "severity": "major"
+   },
+   {
+    "where": "Wheel halo, the glow outside the rim (radius about 78-84 units from 236,292)",
+    "problem": "A thick, saturated, dithered violet glow touches the rim. The reference has a thin pale lilac ring line standing 5-6 units off the rim with dark space between, plus only a faint glow. Ours looks neon and flattens the rim edge.",
+    "fix": "Reduce the glow to one faint dither band. Add a crisp 1-unit lilac ring (#8f86d8) with a half-unit lighter arc on the upper left, about 6 units outside the rim, with dark navy between it and the wheel. Give the wheel's outer edge a 1px near-black outline.",
+    "severity": "major"
+   },
+   {
+    "where": "Wheel metal: inner ring, outer rim and plates",
+    "problem": "The metal is cold near-white with no dark separating lines. The reference uses warm cream-grey for the inner ring (about #d6d0cc), lilac-grey for the rim, and 1px dark outlines between every band, which gives it weight.",
+    "fix": "Warm the inner ring to #d8d2cc with shade #a9a3b0. Tone the outer rim to #b9b3d0. Draw half-unit #1a1638 outlines on both edges of the inner ring, both edges of the glass band and around the window strip, all inside the baked wheel.",
+    "severity": "minor"
+   },
+   {
+    "where": "Lamps beside each hatch (small round orange dots on the rim plates)",
+    "problem": "The reference has little lantern-shaped lamps (arched top, warm cream glass, dark base) beside each hatch. Ours are plain round orange dots that read as rivets or a sixth, seventh hole.",
+    "fix": "Paint each as a 3 x 4 unit lantern: dark base bar, cream-yellow body, arched cap, one pixel of glow. Orient it radially in the baked wheel.",
+    "severity": "minor"
+   },
+   {
+    "where": "Sky: nebula band and the open navy between y 60 and y 500 units",
+    "problem": "Star dust is sparse. The reference has dense clusters of 1px stars inside the nebula and a visible grain of tiny stars across the sky; ours has a few dozen points, so the far layer looks emptier and less lavish.",
+    "fix": "Add 250-400 half-unit stars in two brightness steps (#5a5f9a and #a9b0e0), clustered by hash along the nebula's bright ridges and thinner elsewhere. Keep the top 50 units and the letter lane at the lowest density. Bake them into the back layer.",
+    "severity": "minor"
+   },
+   {
+    "where": "Planet limb highlight, y about 505-515 units",
+    "problem": "The bright rim line is violet and fades out before both edges (it spans about x 80-310). The reference line is pale blue-lilac and runs the full width into the girders, with two clear flat bands above it.",
+    "fix": "Run the highlight edge to edge in #8fa0e0 with a 1-unit #5d5ab0 band above and a dithered violet band above that. Remove the taper.",
+    "severity": "minor"
+   },
+   {
+    "where": "Courier, windup versus idle",
+    "problem": "Windup differs from idle only by a small grey fist behind the helmet, so the throw anticipation is hard to read at 34 units.",
+    "fix": "Lean the body back 10 degrees, pull the throwing wing fully behind and above the helmet with the letter visible in it, and swing the magnet arm down and forward as a counterweight.",
+    "severity": "minor"
+   },
+   {
+    "where": "Bottom-right girder, bottom 4 px of the frame (x 265-300, y 636-640 units)",
+    "problem": "The girder silhouette stops about 2 units above the bottom edge with a flat horizontal cut, leaving a navy strip under it.",
+    "fix": "Extend the girder paths past y 640 (to 646) so they are clipped by the canvas edge.",
+    "severity": "minor"
+   },
+   {
+    "where": "Static elements in live mode: constellations, nebula, halo, girder lights",
+    "problem": "Only the wheel, relics, courier and a few stars move. The constellation nodes, the halo and the red girder lamps are frozen.",
+    "fix": "Cheap additions outside the baked layers: twinkle 1 constellation node per second, pulse the halo ring's brightness by one palette step over 4 s, and blink the two red girder lamps on a 2 s cycle.",
+    "severity": "minor"
+   }
+  ],
+  "summary": "Overall 7: a viewer shown both would say it is the same picture in the same style, with the wheel and far layers carrying it and the courier holding it back.\n\n**What matches:** the layout, the navy and violet dithered nebula, the cyan constellations, the planet band and the corner girders. The wheel is a true flat circle with rich pixel detail, and it turns cleanly. Open hatches (amber glow) and shut hatches (cream disc with a red postmark) are told apart at a glance at every angle. The top band is calm, and paint cost is about 0.3-0.5 ms per frame with no page errors.\n\n**What falls short, most visible first:**\n- **Courier (6.5):** he stands upright with straight legs instead of floating with legs tucked. Dismay is nearly the same as idle and has flame-like red sticks under the feet. The suit is royal blue, not the sheet's dusky indigo.\n- **Relics:** they are about half the reference size and pale grey, so they read as specks. The pale archive cards are letter-sized and sit in the flight lane.\n- **Halo and metal:** the halo is a thick neon glow where the reference has a thin stand-off ring. The wheel metal is cold white with no dark separating outlines, where the reference is warm cream and lilac-grey.\n- **Smaller points:** the hatch lamps are dots, not lanterns; star dust is sparse; the planet highlight fades before the edges; the right girder stops 2 units short of the bottom edge.\n\nThe wheel and courier are smaller than in the reference because the contract fixes their sizes; I did not count that as a fault.\n\nScreenshots and crops are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-critic-starring; start with c-side.png (ours left, reference right), then c-wheel-ours.png, c-wheel-ref.png and c-couriers2.png. Nothing under /Users/xiaoxuansu/second-guess was edited, and Chrome on port 9451 is stopped."
+ },
+ {
+  "scores": [
+   {
+    "metric": "composition matches the reference",
+    "score": 7.5,
+    "evidence": "Side by side (side.png): same layout at a glance: tower on the right edge with dome and bell, perch column with lantern and jellyfish lower left, galley, trident, crowned head and plinth lower right, temple / tholos / palace / stepped citadel behind, black coral corners. Differences: perch column is upright and slimmer (reference leans and is much heavier), the sea-god head is narrower and strictly frontal, the two scallops are small fans, sand starts higher and covers more area, the tower body is an arcade of wide windows instead of a marble wall with small windows (partly forced by the 47-unit openings)."
+   },
+   {
+    "metric": "palette and light",
+    "score": 7.5,
+    "evidence": "Open water is an exact match (build 37,107,122 vs reference 34,108,121). Bell niche turquoise glow, verdigris and coral accents are right. Off: the mid arcade is far brighter than the reference (194,242,236 vs 113,195,203) and becomes the brightest thing in the picture; the citadel is darker than the reference (52,135,149 vs 98,174,181) so it nearly sinks into the water instead of being a pale layer; points of light are white four-point star sparkles rather than soft cyan bioluminescent dots; five warm-white lamps inside the windows add a light source the reference does not have and compete with the bell."
+   },
+   {
+    "metric": "flatness",
+    "score": 8.5,
+    "evidence": "Everything is orthographic side elevation in parallel layers; galley, tower, temples, citadel stair are all flat. Only hints of depth: oval end faces on the two fallen drums (the reference has the same) and the bevelled ends of the perch abacus. The head is frontal and flat."
+   },
+   {
+    "metric": "ornament and pixel precision versus the reference",
+    "score": 6.5,
+    "evidence": "Strong: dome ribs, wave-scroll frieze with shell, dolphins in the bell spandrels, fluted pilasters, shell capital with volutes, base door with tridents and a shell oculus, palace with roundels and rose window, shut doors with trident reliefs. Weak versus the reference: tower marble has no veining or cracks on the five storeys; bronze bands are about 3 units with almost no festoon (reference bands are thick with garlands and a shell boss); no tridents beside the windows; the sea-god head is a simple egg with rectangle eyes and squiggle beard (reference has modelled brow, nose, cheek planes, flowing locks); scallops are plain white half-discs; sand is flat ovals without dither; foreground rocks are smooth wedges without the reference's faceting."
+   },
+   {
+    "metric": "tower reads as this place's architecture; five openings clear",
+    "score": 7,
+    "evidence": "Five openings are obvious at a glance and sit on the rack (dark spans x 297..343 units; bottoms align). It reads as a classical marble bell tower with a glowing bell. But the semicircular arch eats the top corners: at the left face (x = 297) the top 10 of the 40 units of each opening are marble, not dark, so the visible mouth is 25% shorter than the real one exactly where letters enter. The openings are not clean dark rectangles: each holds shelves, bottles, an amphora or scale and a glowing lamp. Not a wheel, so turning does not apply."
+   },
+   {
+    "metric": "courier",
+    "score": 7.5,
+    "evidence": "poses-a.png / poses-b.png: round brass helmet with porthole and side grille, grey pigeon face, orange beak and legs, green tunic with pale wave hem, belt, shell clasp, brown satchel on a strap: matches the locked sheet and is still plainly a pigeon. All five poses differ clearly (idle; windup with letter raised behind; release with wing thrown forward and lunge; cheer with both wings up; dismay with wings hanging and head dropped, eye shut). Feet land at about (52, 470). Misses: the burlap sack on the back from the sheet is absent, the tunic is almost hidden under shoulder puffs and satchel so little green shows, and at about 37 units he is small against a very large picture (the reference figure is about 46 units)."
+   },
+   {
+    "metric": "readability for play",
+    "score": 7,
+    "evidence": "Open (dark) versus shut (verdigris doors with a red postmark) is unmistakable. The flight corridor from the perch to the tower is plain teal with faint shafts and a letter reads well there. Risks: the near-white arcade (x 120..205, y 445..500 units) and the white sand are close to the cream of a letter, so a low or falling letter loses contrast; white sparkles of 2-3 units in the corridor are the same size class as letter corners; interiors with lamps make the openings busier than needed and will fight a shutter drawn over them; dome, finial and coral reach y = 32 units and the animated surface dashes sit at y = 37, both inside the top 50-unit band (right-hand side only)."
+   },
+   {
+    "metric": "life and motion",
+    "score": 7,
+    "evidence": "Diff of two live frames 2.5 s apart (live-diff.png): bell swings, weed on all ledges and the sea bed sways, jellyfish bobs, bubbles rise, motes twinkle, surface dashes drift, one small fish passes, lantern flickers slightly. Missing: light shafts do not move at all, bell glow does not pulse, only one fish (the reference has several small schools), the courier's idle shows no visible movement between the two frames."
+   },
+   {
+    "metric": "paint cost",
+    "score": 10,
+    "evidence": "window.__scene.msPerFrame = 0.43 ms over 412 live frames; no page errors."
+   }
+  ],
+  "overall": 7,
+  "findings": [
+   {
+    "severity": "major",
+    "where": "Tower, all five openings, top-left and top-right corners (x 296..302 and 338..343 units, top 10 units of each opening)",
+    "problem": "The full semicircular arch leaves marble spandrels inside the game's opening rectangle: at the left face the dark only starts 10 units below holeTop(i), so a quarter of the real mouth looks like wall just where letters enter.",
+    "fix": "Use a shallow segmental arch (rise of 3 to 4 units) or a flat lintel with the arch drawn as a moulding ABOVE holeTop in the 6-unit gap plus the frame, so the dark fills the whole RACK.w - 5 by 40 rectangle down the left face. Keep the arch feeling with a keystone and archivolt line outside the rectangle."
+   },
+   {
+    "severity": "major",
+    "where": "Inside the five openings (shelves, bottles, amphora, scale, glowing lamp at about x 327, y holeTop + 12)",
+    "problem": "The openings are not clean dark rectangles as the contract asks and the reference shows (plain dark with a teal fade at the foot). Five lit lamps compete with the bell, and the clutter will clash with a shutter the page draws over a narrowed window.",
+    "fix": "Remove the lamps; keep at most a very faint shelf grid at under 8% contrast against the dark, or drop the interiors entirely and paint the reference's vertical gradient (near-black navy at the top to deep teal at the sill) with a 1-unit lighter sill line."
+   },
+   {
+    "severity": "major",
+    "where": "Sea-god head on the sand (x 242..300, y 505..595 units)",
+    "problem": "The weakest object against the reference: a narrow egg with rectangle eyes and a beard of parallel squiggles; it reads as a totem or pinecone, not a colossal classical head. Pale blue on white sand and pale brick also gives it little contrast.",
+    "fix": "Widen it to about 72 units and lower the crown; give it flat classical modelling in 4 marble tones: heavy brow bar with shadow under it, long straight nose with a side shadow, cheek and eye-socket planes, moustache over a parted beard drawn as 5 to 6 thick S-curled locks with dark gaps, hair locks falling from under the crown on both sides. Add the reference's dark teal outline and a darker cool shadow side; let sand drifts overlap its base. Keep it frontal or strict profile (no three-quarter turn)."
+   },
+   {
+    "severity": "major",
+    "where": "Mid layer arcade behind the galley (x 120..205, y 445..500 units)",
+    "problem": "Its fill (194,242,236) is far brighter than the reference (113,195,203); it is the brightest patch in the picture, sits right beside the courier and matches the cream of a letter that drops low.",
+    "fix": "Bring the arch fills down to about (120,198,205) and the wall to about (95,170,180), keeping only a thin lighter rim; the layer should sit between the far palace and the sand in value."
+   },
+   {
+    "severity": "major",
+    "where": "Tower body between the openings (bands at the 6-unit gaps) and the narrow strips beside the openings",
+    "problem": "Bronze bands are about 3 units with almost no ornament, there is no marble veining on the five storeys and no tridents beside the windows, so the tower lacks the reference's signature ornament and reads as a glazed arcade rather than marble with bronze bands.",
+    "fix": "Fill the whole 6-unit gap with the band: brown bronze ground, 1-unit verdigris top and bottom lines, a half-unit garland of swags in turquoise and a 5-unit shell boss at the centre. Add 2 to 3 hairline cracks/veins per storey on the frame strips, and put a small gold trident (3 x 9 units) on the pilaster face or the strip beside each opening at mid height. Carry the bronze pilaster collars at every second band as the reference does."
+   },
+   {
+    "severity": "minor",
+    "where": "Giant scallops on the sand (x about 212 and 318, y 565..585 units)",
+    "problem": "Plain white half-discs about 20 units wide; the reference has large upright scallops with ribs, a hinge and a dark outline.",
+    "fix": "Draw each as a full fan 30 to 34 units wide: 9 ribs in alternating two tones, scalloped upper edge, small hinge ears at the base, 1-unit teal outline, a darker underside half buried in sand."
+   },
+   {
+    "severity": "minor",
+    "where": "Points of light across the far layers and the flight corridor (white four-point sparkles, 2 to 4 units)",
+    "problem": "They read as stars or snow, not bioluminescence, and in the corridor they are close in size and value to a letter's corner.",
+    "fix": "Make them cyan (about 110,235,225) 1-unit dots with a 3-unit soft square halo at 25% alpha, pinned to the architecture (roof tips, citadel steps, tholos crown) as in the reference; keep free-floating motes in the corridor to half-unit specks at under 40% alpha."
+   },
+   {
+    "severity": "minor",
+    "where": "Stepped citadel, upper right behind the palace (x 225..282, y 185..290 units)",
+    "problem": "Darker than in the reference (52,135,149 against 98,174,181), so the landmark almost merges into the water.",
+    "fix": "Lighten its fill to about (85,160,170) with slightly lighter terrace tops, and place a cyan light at each terrace corner."
+   },
+   {
+    "severity": "minor",
+    "where": "Sand floor (y 510..640 units) and the two bottom corner silhouettes",
+    "problem": "Sand is flat stacked ovals covering more of the picture than in the reference and starts higher; the corner rocks are smooth dark wedges while the reference has lumpy faceted rock, dense coral and wreck timbers.",
+    "fix": "Add a 1-unit checker dither at the edges of each sand band and a few teal shadow pools under objects; lower the top sand line by about 10 units behind the galley so the dark mid hill shows. In the corners add 2-tone facets (near-black and dark navy), more coral branches and two or three crossed timbers, keeping x 70..250 clear."
+   },
+   {
+    "severity": "minor",
+    "where": "Perch column (x 15..95, y 470..620 units)",
+    "problem": "Upright, slim and very clean; the reference column is heavier, leans slightly and carries weed and barnacles, which makes it the left-hand anchor of the picture.",
+    "fix": "Widen the shaft by about 8 units, add a draped weed strand and 3 to 4 barnacle clusters, chip one corner of the abacus and one volute; a lean may be shown by offsetting the shaft 3 to 4 units at the base (flat shear, no perspective)."
+   },
+   {
+    "severity": "minor",
+    "where": "Courier on the perch (feet at 52, 470)",
+    "problem": "Tunic is mostly hidden by shoulder puffs and satchel, and the sack on his back from the locked sheet is missing; little green shows at game size.",
+    "fix": "Shrink the shoulder puffs by 1 unit, lengthen the tunic by 1 to 2 units so the wave hem is a clear 2-unit pale band, move the satchel lower on the hip, and add the small tan sack behind the shoulder. Give idle a 1-unit breathing bob and a slow blink."
+   },
+   {
+    "severity": "minor",
+    "where": "Top band, right side (dome, finial and coral at y 32..50 units; surface dashes at y 37)",
+    "problem": "The dome, its coral and the animated surface dashes sit inside the 50-unit band reserved for the score slip.",
+    "fix": "If the slip spans the full width, lower the surface line to y 50 or stop the dashes under the slip, and move the coral off the dome's top to its shoulder; the dome itself may need to be flatter by 6 to 8 units."
+   },
+   {
+    "severity": "minor",
+    "where": "Whole picture, motion",
+    "problem": "Light shafts are frozen, the bell glow is constant and there is a single fish, so the water feels still compared with the lagoon scene's technique.",
+    "fix": "Drift the shaft alphas slowly (period 6 to 9 s, different phase per shaft), pulse the bell niche glow by about 10% with the swing, and add two schools of 3 to 4 dark half-unit-thick fish silhouettes crossing behind the corridor in the far layer at low contrast."
+   }
+  ],
+  "summary": "Judged from screenshots at 360x640 @2x in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-critic-atlantis (side.png is reference and build side by side; b-*.png / r-*.png are matching crops; poses-a.png, poses-b.png; live-diff.png). The picture passes at 7 with no blocker: a viewer would call it the same scene in the same style. Water colour is an exact match, the layout is right, flatness is clean, the domed bell stage, shell capital, far temples and shut bronze doors are well ornamented, the courier matches the locked sheet in all five poses, and paint cost is 0.43 ms per frame with no errors. What keeps it from 8: (1) the window arches hide the top quarter of each opening at the entry face and the openings are filled with shelves and lamps instead of clean dark; (2) the sea-god head is crude next to the reference; (3) the tower body lacks the reference's thick garlanded bronze bands, marble veining and tridents; (4) the mid arcade is much too bright and the citadel too dark; (5) scallops, sand and corner rocks are simpler than the reference; (6) lights are white stars rather than cyan glows, and shafts and bell glow do not move. Chrome on port 9450 was killed; nothing under /Users/xiaoxuansu/second-guess was edited."
+ },
+ {
+  "done": [
+   "Courier floats now: the whole body leans as a flat row-shear (idle 0.22, windup -0.17 back, release 0.30, cheer 0.08, dismay 0.12) with the round helmet set on unsheared so it stays a circle; legs are bent (thigh, cyan cuff, shank folded back, three loose toes) with a different tuck per pose (tight in windup, kicked back in release, splayed in cheer, hanging limp in dismay)",
+   "Dismay redrawn: head sunk forward and down inside the helmet, both wings hanging limp as long flight feathers past the feet, the magnet let go and adrift on a cord in front, tether sagging, jet reduced to a sputter; the red-tipped sticks under the feet are gone",
+   "Windup redrawn: body leans back, throwing wing up behind and above the helmet holding a cream letter with a red seal, magnet arm swung down and forward",
+   "Suit recoloured to dusky indigo-violet (#3d3c7c base, #2b2a5a shade, #5552a0 light), cyan piping kept bright, a cyan stripe added down the trouser; satchel shrunk and moved behind the hip so belt, seam and star show; star drawn over the strap",
+   "Hero relics redrawn larger and in slate-blue (#1e2640 outline, #4a5878 body, #6a7a98 / #8e9cb8 lights): Ionic column 21x25, Tang roof 30x17, bronze bell 18x23 (only a faint verdigris tint), handscroll 24x18, hourglass 13x19 with muted sand; quipu and cards toned to the same range; cards stay small",
+   "Card pile moved out of the flight lane to about (116, 400); clay tablet moved from (128, 268) to (144, 352); relics pulled a little closer round the wheel",
+   "Halo: the thick neon glow replaced by a crisp 1-unit lilac ring (#8f86d8, lighter arc upper left) at radius 84.5, dark space between it and the rim, one faint dither band outside",
+   "Wheel metal: inner ring widened and warmed to cream (#d8d2cc / #efeae4 / #a9a3b0), outer rim lilac-grey (#b9b3d0), near-black #1a1638 outlines on the wheel's outer edge, both edges of the glass band, both edges of the inner ring, the hub and the spokes; windows enlarged with a dark frame each; plates warmed",
+   "Hatch lamps are now small lanterns (dark foot, warm glass with a bright core, arched cap), set radially beside each hatch in the baked wheel",
+   "Star grain: about 5200 hashed candidates baked into the sky in two brightness steps (#5a5f9a, #a9b0e0), crowding on the nebula ridges, thinned to 30% in the letter lane and absent in the top 52 units",
+   "Planet limb: highlight runs edge to edge in #8fa0e0 with a 1-unit #5d5ab0 band above and a dithered violet band above that; taper removed",
+   "Right girder extended past the bottom edge (bake 100x108, chords run to y 116+)",
+   "Life: halo ring brightens one step for about a second in every four; one constellation node flares each second",
+   "Type check: zero errors in starring*.ts; no page errors; Chrome on port 9441 stopped; nothing outside src/proto/scenes/starring.ts and starringCourier.ts was edited"
+  ],
+  "notDone": [
+   "Girder riding lights were left as they were (they already alternate on a sin(t*2) cycle); no extra glow added",
+   "Relics were not taken all the way to the reference's absolute 25-30 units: they are 18-30 units, which is about the reference's proportion to our smaller, contract-fixed wheel",
+   "The second critic pass has not been run on this version; the judgements below are mine from the screenshots",
+   "Hatch open/shut sprites were not changed (critic scored them as reading well)"
+  ],
+  "msPerFrame": 0.32,
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-starring/final2-open.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-starring/final2-mixed.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-starring/final2-windup.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-starring/final2-dismay.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-starring/z-side.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-starring/z-cour4.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-starring/z-wheel.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-starring/z-p1.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-starring/z-p2.png"
+  ],
+  "selfCritique": "Paint cost: 0.32 ms per frame in live mode over 480 frames (0.49 over the first 361); static specimens report 1.4-1.5 ms over their first ~78 frames because that average includes the one-off bakes. Both are under the 2 ms limit.\n\nWhere it still differs from the locked reference, most visible first:\n- Courier scale and finish: he is 34 units (contract) against about 70 in the reference, so the suit's piping, belt and star are a few pixels each and the feet are a small orange cluster rather than two clear dangling feet. The lean is a row-shear, so vertical edges (pack, front seam) are stair-stepped rather than truly rotated. The reference scene shows no satchel and a bare reaching glove; ours keeps the sheet's satchel and puts the magnet on the forward arm in idle.\n- Dismay: the two limp wings hang close together and at this size can merge into one grey shape; the loose magnet still has red pole tips, though it now floats in front at chest height instead of under the feet.\n- Relics: closer in size and now slate-blue, but the Tang roof is a straight-sided stack of tile rows without the reference's concave sweep, and the bell is a tall chime bell (bianzhong) rather than the reference's rounder temple bell with a flared lip. The crown of relics is still a little looser round the wheel than in the reference.\n- Nebula and stars: denser than before, but the reference still has more bright star clusters and a lighter, more streaked violet band; ours is broader and blotchier, and a deeper navy overall.\n- Wheel: the reference groups its windows in short runs with blank rim between and has upright (screen-aligned) lanterns; ours has a continuous window ring with ribs and radially set lanterns that read as small warm blobs at 1x. Spokes and hub keep extra collars and a cyan beacon the reference does not have. The reference's gap between rim and halo ring is dark violet with a soft glow; ours is near-navy with a single dither band, as the critic asked.\n- Planet: the reference has a broader soft violet band above the bright line; ours is thinner.\n- Constellations are thinner and dimmer cyan than the reference's glowing lines."
+ },
+ {
+  "done": [
+   "Note on scope: the relayed user request was '\u51fa\u661f\u73af\u7684\u53c2\u8003\u56fe' (Star Ring reference images); LOCKED.md shows those are already locked (scene_starring.png, courier_starring_poses.png). This step did only the assigned Atlantis second builder pass and generated no reference images.",
+   "Openings (major): the five windows are now the full contract rectangle with a 4-unit basket-arch head instead of a 16-unit semicircle, so the dark reaches the top of the left face; the frame sits outside the rectangle. OPEN.rise changed in atlantisTower.ts; the shut doors use the same mask.",
+   "Interiors (major): shelves, bottles, amphora, scale and the five lamps (with their live twinkle) are removed. Each opening is near-black navy fading in dithered steps to deep teal at the sill, with one lighter sill line.",
+   "Sea-god head (major): atlantisHead.ts rewritten. Frontal head about 68 units wide: heavy frowning brow bar with shadowed sockets, heavy-lidded blank eyes, long nose with lit ridge and side shadow, cheek planes, parted moustache with rolled ends, beard of six thick waving locks over a darker back row, three hair locks per side, fringe curls under a level bronze crown with seven coral tines, cracks and weed. Sand drifts that crossed its face were moved.",
+   "Mid arcade (major): wall lowered to #5faab4 and arch fills to #78c6cd with a thin lighter rim; the near-white inner fill is gone.",
+   "Tower body (major): the bronze band now fills the gap under each sill (brown ground, verdigris edge lines, turquoise swag garland with gilt knots, shell boss). Hairline cracks on every storey's pilasters and a gilt trident tablet on both pilasters beside each window. Collars realigned to every second band.",
+   "Top band: the slip in rescue.ts is opaque over y 6..52 across the full width, so the belfry was squeezed 12 units and the dome flattened (top now at y 58, finial ball to about y 51.5); the dome's coral moved to its shoulder and shrank. The surface line stays at y 40, hidden under the slip as in lagoon.ts.",
+   "Scallops: two giant ribbed fans (25 and 33 units wide) with nine two-tone ribs, scalloped edge, growth ring, hinge ears and outline.",
+   "Lights: baked and live city lights are cyan dots with soft square halos instead of white four-point stars; corridor motes are half-unit specks under 40% alpha.",
+   "Citadel: its own lighter tone (#55a0aa with lighter cornices), so it reads as a pale layer.",
+   "Sand and corners: the sand line dips about 9 units behind the galley so the dark rise shows; drift lenses have checker-dither ends; teal shadow pools under the head, galley, drums, perch and shells. Corner rocks have lumpy faceted boulders in three dark tones, more coral, and re-placed wreck timbers that no longer cross the head.",
+   "Perch: shaft widened to 50 units with a flat shear (foot further left), a drum joint, a crack, two weed strands, four barnacle clusters, and a chipped right abacus corner.",
+   "Courier: smaller sleeve puffs, tunic 1.5 units longer with a 3.5-unit wave hem, satchel smaller and lower, tan letter sack on the back (all poses except cheer), idle breathes 1 unit and blinks about every 3.7 s.",
+   "Motion: all six light shafts breathe on separate 6 to 9 s beats (half baked, half live), the bell glow swells at each end of the swing, and two far schools of four dark fish cross behind the corridor.",
+   "Checks: type check clean for the Atlantis files (only the existing cast.ts errors remain); no page errors; Chrome on port 9440 killed. Screenshots: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis/final2-open.png, final2-mixed.png and final2-windup.png in that same directory. Pre-pass copies of the six atlantis*.ts files are in the bak folder there."
+  ],
+  "notDone": [
+   "The volute chip on the perch capital was not done (only the abacus corner is chipped).",
+   "The courier is still about 37 units tall (task says about 34; the reference figure is about 46); not resized.",
+   "The sack is not drawn in the cheer pose.",
+   "The sea surface line and its moving glints were not moved below the slip; they stay at y 37..40 and are hidden in play.",
+   "Corner rocks still extend to about x 126 on the left and from x 224 on the right at the very bottom (y above 612), not strictly outside 70..250.",
+   "No critic re-score was run; the last full-picture check was final2-windup.png (after the as-const fix); final2-open.png and final2-mixed.png were regenerated but only their near-identical predecessors were looked at. The live run was checked only for errors and paint cost; live2.png and the motion were not viewed, the shut-door close-up was not re-inspected after the arch change, and the blink frame was never captured."
+  ],
+  "selfCritique": "Still different from the reference: (1) The tower is a stack of 47-unit dark openings with thin marble strips; the reference has small arched windows in a broad marble wall. This is forced by the rack geometry, so veining and tridents live only on the pilasters. The trident tablets are small and can read as wall lamps. (2) The head is strictly frontal and symmetric with stylised locks; the reference is a softer three-quarter head. It reads as a classical bearded god now, but more mask-like. (3) The garland in the 4-unit band is a zigzag of half-unit pixels and reads as texture at game size, not as the reference's scrolls. (4) The belfry is 12 units shorter and the dome flatter than the reference to clear the slip, so the top is squatter. (5) The sand is still a large, very white area and the galley sits about 10 units higher than in the reference; a cream letter falling low still has weak contrast. (6) The perch capital is still cleaner and lighter than the reference's Corinthian, and the half-unit shear leaves slight stair-steps on the flutes. (7) The city lights are small cyan squares, quieter than the reference's glows. (8) The mid arcade's arch fills are still the lightest patch of the far layers.",
+  "msPerFrame": 0.86,
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis/final2-open.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis/final2-mixed.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis/final2-windup.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis/z2-poses.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis/z2-mid.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis/a2z.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis/a4z.png"
+  ]
+ }
+]
