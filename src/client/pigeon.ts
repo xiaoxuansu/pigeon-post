@@ -19,9 +19,28 @@ if (inFeed()) {
   document.documentElement.classList.add('in-feed');
   window.dispatchEvent(new Event('resize'));
   // keep the tap from the game while the post is small, so nothing is played by accident
-  window.addEventListener('pointerdown', (e) => e.stopPropagation(), { capture: true });
-  window.addEventListener('click', (e) => {
+  const hold = (e: Event): void => e.stopPropagation();
+  let asked = 0; // when the post was last asked to open full size, in ms; 0 = never
+  /** Play right here in the small window: the way out when Reddit does not open the post full size. */
+  const playHere = (): void => {
+    window.removeEventListener('pointerdown', hold, { capture: true });
+    window.removeEventListener('click', open, { capture: true });
+    document.documentElement.classList.remove('in-feed');
+    window.dispatchEvent(new Event('resize'));
+  };
+  const open = (e: MouseEvent): void => {
     e.stopPropagation();
-    requestExpandedMode(e, 'game');
-  }, { capture: true });
+    // a second tap means the player is still looking at the small card: the first request opened nothing
+    if (asked > 0 && performance.now() - asked > 400) return playHere();
+    asked = performance.now();
+    try {
+      requestExpandedMode(e, 'game');
+    } catch (err) {
+      console.error('pigeon post: could not open full size, playing in the post', err);
+      playHere();
+    }
+  };
+  // keep the tap from the game while the post is small, so nothing is played by accident
+  window.addEventListener('pointerdown', hold, { capture: true });
+  window.addEventListener('click', open, { capture: true });
 }
