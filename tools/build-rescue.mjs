@@ -38,9 +38,8 @@ body { background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, -appl
 .wrap { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; position: relative; overflow: hidden }
 canvas { display: block; touch-action: none; flex: none }
 #rescue { image-rendering: pixelated; border-radius: 6px; position: relative }
-/* in the feed the place itself, out of focus, fills what the stage leaves at its sides */
+/* the place itself, out of focus, fills what the stage leaves at its sides: on the feed card and all through play (fit() in src/proto/rescue.ts shows it when there are sides) */
 #r-back { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.55; filter: blur(8px); transform: scale(1.08); display: none }
-.in-feed #r-back { display: block }
 button { font: 600 12px var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--dim); background: transparent; border: 1px solid var(--rule); border-radius: 8px; height: 30px; padding: 0 10px; cursor: pointer }
 button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px }
 /* sound on or off: a small key on the slip of paper at the top of the picture, put there by fit() */
@@ -53,7 +52,7 @@ button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px }
 .in-feed #r-mute, .in-feed #r-maps, .in-feed #r-sheet { display: none }
 .in-feed, .in-feed body { cursor: pointer }
 /* the sheets of paper over the picture: the board and the comment */
-#r-sheet { position: absolute; top: 6px; bottom: 6px; left: 50%; transform: translateX(-50%); width: min(100% - 12px, 372px); background: #f6ecd4; color: #2b2030; border-radius: 8px; border-top: 5px solid #c8371b; padding: 10px 12px 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,0.55); font: 14px/1.45 var(--mono) }
+#r-sheet { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); max-height: calc(100% - 12px); width: min(100% - 12px, 372px); background: #f6ecd4; color: #2b2030; border-radius: 8px; border-top: 5px solid #c8371b; padding: 10px 12px 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,0.55); font: 14px/1.45 var(--mono) }
 #r-sheet[hidden] { display: none }
 #r-sheet > * { flex: none }
 /* only the list of rows (or a long comment) moves under the thumb; the head and the foot of a sheet stay put */
@@ -66,25 +65,33 @@ button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px }
 #r-sheet .sh-ok { color: #1f6f43; font-weight: 700; margin: 6px 0 }
 #r-sheet .sq { display: inline-flex; gap: 2px; vertical-align: middle }
 #r-sheet .sq span { width: 13px; height: 13px; display: inline-block; border-radius: 2px }
-#r-sheet .row .sq { margin-left: auto; gap: 1px } #r-sheet .row .sq span { width: 11px; height: 11px }
+#r-sheet .row .sq { margin-left: auto; gap: 1px; flex: none } #r-sheet .row .sq span { width: 9px; height: 11px }
+@media (min-width: 440px) { #r-sheet .row .sq span { width: 11px } }
 #r-sheet .sq-in { background: #2f8f5a } #r-sheet .sq-perfect { background: #e0a52a } #r-sheet .sq-lucky { background: #3f7fc4 } #r-sheet .sq-miss { background: #3a3340 }
 #r-sheet .sh-rows { list-style: none; margin: 0; padding: 0 }
 #r-sheet .row { border-top: 1px solid #d9ccae; padding: 5px 4px }
 #r-sheet .row.mine { background: #fff3c4; border-left: 4px solid #c8371b; padding-left: 8px }
 #r-sheet .row-top { display: flex; align-items: center; gap: 7px }
 #r-sheet .row-n { width: 18px; font-weight: 700; color: #6a5c48 }
-#r-sheet .row-who { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+/* the name takes what the row has: the squares give way before a name is cut */
+#r-sheet .row-who { font-weight: 700; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 #r-sheet .row-score { font-weight: 700; font-size: 16px; min-width: 42px; text-align: right }
 #r-sheet .row-says { margin: 1px 0 0 25px; font-size: 13px; font-style: italic; overflow-wrap: anywhere }
 #r-sheet .chip { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; border: 1px solid #6a5c48; color: #6a5c48; border-radius: 4px; padding: 0 5px }
 #r-sheet .chip { flex: none }
 #r-sheet .chip.you { border-color: #c8371b; color: #c8371b }
 #r-sheet .row-score.gold { background: #f2c14e; border-radius: 4px; padding: 0 3px }
-@media (max-width: 350px) { #r-sheet .row .sq span { width: 9px; height: 9px } #r-sheet .row-n { width: 12px } #r-sheet .row-top { gap: 5px } #r-sheet .chip { font-size: 10px; padding: 0 3px; letter-spacing: 0 } }
+@media (max-width: 350px) { #r-sheet .row .sq span { width: 7px; height: 9px } #r-sheet .row-n { width: 12px } #r-sheet .row-top { gap: 5px } #r-sheet .chip { font-size: 10px; padding: 0 3px; letter-spacing: 0 } }
 #r-sheet .sh-line { margin-top: 6px; border-top: 2px solid #c8371b; padding-top: 6px }
-#r-sheet .sh-line label { display: block; font-weight: 700; margin-bottom: 4px }
-#r-sheet .sh-line-row, #r-sheet .sh-acts { display: flex; gap: 8px }
-#r-sheet input { flex: 1; min-width: 0; height: 36px; font: 16px var(--mono); padding: 0 8px; border: 1px solid #a8987a; border-radius: 8px; background: #fffaf0; color: #2b2030; user-select: text; -webkit-user-select: text }
+#r-sheet .sh-line label { display: block; font-weight: 700; margin-bottom: 4px; font-size: 13px; line-height: 1.3 }
+#r-sheet .sh-acts { display: flex; gap: 8px; margin-top: 8px }
+#r-sheet .sh-acts button { flex: 1 1 0; min-width: 0; padding: 0 6px }
+#r-sheet .sh-btn.hot { background: #c8371b; color: #fff3c4; border-color: #8f2414 }
+#r-sheet .sh-warn { color: #a12a14; font-weight: 700; font-size: 13px; margin: 4px 0 0 }
+/* the day's question stands in the empty line, whole: small enough to fit the narrowest sheet */
+#r-sheet input::placeholder { font-size: 12px; letter-spacing: 0; color: #8a7a5c }
+@media (max-width: 350px) { #r-sheet input::placeholder { font-size: 11px } }
+#r-sheet input { display: block; width: 100%; min-width: 0; height: 36px; font: 16px var(--mono); padding: 0 8px; border: 1px solid #a8987a; border-radius: 8px; background: #fffaf0; color: #2b2030; user-select: text; -webkit-user-select: text }
 #r-sheet .sh-btn.wide { width: 100%; margin-top: 10px; background: #c8371b; color: #fff3c4; border-color: #8f2414 }
 #r-sheet .sh-pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #fffaf0; border: 1px solid #d9ccae; border-radius: 6px; padding: 9px; margin: 0; font: 14px/1.5 system-ui, sans-serif; user-select: text; -webkit-user-select: text }
 .maps { display: flex; gap: 4px; width: 100%; max-width: 360px; padding: 0 4px; flex: none; position: relative }

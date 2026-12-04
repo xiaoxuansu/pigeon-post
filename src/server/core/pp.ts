@@ -6,14 +6,14 @@
 // each row, so neither a new map order nor new rules can take an old board away.
 // No Devvit import in this file: it talks to a `Kv` (./kv.ts), so the tests run it against a fake one.
 // The routes that call it are ../routes/pp.ts; the plan it follows is docs/design/SERVER-RESCUE.md.
-import { LETTERS, WORLDS, emptyScore } from '../../game/rescue';
+import { LETTERS, ORDER, WORLDS, emptyScore } from '../../game/rescue';
 import type { Miss, WorldId } from '../../game/rescue';
 import { DAY_MS, RULES, SAYS_MAX, START, boardScore, dayOf, pack, rank, seedOf, unpack, worldOfDay } from '../../game/rescueRecord';
 import type { DayRound, Mark, Replayed } from '../../game/rescueRecord';
 import { OFFICE_MOST, calendarOf, flyAs, officeOf, questionOf, replayAs, shareCard, weekOf } from '../../game/rescueCommunity';
 import type { Frozen, Office } from '../../game/rescueCommunity';
 import { better, isRecord, isWorld, markOf, streakOf } from '../../proto/rescue/store';
-import type { BoardWire, CommentWire, DayMark, LineWire, MapMark, Presence, Profile, RoundWire, RowWire, TodayWire, TopLine, Week } from '../../proto/rescue/store';
+import type { BoardWire, CommentWire, DayMark, FlairWire, LineWire, MapMark, Presence, Profile, RoundWire, RowWire, TodayWire, TopLine, Week } from '../../proto/rescue/store';
 import type { Kv } from './kv';
 import { fitWords } from './words';
 
@@ -28,6 +28,8 @@ export type Deps = {
   postId: () => string | undefined;
   /** puts `text` under `parentId` (a post, t3_..., or a comment, t1_...) AS THE PLAYER who is asking; throws when Reddit refuses */
   commentAs: (parentId: string, text: string) => Promise<void>;
+  /** sets the text user flair of `username` in this subreddit (done by the app's account); throws when Reddit refuses */
+  flairAs: (username: string, text: string) => Promise<void>;
 };
 
 /* ---------- keys ---------- */
@@ -67,6 +69,8 @@ export const KEYS = {
   days: (u: string) => `pp:u:${u}:days`,
   maps: (u: string) => `pp:u:${u}:maps`,
   commented: (u: string, d: number) => `pp:u:${u}:commented:${d}`,
+  /** the flair text the player last asked to wear */
+  flair: (u: string) => `pp:u:${u}:flair`,
   limit: (what: string, u: string, bucket: number) => `pp:rl:${what}:${u}:${bucket}`,
 };
 
@@ -82,6 +86,7 @@ export const LIMITS = {
   roundDay: [86400, 400],
   line: [60, 6],
   comment: [60, 3],
+  flair: [60, 3],
 } satisfies Record<string, [number, number]>;
 
 /**
@@ -536,4 +541,47 @@ export const postComment = async (deps: Deps, raw: unknown): Promise<Answer<Comm
     return { status: 200, body: { state: 'failed', why: 'Reddit did not take the comment' } };
   }
   return { status: 200, body: { state: 'posted', why: '' } };
+};
+
+/* ---------- flair: the best stamp beside the player's name in the comments, only when they ask ---------- */
+
+/** the flair of each map's stamp */
+export const FLAIRS: Record<WorldId, string> = { earth: 'Tang Courier', sea: 'Lagoon Courier', moon: 'Moon Courier', orbit: 'Star Ring Courier' };
+/**
+ * The flair a record has earned: the map with the best stamp (a gold seal first, then postmarks, then points; a tie
+ * goes to the map further up the ladder), or '' when no stamp is earned yet. A gold seal is named.
+ */
+export const flairOf = (profile: Profile): string => {
+  let best: { id: WorldId; mark: MapMark } | null = null;
+  for (const id of ORDER) {
+    const mark = profile.maps[id];
+    if (!mark || mark.postmarks < 1) continue;
+    const was = best ? best.mark : null;
+    if (!was || Number(mark.gold) - Number(was.gold) > 0 || (mark.gold === was.gold && (mark.postmarks > was.postmarks || (mark.postmarks === was.postmarks && mark.points >= was.points)))) best = { id, mark };
+  }
+  return best ? `${FLAIRS[best.id]}${best.mark.gold ? ' · Gold Seal' : ''}` : '';
+};
+
+/**
+ * Sets the caller's user flair in this subreddit from their best stamp. OPT-IN ONLY: the one caller is the key
+ * WEAR IT IN THE COMMENTS in the album; no round, visit or timer ever calls it, because it replaces whatever
+ * flair the player had here. When Reddit refuses (no flair rights, flair turned off) the answer is a plain
+ * `ok: false` with status 200: the game shows nothing and plays on.
+ */
+export const wearFlair = async (deps: Deps): Promise<Answer<FlairWire>> => {
+  const kv = deps.kv;
+  const now = deps.now();
+  const me = await deps.player();
+  if (!me) return { status: 401, body: { ok: false, why: 'sign in to wear a flair', text: '' } };
+  if (!(await allow(kv, 'flair', me.id, now))) return { status: 429, body: { ok: false, why: 'wait a moment', text: '' } };
+  const text = flairOf(await profileOf(kv, me.id, dayOf(now)));
+  if (!text) return { status: 400, body: { ok: false, why: 'earn a stamp first', text: '' } };
+  try {
+    await deps.flairAs(me.name, text);
+  } catch (error) {
+    console.error('pp flair failed:', error);
+    return { status: 200, body: { ok: false, why: 'Reddit did not set the flair', text: '' } };
+  }
+  await kv.set(KEYS.flair(me.id), text);
+  return { status: 200, body: { ok: true, why: '', text } };
 };

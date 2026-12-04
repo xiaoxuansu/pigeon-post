@@ -13,13 +13,14 @@ import { scene as moonScene } from './scenes/moon';
 import { scene as starScene } from './scenes/starring';
 import type { Pose, Scene } from './scenes/types';
 import { ORDER } from '../game/rescue';
-import { RULES, STAMPS, dateOf, daysUntil, lastDayOf, rankName, replay, seedOf, shareText, stampEarned, worldOfDay } from '../game/rescueRecord';
+import { RULES, STAMPS, dateOf, daysUntil, lastDayOf, rankName, replay, seedOf, stampEarned, worldOfDay } from '../game/rescueRecord';
 import type { DayRound, Mark, Replayed } from '../game/rescueRecord';
+import { cardOf, officeFill, officeLines, questionOf, shareCard } from '../game/rescueCommunity';
 import { boardSheet, shareSheet } from './rescue/sheets';
 import { STAMP, paintStamp, wrap7 } from './rescue/stamps';
 import type { Painter } from './rescue/stamps';
-import { localStore } from './rescue/store';
-import type { Profile, Store, Today } from './rescue/store';
+import { lastVisit, localStore, noteVisit } from './rescue/store';
+import type { Office, OfficeAfter, Profile, Store, Today, Visit } from './rescue/store';
 
 // the painted place behind the play: a post tower of the place, its ground, its far layers, and the courier in its dress
 const SCENES: Partial<Record<WorldId, Scene>> = { earth: changanScene, sea: lagoonScene, moon: moonScene };
@@ -168,6 +169,18 @@ let profile: Profile = { streak: 0, longest: 0, days: {}, maps: {} };
 /** the day whose ten letters are in play: today's, or an earlier day's from the album */
 let playDay = 0;
 let seed = 0;
+/** THE GLOBAL POST OFFICE of today (and, in an older post, of that post's own day), as the store last told it */
+let officeToday: Office | null = null;
+let officePost: Office | null = null;
+/** the post office after the round just finished, for the postcard: only a round kept on its own day has one */
+let officeAfter: { o: OfficeAfter; world: WorldId } | null = null;
+let crossedAt = -9; // when this round's letters carried the post office over a goal
+/** the last visit to the map in play, as it stood BEFORE this round (for the cover slip and the card's goal) */
+let lastSeen: Visit | null = null;
+/** the round just finished was the player's first ever */
+let firstEver = false;
+/** the warm-up has been played well once (7 in): from then on the card leads to today's map */
+let warmSkill = false;
 
 /* ---------- state ---------- */
 
@@ -237,6 +250,8 @@ let caption = { head: '', text: '', t0: -9 }; // one short line under the slip: 
 let notice = { text: '', t0: -9 }; // and one for the place itself: the hatches narrow
 /** A first-ever visit plays Chang'an first, whatever the date: the day of that round while it is still the first, else -1. */
 let firstDay = -1;
+/** this visit began with nothing on the player's record */
+let freshVisit = false;
 /** how many warm-up rounds this first visit has finished */
 let warmDone = 0;
 let courier = { x: 0, y: 0 };
@@ -292,8 +307,46 @@ const mouthAt = (i: number): { x: number; y: number } => {
 /** the first round of a first-ever visit, when it is not today's own map: the card then leads on to today */
 const warming = (): boolean => firstDay >= 0 && playDay === firstDay && firstDay !== today.day;
 const short = (name: string): string => name.replace(/^THE /, '');
-/** The warm-up has done its work: two postmarks (7 letters in) on it, or two rounds of it. Until then the card's main button is the same place again, and today's map is the smaller one. */
-const warmedUp = (): boolean => warming() && (score.postmarks >= 2 || warmDone >= 2);
+/** The warm-up has done its work only on SKILL: two postmarks (7 letters in) on it, once. Until then the card's main button is the same place again, and today's map is the smaller one. */
+const warmedUp = (): boolean => warming() && (warmSkill || score.postmarks >= 2);
+/** the day being played is an earlier one than today's (from MAPS, or an older post), and not the first visit's warm-up */
+const archived = (): boolean => playDay !== today.day && !warming();
+
+/* ---------- the Global Post Office, as rows of type ---------- */
+
+type OfficeRows = { title: string; count: string; next: string; yours: string; crossed: string; yesterday: string; brief: string };
+const some = (k: number, one: string): string => `${k} ${one}${k === 1 ? '' : 'S'}`;
+/**
+ * The post office in words (officeLines in ../game/rescueCommunity), fitted to this type: the alphabet has no arrow,
+ * and `brief` is yesterday short enough for one row. In the browser's own store nobody else exists (`real` is false),
+ * so nothing there is worded as a crowd: it is the player's own best of the day.
+ */
+const officeRows = (id: WorldId, o: Office, gained = 0): OfficeRows => {
+  const L = officeLines(id, o, gained);
+  const y = o.yesterday;
+  if (o.real) return { ...L, yours: L.yours.replace(' → ', ' TO '), brief: y.couriers > 0 ? `YESTERDAY: ${y.letters} BY ${some(y.couriers, 'COURIER')}` : '' };
+  const brief = y.couriers > 0 ? `YESTERDAY: ${some(y.letters, 'LETTER')}` : '';
+  if (o.couriers <= 0) return { title: "TODAY'S LETTERS ARE WAITING", count: '', next: '', yours: '', crossed: '', yesterday: brief, brief };
+  const before = Math.max(0, o.letters - Math.max(0, gained));
+  return { title: L.title, count: `YOUR BEST TODAY: ${some(o.letters, 'LETTER')}`, next: L.next, yours: gained > 0 ? `YOUR BEST TODAY: ${before} TO ${o.letters}` : '', crossed: L.crossed, yesterday: brief, brief };
+};
+/**
+ * The post office the cover of the day in play shows: today's, or in an older post that post's own day as it ended
+ * (`past`: only its count is said, and nothing at all if nobody delivered that day). None for other archive days.
+ */
+const officeNow = (): { o: Office; world: WorldId; own: boolean; past: boolean } | null => {
+  if (playDay === today.day || warming()) return officeToday ? { o: officeToday, world: today.world, own: playDay === today.day, past: false } : null;
+  if (today.postDay !== undefined && playDay === today.postDay && officePost && officePost.couriers > 0) return { o: officePost, world: world.id, own: true, past: true };
+  return null;
+};
+/** the rows the meter turns through: on the cover (`wide`) yesterday is one of them; on the feed card it has a row of its own */
+const meterRows = (off: { o: Office; world: WorldId; own: boolean; past: boolean }, wide: boolean): string[] => {
+  const L = officeRows(off.world, off.o);
+  if (off.past) return [`THAT DAY: ${L.count}`, L.count];
+  if (off.o.couriers <= 0) return wide ? [L.title, L.brief] : [L.title];
+  if (!off.own) return [L.count];
+  return wide ? [L.count, L.title, L.yours, L.brief] : [L.count, L.title, L.yours];
+};
 
 const begin = (day: number, menu: boolean) => {
   if (day !== firstDay) firstDay = -1;
@@ -340,6 +393,11 @@ const begin = (day: number, menu: boolean) => {
   mouthShown = open.map((_, i) => mouthOf(world.id, i, 0));
   sealRung = bestRung = false;
   why = { text: '', sub: '' };
+  officeAfter = null;
+  crossedAt = -9;
+  // the last visit to this place: remembered by this browser, or (where it keeps nothing) the best the store knows
+  const best = profile.maps[world.id];
+  lastSeen = lastVisit(world.id) ?? (best ? { delivered: best.delivered, points: best.points, day: -1 } : null);
   throwFor(world, 0, open, seed); // looked up now, so the throw itself costs nothing
 };
 
@@ -358,8 +416,6 @@ const throwNext = () => {
   owed = 0;
   thrownAt = time;
   SFX.throwIt();
-  if (world.id === 'orbit' && phase === 'play' && n > 0 && ringHalf(n) < ringHalf(n - 1)) notice = { text: 'THE HATCHES NARROW', t0: time };
-  if (world.id === 'moon' && phase === 'play' && n > 0 && stageOf(n) !== stageOf(n - 1)) notice = { text: stageOf(n) > stageOf(n - 1) ? 'THE RINGS NARROW' : 'THE RINGS OPEN WIDE', t0: time };
   if (n === LETTERS - 1 && phase === 'play') {
     // the tenth letter is announced: everything the place has is out for it
     SFX.last();
@@ -369,6 +425,17 @@ const throwNext = () => {
 const doTap = () => {
   const m = mail;
   if (!m || m.tapped) return;
+  // A FIRST-EVER TAP COSTS NOTHING: while the cover of a first visit still shows, a tap that cannot deliver is
+  // answered with a knock and a word, and the letter flies on untouched. The round starts with the first tap that can.
+  if (phase === 'attract' && freshVisit && rounds.length === 0 && foresee(m, true).end.kind !== 'in') {
+    const can = m.s <= lastSave;
+    SFX.no();
+    shake = 2;
+    feel('flinch');
+    shout(can ? 'NOT YET' : 'TOO LATE', m.x, m.y - 34, '#ffffff', false, can ? 'WAIT FOR GOLD' : 'TRY THE NEXT ONE');
+    return;
+  }
+  trace = null; // the last letter's path has been read: this tap starts a new one
   taps[n] = m.s; // a whole step: the referee taps before the step with this number, exactly as here
   tap(world, m);
   tapAt = { x: m.x, y: m.y };
@@ -384,7 +451,8 @@ const doTap = () => {
   shake = 3;
   const cols = world.id === 'earth' ? ['#fff6e0', PAL.red, GOLD] : world.id === 'sea' ? ['#dff6ff', '#bfeef2', '#ffffff'] : world.id === 'moon' ? ['#ffffff', '#ffd27a', '#ff8a3c'] : ['#9fe8ff', '#ffffff', '#5fb8ff'];
   burst(m.x, m.y, 14, cols, 130, world.id === 'sea' ? -80 : 80, 0.45);
-  shout(world.tapWord, m.x, m.y - 34, '#ffffff');
+  // the word stands beside the path, behind the letter: the rescue itself is the big thing on screen now
+  shout(world.tapWord, m.x - 64, m.y + 30, '#ffffff');
 };
 
 const NEAR = ['ONE LETTER FROM FLAWLESS', 'TWO LETTERS FROM FLAWLESS'];
@@ -399,7 +467,18 @@ const nearest = (s: Score): string => {
   if (short <= 2) return NEAR[short - 1] ?? '';
   const next = s.delivered < 4 ? 4 : s.delivered < 7 ? 7 : LETTERS;
   const need = next - s.delivered;
-  return need === 1 ? 'ONE MORE FOR A POSTMARK' : `${need} MORE FOR A POSTMARK`;
+  // which postmark: one is struck at 4 letters in, the second at 7, the third at 10
+  return `${need === 1 ? 'ONE' : need} MORE FOR POSTMARK ${s.postmarks + 1}`;
+};
+/** The card's one goal line. On a return to a place it is personal: this round against the last visit there. */
+const goalLine = (s: Score): string => {
+  if (savedWhy) return `NOT KEPT: ${savedWhy.toUpperCase()}`;
+  const was = lastSeen;
+  if (!was || s.gold || s.delivered === was.delivered) return nearest(s);
+  const than = was.day < 0 ? 'YOUR BEST' : 'LAST TIME';
+  const d = Math.abs(s.delivered - was.delivered);
+  if (s.delivered > was.delivered) return `${d === 1 ? 'ONE' : d} MORE THAN ${than}`;
+  return was.day < 0 ? `YOUR BEST HERE: ${was.delivered} IN` : `LAST TIME ${was.delivered} IN: BEAT IT`;
 };
 
 /** The Star Ring: what was archived, one line for each delivery of a round. Fiction; they echo the maps below. */
@@ -469,11 +548,12 @@ const hindsight = (): string => {
  * magnet's rim), only one pigeonhole is left open, or it is the last letter of the round.
  */
 const nearThing = (ahead: Sight): boolean => {
+  // the round's own peaks: the last letter, and the letter for the last open pigeonhole
   if (n === LETTERS - 1 || open.filter((o) => o).length === 1) return true;
-  if (ahead.knock >= 0 && ahead.knock < HOLES && open[ahead.knock]) return true;
+  // otherwise only what ENDS WELL is shown slowly: a loss plays at flying speed, with its knock
   const e = ahead.end;
   if (e.kind !== 'in') return false;
-  if (e.lucky) return true;
+  if (e.lucky || ahead.knock >= 0) return true;
   if (world.id === 'orbit') return ringHalf(n) - hatchNear(n, ahead.s, Math.atan2(ahead.y - RING.y, ahead.x - RING.x)).off < 0.05;
   const [lo, hi] = mouthOf(world.id, e.hole, n);
   return Math.min(ahead.y - lo, hi - ahead.y) < 4;
@@ -489,7 +569,7 @@ const resolve = (e: End) => {
     for (const q of trail) if (q.tapped) pts.push(q.x, q.y);
     pts.push(m.x, m.y);
     trace = { pts, t0: time, ok: e.kind === 'in' };
-  }
+  } else if (!m.tapped) trace = null;
   ringFrom = ringShown = ringAt(n, m.s);
   courierFrom = { ...courier };
   fishFrom = { ...fishShown };
@@ -623,6 +703,9 @@ const resolve = (e: End) => {
     phase = 'done';
     doneAt = time;
     if (warming()) warmDone++;
+    if (warming() && score.postmarks >= 2) warmSkill = true;
+    firstEver = Object.keys(profile.maps).length === 0 && Object.keys(profile.days).length === 0;
+    noteVisit(world.id, { delivered: score.delivered, points: score.points, day: playDay });
     // the last letter keeps its moment, and a courier with a postmark to his name dances in the clear before the card comes (a touch brings it at once)
     cardAt = time + (t.flushed ? 2.1 : score.postmarks > 0 ? 1.5 : 1.1);
     // the record of the round is its day and its ten tap steps; the referee replays the day's letters from the seed
@@ -639,11 +722,25 @@ const resolve = (e: End) => {
     newBest = score.points > hadBest && score.points > 0;
     if (stampEarned(score)) SFX.stamp(Math.max(0, (cardAt - time + 0.9) / 0.28)); // the cancellation is struck as the card settles
     savedWhy = '';
+    officeAfter = null;
     void store.saveRound(round).then((sv) => {
       profile = sv.profile;
       savedWhy = sv.ok ? '' : sv.why;
+      // (a round on an earlier day changes no post office: whatever the store answers for it is not shown)
+      if (!sv.office || lastRound !== round || round.day !== today.day) return;
+      // the round was kept on its own day: the post office as it now stands, on the card and from now on the cover
+      officeAfter = { o: sv.office, world: round.world };
+      officeToday = sv.office;
+      if (officeRows(round.world, sv.office, sv.office.gained).crossed) {
+        // this round's letters carried everyone over a goal: said once, as the card shows it
+        crossedAt = Math.max(time, cardAt + 0.9);
+        SFX.fanfare();
+      }
     });
   } else {
+    // the place says what changes for the next letter in the pause before it is thrown (on the slip, off the play field)
+    if (world.id === 'orbit' && ringHalf(n) < ringHalf(n - 1)) notice = { text: 'THE HATCHES NARROW', t0: time };
+    if (world.id === 'moon' && stageOf(n) !== stageOf(n - 1)) notice = { text: stageOf(n) > stageOf(n - 1) ? 'THE RINGS NARROW' : 'THE RINGS OPEN WIDE', t0: time };
     gapLeft = gapFull = wait;
     throwFor(world, n, open, seed); // worked out during the pause, so the throw itself costs nothing
   }
@@ -652,28 +749,105 @@ const resolve = (e: End) => {
 /* ---------- touch: anywhere on the page counts ---------- */
 
 type Box = { x: number; y: number; w: number; h: number };
-const CARD = { x: 20, y: 80, w: VW - 40, h: 458 };
+const CARD = { x: 14, w: VW - 28 };
 const inside = (b: Box, x: number, y: number) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 /** The things to do with a finished round, at the foot of the postcard: the first is the wide main button (and a touch
  *  off the card), the other three a row under it. A first-ever visitor's main button is the SAME place again until the
- *  warm-up has done its work (see warmedUp); only then does it lead on to today's map, which may be the hardest. */
-type Act = 'AGAIN' | 'TODAY' | 'BOARD' | 'COPY' | 'ALBUM';
-const cardActs = (): Act[] => (!warming() ? ['AGAIN', 'BOARD', 'COPY', 'ALBUM'] : warmedUp() ? ['TODAY', 'AGAIN', 'BOARD', 'ALBUM'] : ['AGAIN', 'TODAY', 'BOARD', 'ALBUM']);
+ *  warm-up has been played well (see warmedUp); only then does it lead on to today's map, which may be the hardest.
+ *  A round on an earlier day (from MAPS, or in an older post) always has a button to today's map. */
+type Act = 'AGAIN' | 'TODAY' | 'BOARD' | 'COPY' | 'MAPS';
+const cardActs = (): Act[] => (warmedUp() ? ['TODAY', 'AGAIN', 'BOARD', 'MAPS'] : warming() || archived() ? ['AGAIN', 'TODAY', 'BOARD', 'MAPS'] : ['AGAIN', 'BOARD', 'COPY', 'MAPS']);
 /** what a button says: the main one says in full what it does */
 const actLabel = (a: Act, main: boolean): string => {
+  if (a === 'COPY') return store.kind === 'reddit' ? 'COMMENT' : 'COPY';
   if (!main) return a;
   if (a === 'TODAY') return `PLAY TODAY: ${short(WORLDS[today.world].name)}`;
   if (a === 'AGAIN') return warming() ? `PLAY ${short(world.name)} AGAIN` : 'PLAY AGAIN';
   return a;
 };
-const actBox = (i: number, y0 = CARD.y): Box => (i === 0 ? { x: CARD.x + 11, y: y0 + 344, w: CARD.w - 22, h: 36 } : { x: CARD.x + 11 + (i - 1) * 101, y: y0 + 384, w: 96, h: 30 });
-/** on the cover: the album, one tap away, in the corner (the rest of the cover is for the rescue) */
-const COVER_ALBUM: Box = { x: 10, y: 587, w: 114, h: 40 };
-/** the album: an aged sheet over the picture, four mounts, and the story of the one that is picked */
+
+/**
+ * THE POSTCARD, laid out: what it says and where each row stands, worked out from the round. The card is as tall as
+ * what it has to say and stands in the middle of the picture; the drawing and the touch both read this one plan.
+ */
+type CardPlan = {
+  y: number; h: number; title: string[]; titleScale: number; address: number; squares: number; joke: string[]; jokeY: number; marks: number; stats: number; goal: number;
+  office: { y: number; yours: string; next: string[]; crossed: string } | null; stamp: number; story: string[]; acts: number; foot: number;
+};
+const CARD_TOP = 56;
+const cardPlan = (): CardPlan => {
+  const s = score;
+  const wide = CARD.w - 20;
+  // the big line is a TITLE chosen by how the letters were lost (never a scolding; a first-ever round is FIRST DAY ON THE JOB)
+  const card = replayed ? cardOf(replayed, world.id) : { title: rankName(s), joke: '' };
+  const name = firstEver && !s.gold && s.delivered < LETTERS ? 'FIRST DAY ON THE JOB' : card.title.toUpperCase();
+  let titleScale = 3;
+  let title = wrap7(name, wide, 3);
+  if (title.length > 2 || title.some((row) => width7(row, 3) > wide)) {
+    titleScale = 2;
+    title = wrap7(name, wide, 2);
+  }
+  const joke = wrap7(card.joke.toUpperCase(), wide).slice(0, 3);
+  const L = officeAfter ? officeRows(officeAfter.world, officeAfter.o, officeAfter.o.gained) : null;
+  // when this round carried the post office over a goal, that is said in place of the next goal
+  const next = L ? (L.crossed ? [] : wrap7(L.next, wide).slice(0, 2)) : [];
+  const earned = stampEarned(s);
+  // the stamp's story is told once, when the stamp is new; after that one line says it is in the album
+  const told = earned && !hadStamp ? wrap7(STAMPS[world.id].story, wide).slice(0, 3) : [earned || hadStamp ? 'IN YOUR ALBUM' : '4 LETTERS IN EARNS IT'];
+  /** the rows in order, each standing under the one before; `full` keeps the whole story, else it is one line pointing to MAPS (a sentence is never cut) */
+  const lay = (full: boolean): CardPlan => {
+    const story = full ? told : ['ITS STORY IS IN MAPS'];
+    let y = 15 + title.length * (titleScale * 7 + 3) + 5;
+    const address = y;
+    y += 108;
+    const squares = y;
+    y += 32;
+    const jokeY = y;
+    y += joke.length * 16 + (joke.length ? 6 : 0);
+    const marks = y;
+    y += 31;
+    const stats = y;
+    y += 17;
+    const goal = y;
+    y += 21;
+    let office: CardPlan['office'] = null;
+    if (L) {
+      office = { y: y + 6, yours: L.yours || L.count || L.title, next, crossed: L.crossed };
+      y += 6 + 17 + 12 + Math.max(1, next.length) * 16 + 3;
+    }
+    const stamp = y + 6;
+    y += 6 + 17 + story.length * 16 + 5;
+    const acts = y;
+    y += 72;
+    const foot = y + 2;
+    y += 38;
+    const h = y + 5;
+    return { y: Math.max(CARD_TOP, Math.round((CARD_TOP + VH - 4 - h) / 2)), h, title, titleScale, address, squares, joke, jokeY, marks, stats, goal, office, stamp, story, acts, foot };
+  };
+  const whole = lay(true);
+  return whole.h <= VH - 4 - CARD_TOP ? whole : lay(false);
+};
+const cardBox = (): Box => {
+  const p = cardPlan();
+  return { x: CARD.x, y: p.y, w: CARD.w, h: p.h };
+};
+/** the buttons of the postcard; `y0` is the top of the card as it is drawn (it slides in and jolts under the gold seal) */
+const actBox = (i: number, y0?: number): Box => {
+  const p = cardPlan();
+  const top = (y0 ?? p.y) + p.acts;
+  const w = (CARD.w - 20 - 12) / 3;
+  return i === 0 ? { x: CARD.x + 10, y: top, w: CARD.w - 20, h: 36 } : { x: CARD.x + 10 + (i - 1) * (w + 6), y: top + 40, w, h: 30 };
+};
+/** on the cover: MAPS, one tap away, large in the corner; and in an earlier day, the way to today's map beside it (the rest of the cover is for the rescue) */
+const COVER_MAPS: Box = { x: 8, y: 604, w: 112, h: 32 };
+const COVER_TODAY: Box = { x: 128, y: 604, w: 224, h: 32 };
+/** the maps and their stamps: an aged sheet over the picture, four mounts each with its own PLAY, and the story of the one that is picked */
 const SHEET = { x: 10, y: 58, w: VW - 20, h: 574 };
 const ALBUM_CLOSE: Box = { x: SHEET.x + SHEET.w - 82, y: SHEET.y + 8, w: 72, h: 30 };
 const mountBox = (i: number): Box => ({ x: SHEET.x + 8 + (i % 2) * 162, y: SHEET.y + 80 + Math.floor(i / 2) * 192, w: 158, h: 188 });
-const mountPlay = (i: number): Box => ({ x: mountBox(i).x + 14, y: mountBox(i).y + 164, w: 130, h: 20 });
+const mountPlay = (i: number): Box => ({ x: mountBox(i).x + 8, y: mountBox(i).y + 154, w: 142, h: 28 });
+/** in the album, on Reddit: the one opt-in key that asks for a user flair from the best stamp */
+const ALBUM_WEAR: Box = { x: SHEET.x + 12, y: SHEET.y + SHEET.h - 36, w: SHEET.w - 24, h: 28 };
 
 /* ---------- the sheets over the picture: board and comment are DOM (./rescue/sheets.ts), the album is drawn here ---------- */
 
@@ -698,43 +872,81 @@ const closeSheet = () => {
   }
 };
 const nice = (t: string): string => t.charAt(0) + t.slice(1).toLowerCase();
-const openBoard = () => {
+/** the day's postcard question: what the store sent for today, else the map's own */
+const questionFor = (day: number) => (day === today.day && today.question ? today.question : questionOf(worldOfDay(day)));
+/** `tried`: a line just written, to be checked against what the store kept (a server may refuse one) */
+const openBoard = (tried?: string) => {
   const root = sheetRoot;
   if (!root) return;
   const day = playDay;
   void store.board(day).then((entries) => {
     const mine = entries.find((e) => e.mine);
+    const line = mine ? mine.round.says : '';
+    const q = questionFor(day);
     sheet = 'board';
     showSheet(root);
     boardSheet(root, {
       title: `${day === today.day ? "Today's" : 'Archive'} board · Day ${day + 1} · ${nice(dateOf(day, false))}`,
       local: STANDALONE && store.kind === 'local',
+      reddit: store.kind === 'reddit',
       entries,
-      line: mine ? mine.round.says : '',
+      line,
+      ask: q.ask,
+      prompt: q.prompt,
+      note: tried !== undefined && tried.trim() !== '' && line !== tried.trim().slice(0, 60) ? 'That line was not kept. Try other words.' : '',
       played: !!mine,
-      onLine: (says) => void store.writeLine(day, says).then(openBoard),
-      onShare: openShare,
+      onLine: (says) => void store.writeLine(day, says).then(() => openBoard(says)),
+      onShare: () => openShare('show'),
       onClose: closeSheet,
     });
     root.scrollTop = 0;
+    // the player's own row is in sight when the board opens
+    root.querySelector('.row.mine')?.scrollIntoView({ block: 'nearest' });
   });
 };
-/** the comment as it would be posted: built from the round the referee replayed, with the line on the letter */
+/**
+ * The comment as it would be posted: the title and the line chosen by how the letters were lost, the ten squares,
+ * with the line on the letter (shareCard: the very text the server writes). It is built from the player's row on the
+ * day's board, which is what a comment carries; before there is a row, from the round the referee just replayed.
+ */
 const commentNow = async (): Promise<string> => {
   const r = lastRound;
   if (!r || !replayed) return '';
   const mine = (await store.board(r.day)).find((e) => e.mine);
-  return shareText({ ...r, says: mine ? mine.round.says : '' }, profile.streak, replayed);
+  return shareCard({ day: r.day, world: r.world, says: mine ? mine.round.says : '' }, profile.streak, mine && mine.t.legal ? mine.t : replayed);
 };
-const openShare = () => {
+/**
+ * The comment sheet. 'show' only shows the text (on Reddit nothing is sent or copied until a key is pressed);
+ * 'copy' puts it on the clipboard; 'post' asks the store to post it under the day's post in the player's own name,
+ * and falls back to the clipboard when Reddit does not take it. Never automatic: 'post' is only ever the POST key.
+ */
+const openShare = (how: 'show' | 'copy' | 'post' = 'show') => {
   const root = sheetRoot;
-  if (!root) return;
+  const r = lastRound;
+  if (!root || !r) return;
+  const onReddit = store.kind === 'reddit';
   void commentNow().then(async (text) => {
     if (!text) return;
-    const state = await store.post(text);
+    let state: 'ready' | 'copied' | 'posted' | 'failed' | 'fellback' | 'unposted' = 'ready';
+    if (how === 'post') {
+      const posted = await store.comment(r.day);
+      if (posted === 'posted') state = 'posted';
+      else state = (await store.post(text)) === 'copied' ? 'fellback' : 'unposted';
+    } else if (how === 'copy' || !onReddit) state = (await store.post(text)) === 'copied' ? 'copied' : 'failed';
     sheet = 'share';
     showSheet(root);
-    shareSheet(root, { text, state, local: STANDALONE && store.kind === 'local', onCopy: openShare, onBoard: openBoard, onClose: closeSheet });
+    shareSheet(root, {
+      text,
+      state,
+      day: r.day + 1,
+      reddit: onReddit,
+      who: today.name ?? '',
+      local: STANDALONE && store.kind === 'local',
+      onPost: () => openShare('post'),
+      onCopy: () => openShare('copy'),
+      onBoard: () => openBoard(),
+      onClose: closeSheet,
+    });
     root.scrollTop = 0;
   });
 };
@@ -742,29 +954,43 @@ const openAlbum = (pick: WorldId) => {
   SFX.pick();
   album = { open: true, pick, at: time };
 };
-/** a touch on the album: close it, pick a mount, or (on the mount already picked) play that map's latest day */
+/** the flair key of the album: 'idle' until pressed; a refusal is not told, the key only stops asking */
+let wear: { state: 'idle' | 'asking' | 'worn' | 'off'; text: string } = { state: 'idle', text: '' };
+const canWear = (): boolean => store.kind === 'reddit' && !!store.wear && wear.state !== 'off' && ORDER.some((id) => (profile.maps[id]?.postmarks ?? 0) >= 1);
+const pressWear = () => {
+  const ask = store.wear;
+  if (!ask || wear.state === 'asking') return;
+  SFX.pick();
+  wear = { state: 'asking', text: '' };
+  void ask().then((text) => {
+    wear = text ? { state: 'worn', text: text.toUpperCase() } : { state: 'off', text: '' };
+  });
+};
+/** a touch on the album: close it, PLAY a map that has come (one touch), wear the flair, or pick a mount to read its story */
 const pressAlbum = (x: number, y: number) => {
   if (time < album.at + 0.2) return;
   if (inside(ALBUM_CLOSE, x, y) || !inside(SHEET, x, y)) {
     album.open = false;
     return;
   }
+  if (canWear() && inside(ALBUM_WEAR, x, y)) {
+    pressWear();
+    return;
+  }
   for (let i = 0; i < ORDER.length; i++) {
     const id = ORDER[i];
     if (!id || !inside(mountBox(i), x, y)) continue;
-    if (album.pick !== id) {
-      SFX.pick();
-      album.pick = id;
-      return;
-    }
     const day = lastDayOf(id, today.day);
-    if (day < 0) {
-      SFX.no();
+    if (day >= 0 && inside(mountPlay(i), x, y)) {
+      // today's map counts for the board; an earlier day's is practice
+      SFX.pick();
+      album.open = false;
+      firstDay = -1;
+      begin(day, true);
       return;
     }
-    SFX.pick();
-    album.open = false;
-    begin(day, true);
+    if (album.pick !== id) SFX.pick();
+    album.pick = id;
     return;
   }
 };
@@ -790,16 +1016,21 @@ const press = (clientX: number, clientY: number) => {
       if (inside(actBox(i), x, y)) act = label;
     });
     // the main button, or a touch anywhere off the postcard: straight on. A touch on the card itself is only reading.
-    if (!act && (!inside(CARD, x, y) || clientX < 0)) act = acts[0] ?? 'AGAIN';
+    if (!act && (!inside(cardBox(), x, y) || clientX < 0)) act = acts[0] ?? 'AGAIN';
     if (act === 'BOARD') { SFX.pick(); openBoard(); }
-    else if (act === 'COPY') { SFX.pick(); openShare(); }
-    else if (act === 'ALBUM') openAlbum(world.id);
+    else if (act === 'COPY') { SFX.pick(); openShare('show'); }
+    else if (act === 'MAPS') openAlbum(world.id);
     else if (act === 'TODAY') { SFX.pick(); begin(today.day, true); } // the first delivery is done: on to today's map
     else if (act === 'AGAIN') begin(playDay, false);
     return;
   }
-  if (phase === 'attract' && !mail?.tapped && inside(COVER_ALBUM, x, y)) {
+  if (phase === 'attract' && !mail?.tapped && inside(COVER_MAPS, x, y)) {
     openAlbum(world.id);
+    return;
+  }
+  if (phase === 'attract' && !mail?.tapped && archived() && inside(COVER_TODAY, x, y)) {
+    SFX.pick();
+    begin(today.day, true);
     return;
   }
   doTap();
@@ -1034,22 +1265,89 @@ const dots = (pts: number[], col: string, size: number, alpha: number) => {
   c.globalAlpha = 1;
 };
 
+/** how large a rescued letter and its carrier are drawn: twice life size, popping past that as the tap lands. Picture only: the rules fly a point. */
+const rescueScale = (): number => {
+  const t = time - tapClock;
+  if (t < 0.07) return 1 + 1.7 * (t / 0.07);
+  if (t < 0.22) return 2.7 - 0.7 * ease((t - 0.07) / 0.15);
+  return 2;
+};
+/** Chang'an's carrier: an OIL-PAPER UMBRELLA seen from the side. A flat cone of vermilion paper on bamboo ribs, a dark cap, struts and a long bamboo handle the letter hangs from. */
+const paintUmbrella = (x: number, y: number) => {
+  const top = y - 27;
+  const rim = y - 19;
+  const half = 14;
+  const panels = 6;
+  const at = (i: number): number => x - half + (i * 2 * half) / panels;
+  // the handle, with its grip at the letter
+  R(c, x - 0.75, top, 1.5, 22, '#e2c078');
+  R(c, x - 1, y - 7, 2, 3, '#7a4a22');
+  // the struts under the paper, from the rim in to the runner on the handle
+  c.strokeStyle = '#b8862a';
+  c.lineWidth = 0.7;
+  c.beginPath();
+  for (const i of [0, 1.5, 4.5, 6]) {
+    c.moveTo(at(i), rim + 1);
+    c.lineTo(x, rim + 7);
+  }
+  c.stroke();
+  R(c, x - 1.5, rim + 6, 3, 2, '#7a4a22');
+  // the paper: vermilion panels between the ribs, in two tones
+  for (let i = 0; i < panels; i++) {
+    c.fillStyle = i % 2 ? '#c8371b' : '#e2502a';
+    c.beginPath();
+    c.moveTo(x, top);
+    c.lineTo(at(i), rim);
+    c.lineTo(at(i + 1), rim);
+    c.closePath();
+    c.fill();
+  }
+  // the bamboo ribs over it, and the bound edge of the paper
+  c.strokeStyle = '#f4dca0';
+  c.lineWidth = 0.6;
+  c.beginPath();
+  for (let i = 0; i <= panels; i++) {
+    c.moveTo(x, top);
+    c.lineTo(at(i), rim);
+  }
+  c.stroke();
+  R(c, x - half, rim - 0.5, half * 2, 1.5, '#7a1f10');
+  for (let i = 0; i <= panels; i++) R(c, at(i) - 0.5, rim, 1, 2, '#f4dca0');
+  // the cap at the point
+  R(c, x - 1.5, top - 1.5, 3, 2.5, '#3a2218');
+  R(c, x - 0.5, top - 3.5, 1, 2, '#3a2218');
+};
 const drawMail = (m: Mail) => {
   const { x, y } = m;
   const t = m.s * STEP;
+  // lines of force first, in the picture's own measure
+  if (world.id === 'moon' && m.mag >= 0) {
+    // the ring has it: a line of force from the capsule to the magnet
+    c.strokeStyle = 'rgba(120,220,255,0.9)';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(RACK.x, holeTop(m.mag) + 20);
+    c.stroke();
+  }
+  if (world.id === 'orbit' && m.tapped && m.grip === 0) {
+    c.strokeStyle = 'rgba(120,220,255,0.55)';
+    c.lineWidth = 1;
+    c.setLineDash([3, 3]);
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(RING.x, RING.y);
+    c.stroke();
+    c.setLineDash([]);
+  }
+  // THE RESCUE IS THE BIG THING ON SCREEN: once tapped, the letter and what carries it are drawn large about the letter itself
+  const k = m.tapped ? rescueScale() : 1;
+  c.save();
+  c.translate(x, y);
+  c.scale(k, k);
+  c.translate(-x, -y);
   if (world.id === 'earth') {
-    if (m.tapped) {
-      // a paper parachute: canopy, three lines
-      for (let i = -9; i <= 9; i++) R(c, x + i, y - 26 + Math.round((i * i) / 14), 1, 7 - Math.round((i * i) / 20), ((i + 9) % 6) < 3 ? PAL.red : PAL.paper);
-      c.strokeStyle = PAL.line;
-      c.lineWidth = 0.6;
-      c.beginPath();
-      for (const dx of [-9, 0, 9]) {
-        c.moveTo(x + dx, y - 19);
-        c.lineTo(x, y - 5);
-      }
-      c.stroke();
-    }
+    if (m.tapped) paintUmbrella(x, y);
     paintLetter(c, x, y, m.tapped ? Math.sin(time * 3) * 0.2 : t * 12);
   } else if (world.id === 'sea') {
     if (m.tapped) {
@@ -1064,28 +1362,12 @@ const drawMail = (m: Mail) => {
     R(c, x - 1.5, y - 4, 3, 5, PAL.paper);
     R(c, x - 2.5, y - 6, 1, 9, '#ffffff');
   } else {
-    if (world.id === 'moon' && m.mag >= 0) {
-      // the ring has it: a line of force from the capsule to the magnet
-      c.strokeStyle = 'rgba(120,220,255,0.9)';
-      c.lineWidth = 1.5;
-      c.beginPath();
-      c.moveTo(x, y);
-      c.lineTo(RACK.x, holeTop(m.mag) + 20);
-      c.stroke();
-    }
     if (world.id === 'orbit' && m.grip > 0) {
       // holding on to the rail: sparks, and a tight white ring
       ring(x, y, 9 + Math.sin(time * 40) * 1.5, '#ffffff', 2);
       for (let q = 0; q < 4; q++) R(c, x + Math.cos(time * 30 + q * 1.6) * 10 - 1, y + Math.sin(time * 30 + q * 1.6) * 10 - 1, 2, 2, q % 2 ? '#9fe8ff' : '#ffffff');
     } else if (world.id === 'orbit' && m.tapped) {
-      c.strokeStyle = 'rgba(120,220,255,0.55)';
-      c.lineWidth = 1;
-      c.setLineDash([3, 3]);
-      c.beginPath();
-      c.moveTo(x, y);
-      c.lineTo(RING.x, RING.y);
-      c.stroke();
-      c.setLineDash([]);
+      // the magnet's halo
       ring(x, y, 8 + ((time * 20) % 5), 'rgba(120,220,255,0.7)', 1);
     }
     disc(x, y, 5, '#d9dde4');
@@ -1096,6 +1378,7 @@ const drawMail = (m: Mail) => {
       if (f > 0) for (let i = 0; i < 3; i++) R(c, x - 7 + i * 2, y + 5 + i * 2, 3, 4 + ((i * 3 + Math.floor(time * 30)) % 5) * f * 3, i % 2 ? '#ffd27a' : '#ff8a3c');
     }
   }
+  c.restore();
 };
 
 /** one pigeonhole of the tower: its door, its blind or ring, and whatever guards it */
@@ -1724,11 +2007,36 @@ const postmark = (cx: number, cy: number, got: boolean, r = 20) => {
     R(c, cx - r + 10 * k, cy - k, (r - 10 * k) * 2, 2 * k, PAL.red);
   }
 };
-const button = (b: { x: number; y: number; w: number; h: number }, label: string, hot: boolean) => {
+const button = (b: { x: number; y: number; w: number; h: number }, label: string, hot: boolean, scale = 2) => {
   R(c, b.x, b.y, b.w, b.h, hot ? PAL.red : '#cdbf9f');
   R(c, b.x, b.y, b.w, 3, hot ? PAL.redLight : '#e6dcc2');
   R(c, b.x, b.y + b.h - 3, b.w, 3, hot ? PAL.redDark : '#a8987a');
-  text7(c, label, b.x + b.w / 2, b.y + b.h / 2 - 7, hot ? '#fff3c4' : PAL.line, 2, 'center');
+  text7(c, label, b.x + b.w / 2, b.y + b.h / 2 - 3.5 * scale, hot ? '#fff3c4' : PAL.line, scale, 'center');
+};
+/**
+ * THE POST OFFICE METER: one bar with its words on it, filled only as far as the letters stand inside the current
+ * stage (never a share of some far total). With nobody in yet there is no bar: the words alone.
+ */
+const drawMeter = (y: number, label: string, o: Office) => {
+  if (o.couriers <= 0) {
+    text7(c, label, VW / 2, y + 2, GOLD, 2, 'center');
+    return;
+  }
+  const x = 8;
+  const w = VW - 16;
+  const full = Math.max(4, Math.round((w - 2) * officeFill(o)));
+  R(c, x, y, w, 18, '#0e0b14');
+  R(c, x + 1, y + 1, w - 2, 16, '#3d3248');
+  R(c, x + 1, y + 1, full, 16, '#a8651a');
+  R(c, x + 1, y + 1, full, 2, GOLD);
+  text7Edged(c, label, VW / 2, y + 2, '#ffffff', DARK, 2, 'center');
+};
+/** the rows of type the meter turns through on the cover or the feed card, one at a time; only rows that fit are shown */
+const meterLabel = (rows: string[]): string => {
+  const fits = rows.filter((row, i) => row && width7(row, 2) <= VW - 24 && rows.indexOf(row) === i);
+  // (a day that is over has one thing to say: the longest way of saying it that fits)
+  if (rows[0]?.startsWith('THAT DAY')) return fits[0] ?? '';
+  return fits[Math.floor(time / 2.6) % Math.max(1, fits.length)] ?? '';
 };
 /** the place's painted scene, for the picture inside its stamp (a map with no painting yet gets a plain one) */
 const RING_STAMP = 0.32; // how the wheel stands inside its stamp
@@ -1767,55 +2075,60 @@ const square = (x: number, y: number, size: number, m: Mark) => {
 };
 const streakLine = (): string => (profile.streak > 0 ? `STREAK ${profile.streak} ${profile.streak === 1 ? 'DAY' : 'DAYS'}` : 'NO STREAK YET');
 
-/** The result is a POSTCARD: the place and the date, the map's stamp, ten squares, postmarks, points, and one line of story. */
+/** The result is a POSTCARD: a title for how it went, the place and the date, the map's stamp, ten squares and one line about them, postmarks, points, the post office, and one line of story. */
 const drawCard = () => {
   const t = time - cardAt;
   if (t < 0) return;
   c.globalAlpha = Math.min(0.55, t * 2);
   R(c, 0, 0, VW, VH, '#14101c');
   c.globalAlpha = 1;
+  const p = cardPlan();
   // THE GOLD SEAL lands with weight: it comes down large, the whole card jolts under it, and sparks fly
   const seal = score.gold ? t - 1.2 : -1;
   const HIT = 0.2; // it falls for this long, then strikes
   const jolt = seal >= HIT && seal < HIT + 0.24 ? Math.sin((seal - HIT) * 70) * 6 * (1 - (seal - HIT) / 0.24) : 0;
-  const y0 = CARD.y + Math.max(0, 1 - t / 0.22) * 50 + jolt;
+  const y0 = p.y + Math.max(0, 1 - t / 0.22) * 50 + jolt;
   const mid = VW / 2;
-  const left = CARD.x + 14;
-  const right = CARD.x + CARD.w - 14;
-  R(c, CARD.x, y0, CARD.w, CARD.h, PAL.paper);
+  const left = CARD.x + 12;
+  const right = CARD.x + CARD.w - 12;
+  const RULE = '#d9ccae';
+  R(c, CARD.x, y0, CARD.w, p.h, PAL.paper);
   R(c, CARD.x, y0, CARD.w, 4, PAL.red);
-  R(c, CARD.x, y0 + CARD.h - 4, CARD.w, 4, PAL.red);
-  for (let i = 0; i < 16; i++) R(c, CARD.x + 4 + i * 20, y0 + 6, 10, 2.5, i % 2 ? PAL.red : PAL.blue);
+  R(c, CARD.x, y0 + p.h - 4, CARD.w, 4, PAL.red);
+  for (let i = 0; i * 20 + 14 <= CARD.w; i++) R(c, CARD.x + 4 + i * 20, y0 + 6, 10, 2.5, i % 2 ? PAL.red : PAL.blue);
   const s = score;
   const st = STAMPS[world.id];
   const earned = stampEarned(s);
-  // the rank; GOLD SEAL! jumps a size as the seal strikes
-  const struck = seal >= HIT && seal < HIT + 0.16;
-  text7(c, rankName(s), mid, y0 + (struck ? 12 : 16), s.gold ? PAL.goldDark : PAL.red, struck ? 4 : 3, 'center');
+  // the title: by how the letters were lost, in gold for the gold seal
+  p.title.forEach((row, i) => text7(c, row, mid, y0 + 15 + i * (p.titleScale * 7 + 3), s.gold ? PAL.goldDark : PAL.red, p.titleScale, 'center'));
   // the address side: place, day and date, and the points as the big number, counted up
-  text7(c, st.place, left, y0 + 46, PAL.line, 2);
-  text7(c, `DAY ${playDay + 1} · ${dateOf(playDay)}`, left, y0 + 64, '#7d6e58', 2);
+  const a = y0 + p.address;
+  text7(c, st.place, left, a, PAL.line, 2);
+  text7(c, `DAY ${playDay + 1} · ${dateOf(playDay)}`, left, a + 18, '#7d6e58', 2);
   const shown = Math.round(s.points * Math.min(1, t / 0.7));
-  text7(c, String(shown), left, y0 + 85, PAL.line, 5);
+  text7(c, String(shown), left, a + 39, PAL.line, 5);
   if (newBest && t > 0.8) {
     const pulse = Math.floor(t * 6) % 2;
-    R(c, left, y0 + 125, 118, 20, pulse ? PAL.red : PAL.redLight);
-    text7(c, 'NEW BEST!', left + 59, y0 + 128, '#fff3c4', 2, 'center');
-  } else text7(c, hadBest > 0 ? `POINTS · BEST ${Math.max(hadBest, s.points)}` : 'POINTS', left, y0 + 128, '#7d6e58', 2);
+    R(c, left, a + 79, 118, 20, pulse ? PAL.red : PAL.redLight);
+    text7(c, 'NEW BEST!', left + 59, a + 82, '#fff3c4', 2, 'center');
+  } else text7(c, hadBest > 0 ? `POINTS · BEST ${Math.max(hadBest, s.points)}` : 'POINTS', left, a + 82, '#7d6e58', 2);
   // the stamp, top right: struck with its cancellation mark as the card settles, if this round earned it
-  R(c, right - STAMP.w - 5, y0 + 43, STAMP.w + 10, STAMP.h + 10, '#e2d3b0');
-  paintStamp(c, world.id, painterOf(world.id), right - STAMP.w, y0 + 48, earned || hadStamp, '#e2d3b0', earned ? (t - 0.9) / 0.16 : hadStamp ? 1 : 0);
-  // ten squares for ten letters
+  R(c, right - STAMP.w - 10, a - 3, STAMP.w + 10, STAMP.h + 10, '#e2d3b0');
+  paintStamp(c, world.id, painterOf(world.id), right - STAMP.w - 5, a + 2, earned || hadStamp, '#e2d3b0', earned ? (t - 0.9) / 0.16 : hadStamp ? 1 : 0);
+  // ten squares for ten letters, and the one line about them
   const marks = replayed ? replayed.marks : [];
+  const pitch = (right - left - 26) / (LETTERS - 1);
   for (let i = 0; i < LETTERS; i++) {
     const m = marks[i];
-    if (m && t > 0.2 + i * 0.05) square(left + i * 29.5, y0 + 152, 26, m);
-    else R(c, left + i * 29.5, y0 + 152, 26, 26, '#e2d3b0');
+    if (m && t > 0.2 + i * 0.05) square(left + i * pitch, y0 + p.squares, 26, m);
+    else R(c, left + i * pitch, y0 + p.squares, 26, 26, '#e2d3b0');
   }
+  p.joke.forEach((row, i) => text7(c, row, mid, y0 + p.jokeY + i * 16, PAL.line, 2, 'center'));
   // three postmarks and the rare gold seal, small, beside the count
-  for (let i = 0; i < 3; i++) postmark(left + 12 + i * 29, y0 + 199, i < s.postmarks && t > 0.3 + i * 0.28, 12);
+  const my = y0 + p.marks;
+  for (let i = 0; i < 3; i++) postmark(left + 12 + i * 29, my + 13, i < s.postmarks && t > 0.3 + i * 0.28, 12);
   const gx = left + 12 + 3 * 29;
-  const gy = y0 + 199;
+  const gy = my + 13;
   if (seal < 0) {
     disc(gx, gy, 12, '#d9ccae');
     disc(gx, gy, 7, PAL.paper);
@@ -1839,45 +2152,64 @@ const drawCard = () => {
       const u = (seal - HIT) / 1;
       c.globalAlpha = 1 - u;
       for (let q = 0; q < 14; q++) {
-        const a = (q / 14) * Math.PI * 2 + 0.2;
+        const ang = (q / 14) * Math.PI * 2 + 0.2;
         const d = 18 + u * (38 + (q % 3) * 14);
-        R(c, gx + Math.cos(a) * d - 2, gy + Math.sin(a) * d - 2, 4, 4, q % 2 ? GOLD : '#fff3c4');
+        R(c, gx + Math.cos(ang) * d - 2, gy + Math.sin(ang) * d - 2, 4, 4, q % 2 ? GOLD : '#fff3c4');
       }
       c.globalAlpha = 1;
     }
     if (seal >= HIT && seal < HIT + 0.18) {
       c.globalAlpha = 0.55 * (1 - (seal - HIT) / 0.18);
-      R(c, CARD.x, y0, CARD.w, CARD.h, '#fff6d8');
+      R(c, CARD.x, y0, CARD.w, p.h, '#fff6d8');
       c.globalAlpha = 1;
     }
   }
-  text7(c, `${s.delivered} OF ${LETTERS} IN`, right, y0 + 189, PAL.line, 3, 'right');
-  text7(c, !agree ? 'REFEREE DISAGREES' : s.lucky ? `PERFECT ${s.perfect} · LUCKY ${s.lucky} · ×${s.bestCombo}` : `PERFECT ${s.perfect} · BEST COMBO ×${s.bestCombo}`, mid, y0 + 222, agree ? PAL.line : PAL.red, 2, 'center');
-  text7(c, savedWhy ? `NOT KEPT: ${savedWhy.toUpperCase()}` : nearest(s), mid, y0 + 242, PAL.red, 2, 'center');
-  // one short line of story, on success only; otherwise what would earn it
-  R(c, left, y0 + 263, CARD.w - 28, 1.5, '#d9ccae');
-  if (earned) {
-    text7(c, `${hadStamp ? 'STAMP' : 'NEW STAMP'} · ${st.name}`, mid, y0 + 271, PAL.goldDark, 2, 'center');
-    wrap7(st.story, CARD.w - 28).slice(0, 3).forEach((row, i) => text7(c, row, mid, y0 + 290 + i * 17, PAL.line, 2, 'center'));
-  } else {
-    text7(c, `STAMP · ${st.name}`, mid, y0 + 271, hadStamp ? PAL.goldDark : '#a8987a', 2, 'center');
-    text7(c, hadStamp ? 'ALREADY IN YOUR ALBUM' : '4 LETTERS IN EARNS IT', mid, y0 + 290, '#7d6e58', 2, 'center');
+  text7(c, `${s.delivered} OF ${LETTERS} IN`, right, my + 3, PAL.line, 3, 'right');
+  text7(c, !agree ? 'REFEREE DISAGREES' : s.lucky ? `PERFECT ${s.perfect} · LUCKY ${s.lucky} · ×${s.bestCombo}` : `PERFECT ${s.perfect} · BEST COMBO ×${s.bestCombo}`, mid, y0 + p.stats, agree ? '#7d6e58' : PAL.red, 2, 'center');
+  text7(c, goalLine(s), mid, y0 + p.goal, PAL.red, 2, 'center');
+  if (p.office && officeAfter) {
+    // THE POST OFFICE after this round: what it added, the bar inside the current stage, and what the next goal is
+    const oy = y0 + p.office.y;
+    const lit = p.office.crossed !== '' && time >= crossedAt;
+    const since = time - crossedAt;
+    R(c, left, oy - 5, right - left, 1.5, RULE);
+    text7(c, p.office.yours, mid, oy, PAL.line, 2, 'center');
+    R(c, left, oy + 18, right - left, 7, '#cdbf9f');
+    R(c, left, oy + 18, Math.max(4, Math.round((right - left) * officeFill(officeAfter.o))), 7, lit && since < 1.4 && Math.floor(since * 10) % 2 ? GOLD : PAL.goldDark);
+    if (lit) {
+      // this round carried everyone over a goal: said once, with a flourish
+      text7(c, p.office.crossed, mid, oy + 29, since < 1.4 && Math.floor(since * 8) % 2 ? PAL.red : PAL.goldDark, 2, 'center');
+      if (since < 1) {
+        c.globalAlpha = 1 - since;
+        for (let q = 0; q < 12; q++) R(c, left + ((q + 0.5) * (right - left)) / 12 - 2, oy + 20 - since * (24 + (q % 3) * 16), 4, 4, q % 2 ? GOLD : '#fff3c4');
+        c.globalAlpha = 1;
+      }
+    } else p.office.next.forEach((row, i) => text7(c, row, mid, oy + 29 + i * 16, '#7d6e58', 2, 'center'));
   }
+  // the stamp: its one short line of story when it is new; otherwise where it stands
+  const sy = y0 + p.stamp;
+  R(c, left, sy - 5, right - left, 1.5, RULE);
+  const fresh = earned && !hadStamp;
+  text7(c, `${fresh ? 'NEW STAMP' : 'STAMP'} · ${st.name}`, mid, sy, earned || hadStamp ? PAL.goldDark : '#a8987a', 2, 'center');
+  p.story.forEach((row, i) => text7(c, row, mid, sy + 17 + i * 16, fresh ? PAL.line : '#7d6e58', 2, 'center'));
   if (t > 0.45) {
-    cardActs().forEach((a, i) => button(actBox(i, y0), actLabel(a, i === 0), i === 0));
-    const own = playDay === today.day;
+    cardActs().forEach((act, i) => button(actBox(i, y0), actLabel(act, i === 0), i === 0));
+    const fy = y0 + p.foot;
     if (warming()) {
-      // a first visit: the same place again until the warm-up has done its work, then on to today's map
-      text7(c, warmedUp() ? 'READY FOR TODAY' : 'FIRST DELIVERY DONE', mid, y0 + 420, PAL.red, 2, 'center');
-      text7(c, `TODAY: ${WORLDS[today.world].name}`, mid, y0 + 437, PAL.line, 2, 'center');
+      // a first visit: the same place again until it has been played well (7 in), then on to today's map
+      text7(c, warmedUp() ? 'READY FOR TODAY' : 'GOAL: 7 LETTERS IN', mid, fy, PAL.red, 2, 'center');
+      text7(c, `TODAY: ${WORLDS[today.world].name}`, mid, fy + 17, PAL.line, 2, 'center');
+    } else if (archived()) {
+      text7(c, 'ARCHIVE DAY · PRACTICE', mid, fy, '#7d6e58', 2, 'center');
+      text7(c, `TODAY: ${WORLDS[today.world].name}`, mid, fy + 17, PAL.line, 2, 'center');
     } else {
-      text7(c, own ? streakLine() : 'FROM THE ARCHIVE', mid, y0 + 420, own && profile.streak > 0 ? PAL.red : '#7d6e58', 2, 'center');
-      text7(c, `TOMORROW: ${WORLDS[today.nextWorld].name}`, mid, y0 + 437, '#7d6e58', 2, 'center');
+      text7(c, streakLine(), mid, fy, profile.streak > 0 ? PAL.red : '#7d6e58', 2, 'center');
+      text7(c, `TOMORROW: ${WORLDS[today.nextWorld].name}`, mid, fy + 17, '#7d6e58', 2, 'center');
     }
   }
 };
 
-/** The stamp album: every map's stamp on an aged sheet, the marks earned on it, and the story of the one picked. One tap from the cover or the postcard. */
+/** MAPS: every map with its stamp on an aged sheet, each with its own PLAY, the marks earned on it, and the story of the one picked. One tap from the cover or the postcard. */
 const drawAlbum = () => {
   if (!album.open) return;
   const AGED = '#e9d9b4';
@@ -1888,18 +2220,22 @@ const drawAlbum = () => {
   R(c, SHEET.x, SHEET.y, SHEET.w, 3, '#f6ecd4');
   R(c, SHEET.x, SHEET.y + SHEET.h - 3, SHEET.w, 3, '#c9b78f');
   for (let i = 0; i < 60; i++) R(c, SHEET.x + 4 + hash(i, 21) * (SHEET.w - 8), SHEET.y + 4 + hash(i, 22) * (SHEET.h - 8), 2, 1, 'rgba(120,90,40,0.12)');
-  text7(c, 'STAMP ALBUM', SHEET.x + 12, SHEET.y + 12, PAL.line, 3);
+  text7(c, 'MAPS', SHEET.x + 12, SHEET.y + 12, PAL.line, 3);
   button(ALBUM_CLOSE, 'CLOSE', false);
   const got = ORDER.filter((id) => (profile.maps[id]?.postmarks ?? 0) >= 1).length;
-  text7(c, `${streakLine()} · ${got} OF ${ORDER.length} STAMPS`, SHEET.x + 12, SHEET.y + 42, PAL.red, 2);
-  text7(c, `TOMORROW: ${WORLDS[today.nextWorld].name}`, SHEET.x + 12, SHEET.y + 60, '#7d6e58', 2);
+  text7(c, `${got} OF ${ORDER.length} STAMPS`, SHEET.x + 96, SHEET.y + 16, PAL.red, 2);
+  // said plainly: which round counts
+  text7(c, "TODAY'S MAP: FOR THE BOARD", SHEET.x + 12, SHEET.y + 42, PAL.line, 2);
+  text7(c, 'THE OTHERS: FOR PRACTICE', SHEET.x + 12, SHEET.y + 59, '#7d6e58', 2);
   ORDER.forEach((id, i) => {
     const b = mountBox(i);
     const mark = profile.maps[id];
     const earned = (mark?.postmarks ?? 0) >= 1;
     const picked = album.pick === id;
-    const st = STAMPS[id];
     const cx = b.x + b.w / 2;
+    const day = lastDayOf(id, today.day);
+    const now = day === today.day;
+    const wait = daysUntil(id, today.day);
     R(c, b.x, b.y, b.w, b.h, picked ? '#f6ecd4' : '#dfcda4');
     if (picked) {
       R(c, b.x, b.y, b.w, 2.5, PAL.red);
@@ -1907,46 +2243,47 @@ const drawAlbum = () => {
       R(c, b.x, b.y, 2.5, b.h, PAL.red);
       R(c, b.x + b.w - 2.5, b.y, 2.5, b.h, PAL.red);
     }
-    paintStamp(c, id, painterOf(id), cx - STAMP.w / 2, b.y + 8, earned, picked ? '#f6ecd4' : '#dfcda4');
-    text7(c, st.name, cx, b.y + 108, earned ? PAL.line : '#8a7a5c', 2, 'center');
+    // the place first; its stamp under it
+    text7(c, STAMPS[id].place, cx, b.y + 6, now ? PAL.red : PAL.line, 2, 'center');
+    paintStamp(c, id, painterOf(id), cx - STAMP.w / 2, b.y + 23, earned, picked ? '#f6ecd4' : '#dfcda4');
     // the three postmarks and the gold seal earned here, small
-    for (let p = 0; p < 3; p++) postmark(cx - 36 + p * 22, b.y + 135, (mark?.postmarks ?? 0) > p, 8);
-    disc(cx + 30, b.y + 135, 8, mark?.gold ? GOLD : '#d9ccae');
-    disc(cx + 30, b.y + 135, 4, mark?.gold ? '#fff3c4' : '#dfcda4');
-    text7(c, mark ? `BEST ${mark.points}` : 'NOT PLAYED', cx, b.y + 146, '#7d6e58', 2, 'center');
-    const day = lastDayOf(id, today.day);
-    const wait = daysUntil(id, today.day);
-    // the mount that is picked offers its latest day to play; a map whose day has not come says when it does
-    if (picked && day >= 0) button(mountPlay(i), day === today.day ? 'PLAY TODAY' : `PLAY DAY ${day + 1}`, true);
-    else text7(c, day === today.day ? 'TODAY' : day >= 0 ? `DAY ${day + 1}` : wait === 1 ? 'TOMORROW' : `IN ${wait} DAYS`, cx, b.y + 167, day >= 0 ? PAL.red : '#8a7a5c', 2, 'center');
+    for (let q = 0; q < 3; q++) postmark(cx - 36 + q * 22, b.y + 128, (mark?.postmarks ?? 0) > q, 8);
+    disc(cx + 30, b.y + 128, 8, mark?.gold ? GOLD : '#d9ccae');
+    disc(cx + 30, b.y + 128, 4, mark?.gold ? '#fff3c4' : '#dfcda4');
+    text7(c, mark ? `BEST ${mark.points}` : 'NOT PLAYED', cx, b.y + 138, '#7d6e58', 2, 'center');
+    // every map whose day has come can be played at once; one whose day has not come says when it does
+    if (day >= 0) button(mountPlay(i), now ? 'PLAY TODAY' : 'PLAY', now);
+    else text7(c, wait === 1 ? 'TOMORROW' : `IN ${wait} DAYS`, cx, b.y + 161, '#8a7a5c', 2, 'center');
   });
-  // the story of the stamp that is picked (once it is earned), and one honest line about the place
+  // the stamp of the map that is picked: its name and age, its story once earned, and one honest line about the place
   const id = album.pick;
   const st = STAMPS[id];
   const earned = (profile.maps[id]?.postmarks ?? 0) >= 1;
   const y = SHEET.y + 80 + 2 * 192 + 4;
-  const rows: { text: string; col: string }[] = [{ text: `${st.place} · ${WORLDS[id].age}`, col: PAL.red }];
+  const wearing = canWear();
+  const rows: { text: string; col: string }[] = [];
+  for (const row of wrap7(`${st.name} · ${WORLDS[id].age}`, SHEET.w - 24)) rows.push({ text: row, col: PAL.red });
   for (const row of wrap7(earned ? st.story : 'DELIVER 4 LETTERS HERE TO EARN ITS STORY.', SHEET.w - 24)) rows.push({ text: row, col: PAL.line });
-  for (const row of wrap7(st.note, SHEET.w - 24)) rows.push({ text: row, col: '#7d6e58' });
-  rows.slice(0, 6).forEach((row, i) => text7(c, row.text, SHEET.x + 12, y + i * 17, row.col, 2));
+  // (the flair key takes the foot of the sheet when it is there: then the note about the place gives way, whole)
+  if (!wearing) for (const row of wrap7(st.note, SHEET.w - 24)) rows.push({ text: row, col: '#7d6e58' });
+  rows.slice(0, wearing ? 4 : 6).forEach((row, i) => text7(c, row.text, SHEET.x + 12, y + i * 17, row.col, 2));
+  // on Reddit, and only when asked: the best stamp as a flair beside the player's name in the comments
+  if (wearing) button(ALBUM_WEAR, wear.state === 'worn' ? `WORN: ${wear.text}` : wear.state === 'asking' ? 'ASKING...' : 'WEAR IT IN THE COMMENTS', wear.state === 'idle');
 };
 
 /**
- * The path the last letter really flew, from the ring where it was tapped to where it ended: white for one that
- * went in, pale red with a cross for one that was lost. It fades in under a second. Hindsight only: it is drawn
- * after the letter has ended, on every letter of the round, and shows nothing about a letter still in the air.
+ * The path the last letter really flew, from the ring where it was tapped to where it ended: cream with a dark edge on
+ * every map (it must read on the Moon's black sky as on Chang'an's sunset), a green mark where it was delivered, a red
+ * cross only where it was lost. It stays, fainter, until the next tap. Hindsight only: it is drawn after the letter
+ * has ended, on every letter of the round, and shows nothing about a letter still in the air.
  */
 const TRACE_FOR = 0.9;
+const CREAM = '#fff3c4';
 const drawTrace = () => {
   const tr = trace;
-  if (!tr) return;
+  if (!tr || phase === 'done') return;
   const t = time - tr.t0;
-  if (t > TRACE_FOR) {
-    trace = null;
-    return;
-  }
-  const a = 1 - t / TRACE_FOR;
-  const col = tr.ok ? '#ffffff' : PAL.redLight;
+  const a = t < TRACE_FOR ? 1 : Math.max(0.45, 1 - (t - TRACE_FOR) / 0.5);
   const pass = (stroke: string, wide: number) => {
     c.strokeStyle = stroke;
     c.lineWidth = wide;
@@ -1958,22 +2295,23 @@ const drawTrace = () => {
     }
     c.stroke();
   };
-  c.globalAlpha = a * 0.7;
-  pass('#14101c', 5.5);
+  c.globalAlpha = a * 0.8;
+  pass('#14101c', 6);
   c.globalAlpha = a;
-  pass(col, 2.5);
+  pass(CREAM, 2.5);
   // where the tap was made
   const tx = tr.pts[0] ?? 0;
   const ty = tr.pts[1] ?? 0;
-  ring(tx, ty, 8 + t * 5, '#14101c', 4.5);
-  ring(tx, ty, 8 + t * 5, col, 2.5);
-  text7Edged(c, 'TAP', Math.max(24, Math.min(VW - 24, tx)), ty - 30, col, DARK, 2, 'center');
+  const grow = Math.min(TRACE_FOR, t) * 5;
+  ring(tx, ty, 8 + grow, '#14101c', 4.5);
+  ring(tx, ty, 8 + grow, CREAM, 2.5);
+  text7Edged(c, 'TAP', Math.max(24, Math.min(VW - 24, tx)), Math.max(60, ty - 30), CREAM, DARK, 2, 'center');
   // and where it ended
-  const ex = Math.min(VW - 8, tr.pts[tr.pts.length - 2] ?? 0);
-  const ey = tr.pts[tr.pts.length - 1] ?? 0;
+  const ex = Math.max(8, Math.min(VW - 8, tr.pts[tr.pts.length - 2] ?? 0));
+  const ey = Math.max(62, Math.min(VH - 8, tr.pts[tr.pts.length - 1] ?? 0));
   if (tr.ok) {
-    disc(Math.round(ex), Math.round(ey), 5, '#14101c');
-    disc(Math.round(ex), Math.round(ey), 3, col);
+    disc(Math.round(ex), Math.round(ey), 6, '#14101c');
+    disc(Math.round(ex), Math.round(ey), 4, '#3fbf73');
   } else cross(ex, ey, 5);
   c.globalAlpha = 1;
 };
@@ -2017,7 +2355,9 @@ const draw = () => {
     if (grey.end.kind === 'miss' && grey.end.where === 'eaten') fishGhost(grey.s);
     cross(gx, gy - 4, 6 + Math.sin(time * 9));
   }
-  if (gold && m && (taught || m.tapped)) {
+  // AFTER LETTER 2 NOTHING IS FORECAST: once a later letter is tapped only its trail is drawn behind it, and the
+  // path it flew is read afterwards (drawTrace). The approach keeps its doubt.
+  if (gold && m && taught) {
     const good = direct;
     if (good) {
       dots(gold.pts, '#14101c', 5, 0.55);
@@ -2146,11 +2486,22 @@ const draw = () => {
   // the slip: the place, ONE score, ten letters as ten pips, and the run going
   R(c, 6, 6, VW - 12, 46, PAL.paper);
   R(c, 6, 6, 3, 46, PAL.red);
-  text7(c, world.name, 14, 11, PAL.line, 2);
+  // the place's own notice (the hatches narrow, the rings open wide) is said here, on the slip, off the play field
+  const nt = time - notice.t0;
+  const noticing = nt >= 0 && nt < 1.6 && notice.text !== '' && phase === 'play';
+  text7(c, noticing ? notice.text : world.name, 14, 11, noticing ? (nt < 0.6 && Math.floor(nt * 10) % 2 ? PAL.redLight : PAL.red) : PAL.line, 2);
   // on the cover the slip says which day this is; in play it carries the one score
-  if (phase === 'attract') text7(c, firstDay >= 0 && playDay === firstDay ? 'FIRST DELIVERY' : `${playDay === today.day ? 'TODAY' : 'ARCHIVE'} · DAY ${playDay + 1}`, VW - 12, 11, PAL.red, 2, 'right');
+  const warm = firstDay >= 0 && playDay === firstDay;
+  if (phase === 'attract') text7(c, warm ? 'FIRST DELIVERY' : playDay === today.day ? `TODAY · DAY ${playDay + 1}` : `DAY ${playDay + 1}`, VW - 12, 11, PAL.red, 2, 'right');
   else text7(c, String(score.points), VW - 12, 11, PAL.line, 2, 'right');
-  for (let i = 0; i < LETTERS; i++) {
+  // the second row of the cover's slip: an earlier day says that it is from the archive, and a return to a place
+  // says how the last visit went; a first look gets the ten pips
+  const notes: string[] = [];
+  if (phase === 'attract' && !warm && playDay !== today.day) notes.push('FROM THE ARCHIVE');
+  if (phase === 'attract' && lastSeen) notes.push(`${lastSeen.day < 0 ? 'BEST' : 'LAST TIME'} ${lastSeen.delivered} IN`);
+  const slipNote = notes[Math.floor(time / 2.4) % Math.max(1, notes.length)] ?? '';
+  if (slipNote) text7(c, slipNote, 14, 32, '#7d6e58', 2);
+  for (let i = 0; i < LETTERS && !slipNote; i++) {
     const x = 14 + i * 19;
     const mk = marks[i];
     const now = i === n && phase !== 'done';
@@ -2168,36 +2519,49 @@ const draw = () => {
     text7Edged(c, caption.text, VW / 2, 78, '#ffffff', DARK, 2, 'center');
     c.globalAlpha = 1;
   }
-  const nt = time - notice.t0;
-  if (nt >= 0 && nt < 1.5 && notice.text && phase === 'play') {
-    c.globalAlpha = (1 - Math.max(0, nt - 1.1) / 0.4) * (nt < 0.5 && Math.floor(nt * 12) % 2 ? 0.55 : 1);
-    text7Edged(c, notice.text, VW / 2, 100, GOLD, DARK, 2, 'center');
-    c.globalAlpha = 1;
-  }
 
+  const off = officeNow();
   if (phase === 'attract' && inFeed()) {
-    // THE FEED CARD: today's place is already moving above; here its day and name, and the one thing to do
+    // THE FEED CARD: today's place is already moving above; here its day and name, the post office as it stands, and the one thing to do
     R(c, 0, GROUND + 2, VW, VH - GROUND - 2, 'rgba(20,16,28,0.9)');
-    text7(c, `DAY ${playDay + 1} · ${world.name}`, VW / 2, GROUND + 12, GOLD, 2, 'center');
-    text7(c, 'TEN LETTERS · ONE TAP EACH', VW / 2, GROUND + 31, '#ffffff', 2, 'center');
+    text7(c, `DAY ${playDay + 1} · ${world.name}`, VW / 2, GROUND + 7, GOLD, 2, 'center');
     const beat = Math.floor(time * 3) % 2;
-    const b = { x: 50 - beat * 2, y: GROUND + 56 - beat, w: 260 + beat * 4, h: 46 + beat * 2 };
-    R(c, b.x, b.y, b.w, b.h, PAL.red);
-    R(c, b.x, b.y, b.w, 3, PAL.redLight);
-    R(c, b.x, b.y + b.h - 3, b.w, 3, PAL.redDark);
-    text7(c, 'TAP TO PLAY', VW / 2, GROUND + 69, '#fff3c4', 3, 'center');
+    if (off) {
+      const L = officeRows(off.world, off.o);
+      drawMeter(GROUND + 25, meterLabel(meterRows(off, false)), off.o);
+      const week = off.o.real && today.week && today.week.letters > off.o.letters ? `THIS WEEK: ${some(today.week.letters, 'LETTER')}` : '';
+      const under = off.past ? '' : L.brief || week;
+      if (under && width7(under, 2) <= VW - 16) text7(c, under, VW / 2, GROUND + 48, '#e6dcc2', 2, 'center');
+      const b = { x: 20 - beat * 2, y: GROUND + 68 - beat, w: 320 + beat * 4, h: 46 + beat * 2 };
+      R(c, b.x, b.y, b.w, b.h, PAL.red);
+      R(c, b.x, b.y, b.w, 3, PAL.redLight);
+      R(c, b.x, b.y + b.h - 3, b.w, 3, PAL.redDark);
+      text7(c, 'TAP TO PLAY', VW / 2, GROUND + 72, '#fff3c4', 3, 'center');
+      text7(c, 'TEN LETTERS · ONE TAP EACH', VW / 2, GROUND + 96, '#ffd9c8', 2, 'center');
+    } else {
+      text7(c, 'TEN LETTERS · ONE TAP EACH', VW / 2, GROUND + 31, '#ffffff', 2, 'center');
+      const b = { x: 50 - beat * 2, y: GROUND + 56 - beat, w: 260 + beat * 4, h: 46 + beat * 2 };
+      R(c, b.x, b.y, b.w, b.h, PAL.red);
+      R(c, b.x, b.y, b.w, 3, PAL.redLight);
+      R(c, b.x, b.y + b.h - 3, b.w, 3, PAL.redDark);
+      text7(c, 'TAP TO PLAY', VW / 2, GROUND + 69, '#fff3c4', 3, 'center');
+    }
   } else if (phase === 'attract') {
     R(c, 0, GROUND + 2, VW, VH - GROUND - 2, 'rgba(20,16,28,0.86)');
-    text7(c, world.how, VW / 2, GROUND + 9, GOLD, 2, 'center');
-    text7(c, world.force, VW / 2, GROUND + 28, '#ffffff', 2, 'center');
+    text7(c, world.how, VW / 2, GROUND + 7, GOLD, 2, 'center');
+    text7(c, world.force, VW / 2, GROUND + 24, '#ffffff', 2, 'center');
     const lead = canHelp ? (showLit >= 0 ? 'TAP NOW!' : 'WAIT FOR GOLD') : 'TOO LATE';
-    text7(c, lead, VW / 2, GROUND + 47, showLit >= 0 && canHelp ? (Math.floor(time * 8) % 2 ? '#ffffff' : GOLD) : '#b8b0c0', 2, 'center');
-    // one tap to the album; beside it the streak, and tomorrow's map as a teaser
-    const stamps = ORDER.filter((id) => (profile.maps[id]?.postmarks ?? 0) >= 1).length;
-    button(COVER_ALBUM, `ALBUM ${stamps}/${ORDER.length}`, false);
-    // a first visit starts on the gentlest place: what comes next for it is today's map (from the card, or the album)
-    text7(c, warming() ? 'WARM-UP ROUND' : streakLine(), VW - 10, 590, profile.streak > 0 || warming() ? GOLD : '#b8b0c0', 2, 'right');
-    text7(c, `NEXT: ${WORLDS[warming() ? today.world : today.nextWorld].name}`, VW - 10, 610, '#ffffff', 2, 'right');
+    text7(c, lead, VW / 2, GROUND + 41, showLit >= 0 && canHelp ? (Math.floor(time * 8) % 2 ? '#ffffff' : GOLD) : '#b8b0c0', 2, 'center');
+    // THE POST OFFICE: one bar that turns through its rows (the count, the shared goal, the player's share, yesterday)
+    if (off) drawMeter(GROUND + 60, meterLabel(meterRows(off, true)), off.o);
+    // MAPS, large, one tap away; beside it the streak and what comes next, or (on an earlier day) the way to today's map
+    button(COVER_MAPS, 'MAPS', false, 3);
+    if (archived()) button(COVER_TODAY, `TODAY: ${short(WORLDS[today.world].name)}`, true);
+    else {
+      // a first visit starts on the gentlest place: what comes next for it is today's map (from the card, or MAPS)
+      text7(c, warming() ? 'WARM-UP ROUND' : streakLine(), VW - 10, 605, profile.streak > 0 || warming() ? GOLD : '#b8b0c0', 2, 'right');
+      text7(c, `${warming() ? 'TODAY' : 'TOMORROW'}: ${short(WORLDS[warming() ? today.world : today.nextWorld].name)}`, VW - 10, 622, '#ffffff', 2, 'right');
+    }
   } else if (phase === 'play' && m && !m.tapped && taught && canHelp) {
     // said only while a tap can still help, and never on top of the letter
     const good = showLit >= 0;
@@ -2210,6 +2574,7 @@ const draw = () => {
 /* the page fits the window: the 360 x 640 stage is scaled to fit both ways and centred; no scroll, nothing cut off, at any size */
 /** the sound key, on the slip beside the ten pips (in stage units) */
 const MUTE: Box = { x: 254, y: 6, w: 44, h: 43 };
+let sides = false; // the window is wider (or taller) than the stage: there is something beside it to fill
 const fit = () => {
   // a test build may carry a row of map buttons above the stage: whatever stands above is measured, not guessed
   const row = document.getElementById('r-maps');
@@ -2233,20 +2598,27 @@ const fit = () => {
   }
   // the sheets of paper lie on the stage, wherever it stands
   if (sheetRoot) {
-    // (as wide as the stage; where the window is short and the stage therefore narrow, as wide as the window allows)
-    const sw = Math.min(w - 8, Math.max(r.width - 8, 352), 420);
-    sheetRoot.style.transform = 'none';
+    // as wide as the stage, and wider where the window has room at its sides (a Reddit post on a desk), so a long
+    // user name is not cut; as tall as what is on it and no taller than the stage; in the middle of the stage
+    const sw = Math.min(w - 8, Math.max(r.width - 8, 352, Math.min(w - 8, 460)));
+    sheetRoot.style.transform = 'translateY(-50%)';
     sheetRoot.style.left = `${left + (r.width - sw) / 2}px`;
     sheetRoot.style.width = `${sw}px`;
-    sheetRoot.style.top = `${top + 4}px`;
+    sheetRoot.style.top = `${top + r.height / 2}px`;
     sheetRoot.style.bottom = 'auto';
-    sheetRoot.style.height = `${r.height - 8}px`;
+    sheetRoot.style.height = 'auto';
+    sheetRoot.style.maxHeight = `${r.height - 8}px`;
   }
+  // what the stage leaves of the window (the sides of a wide post) is filled with the place itself, out of focus:
+  // on the feed card and all through play
+  sides = w - r.width > 12 || h - r.height > 12;
+  const behind = document.getElementById('r-back');
+  if (behind) behind.style.display = sides ? 'block' : 'none';
 };
 window.addEventListener('resize', fit);
 fit();
 
-// in the feed, what the stage leaves at its sides is filled with the place itself, small and out of focus
+// what the stage leaves at its sides is filled with the place itself, small and out of focus (see fit)
 const backEl = document.getElementById('r-back');
 const back = backEl instanceof HTMLCanvasElement ? backEl.getContext('2d') : null;
 let frames = 0;
@@ -2258,7 +2630,7 @@ const frame = (now: number) => {
   advance(Math.max(0, Math.min(0.05, (now - last) / 1000)));
   last = now;
   draw();
-  if (back && inFeed() && frames++ % 6 === 0) back.drawImage(canvas, 0, 0, back.canvas.width, back.canvas.height);
+  if (back && sides && frames++ % 6 === 0) back.drawImage(canvas, 0, 0, back.canvas.width, back.canvas.height);
   const dim = album.open || (phase === 'done' && time >= cardAt);
   if (dim !== keyDim) {
     keyDim = dim;
@@ -2266,31 +2638,35 @@ const frame = (now: number) => {
   }
   requestAnimationFrame(frame);
 };
+/**
+ * Where a visit opens. An OLDER DAILY POST opens on its own day's map (its title names that place), and its slip says
+ * it is from the archive. Otherwise somebody who has never finished a round starts on Chang'an, the gentlest map,
+ * whatever the date (its latest day, so the round is an archive round: not on today's board, not in the streak), and
+ * the card then leads on to today's map. Everybody else opens on today's map. The feed card always shows the post's
+ * own place: the warm-up belongs to the opened post.
+ */
+const openVisit = (feed: boolean) => {
+  freshVisit = Object.keys(profile.maps).length === 0 && Object.keys(profile.days).length === 0;
+  const old = today.postDay;
+  firstDay = old === undefined && freshVisit && !feed ? lastDayOf('earth', today.day) : -1;
+  fit();
+  begin(old ?? (firstDay >= 0 ? firstDay : today.day), true);
+};
 // the day comes from the store (the calendar here, the post on Reddit); then the cover is already the game, moving
 void Promise.all([store.today(), store.profile()]).then(([td, pf]) => {
   today = td;
   profile = pf;
-  // FIRST VISIT: somebody who has never finished a round starts on Chang'an, the gentlest map, whatever the date
-  // (its latest day, so the round is an archive round: it is not on today's board and not in the streak); the
-  // card then leads on to today's map. Everybody else opens on today's map.
-  const fresh = Object.keys(pf.maps).length === 0 && Object.keys(pf.days).length === 0;
-  // (the feed card always shows today's place: the warm-up belongs to the opened post)
-  firstDay = fresh && !inFeed() ? lastDayOf('earth', td.day) : -1;
+  officeToday = td.office ?? null;
+  officePost = td.postOffice ?? null;
   if (inFeed()) canvas.setAttribute('aria-label', 'Pigeon Post: tap to play');
-  fit();
-  begin(firstDay >= 0 ? firstDay : td.day, true);
+  openVisit(inFeed());
   last = performance.now();
   requestAnimationFrame(frame);
 });
 
 // The small card of a post can turn into the game itself, when Reddit does not open the post full size
-// (src/client/pigeon.ts sends this). The card showed today's place; a first visit still starts on Chang'an.
-window.addEventListener('pigeon:play-here', () => {
-  const fresh = Object.keys(profile.maps).length === 0 && Object.keys(profile.days).length === 0;
-  firstDay = fresh ? lastDayOf('earth', today.day) : -1;
-  fit();
-  begin(firstDay >= 0 ? firstDay : today.day, true);
-});
+// (src/client/pigeon.ts sends this). The card showed the post's place; a first visit still starts on Chang'an.
+window.addEventListener('pigeon:play-here', () => openVisit(false));
 
 Object.assign(window, {
   __rescue: {
@@ -2314,11 +2690,22 @@ Object.assign(window, {
     day: (d: number) => begin(d, true),
     unlockAll: () => undefined,
     rounds: () => rounds,
-    board: openBoard,
-    share: openShare,
+    board: () => openBoard(),
+    share: () => openShare('show'),
     album: () => openAlbum(world.id),
     comment: commentNow,
     boardRows: async () => (await store.board(playDay)).map((e) => ({ who: e.who, sample: e.sample, mine: e.mine, points: e.t.score.points, perfect: e.t.score.perfect, tapSum: e.t.tapSum, marks: e.t.marks.join(','), says: e.round.says, legal: e.t.legal })),
-    boxes: () => ({ acts: cardActs().map((_, i) => actBox(i)), coverAlbum: COVER_ALBUM, mute: MUTE, albumClose: ALBUM_CLOSE, mounts: ORDER.map((_, i) => mountBox(i)), card: CARD }),
+    boxes: () => ({ acts: cardActs().map((_, i) => actBox(i)), coverAlbum: COVER_MAPS, coverMaps: COVER_MAPS, coverToday: COVER_TODAY, mute: MUTE, albumClose: ALBUM_CLOSE, albumWear: ALBUM_WEAR, mounts: ORDER.map((_, i) => mountBox(i)), plays: ORDER.map((_, i) => mountPlay(i)), card: cardBox() }),
+    /** for the checks: what the page is saying right now (the canvas cannot be read as text) */
+    says: () => {
+      const off = officeNow();
+      const p = phase === 'done' ? cardPlan() : null;
+      return {
+        office: off ? { ...officeRows(off.world, off.o), own: off.own, real: off.o.real, couriers: off.o.couriers, letters: off.o.letters } : null,
+        after: officeAfter ? { ...officeRows(officeAfter.world, officeAfter.o, officeAfter.o.gained), gained: officeAfter.o.gained } : null,
+        title: p ? p.title.join(' ') : '', joke: p ? p.joke.join(' ') : '', goal: phase === 'done' ? goalLine(score) : '', story: p ? p.story : [], cardH: p ? p.h : 0, cardY: p ? p.y : 0,
+        lastSeen, firstEver, freshVisit, warmSkill, archived: archived(), postDay: today.postDay ?? -1, wear, canWear: canWear(), sides, scale: mail?.tapped ? rescueScale() : 1,
+      };
+    },
   },
 });

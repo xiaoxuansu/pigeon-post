@@ -35,9 +35,16 @@ export type BoardAsk = {
   title: string;
   /** a standalone test build whose store is the local stand-in: the sheet may say so in one small line */
   local: boolean;
+  /** inside a Reddit post, where the result can be posted as a comment */
+  reddit: boolean;
   entries: Entry[];
   /** the line already on the player's letter */
   line: string;
+  /** the day's postcard question in full, and short enough to stand in the empty line */
+  ask: string;
+  prompt: string;
+  /** one line about the line just written, when the store did not keep it ('' otherwise) */
+  note: string;
   /** true once the player has a round on this board */
   played: boolean;
   onLine: (says: string) => void;
@@ -59,9 +66,12 @@ export const boardSheet = (root: HTMLElement, a: BoardAsk): void => {
     const row = el('li', e.mine ? 'row mine' : 'row');
     const top = el('div', 'row-top');
     top.append(el('span', 'row-n', `${i + 1}`));
-    top.append(el('span', 'row-who', e.who));
+    // the name has the room of the row: the player's own row is marked by its colour, not by a chip beside the name
+    const who = el('span', 'row-who', e.who);
+    who.title = e.who;
+    top.append(who);
     if (e.sample) top.append(el('span', 'chip', 'Sample'));
-    if (e.mine) top.append(el('span', 'chip you', 'You'));
+    if (e.mine) row.setAttribute('aria-label', 'Your row');
     // one line a row: place, name, the ten squares, points (the squares say how many went in and how)
     const s = e.t.score;
     const sq = squares(e.t.marks);
@@ -75,48 +85,79 @@ export const boardSheet = (root: HTMLElement, a: BoardAsk): void => {
     list.append(row);
   });
   root.append(list);
-  if (a.entries.length === 0) root.append(el('p', 'sh-dim', 'Nobody has finished today\'s ten letters yet. Be the first courier on the board.'));
+  if (a.entries.length === 0) root.append(el('p', 'sh-dim', 'Nobody has finished these ten letters yet. Be the first courier on the board.'));
   else root.append(el('p', 'sh-dim', 'Ranked by points, perfects, then earlier taps.'));
   if (a.played) {
-    // the line on the letter: one short line, shown on the player's own row
+    // the line on the letter: one short line, shown on the player's own row. The day's question asks for it.
     const box = el('div', 'sh-line');
-    const lab = el('label', '', 'The line on your letter');
+    const lab = el('label', '', a.ask);
     const input = document.createElement('input');
     input.type = 'text';
     input.id = 'r-line';
     input.maxLength = SAYS_MAX;
     input.value = a.line;
-    input.placeholder = 'One line, 60 letters at most';
+    input.placeholder = a.prompt;
     input.autocomplete = 'off';
     lab.setAttribute('for', 'r-line');
-    const save = el('button', 'sh-btn', a.line ? 'Change' : 'Write it');
+    const save = el('button', 'sh-btn', a.line ? 'Change line' : 'Write it');
     save.addEventListener('click', () => a.onLine(input.value));
     input.addEventListener('keydown', (ev) => {
       ev.stopPropagation();
       if (ev.key === 'Enter') a.onLine(input.value);
     });
-    const rowEl = el('div', 'sh-line-row');
-    rowEl.append(input, save);
-    box.append(lab, rowEl);
-    root.append(box);
-    const share = el('button', 'sh-btn wide', 'Copy as comment');
+    const share = el('button', 'sh-btn hot', a.reddit ? 'Comment' : 'Copy as comment');
     share.addEventListener('click', a.onShare);
-    root.append(share);
+    const acts = el('div', 'sh-acts');
+    acts.append(save, share);
+    box.append(lab, input);
+    if (a.note) box.append(el('p', 'sh-warn', a.note));
+    box.append(acts);
+    root.append(box);
   } else root.append(el('p', 'sh-dim', 'Finish the ten letters to put your own row here.'));
   // a standalone test build only (never the Reddit post): one small line that this board is the stand-in
   if (a.local) root.append(el('p', 'sh-note', 'Test build: rows marked SAMPLE are scripted rounds.'));
 };
 
-export type ShareAsk = { text: string; state: 'copied' | 'posted' | 'failed'; local: boolean; onCopy: () => void; onBoard: () => void; onClose: () => void };
+export type ShareAsk = {
+  text: string;
+  /**
+   * 'ready': nothing sent yet. 'posted': it is a comment now. 'copied' / 'failed': the clipboard took it, or did not.
+   * 'fellback': Reddit did not take the comment, and the text was copied instead. 'unposted': neither worked.
+   */
+  state: 'ready' | 'copied' | 'posted' | 'failed' | 'fellback' | 'unposted';
+  /** the day the comment belongs to, as shown (from 1) */
+  day: number;
+  reddit: boolean;
+  /** the player's user name on Reddit, '' when it is not known */
+  who: string;
+  local: boolean;
+  onPost: () => void;
+  onCopy: () => void;
+  onBoard: () => void;
+  onClose: () => void;
+};
 export const shareSheet = (root: HTMLElement, a: ShareAsk): void => {
   root.replaceChildren();
   head(root, 'Your comment', a.onClose);
   root.append(el('pre', 'sh-pre', a.text));
-  const said = a.state === 'posted' ? 'Posted under today\'s letters.' : a.state === 'copied' ? 'Copied. Paste it under today\'s post.' : 'Could not reach the clipboard here: press and hold the text to copy it.';
-  root.append(el('p', a.state === 'failed' ? 'sh-dim' : 'sh-ok', said));
-  const again = el('button', 'sh-btn', a.state === 'failed' ? 'Copy' : 'Copy again');
+  const SAID: Record<ShareAsk['state'], string> = {
+    ready: `Nothing is posted until you press the button. It goes under the Day ${a.day} post, in your name.`,
+    posted: `Posted: it is a comment under the Day ${a.day} post now (one a day).`,
+    copied: a.reddit ? 'Copied. Paste it as a comment under this post.' : 'Copied. Paste it under today\'s post.',
+    failed: 'Could not reach the clipboard here: press and hold the text to copy it.',
+    fellback: 'Reddit did not take the comment. The text is copied instead: paste it under this post.',
+    unposted: 'Reddit did not take the comment, and the clipboard is closed here: press and hold the text to copy it.',
+  };
+  root.append(el('p', a.state === 'posted' || a.state === 'copied' ? 'sh-ok' : 'sh-dim', SAID[a.state]));
+  if (a.reddit && a.state !== 'posted') {
+    // the one key that posts: pressed by the player, never by the game
+    const post = el('button', 'sh-btn wide', a.who ? `Post as u/${a.who}` : 'Post as a comment');
+    post.addEventListener('click', a.onPost);
+    root.append(post);
+  }
+  const again = el('button', 'sh-btn', a.state === 'copied' || a.state === 'fellback' ? 'Copy again' : 'Copy');
   again.addEventListener('click', a.onCopy);
-  const board = el('button', 'sh-btn', 'Board and your line');
+  const board = el('button', 'sh-btn', 'Board');
   board.addEventListener('click', a.onBoard);
   const acts = el('div', 'sh-acts');
   acts.append(again, board);

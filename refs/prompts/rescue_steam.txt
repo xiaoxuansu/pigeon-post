@@ -1,12 +1,16 @@
-Use the first input image as the STYLE reference (its pixel density, palette richness, lighting, outline rule and level of ornament) and the second input image as the character reference for the small courier pigeon. Paint a NEW scene in that exact style, of a different place.
+Use the first input image as the STYLE reference (its pixel density, palette richness, lighting, outline rule and level of ornament) and the second input image as the character reference for the small courier pigeon. Paint a NEW scene in that exact style, of a different place, with a COMPLETELY DIFFERENT LAYOUT from the style image.
 
-STRICTLY FLAT 2D, NO PERSPECTIVE: a pure orthographic view like a classic 2D pixel-art game screen. Everything is drawn face-on or in flat side elevation; no vanishing points, no isometric view, nothing foreshortened. Depth only by flat parallel layers.
+STRICTLY FLAT 2D, NO PERSPECTIVE: a pure orthographic front view like a classic 2D pixel-art game screen. No vanishing points, no isometric view, nothing foreshortened. Depth only by flat parallel layers.
 
-PORTRAIT 9:16 game screen for a phone. Place: STEAM CITY, an industrial city of about 1850 in the north of England: brick mills, iron and glass, gaslight, steam. Composition, exactly:
-- LEFT, low (about three quarters of the way down): the courier pigeon stands in profile facing right on an iron gantry beside a steam pipe, drawn small (about one fourteenth of the frame height). He wears a Victorian post-boy's coat in scarlet with brass buttons, a small dark top hat with a brass band, a leather satchel across the chest, and round brass goggles pushed up on the hat.
-- RIGHT, filling the right third from one fifth down to four fifths down: THE CLOCK TOWER POST OFFICE in flat front elevation: red and ochre brick with cast-iron trim, a great clock face near the top with exposed brass gears beside it, a slate roof with a weathervane. In its face, one above another, exactly FIVE arched pigeonhole windows with brass frames, each a dark opening with warm gaslight inside and a small brass flap. Copper pipes run up the side of the tower with pressure valves and little whistles of white steam.
-- Far background, low contrast: a skyline of mill chimneys with soft smoke, a viaduct with a small steam train in flat side view, gasometers, rows of terraced roofs, a sky of amber dusk turning to smoky violet.
-- Foreground bottom: cobbles, an iron footbridge silhouette, a gas lamp at each bottom corner, a few brass cogwheels and a pressure gauge as ornament at the edges.
-- The space between the pigeon and the tower is OPEN and uncluttered so a small flying letter can be read against it.
-- The top one tenth of the frame is calm sky.
-Palette: brick red, soot black, brass and copper, amber gaslight, smoky violet, steam white. Crisp hard pixels, no anti-aliasing, banded and dithered shading only, one darkest outline colour. LAVISH at the edges, calm in the middle. No text, no UI, no letters, no numbers, no readable signs, no logos, no watermark, no borders.
+PORTRAIT 9:16 game screen for a phone. EVERYTHING described is fully inside the frame; nothing important is cut off by an edge.
+
+FORBIDDEN LAYOUT: there is NO tower, NO single tall building at the right, NO column of windows one above another, NO ring. The five targets are five SEPARATE objects scattered across the picture at clearly different heights and sides.
+
+Place: STEAM CITY, about 1850, northern England: the INSIDE of a giant mail-sorting engine house, seen as a flat cutaway, as if the whole picture were one great machine. Composition, exactly:
+- TOP LEFT: the courier pigeon rides on the roof of a small steam locomotive that stands on an iron gantry rail running along the upper left. He is drawn small (about one fourteenth of the frame height), in profile facing right, in a scarlet Victorian post-boy's coat with brass buttons, a small dark top hat with brass goggles on it, and a leather satchel.
+- THE FIVE TARGETS are five different brass mailboxes with glowing slots, each a separate object: one riding a conveyor belt at upper right; one on the end of a swinging gear arm at mid right; one carried by a second conveyor belt at lower right; one sitting on a piston head at lower centre; one down in a pit at the bottom left, BELOW the pigeon. No two are above one another.
+- Between them: two conveyor belts in flat side view at different heights, a great cogwheel that drives one of them, two pistons, a brass pipe that forks twice with visible flap valves at the forks, and two steam vents puffing small white clouds.
+- THE OPEN BAND: a wide diagonal band of clear dim air from the locomotive at top left down toward the lower right, crossed only by thin pipes, so a small flying letter can be read against it.
+- Far back wall, low contrast: brick arches, tall iron-framed windows with amber dusk outside, soot and girders.
+- Bottom edge and corners: cobbled floor, cogwheels, pressure gauges, a gas lamp at each bottom corner.
+Palette: brick red, soot black, brass and copper, amber gaslight, steam white. Crisp hard pixels, no anti-aliasing, banded and dithered shading only, one darkest outline colour. Rich detail at the far edges, calm in the open band. No text, no UI, no letters, no numbers, no readable signs, no logos, no watermark, no borders.

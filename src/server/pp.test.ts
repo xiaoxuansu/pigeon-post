@@ -22,7 +22,7 @@ const { judge } = await import('../game/rescue');
 const { RULES, START, DAY_MS, boardScore, pack, rank, replay, seedOf, worldOfDay } = await import('../game/rescueRecord');
 const { THUMBS, playSample } = await import('../game/rescueSamples');
 const { fakeKv } = await import('./core/fakeKv');
-const { BODY_MAX, BOARD_ROWS, KEYS, LIMITS, cleanLine } = await import('./core/pp');
+const { BODY_MAX, BOARD_ROWS, FLAIRS, KEYS, LIMITS, cleanLine, flairOf } = await import('./core/pp');
 const { LOCK_SECONDS, ensureDailyPost, titleOf } = await import('./core/daily');
 const { ppRoutes } = await import('./routes/pp');
 type DayRound = import('../game/rescueRecord').DayRound;
@@ -32,6 +32,7 @@ type RoundWire = import('../proto/rescue/store').RoundWire;
 type TodayWire = import('../proto/rescue/store').TodayWire;
 type LineWire = import('../proto/rescue/store').LineWire;
 type CommentWire = import('../proto/rescue/store').CommentWire;
+type FlairWire = import('../proto/rescue/store').FlairWire;
 
 /* ---------- a post office on a desk ---------- */
 
@@ -45,6 +46,7 @@ const office = (day = 5) => {
   const kv = fakeKv();
   const state: { now: number; who: Player | null; postId: string | undefined; refuse: boolean } = { now: noon(day), who: ANN, postId: 't3_today', refuse: false };
   const comments: { postId: string; text: string; as: string }[] = [];
+  const flairs: { name: string; text: string }[] = [];
   const app = ppRoutes({
     kv,
     now: () => state.now,
@@ -53,6 +55,11 @@ const office = (day = 5) => {
     commentAs: (postId, text) => {
       if (state.refuse) return Promise.reject(new Error('refused'));
       comments.push({ postId, text, as: state.who ? state.who.name : '' });
+      return Promise.resolve();
+    },
+    flairAs: (name, text) => {
+      if (state.refuse) return Promise.reject(new Error('refused'));
+      flairs.push({ name, text });
       return Promise.resolve();
     },
   });
@@ -75,7 +82,7 @@ const office = (day = 5) => {
     wait();
     return post<RoundWire>('/round', pack(round));
   };
-  return { kv, state, comments, wait, get, post, send };
+  return { kv, state, comments, flairs, wait, get, post, send };
 };
 
 /** a legal round of a day played by scripted thumb k (0 is the sharpest); they differ in score */
@@ -942,4 +949,55 @@ await test('the daily question travels with today, and a result is posted under 
   await o.send(BOB, best);
   assert.equal((await o.post<CommentWire>('/comment', JSON.stringify({ day: 5 }))).body.state, 'posted');
   assert.equal(o.comments[1]?.postId, 't3_dayfive');
+});
+
+await test('flair: only when asked, from the best stamp, and a refusal by Reddit is a quiet no', async () => {
+  const o = office(5);
+  const best = ranked(5)[0];
+  assert.ok(best);
+  // nothing earned yet: no flair is set
+  o.state.who = ANN;
+  const none = await o.post<FlairWire>('/flair', '{}');
+  assert.equal(none.status, 400);
+  assert.deepEqual(none.body, { ok: false, why: 'earn a stamp first', text: '' });
+  // playing a round, reading today and the board never set a flair by themselves
+  const kept = await o.send(ANN, best);
+  assert.ok(kept.body.ok && kept.body.profile.maps[worldOfDay(5)]);
+  await o.get<TodayWire>('/today');
+  await o.get<BoardWire>('/board/5');
+  assert.equal(o.flairs.length, 0, 'never automatic');
+  // asked: the stamp of the map the round was played on, under the player's own name
+  const want = flairOf(kept.body.profile);
+  assert.ok(want.startsWith(FLAIRS[worldOfDay(5)]));
+  const worn = await o.post<FlairWire>('/flair', '{}');
+  assert.equal(worn.status, 200);
+  assert.deepEqual(worn.body, { ok: true, why: '', text: want });
+  assert.deepEqual(o.flairs, [{ name: 'ann', text: want }]);
+  assert.equal(await o.kv.get(KEYS.flair(ANN.id)), want);
+  // Reddit refuses (no flair rights): status 200, ok false, nothing recorded, and the game's other routes are untouched
+  o.state.who = BOB;
+  await o.send(BOB, best);
+  o.state.refuse = true;
+  const refused = await o.post<FlairWire>('/flair', '{}');
+  assert.equal(refused.status, 200);
+  assert.deepEqual(refused.body, { ok: false, why: 'Reddit did not set the flair', text: '' });
+  assert.equal(await o.kv.get(KEYS.flair(BOB.id)), undefined);
+  assert.equal((await o.get<TodayWire>('/today')).status, 200);
+  o.state.refuse = false;
+  // signed out: 401; and too many asks in a minute: 429
+  o.state.who = null;
+  assert.equal((await o.post<FlairWire>('/flair', '{}')).status, 401);
+  o.state.who = ANN;
+  o.wait(61);
+  for (let i = 0; i < LIMITS.flair[1]; i++) assert.equal((await o.post<FlairWire>('/flair', '{}')).status, 200);
+  assert.equal((await o.post<FlairWire>('/flair', '{}')).status, 429);
+});
+
+await test('flair: the best stamp is a gold seal first, then postmarks, then points, and no stamp is no flair', () => {
+  const mark = (postmarks: number, points: number, gold = false) => ({ points, delivered: postmarks >= 3 ? 10 : postmarks * 3 + 1, postmarks, gold, day: 0, rounds: 1 });
+  assert.equal(flairOf({ streak: 0, longest: 0, days: {}, maps: {} }), '');
+  assert.equal(flairOf({ streak: 0, longest: 0, days: {}, maps: { earth: mark(0, 300) } }), '');
+  assert.equal(flairOf({ streak: 0, longest: 0, days: {}, maps: { earth: mark(2, 2000), moon: mark(1, 2600) } }), FLAIRS.earth);
+  assert.equal(flairOf({ streak: 0, longest: 0, days: {}, maps: { earth: mark(2, 2000), sea: mark(2, 2000) } }), FLAIRS.sea);
+  assert.equal(flairOf({ streak: 0, longest: 0, days: {}, maps: { earth: mark(3, 6000), orbit: mark(3, 5000, true) } }), `${FLAIRS.orbit} · Gold Seal`);
 });

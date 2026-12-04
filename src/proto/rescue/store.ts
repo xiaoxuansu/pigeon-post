@@ -99,6 +99,11 @@ export type Store = {
    * call it from a button that says so. The server writes the text itself; once a day. Local store: 'failed'.
    */
   comment(day: number): Promise<Posted>;
+  /**
+   * On Reddit only, and only from its own key in the album: asks the server to set the player's user flair in this
+   * subreddit from their best stamp. Answers the flair's text, or '' when it was not set (the game says nothing then).
+   */
+  wear?: () => Promise<string>;
 };
 
 /* ---------- what the server sends (src/server/core/pp.ts answers with these, the Reddit store reads them) ---------- */
@@ -134,6 +139,8 @@ export type RoundWire = Saved & {
 };
 export type LineWire = { ok: boolean; why: string; says: string };
 export type CommentWire = { state: 'posted' | 'already' | 'failed'; why: string };
+/** the answer to POST /flair: `text` is the flair that was set ('' when it was not) */
+export type FlairWire = { ok: boolean; why: string; text: string };
 
 type Kept = { days: Record<string, DayMark>; maps: Partial<Record<WorldId, MapMark>>; rounds: Record<string, unknown>; lines: Record<string, string> };
 const KEY = 'pigeon-post.rescue.store.v1';
@@ -418,6 +425,13 @@ export const redditStore = (): Store => {
       const r = await ask<CommentWire>('/comment', JSON.stringify({ day }));
       return r.data && (r.data.state === 'posted' || r.data.state === 'already') ? 'posted' : 'failed';
     },
+    wear: async () => {
+      const f = await local();
+      if (f) return '';
+      await saving;
+      const r = await ask<FlairWire>('/flair', '{}');
+      return r.data && r.data.ok ? r.data.text : '';
+    },
   };
 };
 
@@ -432,3 +446,36 @@ export const serveFromReddit = (): void => {
 export const openStore = (forceDay: number | null): Store => (onReddit ? redditStore() : browserStore(forceDay));
 /** The name the page calls today; the same as `openStore`. */
 export const localStore = openStore;
+
+/* ---------- the last visit to each map: a small memory of this browser, beside either store ---------- */
+
+/** how the player's last finished round on a map went: for "LAST TIME 7 IN" on the cover and the card's own goal */
+export type Visit = { delivered: number; points: number; day: number };
+const VISITS = 'pigeon-post.rescue.visits.v1';
+const visits = (): Partial<Record<WorldId, Visit>> => {
+  const out: Partial<Record<WorldId, Visit>> = {};
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(VISITS) ?? '{}');
+    if (!isRecord(raw)) return out;
+    for (const [k, v] of Object.entries(raw)) {
+      if (!isWorld(k) || !isRecord(v)) continue;
+      const delivered = num(v.delivered);
+      const points = num(v.points);
+      const day = num(v.day);
+      if (delivered !== null && points !== null && day !== null) out[k] = { delivered, points, day };
+    }
+  } catch {
+    // no storage here: nothing is remembered between visits, and nothing breaks
+  }
+  return out;
+};
+/** the last finished round on this map in this browser, or null (never, or a browser that keeps nothing) */
+export const lastVisit = (world: WorldId): Visit | null => visits()[world] ?? null;
+/** remembers a finished round as the last visit to its map */
+export const noteVisit = (world: WorldId, v: Visit): void => {
+  try {
+    localStorage.setItem(VISITS, JSON.stringify({ ...visits(), [world]: v }));
+  } catch {
+    // see visits
+  }
+};

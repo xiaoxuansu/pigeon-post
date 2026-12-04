@@ -5,9 +5,10 @@
 //   GET  /board/:day   the day's best rows, the caller's place, the day's totals
 //   POST /line         body: { day, says }: the line on the caller's letter
 //   POST /comment      body: { day }: the caller's row as a comment in their own name (only from its button)
+//   POST /flair        no body: the caller's best stamp as their user flair here (only from its key in the album)
 import { Hono } from 'hono';
 import type { Context } from 'hono';
-import { BODY_MAX, boardFor, postComment, saveRound, todayFor, writeLine } from '../core/pp';
+import { BODY_MAX, boardFor, postComment, saveRound, todayFor, wearFlair, writeLine } from '../core/pp';
 import type { Deps } from '../core/pp';
 
 /** the body as JSON, read only when it is small: `big` when it is not, `bad` when it is not JSON */
@@ -52,6 +53,11 @@ export const ppRoutes = (deps: Deps): Hono => {
     const body = await bodyOf(c);
     if (body.kind !== 'ok') return c.json({ state: 'failed', why: 'not a request' }, body.kind === 'big' ? 413 : 400);
     const a = await postComment(deps, body.value);
+    return c.json(a.body, a.status);
+  });
+
+  pp.post('/flair', async (c) => {
+    const a = await wearFlair(deps);
     return c.json(a.body, a.status);
   });
 

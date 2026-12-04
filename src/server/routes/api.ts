@@ -30,6 +30,12 @@ const deps: Deps = {
     if (!isPost(parentId) && !isComment(parentId)) throw new Error('not a post or a comment id');
     await reddit.submitComment({ id: parentId, text, runAs: 'USER' });
   },
+  // by the app's account, in the subreddit the post is in: needs the app to hold flair rights there
+  flairAs: async (username, text) => {
+    const subredditName = context.subredditName;
+    if (!subredditName) throw new Error('no subreddit to set a flair in');
+    await reddit.setUserFlair({ subredditName, username, text });
+  },
 };
 
 export const api = new Hono();
