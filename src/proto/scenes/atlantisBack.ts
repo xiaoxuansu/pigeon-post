@@ -2,23 +2,23 @@
 // temple, a round tholos, a hall and the stepped citadel), the white sand and what lies on it (a galley wreck, a
 // trident, the colossal head of the sea god, scallop shells, column drums), and the broken column the courier stands on.
 // Reference: refs/locked/scene_atlantis.png. Strictly flat: every layer is an elevation.
-import { hash } from '../art/base';
+import { canvasOf, hash } from '../art/base';
 import type { Ctx } from '../art/base';
-import { B, arch, coral, disc, dome, poly, ring, scallop, speckle, stroke } from './atlantisKit';
+import { B, arch, disc, dome, poly, ring, scallop, stroke } from './atlantisKit';
 import type { P } from './atlantisKit';
 import { GROUND, VH, VW } from './types';
 
 export const SURFACE = 40;
-export const LANTERN = { x: 25, y: 470 };
+export const LANTERN = { x: 28, y: 468 };
 /** Points of living light on the drowned city: [x, y]. */
 export const LIGHTS: readonly P[] = [
   [89, 296], [116, 313], [272, 187], [262, 203], [250, 225], [238, 247], [226, 267], [206, 264], [181, 339], [44, 250],
   [236, 310], [124, 470], [308, 446], [60, 392], [154, 420], [222, 443], [28, 292], [338, 478], [19, 394], [246, 427],
 ];
 
-/** Light shafts leaning down from the surface: [x at the surface, width, length, strength]. Half is baked, half breathes live. */
+/** Light shafts leaning down from the surface: [x at the surface, width, length, strength]. They are painted live, from baked sprites. */
 export const SHAFTS: readonly (readonly [number, number, number, number])[] = [
-  [104, 26, 330, 0.085], [150, 12, 280, 0.1], [182, 44, 420, 0.095], [236, 14, 260, 0.1], [262, 30, 330, 0.08], [304, 12, 200, 0.06],
+  [112, 40, 340, 0.1], [150, 7, 250, 0.12], [196, 18, 310, 0.11], [236, 7, 230, 0.12], [266, 26, 320, 0.09], [304, 9, 190, 0.08],
 ];
 
 const BANDS: readonly (readonly [number, string])[] = [
@@ -49,17 +49,6 @@ export const paintWater = (c: Ctx) => {
     }
   });
 
-  // light shafts leaning down from the surface, each a flat translucent band that thins out with depth
-  for (const [x, w, len, a0] of SHAFTS) {
-    const a = a0 * 0.55;
-    for (let y = 0; y < len; y += 2) {
-      const k = y / len;
-      c.globalAlpha = a * (Math.ceil((1 - k * k) * 8) / 8);
-      c.fillStyle = '#9fe6df';
-      c.fillRect(Math.round(x - y * 0.32 - k * 3), SURFACE + y, Math.round(w + k * 6), 2);
-    }
-  }
-  c.globalAlpha = 1;
 };
 
 /* ---------- the drowned city ---------- */
@@ -67,7 +56,7 @@ export const paintWater = (c: Ctx) => {
 type Tone = { base: string; dark: string; lite: string };
 const FAR: Tone = { base: '#2f8190', dark: '#256e7e', lite: '#4396a3' };
 const MID: Tone = { base: '#4a9dab', dark: '#3a8a99', lite: '#62b3be' };
-const NEAR: Tone = { base: '#5faab4', dark: '#4c98a4', lite: '#86cdd2' };
+const NEAR: Tone = { base: '#74bac2', dark: '#5ca6b0', lite: '#a2dadb' };
 const CIT: Tone = { base: '#55a0aa', dark: '#46909c', lite: '#72b8c0' };
 
 /** A row of n columns between x0 and x1: shaft, capital and base, each with one shaded flute. */
@@ -279,7 +268,7 @@ const causeway = (c: Ctx) => {
   for (const x of [124, 152, 180]) {
     arch(c, x - 1.5, 446.5, 25, 74, 12.5, k.dark, 0.5);
     arch(c, x, 448, 22, 72, 11, k.lite, 0.5);
-    arch(c, x + 1, 449, 20, 71, 10, '#78c6cd', 0.5);
+    arch(c, x + 1, 449, 20, 71, 10, '#b2e6e3', 0.5);
   }
   for (let i = 0; i < 40; i++) B(c, 119 + hash(i, 41) * 88, 404 + hash(i, 43) * 40, 3 + hash(i, 45) * 5, 0.5, hash(i, 47) < 0.6 ? k.dark : k.lite);
   B(c, 118, 432, 92, 1, k.lite);
@@ -291,6 +280,8 @@ const causeway = (c: Ctx) => {
   }
 };
 
+const HAZE: readonly P[] = [[428, 0.06], [452, 0.07], [476, 0.08], [498, 0.08]];
+
 export const paintCity = (c: Ctx) => {
   greatTemple(c);
   citadel(c);
@@ -298,6 +289,14 @@ export const paintCity = (c: Ctx) => {
   causeway(c);
   smallTemple(c);
   tholos(c);
+  // the haze that lies along the sea bed, paler toward the sand: it lifts the perch off the far city
+  HAZE.forEach(([y, a], i) => {
+    c.globalAlpha = a;
+    B(c, 0, y, VW, 524 - y, '#c8f2ee');
+    // each step's edge is broken in two-unit teeth
+    if (i > 0) for (let x = (i % 2) * 2; x < VW; x += 4) B(c, x, y - 1, 2, 1, '#c8f2ee');
+  });
+  c.globalAlpha = 1;
   // each light: a hard bright point in a small soft cross
   for (const [x, y] of LIGHTS) {
     c.globalAlpha = 0.14;
@@ -319,35 +318,20 @@ const step = (a: number, b: number, x: number) => {
 };
 // the sand lies lower behind the wreck, so the dark rise shows above it
 const sandTop = (x: number) => 517 + Math.sin(x * 0.045) * 3 + Math.sin(x * 0.11 + 1) * 1.5 + 9 * step(92, 124, x) * (1 - step(250, 282, x));
-/** A long flat lens of sand, its ends and upper edge broken into a checker so it melts into the bed. */
+/** A long flat lens of sand or of shadow: one flat tone, its edge stepped two units at a time. */
 const lens = (c: Ctx, cx: number, cy: number, rx: number, ry: number, col: string) => {
   c.fillStyle = col;
   for (let y = Math.floor(cy - ry); y < cy + ry; y++) {
     const d = (y + 0.5 - cy) / ry;
     if (d <= -1 || d >= 1) continue;
-    const hw = rx * Math.sqrt(1 - d * d);
-    const a = Math.round(cx - hw);
-    const b = Math.round(cx + hw);
-    if (b <= a) continue;
-    c.fillRect(a, y, b - a, 1);
-    for (let k = 1; k <= 5; k++) {
-      if ((a - k + y) % 2 === 0) c.fillRect(a - k, y, 1, 1);
-      if ((b + k - 1 + y) % 2 === 0) c.fillRect(b + k - 1, y, 1, 1);
-    }
+    const hw = Math.round((rx * Math.sqrt(1 - d * d)) / 2) * 2;
+    if (hw > 0) c.fillRect(Math.round(cx) - hw, y, hw * 2, 1);
   }
 };
-/** A pool of shadow on the sand: a dark core, then two rings broken into finer and finer checker. */
-const pool = (c: Ctx, cx: number, cy: number, rx: number, ry: number, col: string) => {
-  c.fillStyle = col;
-  for (let y = Math.floor(cy - ry); y < cy + ry; y++) {
-    for (let x = Math.floor(cx - rx); x < cx + rx; x++) {
-      const dx = (x + 0.5 - cx) / rx;
-      const dy = (y + 0.5 - cy) / ry;
-      const r = dx * dx + dy * dy;
-      if (r >= 1) continue;
-      if (r < 0.42 || (r < 0.72 && (x + y) % 2 === 0) || (x % 2 === 0 && y % 2 === 0)) c.fillRect(x, y, 1, 1);
-    }
-  }
+const pool = lens;
+/** Short ripple marks: clusters two to four units long, never a lone pixel. */
+const flecks = (c: Ctx, y0: number, h: number, col: string, n: number, seed: number) => {
+  for (let i = 0; i < n; i++) B(c, Math.round(hash(i, seed) * (VW - 4)), Math.round(y0 + hash(i, seed + 99) * (h - 1)), 2 + Math.round(hash(i, seed + 7) * 2), 1, col);
 };
 
 export const paintBed = (c: Ctx) => {
@@ -363,22 +347,18 @@ export const paintBed = (c: Ctx) => {
   for (let x = 0; x <= 300; x += 10) near.push([x, 507 - Math.sin(x * 0.03 + 2) * 5 - Math.sin(x * 0.09) * 2]);
   near.push([300, 524]);
   poly(c, near, '#174e5e');
-  // the sand: far off it lies in the water's shadow, and comes up pale toward us, in dithered steps
+  // the sand: far off it lies in the water's shadow, and comes up pale toward us in flat steps
   const RAMP: readonly (readonly [number, string])[] = [[0, SAND.far], [5, SAND.pool], [12, SAND.deep], [24, SAND.shade], [42, SAND.base]];
-  for (let x = 0; x < VW; x++) {
+  for (let x = 0; x < VW; x += 2) {
     const y0 = Math.round(sandTop(x));
-    RAMP.forEach(([dy, col], i) => {
+    for (const [dy, col] of RAMP) {
+      // each step's edge wanders a little on its own, in long flat runs
+      const y = y0 + dy + (dy ? Math.round(Math.sin(x * 0.05 + dy) * 2 + Math.sin(x * 0.013 + dy * 2) * 2) : 0);
       c.fillStyle = col;
-      const y = y0 + dy;
-      c.fillRect(x, y, 1, VH - y);
-      if (i === 0) return;
-      // two rows of checker above each step
-      if ((x + y) % 2 === 0) c.fillRect(x, y - 1, 1, 1);
-      if (x % 2 === 0 && y % 2 === 0) c.fillRect(x, y - 3, 1, 1);
-      if ((x + y) % 2 === 1) c.fillRect(x, y - 2, 1, 1);
-    });
+      c.fillRect(x, y, 2, VH - y);
+    }
     c.fillStyle = SAND.deep;
-    c.fillRect(x, y0, 1, 1);
+    c.fillRect(x, y0, 2, 1);
   }
   // drifts: long flat lenses of light and of shadow, brighter and more of them toward us
   for (let i = 0; i < 40; i++) {
@@ -409,14 +389,14 @@ export const paintBed = (c: Ctx) => {
   pool(c, 160, 623, 22, 3, SAND.pool);
   pool(c, 252, 600, 56, 9, SAND.deep);
   pool(c, 250, 598, 40, 5, SAND.pool);
-  pool(c, 322, 598, 36, 8, SAND.deep);
-  pool(c, 326, 596, 22, 4, SAND.pool);
+  pool(c, 312, 584, 36, 7, SAND.deep);
+  pool(c, 312, 583, 22, 4, SAND.pool);
   pool(c, 60, 610, 50, 10, SAND.deep);
   pool(c, 192, 596, 20, 4, SAND.deep);
   for (let i = 0; i < 16; i++) lens(c, 60 + hash(i, 61) * 260, 566 + hash(i, 63) * 66, 8 + hash(i, 65) * 22, 1, SAND.shade);
-  speckle(c, 0, 540, VW, 98, SAND.shade, 110, 67);
-  speckle(c, 0, 560, VW, 78, SAND.white, 60, 69);
-  speckle(c, 0, 530, VW, 108, SAND.deep, 50, 71);
+  flecks(c, 544, 94, SAND.shade, 40, 67);
+  flecks(c, 566, 72, SAND.white, 26, 69);
+  flecks(c, 534, 60, SAND.deep, 18, 71);
 };
 
 /** The wreck of a war galley, lying on her side in the sand: curled stern-post, ram, oar ports, the stump of a mast. */
@@ -494,15 +474,16 @@ export const paintGalley = (c: Ctx) => {
 export const paintDrifts = (c: Ctx) => {
   disc(c, 158, 558, 44, 4, SAND.shade, 0.5);
   disc(c, 146, 557, 28, 2.5, SAND.base, 0.5);
-  disc(c, 244, 601, 40, 4, SAND.lite, 0.5);
-  disc(c, 230, 600, 18, 2.5, SAND.white, 0.5);
+  disc(c, 246, 598, 46, 7, SAND.lite, 0.5);
+  disc(c, 236, 598, 28, 4, SAND.white, 0.5);
+  disc(c, 268, 622, 20, 3.5, SAND.lite, 0.5);
   disc(c, 276, 599, 12, 2, SAND.base, 0.5);
   disc(c, 100, 596, 30, 3.5, SAND.base, 0.5);
   disc(c, 94, 596, 16, 2, SAND.lite, 0.5);
   disc(c, 152, 626, 32, 3.5, SAND.lite, 0.5);
   disc(c, 150, 626.5, 18, 2, SAND.white, 0.5);
   disc(c, 191, 594.5, 13, 2, SAND.lite, 0.5);
-  disc(c, 324, 600, 20, 2.5, SAND.lite, 0.5);
+  disc(c, 307, 583, 22, 3, SAND.lite, 0.5);
 };
 
 const BRZ = { base: '#4f9c8c', lite: '#8ed2bd', dark: '#2c6f6c' };
@@ -551,6 +532,7 @@ const drum = (c: Ctx, x: number, y: number, len: number, d: number, slope: numbe
 export const paintBedThings = (c: Ctx) => {
   drum(c, 84, 556, 40, 26, 0.26, true);
   drum(c, 122, 594, 46, 20, 0.4, false);
+  drum(c, 256, 606, 24, 15, 0.12, false);
   // a wine jar half sunk, dark against the bright sand
   disc(c, 138, 551, 5.5, 7, '#2f5f68', 0.5);
   B(c, 135.5, 541, 5, 4, '#2f5f68');
@@ -597,7 +579,7 @@ const giantScallop = (c: Ctx, cx: number, cy: number, r: number) => {
 
 export const paintShells = (c: Ctx) => {
   giantScallop(c, 191, 593, 13);
-  giantScallop(c, 324, 598, 17);
+  giantScallop(c, 307, 581, 17);
 };
 
 /* ---------- the perch ---------- */
@@ -633,199 +615,199 @@ const bend = (c: Ctx, p0: P, p1: P, p2: P, w: number, col: string) => {
   }
 };
 
-/** An acanthus leaf standing on y: narrow at the foot, swelling, ribbed and notched, its tip curled over toward us and casting a shadow. */
+/** An acanthus leaf standing on y, chunky: a ribbed, notched blade swelling upward, whose tip curls over toward us and throws a shadow down it. */
 const acanthus = (c: Ctx, x: number, y: number, w: number, h: number, tone: number, lean = 0) => {
   const face = tone === 0 ? PS.lite : tone === 1 ? PS.mid : PS.shade;
   const hi = tone === 0 ? PS.white : tone === 1 ? PS.lite : PS.mid;
   const lo = tone === 0 ? PS.shade : tone === 1 ? PS.dark : PS.deep;
-  const at = (k: number, o: number): P => [x + lean * k * k + o * w, y - h * k];
-  const shape = (g: number): P[] => [at(0, -0.3 - g), at(0.3, -0.42 - g), at(0.62, -0.5 - g), at(0.9, -0.4 - g), at(1, 0), at(0.9, 0.4 + g), at(0.62, 0.5 + g), at(0.3, 0.42 + g), at(0, 0.3 + g)];
-  poly(c, shape(0.5 / w), PS.pit, 0.5);
-  poly(c, shape(0), face, 0.5);
-  // the shaded half
-  poly(c, [at(0, 0.05), at(0.9, 0.08), at(0.9, 0.4), at(0.62, 0.5), at(0.3, 0.42), at(0, 0.3)], tone === 0 ? PS.mid : tone === 1 ? PS.shade : PS.dark, 0.5);
-  // lobes: notches cut into both edges, a lit rim on each
-  for (let n = 0; n < 3; n++) {
-    const k = 0.2 + n * 0.22;
-    const [lx, ly] = at(k, -0.5 + (n === 0 ? 0.1 : 0.02));
-    const [rx, ry] = at(k, 0.5 - (n === 0 ? 0.1 : 0.02));
-    B(c, lx - 0.5, ly, 2, 1, PS.pit);
-    B(c, rx - 1.5, ry, 2, 1, PS.pit);
-    B(c, lx, ly - 1.5, 2, 1, hi);
+  for (let pass = 0; pass < 2; pass++) {
+    for (let q = 0; q < h; q++) {
+      const k = q / h;
+      const ww = Math.round(w * (0.55 + 0.45 * Math.sqrt(k)));
+      const x0 = Math.round(x + lean * k * k - ww / 2);
+      const yy = y - q - 1;
+      if (pass === 0) {
+        B(c, x0 - 1, yy, ww + 2, 1, PS.pit);
+        continue;
+      }
+      B(c, x0, yy, ww, 1, face);
+      B(c, x0, yy, 2, 1, hi);
+      B(c, x0 + ww - Math.round(ww * 0.3), yy, Math.round(ww * 0.3), 1, lo);
+      B(c, x0 + Math.floor(ww / 2), yy, 1, 1, lo);
+      if (q % 5 > 2) {
+        B(c, x0, yy, 1, 1, PS.pit);
+        B(c, x0 + ww - 1, yy, 1, 1, PS.pit);
+        B(c, x0 + 2, yy, 2, 1, q % 5 === 3 ? lo : face);
+      }
+    }
   }
-  // ribs fanning from the foot
-  const [f0x, f0y] = at(0, 0);
-  const [f1x, f1y] = at(0.8, 0);
-  stroke(c, f0x, f0y - 1, f1x, f1y, 1, lo, 0.5);
-  stroke(c, f0x - 0.5, f0y - 1, f1x - 0.5, f1y, 0.5, hi, 0.5);
-  for (const o of [-0.3, 0.3]) {
-    const [ax, ay] = at(0.08, o * 0.4);
-    const [bx, by] = at(0.66, o);
-    stroke(c, ax, ay, bx, by, 0.5, lo, 0.5);
-  }
-  // the curled tip, hanging over and throwing a shadow down the leaf
-  const [tx, ty] = at(1, 0);
-  disc(c, tx, ty + 3.5, w * 0.42, 2.5, PS.pit, 0.5);
-  disc(c, tx, ty + 1.5, w * 0.46, 3, PS.deep, 0.5);
-  disc(c, tx, ty + 1, w * 0.42, 2.5, hi, 0.5);
-  disc(c, tx + w * 0.12, ty + 1.5, w * 0.26, 1.5, face, 0.5);
-  B(c, tx - w * 0.2, ty - 1, w * 0.4, 0.5, PS.white);
+  // the curled tip and the shadow under it
+  const tx = x + lean;
+  const ty = y - h;
+  B(c, tx - w / 2 + 1, ty + 3, w - 2, 2, PS.deep);
+  disc(c, tx, ty + 1, w / 2 + 2, 4, PS.pit, 1);
+  disc(c, tx, ty + 0.5, w / 2 + 1, 3, hi, 1);
+  B(c, tx + 1, ty + 1, w / 2 - 1, 2, face);
+  B(c, tx - w / 2 + 1, ty - 1, 3, 1, PS.white);
 };
 
-const BARNACLES: readonly P[] = [[34, 552], [9, 574], [40, 600], [22, 618]];
+const BARNACLES: readonly P[] = [[28, 552], [8, 574], [33, 600], [18, 618]];
+const CAP = { x: 0, y: 452, w: 112, h: 84, tilt: 0.07 };
+
+/** The capital, drawn level (its slab's top at y = 470); the perch then shears it so that it tips down to the right. */
+const paintCapital = (c: Ctx) => {
+  const S = PS;
+  const top = 470;
+  const CX0 = 54;
+  /* the necking: two rings */
+  B(c, 28, 521, 52, 4, S.pit);
+  B(c, 29, 521, 50, 3, S.lite);
+  B(c, 29, 521, 50, 1, S.white);
+  B(c, 60, 522, 19, 2, S.mid);
+  B(c, 26, 525, 56, 6, S.pit);
+  B(c, 27, 526, 54, 4, S.mid);
+  B(c, 27, 526, 30, 1, S.white);
+  B(c, 27, 527, 30, 1, S.lite);
+  B(c, 62, 527, 19, 3, S.shade);
+  for (let x = 30; x < 80; x += 4) B(c, x, 528, 2, 1, x < 60 ? S.shade : S.dark);
+
+  /* the bell of the capital: dark behind the leaves, widening upward */
+  poly(c, [[18, 480], [90, 480], [84, 500], [78, 521], [30, 521], [24, 500]], S.dark, 1);
+  poly(c, [[58, 480], [90, 480], [84, 500], [78, 521], [60, 521]], S.deep, 1);
+  B(c, 18, 480, 72, 3, S.pit);
+  // stalks rising from behind the leaves to the corner volutes
+  bend(c, [42, 510], [34, 496], [24, 488], 4, S.pit);
+  bend(c, [42, 510], [34, 496], [24, 488], 2, S.lite);
+  bend(c, [66, 510], [74, 496], [84, 488], 4, S.pit);
+  bend(c, [66, 510], [74, 496], [84, 488], 2, S.mid);
+  // the corner volutes: thick scrolls under the slab's corners
+  for (const [vx, lit, dir] of VOLUTES) {
+    disc(c, vx, 489, 9, 9, S.pit, 1);
+    disc(c, vx, 489, 8, 8, lit ? S.lite : S.mid, 1);
+    disc(c, vx - 1, 488, 5, 5, lit ? S.white : S.lite, 1);
+    spiral(c, vx, 489, 6, dir, lit ? S.dark : S.deep, 1, 1.25);
+    B(c, vx - 1, 488, 2, 2, S.pit);
+  }
+  // the helices: smaller scrolls meeting under the middle of the slab
+  for (const [vx, lit, dir] of HELICES) {
+    disc(c, vx, 487, 5, 5, S.pit, 1);
+    disc(c, vx, 487, 4, 4, lit ? S.lite : S.mid, 1);
+    spiral(c, vx, 487, 3, dir, lit ? S.dark : S.deep, 1, 1);
+  }
+  // two rows of acanthus: the tall row behind, the short row in front and between
+  acanthus(c, 37, 518, 13, 22, 0, -5);
+  acanthus(c, 71, 518, 13, 22, 2, 5);
+  acanthus(c, 54, 518, 14, 26, 1);
+  acanthus(c, 33, 522, 11, 11, 0, -3);
+  acanthus(c, 47, 522, 12, 13, 0, -1);
+  acanthus(c, 61, 522, 12, 13, 1, 1);
+  acanthus(c, 75, 522, 11, 11, 2, 3);
+
+  /* the abacus: a thick slab, its left corner broken off, cracked, barnacled */
+  poly(c, [[20, top], [95, top], [97, top + 2], [97, top + 6], [92, top + 10], [18, top + 10], [14, top + 6], [14, top + 4], [17, top + 3]], S.mid, 1);
+  B(c, 20, top, 75, 2, S.white);
+  B(c, 17, top + 2, 80, 1, S.lite);
+  B(c, 14, top + 3, 83, 1, S.dark);
+  B(c, 14, top + 4, 83, 3, S.lite);
+  B(c, 60, top + 4, 37, 3, S.mid);
+  B(c, 16, top + 7, 78, 1, S.shade);
+  B(c, 18, top + 8, 74, 2, S.dark);
+  // the break at the left corner, a bite out of the top edge, a crack through the slab
+  B(c, 14, top + 4, 3, 2, S.shade);
+  B(c, 17, top + 2, 4, 1, S.shade);
+  B(c, 80, top, 5, 1, S.mid);
+  B(c, 82, top + 1, 2, 1, S.shade);
+  B(c, 72, top + 1, 1, 3, S.deep);
+  B(c, 73, top + 4, 1, 3, S.deep);
+  B(c, 72, top + 7, 1, 3, S.deep);
+  B(c, 34, top + 4, 1, 2, S.shade);
+  for (const [bx, by] of [[27, top + 5], [30, top + 6], [88, top + 5]] as const) {
+    B(c, bx - 1, by - 1, 3, 3, S.dark);
+    B(c, bx, by, 1, 1, S.white);
+  }
+  // the shell boss in the middle of the slab's face
+  disc(c, CX0, top + 7, 6, 6, S.pit, 1);
+  dome(c, CX0, top + 11, 5, 8, S.lite, 1);
+  dome(c, CX0 - 1, top + 10, 3, 6, S.white, 1);
+  for (const dx of [-3, -1, 1, 3]) B(c, CX0 + dx, top + 6 + Math.abs(dx), 1, 5 - Math.abs(dx), S.dark);
+};
 
 /**
- * The broken column the courier stands on, massive and leaning: a moulded abacus slab with a shell boss, a Corinthian
- * capital (corner volutes, inner helices, two rows of acanthus), necking rings, and a heavy fluted shaft in the sand.
- * The slab is level and its top is at y = 470 where he stands; only the shaft leans.
+ * The broken column the courier stands on: a chipped slab with a shell boss, a Corinthian capital (corner volutes,
+ * helices, two rows of chunky acanthus), necking rings, and a fluted shaft leaning in the sand. The capital tips
+ * down to the right a little; it is level under his feet at x = 54, y = 470.
  */
 export const paintPerch = (c: Ctx) => {
   const S = PS;
-  const top = 470;
-  const CX0 = 55;
   /* the shaft: a flat shear, its foot further left than its neck */
-  const SY = 534;
-  const sx = (y: number) => 29 - (y - SY) * 0.11;
-  const SWD = 52;
-  const FL = [S.white, S.white, S.lite, S.lite, S.lite, S.mid, S.mid, S.shade];
+  const SY = 526;
+  const sx = (y: number) => 34 - (y - SY) * 0.1;
+  const SWD = 42;
+  const FL = [S.white, S.white, S.lite, S.lite, S.lite, S.mid, S.mid];
   for (let y = SY; y < VH; y += 0.5) {
     const x = Math.round(sx(y) * 2) / 2;
     c.fillStyle = S.mid;
     c.fillRect(x, y, SWD, 0.5);
-    for (let f = 0; f < 8; f++) {
-      const fx = x + 1 + f * 6.4;
+    for (let f = 0; f < 7; f++) {
+      const fx = x + f * 6;
       c.fillStyle = FL[f] ?? S.mid;
-      c.fillRect(fx, y, 3.5, 0.5);
+      c.fillRect(fx, y, 3, 0.5);
       c.fillStyle = f < 2 ? S.lite : f < 5 ? S.mid : S.shade;
-      c.fillRect(fx + 2.5, y, 1, 0.5);
+      c.fillRect(fx + 3, y, 1, 0.5);
       c.fillStyle = f < 5 ? S.shade : S.dark;
-      c.fillRect(fx + 3.5, y, 1.5, 0.5);
+      c.fillRect(fx + 4, y, 1, 0.5);
       c.fillStyle = f < 5 ? S.dark : S.deep;
-      c.fillRect(fx + 5, y, 0.5, 0.5);
+      c.fillRect(fx + 5, y, 1, 0.5);
     }
-    c.fillStyle = S.deep;
-    c.fillRect(x + SWD - 1.5, y, 1.5, 0.5);
   }
-  // the shadow the capital throws on the top of the shaft, in steps
-  for (let i = 0; i < 4; i++) {
-    c.globalAlpha = 0.34 - i * 0.07;
-    B(c, sx(SY), SY + i * 2.5, SWD, 2.5, S.pit);
-  }
+  // the shadow the capital throws on the top of the shaft, in two flat steps
+  c.globalAlpha = 0.4;
+  B(c, sx(SY) - 1, SY, SWD + 2, 12, S.pit);
+  c.globalAlpha = 0.22;
+  B(c, sx(SY) - 1, SY + 12, SWD + 1, 5, S.pit);
   c.globalAlpha = 1;
-  // the flutes end in round heads under the necking
-  for (let f = 0; f < 8; f++) disc(c, sx(SY) + 4.5 + f * 6.4, SY + 3.5, 1.5, 2, f < 5 ? S.dark : S.deep, 0.5);
   // drum joints, breaks and chips
   for (const jy of [578, 612]) {
-    B(c, sx(jy), jy, SWD, 0.5, S.deep);
-    B(c, sx(jy), jy + 0.5, SWD, 0.5, S.white);
+    B(c, sx(jy), jy, SWD, 1, S.deep);
+    B(c, sx(jy), jy + 1, SWD, 1, S.white);
   }
-  for (let i = 0; i < 22; i++) B(c, sx(580) + 2 + hash(i, 91) * 46, 546 + hash(i, 93) * 90, 1 + hash(i, 95) * 2.5, 0.5, i % 3 ? S.deep : S.dark);
-  stroke(c, sx(550) + 33, 541, sx(550) + 37, 552, 0.5, S.deep, 0.5);
-  stroke(c, sx(550) + 37, 552, sx(550) + 34.5, 561, 0.5, S.deep, 0.5);
-  stroke(c, sx(550) + 37, 552, sx(550) + 41, 557, 0.5, S.dark, 0.5);
+  for (let i = 0; i < 12; i++) B(c, sx(580) + 2 + hash(i, 91) * 36, 548 + hash(i, 93) * 88, 2 + hash(i, 95) * 2, 1, i % 3 ? S.deep : S.dark);
+  stroke(c, sx(550) + 27, 543, sx(550) + 31, 552, 1, S.deep, 0.5);
+  stroke(c, sx(550) + 31, 552, sx(550) + 28.5, 561, 1, S.deep, 0.5);
   poly(c, [[sx(590) + SWD - 6, 584], [sx(590) + SWD, 581], [sx(590) + SWD, 594]], S.deep, 0.5);
   // weed draped down the lit side, clinging in dark clumps, and a strand from the neck
   const WEED = { base: '#3f6656', lite: '#6f9a6a', dark: '#274a3c' };
   for (let q = 0; q < 92; q++) {
     const x = sx(SY + q) + 1 + Math.sin(q * 0.17) * 3 + q * 0.02;
     const w = q < 70 ? 3 : 2;
-    B(c, x, SY + 2 + q, w, 1, q % 7 < 5 ? WEED.base : WEED.dark);
-    if (q % 9 === 3) B(c, x - 2, SY + 2 + q, 2.5, 2, WEED.dark);
-    if (q % 9 === 7) B(c, x + w, SY + 2 + q, 2.5, 1.5, WEED.base);
-    if (q % 11 === 5) B(c, x + 0.5, SY + 2 + q, 1, 1, WEED.lite);
+    B(c, x, SY + 8 + q, w, 1, q % 7 < 5 ? WEED.base : WEED.dark);
+    if (q % 9 === 3) B(c, x - 2, SY + 8 + q, 3, 2, WEED.dark);
+    if (q % 9 === 7) B(c, x + w, SY + 8 + q, 3, 2, WEED.base);
+    if (q % 11 === 5) B(c, x + 0.5, SY + 8 + q, 1, 2, WEED.lite);
   }
-  for (let q = 0; q < 30; q++) B(c, sx(SY) + 44 + Math.sin(q * 0.3) * 1.5, SY + 1 + q, q < 20 ? 2 : 1, 1, q % 5 < 3 ? WEED.base : WEED.dark);
+  for (let q = 0; q < 30; q++) B(c, sx(SY) + 35 + Math.sin(q * 0.3) * 1.5, SY + 6 + q, q < 20 ? 2 : 1, 1, q % 5 < 3 ? WEED.base : WEED.dark);
   const barnacle = (x: number, y: number, r: number) => {
-    disc(c, x, y, r + 0.5, r + 0.5, S.deep, 0.5);
+    disc(c, x, y, r + 1, r + 1, S.deep, 0.5);
     disc(c, x, y, r, r, '#e6efe2', 0.5);
-    disc(c, x, y, r * 0.45, r * 0.45, S.dark, 0.5);
+    B(c, x - 0.5, y - 0.5, 1, 1, S.dark);
   };
   for (const [bx, by] of BARNACLES) {
     barnacle(sx(by) + bx, by, 2);
-    barnacle(sx(by) + bx + 3.5, by + 1.5, 1.5);
-    barnacle(sx(by) + bx + 1, by + 3.5, 1.5);
-    barnacle(sx(by) + bx - 2.5, by + 2, 1);
+    barnacle(sx(by) + bx + 4, by + 2, 1.5);
+    barnacle(sx(by) + bx + 1, by + 4.5, 1.5);
   }
 
-  /* the necking: two rings, the upper one beaded */
-  B(c, 26, 526, 58, 3, S.lite);
-  B(c, 26, 526, 58, 0.5, S.white);
-  B(c, 62, 526.5, 22, 2.5, S.mid);
-  B(c, 27.5, 529, 55, 0.5, S.deep);
-  B(c, 27.5, 529.5, 55, 3, S.mid);
-  B(c, 27.5, 529.5, 30, 1, S.lite);
-  B(c, 64, 530, 18.5, 2.5, S.shade);
-  B(c, 28.5, 532.5, 53, 1.5, S.dark);
-  for (let x = 28; x < 83; x += 3) B(c, x, 527, 1, 1.5, x < 62 ? S.mid : S.shade);
-
-  /* the bell of the capital: dark behind the leaves, widening upward */
-  poly(c, [[19, 479], [91, 479], [84, 500], [81, 526], [29, 526], [26, 500]], S.dark, 0.5);
-  poly(c, [[58, 479], [91, 479], [84, 500], [81, 526], [60, 526]], S.deep, 0.5);
-  B(c, 18, 479, 74, 3.5, S.pit);
-  // stalks rising from behind the leaves to the corner volutes, and the inner pair to the helices
-  bend(c, [43, 512], [34, 494], [20, 484], 3.5, S.deep);
-  bend(c, [43, 512], [34, 494], [20, 484], 2.5, S.lite);
-  bend(c, [42.5, 511], [33.5, 493.5], [20, 483.5], 0.5, S.white);
-  bend(c, [67, 512], [76, 494], [90, 484], 3.5, S.pit);
-  bend(c, [67, 512], [76, 494], [90, 484], 2.5, S.mid);
-  bend(c, [66.5, 511], [75.5, 493.5], [89, 483.5], 0.5, S.lite);
-  bend(c, [50, 512], [48, 500], [44, 492], 2.5, S.deep);
-  bend(c, [50, 512], [48, 500], [44, 492], 1.5, S.lite);
-  bend(c, [60, 512], [62, 500], [66, 492], 2.5, S.pit);
-  bend(c, [60, 512], [62, 500], [66, 492], 1.5, S.mid);
-  // the corner volutes: big scrolls under the slab's corners
-  for (const [vx, lit, dir] of VOLUTES) {
-    disc(c, vx, 491, 11, 11, S.pit, 0.5);
-    disc(c, vx, 491, 10.5, 10.5, lit ? S.shade : S.dark, 0.5);
-    spiral(c, vx, 491, 9.5, dir, S.deep, 2.5);
-    spiral(c, vx, 491, 9.5, dir, lit ? S.lite : S.mid, 1.5);
-    spiral(c, vx - 0.5, 490.5, 9.5, dir, lit ? S.white : S.lite, 0.5);
-    disc(c, vx, 491, 2, 2, S.deep, 0.5);
-    disc(c, vx, 491, 1.5, 1.5, lit ? S.white : S.lite, 0.5);
+  /* the capital, painted level and then sheared in six-unit strips so that the slab tips down to the right */
+  const [cap, cc] = canvasOf(CAP.w, CAP.h);
+  cc.translate(-CAP.x, -CAP.y);
+  paintCapital(cc);
+  for (let x = 0; x < CAP.w; x += 6) {
+    const dy = Math.round((x + 3 - 54) * CAP.tilt);
+    c.drawImage(cap, x, 0, 6, CAP.h, CAP.x + x, CAP.y + dy, 6, CAP.h);
   }
-  // the helices: smaller scrolls meeting under the middle of the slab
-  for (const [vx, lit, dir] of HELICES) {
-    disc(c, vx, 489.5, 6, 6, S.pit, 0.5);
-    disc(c, vx, 489.5, 5.5, 5.5, lit ? S.shade : S.dark, 0.5);
-    spiral(c, vx, 489.5, 5, dir, lit ? S.white : S.lite, 1, 1.4);
-    disc(c, vx, 489.5, 1, 1, lit ? S.white : S.mid, 0.5);
-  }
-  // two rows of acanthus, the upper row taller, behind and between the lower, the outer leaves leaning out under the volutes
-  acanthus(c, 26, 514, 13, 17, 0, -5);
-  acanthus(c, 84, 514, 13, 17, 2, 5);
-  acanthus(c, 40.5, 514, 13, 17, 0, -1.5);
-  acanthus(c, 69.5, 514, 13, 17, 2, 1.5);
-  acanthus(c, 55, 514, 14, 20, 1, 0);
-  acanthus(c, 33, 526.5, 13, 13, 0, -3);
-  acanthus(c, 77, 526.5, 13, 13, 2, 3);
-  acanthus(c, 47.5, 526.5, 14, 14, 0, -0.5);
-  acanthus(c, 62.5, 526.5, 14, 14, 1, 0.5);
-
-  /* the abacus: a thick moulded slab, chipped at the corners, its top catching the light */
-  poly(c, [[9, top], [98, top], [99.5, top + 2.5], [102, top + 3], [102.5, top + 5.5], [97, top + 9.5], [14, top + 9.5], [8, top + 5.5]], S.mid, 0.5);
-  B(c, 9, top, 89, 2.5, S.white);
-  B(c, 9, top + 2.5, 90, 1, S.lite);
-  B(c, 8.5, top + 3.5, 93.5, 0.5, S.dark);
-  B(c, 9, top + 4, 93, 2, S.lite);
-  B(c, 62, top + 4, 40, 2, S.mid);
-  B(c, 10.5, top + 6, 90, 0.5, S.shade);
-  B(c, 12, top + 6.5, 87, 1.5, S.mid);
-  B(c, 62, top + 6.5, 37, 1.5, S.shade);
-  B(c, 14, top + 8, 83, 1.5, S.dark);
-  B(c, 9, top, 2.5, 2, S.shade);
-  B(c, 76, top + 0.5, 8, 0.5, S.lite);
-  // chips and cracks
-  poly(c, [[9, top], [14, top], [10.5, top + 3.5], [8, top + 3]], S.shade, 0.5);
-  stroke(c, 38, top + 2, 41, top + 8, 0.5, S.deep, 0.5);
-  stroke(c, 88, top + 1, 85.5, top + 7, 0.5, S.deep, 0.5);
-  stroke(c, 85.5, top + 7, 87, top + 9, 0.5, S.deep, 0.5);
-  // the shell boss in the middle of the slab's face
-  disc(c, CX0, top + 6.5, 6, 6, S.pit, 0.5);
-  disc(c, CX0, top + 6.5, 5.5, 5.5, S.dark, 0.5);
-  scallop(c, CX0, top + 11, 5.5, S.lite, S.white, S.dark);
 };
-const VOLUTES: readonly (readonly [number, boolean, number])[] = [[18.5, true, -1], [91.5, false, 1]];
-const HELICES: readonly (readonly [number, boolean, number])[] = [[46.5, true, 1], [63.5, false, -1]];
+const VOLUTES: readonly (readonly [number, boolean, number])[] = [[23, true, -1], [85, false, 1]];
+const HELICES: readonly (readonly [number, boolean, number])[] = [[46, true, 1], [62, false, -1]];
 
 /** The courier's brass lantern standing on the slab (its flame is painted live). */
 export const paintLantern = (c: Ctx) => {

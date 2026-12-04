@@ -10,7 +10,7 @@ import {
 import { paintCourier } from './atlantisCourier';
 import { paintHead } from './atlantisHead';
 import { B, arch, coral, disc, outlined, poly, ring, stroke } from './atlantisKit';
-import { BELL, OPEN, paintBellAt, paintTower, paintTowerBase, paintTowerGrowth } from './atlantisTower';
+import { BELL, FOOT, OPEN, paintBellAt, paintTower, paintTowerBase, paintTowerGrowth } from './atlantisTower';
 import { VH, VW, holeTop } from './types';
 import type { Scene } from './types';
 
@@ -30,7 +30,7 @@ const backLayer = (): HTMLCanvasElement => {
   c.drawImage(outlined(VW, VH, INK, paintTrident), 0, 0);
   paintTowerBase(c);
   paintTower(c);
-  paintTowerGrowth(c);
+  c.drawImage(outlined(VW, VH, '#1d3f4a', paintTowerGrowth), 0, 0);
   c.drawImage(outlined(VW, VH, INK, paintBedThings), 0, 0);
   c.drawImage(outlined(VW, VH, INK, paintHead), 0, 0);
   c.drawImage(outlined(VW, VH, INK, paintShells), 0, 0);
@@ -139,10 +139,10 @@ let frontCv: HTMLCanvasElement | undefined;
 const frontLayer = (): HTMLCanvasElement => {
   if (frontCv) return frontCv;
   const [cv, c] = canvasOf(VW, VH);
-  const ink = '#07121c';
-  const face = '#0e2130';
-  const edge = '#15303f';
-  const deepc = '#0a1a27';
+  const ink = '#08131b';
+  const face = '#0d1c27';
+  const edge = face;
+  const deepc = ink;
   /** A lump of rock: a dark boulder with a lighter facet on its lit side and a darker one beneath. */
   const lump = (x: number, y: number, rx: number, ry: number) => {
     disc(c, x, y, rx, ry, ink, 0.5);
@@ -172,7 +172,8 @@ const frontLayer = (): HTMLCanvasElement => {
   poly(c, [[62, 636], [84, 630], [100, 636], [96, 640], [66, 640]], deepc);
   stroke(c, 22, 592.5, 38, 598.5, 1, edge, 0.5);
   stroke(c, 56, 606.5, 72, 612.5, 1, edge, 0.5);
-  // right corner: wreck timbers crossing, lumpy rock, tall coral
+  // right corner: wreck timbers crossing, lumpy rock, tall coral; it sits low, clear of the garden at the tower's foot
+  c.translate(0, 14);
   stroke(c, 240, 638, 300, 610, 4, ink, 0.5);
   stroke(c, 262, 640, 271, 612, 3, ink, 0.5);
   stroke(c, 284, 640, 295, 604, 3, ink, 0.5);
@@ -200,6 +201,7 @@ const frontLayer = (): HTMLCanvasElement => {
   stroke(c, 310, 606.5, 328, 594.5, 1, edge, 0.5);
   stroke(c, 242, 636.5, 298, 610.5, 0.5, edge, 0.5);
   stroke(c, 252, 623, 308, 628.5, 0.5, edge, 0.5);
+  c.translate(0, -14);
   frontCv = cv;
   return cv;
 };
@@ -252,24 +254,21 @@ const KELP: readonly Kelp[] = [
   { x: 298, y: 145, h: 14, w: 3, lean: 0.16, ...TEAL },
   { x: 355, y: 144, h: 38, w: 4, lean: -0.08, ...OLIVE },
   { x: 359, y: 144, h: 28, w: 3.5, lean: 0, ...OLIVE },
-  { x: 289, y: 400, h: 40, w: 4, lean: -0.06, ...OLIVE },
-  { x: 285, y: 400, h: 26, w: 3.5, lean: -0.14, ...TEAL },
-  { x: 349, y: 400, h: 30, w: 3.5, lean: 0.04, ...DARK },
-  { x: 354, y: 400, h: 46, w: 4, lean: -0.02, ...DARK },
-  { x: 358, y: 400, h: 34, w: 4, lean: 0.03, ...OLIVE },
-  { x: 290, y: 524, h: 96, w: 5, lean: -0.12, ...OLIVE },
-  { x: 294, y: 524, h: 70, w: 4.5, lean: -0.02, ...OLIVE },
-  { x: 298, y: 524, h: 48, w: 4, lean: 0.08, ...TEAL },
-  { x: 343, y: 522, h: 54, w: 4.5, lean: -0.05, ...DARK },
-  { x: 356, y: 522, h: 70, w: 4.5, lean: -0.03, ...DARK },
+  // the garden at the tower's foot: tall fronds either side of the blind niche
+  { x: 275, y: FOOT, h: 84, w: 5, lean: 0.04, ...OLIVE },
+  { x: 281, y: FOOT, h: 60, w: 4.5, lean: 0.1, ...DARK },
+  { x: 288, y: FOOT, h: 42, w: 4, lean: 0.02, ...TEAL },
+  { x: 343, y: FOOT, h: 50, w: 4.5, lean: -0.05, ...DARK },
+  { x: 351, y: FOOT, h: 76, w: 5, lean: -0.03, ...DARK },
+  { x: 357, y: FOOT, h: 58, w: 4.5, lean: 0.02, ...OLIVE },
   { x: 176, y: 560, h: 16, w: 3, lean: 0.05, ...TEAL },
   { x: 180, y: 560, h: 11, w: 2.5, lean: -0.1, ...TEAL },
 ];
 const FRONT_KELP: readonly Kelp[] = [
-  { x: 28, y: 602, h: 40, w: 5, lean: 0.06, col: '#07121c', lite: '#07121c' },
-  { x: 66, y: 614, h: 34, w: 4.5, lean: -0.05, col: '#07121c', lite: '#07121c' },
-  { x: 318, y: 608, h: 46, w: 5, lean: -0.08, col: '#07121c', lite: '#07121c' },
-  { x: 350, y: 582, h: 44, w: 4.5, lean: -0.1, col: '#07121c', lite: '#07121c' },
+  { x: 28, y: 602, h: 40, w: 5, lean: 0.06, col: '#08131b', lite: '#08131b' },
+  { x: 66, y: 614, h: 34, w: 4.5, lean: -0.05, col: '#08131b', lite: '#08131b' },
+  { x: 318, y: 622, h: 46, w: 5, lean: -0.08, col: '#08131b', lite: '#08131b' },
+  { x: 350, y: 596, h: 44, w: 4.5, lean: -0.1, col: '#08131b', lite: '#08131b' },
 ];
 
 const paintKelp = (c: Ctx, list: readonly Kelp[], t: number, highlight: boolean) => {
@@ -307,23 +306,35 @@ const paintBell = (c: Ctx, t: number) => {
   }
 };
 
-const paintShafts = (c: Ctx, t: number) => {
-  // each shaft brightens and fades on its own slow beat (6 to 9 seconds)
+const shaftCv: (HTMLCanvasElement | undefined)[] = [];
+/** One light shaft, baked: a bright core inside a fainter, wider band, thinning smoothly to nothing at its foot. */
+const shaftLayer = (i: number, w: number, len: number): HTMLCanvasElement => {
+  const hit = shaftCv[i];
+  if (hit) return hit;
+  const W = Math.ceil(w + len * SLOPE + 22);
+  const [cv, c] = canvasOf(W, len);
   c.fillStyle = '#9fe6df';
+  for (let y = 0; y < len; y++) {
+    const k = y / len;
+    const fade = Math.pow(1 - k, 1.3);
+    const x0 = half(W - w - 8 - y * SLOPE - k * 3);
+    const ww = Math.round(w + k * 6);
+    c.globalAlpha = fade * 0.4;
+    c.fillRect(x0 - 4 - half(k * 3), y, ww + 8 + half(k * 3) * 2, 1);
+    c.globalAlpha = fade * 0.6;
+    c.fillRect(x0, y, ww, 1);
+  }
+  shaftCv[i] = cv;
+  return cv;
+};
+const SLOPE = 0.32;
+
+const paintShafts = (c: Ctx, t: number) => {
+  // each shaft brightens and fades on its own slow beat (6 to 9 seconds), never quite going out
   SHAFTS.forEach(([x, w, len, a0], i) => {
-    const a = a0 * (0.5 + 0.5 * Math.sin((t * 6.283) / (6 + (i % 4)) + i * 1.7));
-    if (a < 0.004) return;
-    for (let j = 0; j < 6; j++) {
-      const k0 = j / 6;
-      const k1 = (j + 1) / 6;
-      c.globalAlpha = a * (1 - k0 * k0);
-      c.beginPath();
-      c.moveTo(half(x - len * k0 * 0.32 - k0 * 3), SURFACE + len * k0);
-      c.lineTo(half(x - len * k0 * 0.32 + w + k0 * 3), SURFACE + len * k0);
-      c.lineTo(half(x - len * k1 * 0.32 + w + k1 * 3), SURFACE + len * k1);
-      c.lineTo(half(x - len * k1 * 0.32 - k1 * 3), SURFACE + len * k1);
-      c.fill();
-    }
+    c.globalAlpha = a0 * (1.1 + 0.5 * Math.sin((t * 6.283) / (6 + (i % 4)) + i * 1.7));
+    const cv = shaftLayer(i, w, len);
+    c.drawImage(cv, x - (cv.width - w - 8), SURFACE);
   });
   // glints running along the surface line
   c.globalAlpha = 0.7;
@@ -440,42 +451,58 @@ const paintLanternLight = (c: Ctx, t: number) => {
   B(c, x - 0.5, y - 5.5 - tall, 1, 1.5, '#ffc45a');
 };
 
+let jellyGlowCv: HTMLCanvasElement | undefined;
+/** The jellyfish's light: three flat rounded steps. */
+const jellyGlow = (): HTMLCanvasElement => {
+  if (jellyGlowCv) return jellyGlowCv;
+  const [cv, c] = canvasOf(44, 44);
+  c.globalAlpha = 0.1;
+  disc(c, 22, 22, 21, 21, '#5fe6d2', 1);
+  disc(c, 22, 22, 15, 15, '#5fe6d2', 1);
+  c.globalAlpha = 0.14;
+  disc(c, 22, 22, 10, 10, '#9ff8e4', 1);
+  jellyGlowCv = cv;
+  return cv;
+};
+
 /** A lantern jellyfish keeps the courier company, pulsing beside the perch. */
 const paintJelly = (c: Ctx, t: number) => {
   const beat = Math.sin(t * 2.2);
-  const x = half(90 + Math.sin(t * 0.5) * 3);
-  const y = half(436 + Math.sin(t * 0.8) * 3 - Math.max(0, beat) * 1);
-  c.globalAlpha = 0.55 + 0.25 * beat;
-  c.drawImage(seaGlowLayer(), 8, 8, 48, 48, x - 15, y - 13, 30, 30);
+  const x = Math.round(96 + Math.sin(t * 0.5) * 3);
+  const y = Math.round(428 + Math.sin(t * 0.8) * 3 - Math.max(0, beat));
+  c.globalAlpha = 0.75 + 0.25 * beat;
+  c.drawImage(jellyGlow(), x - 22, y - 24);
   c.globalAlpha = 1;
-  const rx = beat > 0 ? 5 : 5.5;
-  const ry = beat > 0 ? 5 : 4.5;
-  // the bell of the jellyfish: a dome with a scalloped rim
-  c.fillStyle = '#1f8f94';
-  for (let yy = -ry - 0.5; yy < 0.5; yy += 0.5) {
-    const d = Math.min(1, Math.abs(yy) / (ry + 0.5));
-    const hw = half((rx + 0.5) * Math.sqrt(1 - d * d));
-    c.fillRect(x - hw, y + yy, hw * 2, 0.5);
+  const rx = beat > 0 ? 7 : 8;
+  const ry = beat > 0 ? 8 : 7;
+  // the bell of the jellyfish: a bright dome, darker at its rim
+  for (let yy = -ry; yy < 0; yy++) {
+    const d = (Math.abs(yy) - 0.5) / ry;
+    const hw = Math.round(rx * Math.sqrt(1 - d * d));
+    c.fillStyle = '#1f8f94';
+    c.fillRect(x - hw - 1, y + yy - 1, hw * 2 + 2, 2);
   }
-  for (let yy = -ry; yy < 0; yy += 0.5) {
-    const d = Math.abs(yy) / ry;
-    const hw = half(rx * Math.sqrt(1 - d * d));
+  for (let yy = -ry; yy < 0; yy++) {
+    const d = (Math.abs(yy) - 0.5) / ry;
+    const hw = Math.round(rx * Math.sqrt(1 - d * d));
     c.fillStyle = '#5fe6d2';
-    c.fillRect(x - hw, y + yy, hw * 2, 0.5);
+    c.fillRect(x - hw, y + yy, hw * 2, 1);
     c.fillStyle = '#b8fff0';
-    c.fillRect(x - hw * 0.7, y + yy, hw * 0.6, 0.5);
+    if (hw > 3) c.fillRect(x - hw + 2, y + yy, Math.round(hw * 0.7), 1);
   }
   c.fillStyle = '#effffb';
-  c.fillRect(x - 2.5, y - ry + 1, 1.5, 1);
+  c.fillRect(x - 4, y - ry + 2, 3, 2);
   c.fillStyle = '#2fb3aa';
-  c.fillRect(x - rx, y - 0.5, rx * 2, 0.5);
+  c.fillRect(x - rx, y - 1, rx * 2, 1);
+  c.fillRect(x - rx - 1, y, rx * 2 + 2, 1);
   // trailing arms
   for (let k = 0; k < 4; k++) {
-    const bx = x - rx + 1.5 + k * ((rx * 2 - 3) / 3);
-    for (let s = 0; s < 9 - (k % 2) * 2; s++) {
-      c.fillStyle = s < 5 ? '#5fe6d2' : '#2fb3aa';
-      c.globalAlpha = 1 - s / 12;
-      c.fillRect(half(bx + Math.sin(t * 3 + k * 1.4 + s * 0.7) * (0.3 + s * 0.12)) - 0.25, y + s, 0.5, 1);
+    const bx = x - rx + 2 + k * ((rx * 2 - 5) / 3);
+    const n = 12 - (k % 2) * 4;
+    for (let s = 0; s < n; s += 2) {
+      c.fillStyle = s < 6 ? '#5fe6d2' : '#2fb3aa';
+      c.globalAlpha = 1 - s / 16;
+      c.fillRect(Math.round(bx + Math.sin(t * 3 + k * 1.4 + s * 0.5) * (0.4 + s * 0.12)), y + 1 + s, 1, 2);
     }
   }
   c.globalAlpha = 1;

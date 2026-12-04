@@ -9,250 +9,239 @@ import { RACK, holeTop } from './types';
 export const OPEN = { x: RACK.x, w: RACK.w - 5, h: RACK.pitch - RACK.gap, rise: 4 };
 export const BELL = { x: 319.5, y: 106 };
 
-const M = { white: '#f2fcfa', lite: '#dbf3f1', base: '#bfe5e6', shade: '#9bcfd6', deep: '#6ea9b8', vein: '#86bfca', ink: '#1f4252' };
-const Z = { bronze: '#8c7240', lite: '#bfa25a', dark: '#5a4628', verd: '#4fa696', verdLite: '#8bd2bc', verdDark: '#2c7570', ground: '#75603a', gold: '#e8c56a' };
+const M = { white: '#f2fcfa', lite: '#dbf3f1', base: '#c6e9e9', shade: '#9bcfd6', deep: '#6ea9b8', vein: '#86bfca', ink: '#1f4252' };
+const Z = { bronze: '#8c7240', lite: '#b39a5c', dark: '#5a4628', verd: '#4fa696', verdLite: '#8bd2bc', verdDark: '#2c7570', ground: '#7d6a44', gold: '#c9ad62' };
 
 const CX = 319.5;
 const PL = 276; // the corner pilasters; the right one runs off the picture
-const PR = 354;
+const PR = 355;
 const PW = 9;
-const WL = 285; // the marble wall between them
-const WW = 69;
+const WL = 286; // the marble wall between them
+const WW = 68;
 const LEDGE = 146; // top of the ledge the bell stage stands on
-const FOOT = 401; // top of the ledge under the lowest window
+const STOREY = 398; // under the lowest window: the band, then a blind storey with a shell niche
+const SHAFT = 484; // where the marble shaft ends
+/** Top of the low ashlar ledge the tower stands on, where the coral garden grows. */
+export const FOOT = 490;
 
+/** A fluted pilaster: every mark is a whole unit wide. */
 const pilaster = (c: Ctx, x: number, y0: number, y1: number, w = PW) => {
   const h = y1 - y0;
-  B(c, x - 0.5, y0, w + 1, h, M.ink);
-  B(c, x, y0, w, h, M.base);
+  B(c, x - 1, y0, w + 2, h, M.ink);
+  B(c, x, y0, w, h, M.lite);
   B(c, x, y0, 1, h, M.white);
-  B(c, x + w - 1.5, y0, 1.5, h, M.shade);
-  const n = Math.floor((w - 2) / 2.5);
-  for (let f = 0; f < n; f++) {
-    const fx = x + 1.5 + f * ((w - 3) / n);
-    B(c, fx, y0, 1, h, f === 0 ? M.white : M.lite);
-    B(c, fx + 1, y0, 0.5, h, f === n - 1 ? M.deep : M.shade);
-  }
+  for (let f = 0; f < 3; f++) B(c, x + 2 + Math.round((f * (w - 5)) / 2), y0, 1, h, M.shade);
+  B(c, x + w - 1, y0, 1, h, M.shade);
 };
 
 const collar = (c: Ctx, x: number, y: number) => {
-  B(c, x - 2, y - 0.5, PW + 4, 6.5, M.ink);
-  B(c, x - 1.5, y, PW + 3, 5.5, Z.bronze);
-  B(c, x - 1.5, y, PW + 3, 1, Z.lite);
-  B(c, x - 1.5, y + 4.5, PW + 3, 1, Z.dark);
-  B(c, x, y + 1.5, 3.5, 1.5, Z.verd);
-  B(c, x + 5, y + 2, 3.5, 1.5, Z.verdLite);
-  B(c, x + 3, y + 3.5, 3, 1, Z.verd);
+  B(c, x - 2, y, PW + 4, 6, M.ink);
+  B(c, x - 1, y + 1, PW + 2, 4, Z.bronze);
+  B(c, x - 1, y + 1, PW + 2, 1, Z.lite);
+  B(c, x - 1, y + 4, PW + 2, 1, Z.dark);
+  B(c, x, y + 2, 3, 2, Z.verd);
+  B(c, x + 5, y + 2, 3, 1, Z.verdLite);
+  B(c, x + 4, y + 3, 3, 1, Z.verd);
 };
 
-/** A band of bronze across the wall: dark edges, a garland of verdigris swags hung from gilt knots, a shell boss in the middle, stains. */
-const band = (c: Ctx, x: number, y: number, w: number, h: number, boss: number) => {
-  B(c, x, y, w, h, M.ink);
-  B(c, x, y + 0.5, w, h - 1, Z.ground);
-  B(c, x, y + 0.5, w, 0.5, Z.lite);
-  B(c, x, y + h - 1, w, 0.5, Z.dark);
-  const cx = x + w / 2;
-  const drop = Math.max(0.5, Math.round((h - 3) * 0.6 * 2) / 2);
-  const swag = h >= 7 ? 10 : 8;
-  for (const s of [-1, 1]) {
-    for (let i = 0; i * swag < w / 2 - boss - 2; i++) {
-      const x0 = cx + s * (boss + 2 + i * swag);
-      for (let p = 0; p < swag; p++) {
-        const k = Math.sin((p + 0.5) * (Math.PI / swag));
-        const dy = Math.round(k * drop * 2) / 2;
-        const px = s > 0 ? x0 + p : x0 - p - 1;
-        if (px < x + 0.5 || px > x + w - 1.5) continue;
-        B(c, px, y + 1.5 + dy, 1, h >= 7 ? 1.5 : 1, (p + i) % 3 === 0 ? Z.verdLite : Z.verd);
-        if (k > 0.8) B(c, px, y + 1 + dy, 1, 0.5, Z.verdLite);
-        if (h >= 7 && p % 3 === 1) B(c, px, y + 3 + dy, 1, 0.5, Z.verdDark);
-      }
-      if (x0 > x + 1 && x0 < x + w - 2) {
-        B(c, x0 - 1, y + 1, 2, 2, Z.gold);
-        B(c, x0 - 0.5, y + 1.5, 1, 1, Z.lite);
-      }
-    }
+/** A band of bronze across the wall: a garland of verdigris swags hung from dull gilt knots, a shell boss in the middle. */
+const band = (c: Ctx, x: number, y: number, w: number, h: number) => {
+  const tall = h > 4;
+  B(c, x, y, w, h, Z.ground);
+  B(c, x, y, w, 1, tall ? Z.lite : Z.dark);
+  if (tall) {
+    B(c, x, y - 1, w, 1, M.ink);
+    B(c, x, y + h - 1, w, 1, Z.dark);
+    B(c, x, y + h, w, 1, M.ink);
   }
-  // verdigris weeping down from the garland, and worn bare bronze
-  for (let i = 0; i < w / 9; i++) B(c, x + 2 + hash(i, y) * (w - 6), y + h - 2, 1.5 + hash(i, y + 2) * 2.5, 1, hash(i, y + 4) < 0.5 ? Z.verdDark : Z.verd);
-  for (let i = 0; i < w / 14; i++) B(c, x + 2 + hash(i, y + 6) * (w - 6), y + 1, 2 + hash(i, y + 8) * 3, 0.5, Z.lite);
+  const per = tall ? 12 : 8;
+  const drop = tall ? h - 5 : 1;
+  const mid = Math.floor(w / 2);
+  for (let px = 0; px < w; px++) {
+    const k = (((px - mid) % per) + per) % per;
+    const d = Math.round(Math.sin(((k + 0.5) / per) * Math.PI) * drop);
+    B(c, x + px, y + 1 + d, 1, tall ? 2 : 1, Math.floor(px / 2) % 3 === 0 ? Z.verdLite : Z.verd);
+    if (tall && px % 5 === 2) B(c, x + px, y + 3 + d, 1, 1, Z.verdDark);
+    if (k === 0) B(c, x + px, y + 1, 1, tall ? 2 : 1, Z.gold);
+  }
   // the shell boss, a fan standing on the band's lower edge
-  disc(c, cx, y + h - 0.5, boss + 1.5, Math.min(boss + 1.5, h), M.ink, 0.5);
-  dome(c, cx, y + h - 0.5, boss + 1, Math.min(boss + 1, h - 0.5), Z.verdDark, 0.5);
-  scallop(c, cx, y + h - 0.5, Math.min(boss, h - 1), Z.verdLite, '#d8fff0', Z.verdDark);
+  const r = tall ? 5 : 3;
+  const cx = x + mid;
+  B(c, cx - r - 1, y + h - (tall ? 5 : 2), r * 2 + 2, tall ? 5 : 2, M.ink);
+  B(c, cx - r + 1, y + h - (tall ? 6 : 3), r * 2 - 2, 1, M.ink);
+  B(c, cx - r, y + h - (tall ? 4 : 2), r * 2, tall ? 4 : 2, Z.verdLite);
+  B(c, cx - r + 2, y + h - (tall ? 5 : 3), r * 2 - 4, 1, '#c4f2de');
+  for (let i = 1; i < r * 2; i += 2) B(c, cx - r + i, y + h - (tall ? 3 : 1), 1, tall ? 3 : 1, Z.verdDark);
 };
 
-/** Hairline cracks branching down a strip of marble. */
+/** A crack branching down a strip of marble, one unit wide, in the soft grey-blue of the reference. */
 const cracks = (c: Ctx, x: number, y: number, w: number, h: number, n: number, seed: number) => {
   for (let i = 0; i < n; i++) {
-    let px = x + hash(i, seed) * w;
-    let py = y + 2 + hash(i, seed + 1) * (h - 12);
+    let px = Math.round(x + hash(i, seed) * (w - 1));
+    let py = Math.round(y + 2 + hash(i, seed + 1) * Math.max(1, h - 14));
     const dir = hash(i, seed + 2) < 0.5 ? -1 : 1;
     for (let s = 0; s < 4; s++) {
-      const nx = Math.max(x, Math.min(x + w - 0.5, px + dir * (0.5 + hash(i * 5 + s, seed + 3) * 2.5) * (s === 2 ? -1 : 1)));
-      const ny = py + 1.5 + hash(i * 5 + s, seed + 4) * 3;
-      stroke(c, px, py, nx, ny, 0.5, s === 1 ? M.ink : M.deep, 0.5);
-      px = nx;
-      py = ny;
+      const len = 2 + Math.round(hash(i * 5 + s, seed + 4) * 2);
+      B(c, px, py, 1, len, s === 1 ? M.deep : M.vein);
+      py += len;
+      px = Math.max(x, Math.min(x + w - 1, px + dir * (s === 2 ? -1 : 1)));
     }
   }
 };
 
-/** Veined marble: soft lighter clouds, grey-blue veins wandering across. */
+/** Veined marble: soft lighter and greyer clouds in flat patches, no line thinner than a unit. */
 const marble = (c: Ctx, x: number, y: number, w: number, h: number, seed: number) => {
-  const n = Math.max(2, Math.round((w * h) / 110));
+  const n = Math.max(2, Math.round((w * h) / 90));
   for (let i = 0; i < n; i++) {
-    const bx = x + hash(i, seed + 20) * (w - 4);
-    const by = y + hash(i, seed + 21) * (h - 3);
-    const bw = 2 + hash(i, seed + 22) * Math.min(6, w - 3);
-    B(c, bx, by, bw, 1, hash(i, seed + 23) < 0.6 ? M.lite : M.shade);
-    B(c, bx + 1, by + 1, bw * 0.6, 0.5, hash(i, seed + 23) < 0.6 ? M.lite : M.shade);
-  }
-  for (let i = 0; i < n; i++) {
-    let px = x + 1 + hash(i, seed) * (w - 2);
-    let py = y + 1 + hash(i, seed + 1) * (h - 6);
-    const dir = hash(i, seed + 2) < 0.5 ? -1 : 1;
-    const segs = 2 + Math.floor(hash(i, seed + 3) * 3);
-    for (let s = 0; s < segs; s++) {
-      const nx = Math.max(x + 0.5, Math.min(x + w - 1, px + dir * (1 + hash(i * 7 + s, seed + 4) * 2.5)));
-      const ny = Math.min(y + h - 1, py + 1 + hash(i * 7 + s, seed + 5) * 3);
-      stroke(c, px, py, nx, ny, 0.5, s === 0 && i % 3 === 0 ? M.deep : M.vein, 0.5);
-      px = nx;
-      py = ny;
-    }
+    const bw = 2 + Math.round(hash(i, seed + 22) * Math.min(4, w - 3));
+    const bx = Math.round(x + hash(i, seed + 20) * (w - bw));
+    const by = Math.round(y + hash(i, seed + 21) * (h - 3));
+    const col = hash(i, seed + 23) < 0.6 ? M.lite : M.shade;
+    B(c, bx, by, bw, 1, col);
+    B(c, bx + 1, by + 1, Math.max(1, bw - 2), 1, col);
   }
 };
 
-/** A small trident in gilt bronze relief on the wall, its foot at x, y. */
-const trident = (c: Ctx, x: number, y: number, h: number) => {
-  B(c, x - 0.5, y - h + 4, 1.5, h - 4, M.deep);
-  B(c, x - 1, y - h + 5, 1.5, h - 5, Z.bronze);
-  B(c, x - 1, y - h + 5, 0.5, h - 5, Z.gold);
-  B(c, x - 3, y - h + 6.5, 5.5, 1.5, Z.bronze);
-  B(c, x - 3, y - h + 6.5, 5.5, 0.5, Z.gold);
-  B(c, x - 3, y - h + 2.5, 1, 4, Z.bronze);
-  B(c, x + 1.5, y - h + 2.5, 1, 4, Z.bronze);
-  B(c, x - 0.75, y - h + 0.5, 1, 6, Z.lite);
-  B(c, x - 3.5, y - h + 1.5, 2, 1, Z.gold);
-  B(c, x + 1, y - h + 1.5, 2, 1, Z.lite);
-  B(c, x - 1.25, y - h, 2, 1, Z.gold);
-  B(c, x - 2, y - 1, 3.5, 1, Z.dark);
-  B(c, x - 1, y - h * 0.45, 1.5, 1.5, Z.verd);
+/** A trident inlaid in the wall in dull bronze, its foot at x, y; s = 2 draws it twice the size. */
+const trident = (c: Ctx, x: number, y: number, h: number, s = 1) => {
+  const col = '#a3915f';
+  const lo = '#786c48';
+  B(c, x, y - h + 3 * s, s, h - 3 * s, col);
+  B(c, x - 2 * s, y - h + 5 * s, 5 * s, s, col);
+  B(c, x - 2 * s, y - h + s, s, 4 * s, col);
+  B(c, x + 2 * s, y - h + s, s, 4 * s, col);
+  B(c, x, y - h, s, 3 * s, col);
+  if (s > 1) {
+    B(c, x - 2 * s - 1, y - h + s, 1, 2, col);
+    B(c, x + 3 * s, y - h + s, 1, 2, col);
+    B(c, x + s - 1, y - h + 3 * s, 1, h - 3 * s, lo);
+  }
+  B(c, x - s, y, 3 * s, 1, lo);
+  B(c, x, y - Math.round(h * 0.4), s, 2, Z.verd);
 };
 
 export const paintTowerBase = (c: Ctx) => {
-  // the ruined plinth of ashlar the tower stands on, running down behind the head and into the sand
-  const K = { base: '#8fbcc2', mortar: '#5f94a2', lite: '#aed3d5', dark: '#74a6b1', deep: '#4d8496' };
-  B(c, 272.5, FOOT + 6, 90, 210, M.ink);
-  B(c, 273, FOOT + 6, 90, 210, K.mortar);
-  for (let j = 0; j < 36; j++) {
-    const y = FOOT + 6.5 + j * 6;
-    const off = j % 2 ? 7 : 0;
+  // the low wall of ashlar the tower stands on, its foot in the sand
+  const K = { base: '#9cc6ca', mortar: '#6a9dab', lite: '#b8dadb', dark: '#82b2bb', deep: '#4d8496' };
+  B(c, 261, FOOT + 6, 99, 50, M.ink);
+  B(c, 262, FOOT + 6, 98, 50, K.mortar);
+  for (let j = 0; j < 8; j++) {
+    const y = FOOT + 7 + j * 6;
+    const off = j % 2 ? 8 : 0;
     for (let i = -1; i < 8; i++) {
-      const x = 273.5 + i * 14 + off;
-      const xa = Math.max(273.5, x);
-      const xb = Math.min(360, x + 13.5);
+      const x = 263 + i * 16 + off;
+      const xa = Math.max(262, x);
+      const xb = Math.min(360, x + 15);
       if (xb <= xa) continue;
       const r = hash(i + 40, j);
-      B(c, xa, y, xb - xa, 5.5, r < 0.22 ? K.lite : r > 0.72 ? K.dark : K.base);
-      B(c, xa, y, xb - xa, 0.5, r < 0.5 ? M.lite : K.lite);
-      B(c, xa, y + 5, xb - xa, 0.5, K.dark);
-      if (r > 0.45 && r < 0.6) stroke(c, xa + 3, y + 1, xa + 5 + r * 5, y + 4.5, 0.5, K.deep, 0.5);
-      // a stone fallen out here and there
-      if (r > 0.94 && xb - xa > 10) {
-        B(c, xa + 1, y + 0.5, xb - xa - 3, 5, K.deep);
-        B(c, xa + 1, y + 0.5, xb - xa - 3, 2, '#356c80');
-      }
+      B(c, xa, y, xb - xa, 5, r < 0.22 ? K.lite : r > 0.72 ? K.dark : K.base);
+      B(c, xa, y, xb - xa, 1, r > 0.72 ? K.base : K.lite);
+      if (r > 0.45 && r < 0.6) B(c, xa + 4, y + 2, 3, 1, K.dark);
     }
   }
-  // the shadow under the ledge, and green stains running down the stone
-  c.globalAlpha = 0.35;
-  B(c, 273, FOOT + 6, 90, 4, K.deep);
-  c.globalAlpha = 0.2;
-  B(c, 273, FOOT + 10, 90, 3, K.deep);
-  c.globalAlpha = 0.3;
-  for (let i = 0; i < 9; i++) B(c, 276 + hash(i, 331) * 80, FOOT + 6, 2 + hash(i, 333) * 3, 8 + hash(i, 335) * 30, i % 2 ? '#6f9a80' : '#5f94a2');
-  c.globalAlpha = 1;
+  B(c, 262, FOOT + 6, 98, 2, K.deep);
   // the ledge slab
-  B(c, 269.5, FOOT - 0.5, 92, 7, M.ink);
-  B(c, 270, FOOT, 91, 6, M.lite);
-  B(c, 270, FOOT, 91, 1.5, M.white);
-  B(c, 270, FOOT + 3, 91, 0.5, M.shade);
-  B(c, 270, FOOT + 4.5, 91, 1.5, M.shade);
-  stroke(c, 300, FOOT + 1, 303, FOOT + 6, 0.5, M.deep, 0.5);
-  stroke(c, 338, FOOT + 2, 336, FOOT + 6, 0.5, M.deep, 0.5);
+  B(c, 257, FOOT - 1, 103, 8, M.ink);
+  B(c, 258, FOOT, 102, 6, M.lite);
+  B(c, 258, FOOT, 102, 2, M.white);
+  B(c, 258, FOOT + 4, 102, 2, M.shade);
+  B(c, 300, FOOT + 2, 1, 4, M.deep);
+  B(c, 301, FOOT + 1, 1, 2, M.deep);
+  B(c, 338, FOOT + 3, 1, 3, M.deep);
 };
 
 export const paintTower = (c: Ctx) => {
-  /* ---- the wall with the five windows ---- */
-  B(c, WL - 0.5, 160, WW + 1, FOOT - 160, M.ink);
-  B(c, WL, 160, WW, FOOT - 160, M.base);
-  pilaster(c, PL, 168, FOOT);
-  pilaster(c, PR, 168, FOOT);
+  /* ---- the marble shaft: the wall with the five windows, and a blind storey below them ---- */
+  B(c, WL - 1, 160, 360 - WL + 1, SHAFT - 160, M.ink);
+  B(c, WL, 160, WW, SHAFT - 160, M.base);
+  pilaster(c, PL, 168, SHAFT);
+  pilaster(c, PR, 168, SHAFT);
   for (const x of [PL, PR]) {
     // capital and base of each pilaster
-    B(c, x - 1.5, 160, PW + 3, 8.5, M.ink);
-    B(c, x - 1, 160.5, PW + 2, 2.5, M.white);
+    B(c, x - 2, 160, PW + 4, 9, M.ink);
+    B(c, x - 1, 161, PW + 2, 2, M.white);
     B(c, x - 1, 163, PW + 2, 2, M.lite);
-    B(c, x, 165, PW, 1.5, M.shade);
-    ring(c, x + PW / 2, 163.5, 2, 0.5, M.deep, 0.5);
-    B(c, x - 1.5, FOOT - 6, PW + 3, 6, M.ink);
-    B(c, x - 1, FOOT - 5.5, PW + 2, 2, M.lite);
-    B(c, x - 1, FOOT - 3.5, PW + 2, 3.5, M.base);
-    collar(c, x, holeTop(1) + OPEN.h + 0.5);
-    collar(c, x, holeTop(3) + OPEN.h + 0.5);
+    B(c, x, 165, PW, 2, M.shade);
+    B(c, x - 3, SHAFT - 7, PW + 6, 14, M.ink);
+    B(c, x - 1, SHAFT - 6, PW + 2, 2, M.white);
+    B(c, x - 2, SHAFT - 4, PW + 4, 10, M.lite);
+    B(c, x - 2, SHAFT - 4, PW + 4, 1, M.white);
+    B(c, x - 2, SHAFT + 3, PW + 4, 3, M.shade);
+    collar(c, x, holeTop(1) + OPEN.h);
+    collar(c, x, holeTop(3) + OPEN.h);
+    collar(c, x, 440);
   }
   // the corbel table of little arches under the great band
   B(c, WL, 160, WW, 8, M.lite);
   for (let k = 0; k < 9; k++) {
-    arch(c, WL + 1.5 + k * 7.5, 161, 6, 7, 3, M.ink, 0.5);
-    arch(c, WL + 2 + k * 7.5, 161.5, 5, 6.5, 2.5, M.deep, 0.5);
-    arch(c, WL + 2.5 + k * 7.5, 162.5, 4, 5.5, 2, M.shade, 0.5);
-    B(c, WL + 0.5 + k * 7.5, 160, 1, 3, M.white);
+    arch(c, WL + 0.5 + k * 7.5, 161, 6, 7, 3, M.ink, 0.5);
+    arch(c, WL + 1.5 + k * 7.5, 162, 4, 6, 2, M.shade, 0.5);
   }
-  B(c, WL, 167.5, WW, 0.5, M.ink);
-  B(c, WL, 168, WW, 1.5, M.white);
-  B(c, WL, 169.5, WW, 1, M.shade);
-  B(c, WL, 170.5, WW, 0.5, M.ink);
+  B(c, WL, 167, WW, 1, M.ink);
   for (let i = 0; i < RACK.holes; i++) {
     const y = holeTop(i);
-    // the storey's marble: lit down its left edge, shaded down its right, veined and cracked
-    B(c, WL, y, 1.5, OPEN.h, M.lite);
-    B(c, WL + WW - 2, y, 2, OPEN.h, M.shade);
-    marble(c, WL + 1, y + 1, 7, OPEN.h - 2, 70 + i * 13);
-    marble(c, 346.5, y + 1, 6.5, OPEN.h - 2, 76 + i * 13);
-    cracks(c, WL + 1, y, 7, OPEN.h, 1, 60 + i * 9);
-    cracks(c, 346.5, y, 6.5, OPEN.h, 1, 64 + i * 9);
-    cracks(c, PL + 1, y, PW - 2, OPEN.h, 1, 160 + i * 7);
-    // the moulded frame, outside the opening; the opening is the contract rectangle, its head only just rounded
-    B(c, OPEN.x - 3, y, OPEN.w + 6, OPEN.h, M.ink);
-    B(c, OPEN.x - 2.5, y, OPEN.w + 5, OPEN.h, M.white);
-    B(c, OPEN.x - 1, y, OPEN.w + 2.5, OPEN.h, M.lite);
-    B(c, OPEN.x + OPEN.w, y, 1.5, OPEN.h, M.shade);
-    arch(c, OPEN.x - 0.5, y - 0.5, OPEN.w + 1, OPEN.h + 0.5, OPEN.rise + 0.5, M.ink, 0.5);
+    // the storey's marble: lit down its left edge, clouded, a crack here and there
+    B(c, WL, y - 1, 1, OPEN.h + 1, M.lite);
+    marble(c, WL + 1, y + 1, 5, OPEN.h - 2, 70 + i * 13);
+    marble(c, 347, y + 1, 7, OPEN.h - 2, 76 + i * 13);
+    if (i % 2 === 0) cracks(c, WL + 1, y + 20, 5, 20, 1, 60 + i * 9);
+    else cracks(c, 348, y, 5, 24, 1, 64 + i * 9);
+    // the moulded marble surround, outside the opening; the opening is the contract rectangle, its head only just rounded
+    B(c, OPEN.x - 4, y - 1, OPEN.w + 8, OPEN.h + 1, M.ink);
+    B(c, OPEN.x - 3, y - 1, OPEN.w + 6, OPEN.h + 1, M.white);
+    B(c, OPEN.x - 1, y, 1, OPEN.h, M.lite);
+    B(c, OPEN.x + OPEN.w, y - 1, 3, OPEN.h + 1, M.lite);
+    B(c, OPEN.x + OPEN.w + 2, y - 1, 1, OPEN.h + 1, M.shade);
+    B(c, OPEN.x, y, OPEN.w, OPEN.rise + 1, M.shade);
+    arch(c, OPEN.x - 1, y - 1, OPEN.w + 2, OPEN.h + 1, OPEN.rise + 1, M.ink, 0.5);
     arch(c, OPEN.x, y, OPEN.w, OPEN.h, OPEN.rise, '#12303f', 0.5);
-    // a keystone mark and shadow lines in the corners of the head
-    B(c, OPEN.x - 2.5, y, 2, 0.5, M.shade);
-    B(c, OPEN.x + OPEN.w + 0.5, y, 2, 0.5, M.deep);
-    // a gilt trident on the wall each side
-    trident(c, WL + 4.5, y + 30, 19);
-    trident(c, 350, y + 30, 19);
+    // a bronze trident inlaid in the wall each side
+    trident(c, WL + 2, y + 30, 18);
+    trident(c, 350, y + 30, 18);
   }
   for (let i = 0; i < RACK.holes; i++) {
     const y = holeTop(i) + OPEN.h;
-    // the sill, then the bronze band filling the rest of the gap
-    B(c, OPEN.x - 5, y - 0.5, OPEN.w + 10, 2.5, M.ink);
-    B(c, OPEN.x - 4.5, y, OPEN.w + 9, 1.5, M.white);
-    B(c, OPEN.x + 20, y + 1, OPEN.w - 15.5, 0.5, M.shade);
-    if (i < RACK.holes - 1) band(c, WL, y + 1.5, WW, 4.5, 3.5);
-    else {
-      B(c, WL, y + 1.5, WW, 4.5, M.base);
-      B(c, WL, y + 1.5, WW, 0.5, M.ink);
-      marble(c, WL + 1, y + 2, WW - 2, 4, 141);
+    // the projecting sill slab, then the bronze band filling the rest of the gap
+    if (i < RACK.holes - 1) {
+      B(c, WL, y + 1, WW, 4, Z.ground);
+      band(c, WL, y + 1, WW, 3);
+      B(c, WL, y + 4, WW, 1, Z.dark);
     }
+    B(c, OPEN.x - 7, y, OPEN.w + 14, 2, M.ink);
+    B(c, OPEN.x - 6, y, OPEN.w + 12, 1, M.white);
   }
+  /* the blind storey: a storey band, then a shell-headed niche between two great tridents */
+  band(c, WL, STOREY + 1, WW, 8);
+  const NT = 420;
+  const NB = 466;
+  B(c, WL, STOREY + 10, 1, SHAFT - STOREY - 10, M.lite);
+  marble(c, WL + 2, STOREY + 12, WW - 4, SHAFT - STOREY - 16, 141);
+  cracks(c, WL + 3, STOREY + 12, 12, 40, 2, 143);
+  cracks(c, 338, STOREY + 14, 12, 50, 2, 147);
+  arch(c, 304, NT - 4, 32, NB - NT + 4, 16, M.ink, 0.5);
+  arch(c, 305, NT - 3, 30, NB - NT + 3, 15, M.white, 0.5);
+  arch(c, 307, NT - 1, 26, NB - NT + 1, 13, M.lite, 0.5);
+  arch(c, 308, NT, 24, NB - NT, 12, M.ink, 0.5);
+  arch(c, 309, NT + 1, 22, NB - NT - 1, 11, '#3f7f92', 0.5);
+  arch(c, 311, NT + 3, 20, NB - NT - 3, 10, '#5a9aab', 0.5);
+  // the shell in the niche's head
+  dome(c, 320, NT + 14, 10, 11, M.lite, 0.5);
+  dome(c, 319, NT + 14, 6, 8, M.white, 0.5);
+  for (let i = 0; i <= 6; i++) {
+    const a = Math.PI * (0.08 + (0.84 * i) / 6);
+    stroke(c, 320, NT + 13.5, 320 - Math.cos(a) * 9, NT + 13.5 - Math.sin(a) * 10, 1, M.deep, 0.5);
+  }
+  B(c, 310, NT + 14, 20, 1, M.deep);
+  B(c, 317, NT + 13, 6, 2, M.white);
+  trident(c, 319, NB - 4, 26, 2);
+  B(c, 300, NB, 40, 5, M.ink);
+  B(c, 301, NB, 38, 2, M.white);
+  B(c, 301, NB + 2, 38, 2, M.shade);
+  trident(c, 294, NB - 6, 32, 2);
+  trident(c, 342, NB - 6, 32, 2);
 
   /* ---- the great band and the ledge over the windows ---- */
-  band(c, 277, 151.5, 86, 8.5, 5);
+  band(c, 277, 152, 83, 8);
   B(c, 272.5, LEDGE - 0.5, 90, 6, M.ink);
   B(c, 273, LEDGE, 89, 5, M.lite);
   B(c, 273, LEDGE, 89, 1.5, M.white);
@@ -395,40 +384,31 @@ export const paintBellAt = (c: Ctx, x: number, y: number) => {
   B(c, x - 1.5, y + 20.5, 1, 1, lite);
 };
 
-const RED: readonly [string, string] = ['#dc6f58', '#f4a58c'];
+const CORAL: readonly [string, string] = ['#c9796a', '#e6a892'];
 
-/** Everything that has grown on the tower and does not move: weed pads with long hanging strands, coral, anemones and sponges. */
+/** Everything that has grown on the tower and does not move: weed with hanging strands, coral, anemones and sponges. */
 export const paintTowerGrowth = (c: Ctx) => {
   // on the cornice, against the dome
-  moss(c, 290, 77.5, 30, [[3, 8], [9, 15], [14, 26], [20, 10], [25, 6]], 1);
-  coral(c, 342, 78, 22, RED[0], RED[1], 21, 0.6, 4, 2);
-  coral(c, 351, 78, 14, RED[0], RED[1], 22, 0.7, 3.5, 2);
-  bush(c, 333, 77, 10, 5, '#5a62b0', '#8a92d8', '#3a4284', 3);
-  moss(c, 336, 78.5, 20, [[5, 6], [12, 9]], 4);
-  // on the ledge under the bell
-  coral(c, 279, LEDGE, 30, RED[0], RED[1], 23, 0.65, 4, 2);
-  bush(c, 285, LEDGE - 1, 10, 6, '#6a5ab0', '#9a8ad8', '#463a80', 5);
-  moss(c, 272, LEDGE + 2, 14, [[1, 34], [4, 22], [8, 44], [11, 16]], 17);
-  moss(c, 288, LEDGE + 1, 26, [[3, 12], [9, 7], [20, 9]], 6);
-  bush(c, 303, LEDGE - 2, 13, 7, '#e08a78', '#f8c0a8', '#b05a50', 7);
-  bush(c, 334, LEDGE - 2, 12, 7, '#3f7fb8', '#7ab4e0', '#2a5688', 8);
-  bush(c, 349, LEDGE - 3, 18, 11, '#a04f9e', '#d088c8', '#6c3274', 9);
-  moss(c, 332, LEDGE + 2, 26, [[4, 14], [9, 24], [14, 9], [17, 40], [21, 52], [24, 30]], 10);
-  // small tufts on the bands, clear of the openings
-  moss(c, 277, holeTop(1) + OPEN.h + 2, 7, [[2, 9], [5, 5]], 31);
-  moss(c, 354, holeTop(2) + OPEN.h + 2, 6, [[3, 7]], 32);
-  bush(c, 289, holeTop(3) + OPEN.h + 0.5, 6, 3, '#6a5ab0', '#9a8ad8', '#463a80', 35);
-  // on the ledge under the lowest window, clear of the opening
-  coral(c, 277, FOOT, 30, RED[0], RED[1], 25, 0.7, 4, 2.5);
-  bush(c, 287, FOOT - 1, 11, 6, '#2f6f8a', '#5aa0b8', '#1f4a64', 11);
-  bush(c, 352, FOOT - 1.5, 13, 8, '#c8506a', '#f08898', '#8a3048', 12);
-  moss(c, 280, FOOT + 3, 18, [[4, 18], [9, 28], [13, 12]], 15);
-  moss(c, 340, FOOT + 3.5, 16, [[4, 10], [10, 22]], 16);
-  // growing from the sand against the plinth
-  coral(c, 300, 524, 40, RED[0], RED[1], 24, 0.6, 4.5, 2.5);
-  bush(c, 310, 522, 22, 12, '#2f6f8a', '#5aa0b8', '#1f4a64', 13);
-  bush(c, 334, 520, 16, 10, '#c8506a', '#f08898', '#8a3048', 14);
-  bush(c, 350, 522, 18, 13, '#3f7fb8', '#7ab4e0', '#2a5688', 18);
-  bush(c, 322, 470, 10, 5, '#a04f9e', '#d088c8', '#6c3274', 19);
-  moss(c, 306, 455, 14, [[4, 12], [9, 7]], 20);
+  moss(c, 290, 77.5, 26, [[3, 8], [9, 15], [14, 24], [21, 7]], 1);
+  coral(c, 343, 78, 24, CORAL[0], CORAL[1], 21, 0.6, 2.5, 1.5);
+  coral(c, 353, 78, 14, CORAL[0], CORAL[1], 22, 0.7, 2, 1.5);
+  bush(c, 333, 77, 10, 5, '#5a62a0', '#8a92c8', '#3a4274', 3);
+  // on the ledge under the bell: the tower's upper garden
+  coral(c, 279, LEDGE, 30, CORAL[0], CORAL[1], 23, 0.65, 2.5, 1.5);
+  moss(c, 271, LEDGE + 2, 15, [[2, 20], [6, 12], [11, 17]], 18);
+  bush(c, 287, LEDGE - 1, 10, 6, '#6a5aa0', '#9a8ac8', '#463a70', 5);
+  moss(c, 294, LEDGE + 1, 22, [[4, 9], [13, 5], [18, 11]], 6);
+  bush(c, 304, LEDGE - 2, 13, 7, '#cf8a7c', '#ecbcaa', '#a05c54', 7);
+  bush(c, 334, LEDGE - 2, 12, 7, '#44789f', '#7aaccc', '#2c5278', 8);
+  bush(c, 349, LEDGE - 3, 18, 11, '#94528e', '#c088b8', '#643468', 9);
+  moss(c, 333, LEDGE + 2, 27, [[5, 12], [10, 19], [16, 8], [22, 17]], 9);
+  // the coral garden heaped on the low ledge at the tower's foot
+  coral(c, 268, FOOT, 46, CORAL[0], CORAL[1], 25, 0.6, 3.5, 2);
+  coral(c, 262, FOOT, 24, CORAL[0], CORAL[1], 24, 0.75, 3, 2);
+  bush(c, 300, FOOT - 2, 26, 12, '#3a6f8a', '#62a0b8', '#234a64', 11);
+  bush(c, 327, FOOT - 3, 22, 16, '#b4586a', '#e0909a', '#7c3248', 12);
+  bush(c, 348, FOOT - 3, 22, 14, '#4a74ac', '#82aad8', '#2c4c80', 13);
+  bush(c, 314, FOOT - 1, 12, 7, '#94528e', '#c088b8', '#643468', 14);
+  moss(c, 284, FOOT + 1, 20, [[3, 16], [8, 27], [14, 10]], 16);
+  moss(c, 336, FOOT + 1, 14, [[4, 9], [9, 5]], 21);
 };

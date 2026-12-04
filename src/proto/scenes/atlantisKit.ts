@@ -133,7 +133,7 @@ export const speckle = (c: Ctx, x: number, y: number, w: number, h: number, col:
   }
 };
 
-/** Paints something on its own layer and returns it with a one-pixel dark outline all round, as the reference draws its objects. */
+/** Paints something on its own layer and returns it with a one-unit dark outline all round, as the reference draws its objects. */
 export const outlined = (w: number, h: number, ink: string, paint: (c: Ctx) => void): HTMLCanvasElement => {
   const [art, ca] = canvasOf(w, h);
   paint(ca);
@@ -147,7 +147,7 @@ export const outlined = (w: number, h: number, ink: string, paint: (c: Ctx) => v
   co.drawImage(art, 0, 0);
   return out;
 };
-const AROUND: readonly P[] = [[-0.5, 0], [0.5, 0], [0, -0.5], [0, 0.5], [-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]];
+const AROUND: readonly P[] = [[-1, 0], [1, 0], [0, -1], [0, 1], [-0.5, 0], [0.5, 0], [0, -0.5], [0, 0.5], [-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]];
 
 /** The upper half of an ellipse: a dome seen in elevation, standing on the line y = cy. */
 export const dome = (c: Ctx, cx: number, cy: number, rx: number, ry: number, col: string, q = 0.5) => {
@@ -166,7 +166,7 @@ export const coral = (c: Ctx, x: number, y: number, h: number, base: string, lit
     const ex = px + Math.sin(ang) * len;
     const ey = py - Math.cos(ang) * len;
     stroke(c, px, py, ex, ey, w, base, 0.5);
-    stroke(c, px - 0.5, py, ex - 0.5, ey, 0.5, lite, 0.5);
+    if (lite !== base) stroke(c, px - w / 2 + 0.5, py, ex - w / 2 + 0.5, ey, 1, lite, 0.5);
     if (depth <= 0) {
       if (wMin > 2) disc(c, ex, ey, w * 0.9, w * 0.9, base, 0.5);
       else {
@@ -198,38 +198,44 @@ export const bush = (c: Ctx, x: number, y: number, w: number, h: number, base: s
   }
 };
 
-const MOSS = { base: '#6f8a3c', lite: '#9bb052', dark: '#4a6630', deep: '#34502c' };
-/** A lumpy mound of olive weed on a ledge at y, with thick strands hanging from it: drips are [offset, length]. */
+type Green = { base: string; lite: string; dark: string; deep: string };
+const OLIVE: Green = { base: '#5f7c3a', lite: '#8aa24e', dark: '#40592c', deep: '#22382a' };
+const SEAGREEN: Green = { base: '#2f6a58', lite: '#4f9478', dark: '#1f4c48', deep: '#12303a' };
+/**
+ * A ragged clump of weed on a ledge at y, with strands hanging from it: drips are [offset, length]. Odd seeds are olive,
+ * even ones the dark blue-green of kelp; every clump has its own broken top edge.
+ */
 export const moss = (c: Ctx, x: number, y: number, w: number, drips: readonly (readonly [number, number])[], seed: number) => {
-  for (const [dx, len] of drips) {
-    for (let pass = 0; pass < 2; pass++) {
+  const G = seed % 2 ? OLIVE : SEAGREEN;
+  for (let pass = 0; pass < 2; pass++) {
+    for (const [dx, len] of drips) {
       for (let s = 0; s < len; s++) {
         const k = s / len;
-        const ww = k < 0.4 ? 3.5 : k < 0.7 ? 2.5 : k < 0.9 ? 2 : 1;
-        const wob = Math.round(Math.sin(s * 0.3 + dx) * 1.6) / 2;
-        const px = x + dx + wob - ww / 2;
-        if (pass === 0) B(c, px - 0.5, y + s, ww + 1, 1.5, MOSS.deep);
+        const ww = k < 0.35 ? 3 : k < 0.75 ? 2 : 1;
+        const px = x + dx + Math.round(Math.sin(s * 0.25 + dx + seed) * 1.2) - Math.floor(ww / 2);
+        if (pass === 0) B(c, px - 1, y + s, ww + 2, 2, G.deep);
         else {
-          B(c, px, y + s, ww, 1, k > 0.65 ? MOSS.dark : MOSS.base);
-          if (s % 5 === 2 && k < 0.75) B(c, px, y + s, 1, 1.5, MOSS.lite);
-          if (s % 7 === 4) B(c, px + ww - 1, y + s, 1, 1, MOSS.dark);
+          B(c, px, y + s, ww, 1, k > 0.6 ? G.dark : G.base);
+          if (s % 6 === 2 && k < 0.7) B(c, px, y + s, 1, 2, G.lite);
+          // a leaf off to one side, part of the way down
+          if (len > 10 && s === Math.round(len * (0.4 + hash(dx, seed) * 0.3))) B(c, px + (dx % 2 ? ww : -2), y + s, 2, 2, G.base);
         }
       }
     }
-  }
-  const n = Math.max(2, Math.round(w / 6));
-  for (let pass = 0; pass < 3; pass++) {
-    for (let i = 0; i < n; i++) {
-      const bx = x + (w * (i + 0.5)) / n;
-      const r = (w / n) * 0.72 + hash(i, seed) * 1.2;
-      const ry = 2.5 + hash(i, seed + 1) * 2.5;
-      if (pass === 0) disc(c, bx, y - 0.5, r + 0.5, ry + 1, MOSS.deep, 0.5);
-      else if (pass === 1) disc(c, bx, y - 0.5, r, ry + 0.5, MOSS.dark, 0.5);
-      else disc(c, bx - 0.5, y - 1.5, r - 0.5, ry - 0.5, MOSS.base, 0.5);
+    const top = (i: number) => {
+      const env = Math.pow(Math.sin((Math.PI * (i + 0.5)) / w), 0.6);
+      return Math.max(1, Math.round(env * (2 + hash(Math.floor(i / 2), seed) * 4)));
+    };
+    for (let i = 0; i < w; i++) {
+      const h = top(i);
+      if (pass === 0) B(c, x + i - 1, y - h - 1, 3, h + 3, G.deep);
+      else {
+        B(c, x + i, y - h, 1, h + 1, G.dark);
+        B(c, x + i, y - h, 1, Math.ceil(h * 0.6), G.base);
+        if (hash(Math.floor(i / 2), seed + 3) < 0.45) B(c, x + i, y - h, 1, 1, G.lite);
+      }
     }
   }
-  for (let i = 0; i < w / 2.5; i++) B(c, x + 1 + hash(i, seed + 4) * (w - 3), y - 4 + hash(i, seed + 5) * 3, 1.5 + hash(i, seed + 6), 1, MOSS.lite);
-  for (let i = 0; i < w / 4; i++) B(c, x + 1 + hash(i, seed + 2) * (w - 3), y - 1 + hash(i, seed + 3) * 2, 1.5, 1, MOSS.dark);
 };
 
 /** A scallop shell standing as a fan: hinge at the bottom centre (cx, cy), radius r. */

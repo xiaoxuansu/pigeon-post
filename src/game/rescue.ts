@@ -80,10 +80,11 @@ const rackBottom = RACK.top + RACK.holes * RACK.pitch;
 /** The part of each opening that takes mail, as offsets from the opening's top: holes are unequal on purpose. */
 const MOUTHS: Record<WorldId, [number, number][]> = {
   // a blind hangs over the top window
-  earth: [[14, OPENING], [0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING]],
+  // the top window keeps its blind; the others are a little narrower than the frame (the owner found Chang'an too easy)
+  earth: [[14, OPENING], [4, OPENING - 2], [3, OPENING - 2], [2, OPENING], [5, OPENING]],
   sea: [[0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING]],
-  // docking rings: narrow, and the two end ones narrower
-  moon: [[10, 30], [7, 33], [7, 33], [7, 33], [10, 30]],
+  // docking rings: narrow, and the two end ones narrower (tightened after the owner found the Moon too easy)
+  moon: [[12, 28], [10, 31], [9, 31], [10, 31], [12, 28]],
   orbit: [[0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING]],
 };
 /** top and bottom (in screen units) of the part of pigeonhole i that takes mail */
@@ -114,7 +115,7 @@ const inBrazier = (x: number, y: number): boolean => x >= BRAZIER.x0 && x <= BRA
  * the street drum. Only windows that still take mail are visited, top to bottom; a shut one knocks mail back.
  * `at` is the window shut right now (-1 = none); `soon` the one the servant is at, about to shut.
  */
-export const SHUTTER_FROM = 7;
+export const SHUTTER_FROM = 6;
 export const SHUTTER_BEAT = 108;
 /** the share of a beat the servant takes to swing the shutter to (the warning); it stays shut for the rest */
 export const SHUTTER_WARN = 0.65;

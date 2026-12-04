@@ -1,0 +1,209 @@
+[
+ {
+  "done": [
+   "Courier repainted in /Users/xiaoxuansu/second-guess/src/proto/scenes/atlantisCourier.ts: about 46 units tall (was about 36), stocky, bronze-brass helmet with bolted porthole, side grille and valve knob, brass collar, shell clasp, green tunic with belt and wave hem, satchel and sack. Wings are folded at rest; they open only in windup, release and cheer. All five poses looked at on a 2.5x sheet (poses.png).",
+   "Perch rebuilt in atlantisBack.ts (paintPerch): slab 9..102 wide with a moulded profile and shell boss, a Corinthian capital 47 units tall (corner volutes and inner helices drawn as real spirals, two rows of tapering acanthus with curled tips, the outer leaves leaning out), beaded necking, and a 52-unit fluted shaft that leans by a flat shear. The slab top is still level at y = 470, so the feet point is unchanged.",
+   "Tower rewritten in atlantisTower.ts. It now starts at x = 276: a 9-unit fluted pilaster, then an 8.5-unit strip of veined, cracked marble with a gilt trident beside every window, then the frame. Bronze bands with verdigris garlands, gilt knots and a shell boss fill the gaps; a wide great band and corbel table sit over the top window. Bell stage is taller with a wider arch, dolphins in the spandrels and a stepped glow; wave-frieze cornice; dome widened to 68 units with ribs and lead bands. The five openings are still exactly the contract rectangles (head rounded by 4 units, as before).",
+   "Under the lowest window there is now a ledge and a ruined ashlar plinth with fallen stones and stains, as in the reference, replacing the invented door storey. Coral is chunkier with knobbed tips, moss is lumpy mounds with thick outlined strands (atlantisKit.ts), and kelp is wider and leafier.",
+   "Open windows now fade from dark blue-green to teal at the sill (colours sampled from the reference) instead of near-black navy.",
+   "Sea-god head repainted in atlantisHead.ts in sea-green marble tones: oval face lit on the near side and shaded on the far side, heavy brows with deep sockets, blank lidded eyes, long nose with cast shadow, drooping moustache, seven beard locks, wider hair on the far side, a bowed bronze band with thick knobbed coral tines, and a slight lean. It moved 16 units left so it sits against the plinth.",
+   "Sea bed: sand now runs from shadowed teal at the back to pale in front in dithered steps, with checker-dithered shadow pools under the wreck, column, drums, head and shells. Wreck darkened and given ribs; drums enlarged (40x26 and 46x20); jar and trident repositioned.",
+   "Far layers: the left building is now a Gothic palace (gable, tall pointed window with roundel and balcony, cusped arcade with quatrefoils, water gates) in a darker far tone sampled from the reference. The hall behind the tower has a quatrefoil gallery, cusped arches and pinnacles; the bright causeway has courses, dentils, keystones and piers.",
+   "Light and life: light shafts about 1.6x stronger and wider; city lights are soft cyan dots with a halo instead of square sparkles, four more of them; drifting motes have a soft halo. Fish school and bell pulse were already there and are kept.",
+   "Checks: tsc with the given flags reports zero errors in the atlantis files. msPerFrame reads 0.66 to 0.95 ms in the specimen page (that average includes the one-off bake), 0.78 ms in live mode. No page errors.",
+   "Final screenshots: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis-r3/final-open.png, /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis-r3/final-mixed.png, /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis-r3/final-windup.png. Reference beside build: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis-r3/side-by-side.png. Headless Chrome on port 9460 is killed and its profile removed.",
+   "Only the atlantis files were edited (atlantis.ts, atlantisBack.ts, atlantisCourier.ts, atlantisHead.ts, atlantisKit.ts, atlantisTower.ts). Nothing committed. Pre-round copies are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis-r3/bak."
+  ],
+  "notDone": [
+   "The look rounds were shorter than asked: each region got one or two side-by-side crop comparisons, not three, and I did not write a three-item difference list after each.",
+   "The shut-door sprite, its 0.2 s closing animation and the postmark were not touched or re-tested at small `since` values this round; I only saw the settled shut state in final-mixed.png and final-windup.png.",
+   "The front silhouettes (front()) are unchanged.",
+   "The wreck is still a galley in strict side elevation; the reference's boat is seen slightly from above with its interior showing. I only darkened it and added ribs.",
+   "Not tried inside the real game page (src/proto/rescue.ts), only in the specimen page. In the game the score slip covers y 6..52; the dome finial tops out at about y 52, right at its edge.",
+   "The scratch directory still holds working files (a1..a4.png, c-*.png, r-*.png, p-*.png, crop.py, sheet.py, shot.mjs, go.sh, poses.sh, scenes.html, bak/)."
+  ],
+  "selfCritique": "Where it still differs from the reference, biggest first:\n\n1. The windows. The reference has small arched windows (about 28 units wide) in a broad wall. The contract openings are 47 x 40 on a 46 pitch, so in the build they are still five wide dark panels that take most of the tower's width. The wall now shows on both sides with tridents and bands, and the insides are teal rather than black, but the tower still reads more as a rack than the reference's wall. I kept the opening a rectangle with only a 4-unit rounded head, as the contract asks.\n\n2. The tower's marble is whiter and cleaner than the reference's light cyan, cracked marble, and my bands are 4.5 units against the reference's roughly 10. The tall brick plinth (about 110 units) is my own way of filling the space below the fifth window; the reference's plinth is about 40 units, so the lower right is more brick than the reference.\n\n3. Bell stage and dome are squeezed. The reference dome rises to about y = 27; mine stops at about y = 52 so the score slip does not cut it, which makes it a flattened dome (19 units high against about 42).\n\n4. The sea-god head is better modelled but still close to frontal and symmetric. The reference head is a softer three-quarter view with a fuller, rounder beard. The crown coral is brighter orange-red than the reference's dusty coral.\n\n5. The perch is wider and ornate now, but it is cleaner and whiter than the reference's grey-blue weathered column, the slab is level where the reference's tilts, and the left foreground coral hides most of the shaft. The acanthus leaves are stylised pads, not the reference's deeply cut leaves.\n\n6. The courier follows the pose sheet (bright brass helmet with porthole). The bird in the scene reference wears a darker brown helmet with goggles and a snorkel pipe. I went between the two with a bronze-brown brass; it is still more golden than the scene reference. The cheer wings read a little like scallop fans.\n\n7. The sea bed is less empty but the sand line sits at about y = 520 (the contract ground line), higher than the reference's, so there is more sand in the picture. The drums have plain end caps, and the wreck is now so dark it nearly disappears against the rise behind it.\n\n8. Far layers: the reference's mid layers are a touch paler and hazier with finer tracery, and it has a bright haze behind the arcade that I did not reproduce. The small temple, tholos and citadel were left as they were.\n\n9. Light shafts are stronger but still softer-edged and fewer than the reference's. No new fish were added.",
+  "msPerFrame": 0.78,
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis-r3/final-open.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis-r3/final-mixed.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis-r3/final-windup.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis-r3/side-by-side.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis-r3/poses.png"
+  ]
+ },
+ {
+  "scores": [
+   {
+    "metric": "composition matches the reference",
+    "score": 7.5,
+    "evidence": "Same layout: perch column lower left, tower on the right edge, open water between, galley + trident + sea-god head on white sand, dark coral silhouettes in the corners, palazzo / temple / tholos / stepped citadel behind. Differences: the tower's lower third (y 800-1220 px of the 720x1280 shot) is a plain grey brick plinth where the reference has marble storeys running down into a coral garden; the capital is upright, symmetric and about 190 px wide where the reference's is tilted and broken; there is one scallop where the reference has two giant ones and a third drum."
+   },
+   {
+    "metric": "palette and light",
+    "score": 7,
+    "evidence": "Teal water, pale marble, verdigris and the turquoise bell are right. Corals are a saturated orange-red (crown, tower corals) against the reference's dusty salmon. The middle haze band (arcade behind the column, y 880-1000) is mid-teal where the reference is near-white cyan, so the picture is more uniform and darker in the middle. Light shafts are hard-edged parallelograms with visible horizontal steps. Foreground silhouettes are navy with shading; the reference's are near-black."
+   },
+   {
+    "metric": "flatness",
+    "score": 9,
+    "evidence": "Everything is in side elevation in parallel layers. The only depth cues are the elliptical end caps on the fallen drums and the galley's inner deck line, both of which the reference also has."
+   },
+   {
+    "metric": "ornament and pixel precision vs reference",
+    "score": 7,
+    "evidence": "Rich: wave frieze, shell keystones, dolphins in the spandrels, garland bands, tridents, quatrefoil arcade, postmarked bronze doors. But detail is drawn at 1 device px (marble cracks, thin outlines, sand dither) while the reference's pixel is about 2 device px, so it reads crisper and more vector-like than the reference. Moss clumps are one repeated olive pill shape (about 9 times). The sea-god's face is geometric and mask-like next to the reference's modelled face."
+   },
+   {
+    "metric": "tower reads as Atlantis, five openings clear",
+    "score": 6.5,
+    "evidence": "Dome, bell, frieze and bands are convincing down to the fifth opening. The five openings are obvious at a glance. But they are wide near-rectangles filling the shaft with 8 px pilasters, so the tower reads as a rack of dark panels rather than a marble wall with arched windows and sills. Below the openings it turns into a different building (grey brick)."
+   },
+   {
+    "metric": "courier",
+    "score": 6.5,
+    "evidence": "Brass helmet with porthole, green tunic, wave hem, shell clasp, satchel and sack match the pose sheet; grey head, orange beak and legs keep him a pigeon. All five poses read (cheer and release best). He stands about 68 px tall against about 88 px at reference scale, so he is still a weak second focus. In idle the grey body is nearly hidden: only one wing shows. In dismay he shrinks further and the beak is hard to find."
+   },
+   {
+    "metric": "readability for play",
+    "score": 8,
+    "evidence": "The cream letter reads clearly at (360,500) over mid-teal; the top 100 px are calm; shut doors (verdigris + red postmark) versus dark open holes are unmistakable. Faults: orange coral at (530-580, 740-800) and moss at (550-570, 510-530) stick out left of the tower face into the entry line of holes 5 and 2-3; hanging weed at x 695-715, y 330-400 crowds the right edge of the top opening."
+   },
+   {
+    "metric": "life and motion",
+    "score": 7.5,
+    "evidence": "Between live frames the shafts drift, weed sways on the tower and floor, motes and bubbles rise, two fish schools move, the bell glow pulses, the jellyfish and courier bob. Causes feel shared (current). The jellyfish carries a visible square glow patch about 60 px wide."
+   },
+   {
+    "metric": "paint cost",
+    "score": 9.5,
+    "evidence": "window.__scene.msPerFrame: 0.56 ms over 249 live frames; 1.0-1.4 ms on single static paints. No page errors."
+   }
+  ],
+  "overall": 7,
+  "findings": [
+   {
+    "severity": "major",
+    "where": "Tower below the fifth opening, x 545-720, y 800-1220 px (units x 272-360, y 400-520+)",
+    "problem": "A flat grey brick plinth about 420 px tall with a few weeds. It is the largest single difference from the reference, where pale marble storeys, bronze bands and pilasters run down into a dense coral garden on a low white ledge. It makes the tower read as two buildings.",
+    "fix": "Continue the marble shaft, pilasters and one more verdigris garland band down to about y 500 u; put a blind arched niche or shell relief in that storey (not an opening). Keep only a low ashlar ledge (about 20 u) at the bottom, and heap the coral garden on it: salmon branch coral, blue and rose brain corals, two tall kelp fronds, as in the reference at (540-768, 880-1090)."
+   },
+   {
+    "severity": "major",
+    "where": "The five openings, x 590-690 px, y 340-790",
+    "problem": "Each opening is a wide near-rectangle filling the shaft, with 8 px pilasters and tiny bright gold tridents squeezed beside it. The reference's signature (arched window with a moulded surround and sill in a broad marble wall, bronze trident inlays, wide fluted corner pilasters) is lost; it reads as a shelf of dark panels.",
+    "fix": "Keep the dark rectangle exactly on the contract. Outside it, draw a 2-3 u moulded marble surround with a semicircular arch head above the rectangle (a lunette with a shell or dark glass, inside the 46 u pitch) and a projecting sill slab below. Widen the left corner pilaster to 6-8 u with 3 flutes and a bronze collar. Recolour the tridents to muted bronze-verdigris and make them 2 px strokes."
+   },
+   {
+    "severity": "major",
+    "where": "Courier on the capital, (80-135, 845-940)",
+    "problem": "About 68 px tall; at the reference's scale he would be about 88 px. He is still the weakest focus (five critics have said so). In idle only one grey wing shows, so the pigeon is mostly helmet and tunic; in dismay he shrinks and the beak disappears against the helmet.",
+    "fix": "Draw him at 40-42 u tall, feet on the same line. Shorten the tunic by 2 u so grey belly and thighs show above the orange legs, and let the grey tail show behind. In dismay keep the helmet size, tilt it down and keep the orange beak outside the helmet outline."
+   },
+   {
+    "severity": "major",
+    "where": "Perch column capital, (15-205, 940-1060)",
+    "problem": "Upright, symmetric and about 190 px wide with clean outlined volutes and oval leaves: a tidy vector look, far wider than its shaft. The reference's is a tilted, broken Corinthian capital with chunky shaded acanthus and a chipped abacus.",
+    "fix": "Narrow it to about 75 u; break the abacus (chipped left corner, a crack, small barnacle clusters); replace the oval pills with 2-3 tiers of acanthus leaves with curled tips shaded in 3 marble tones; add 2 px dark under-shadows. Raise the right end of the abacus 2-3 u for the lean if the perch point allows; otherwise lean the shaft."
+   },
+   {
+    "severity": "major",
+    "where": "Sand floor and fallen drums, y 1040-1240, e.g. dither fields at (200-330, 1090-1130) and (380-470, 1170-1200)",
+    "problem": "Checkerboard dither of single device pixels. This breaks the cluster law (no lone pixels) and looks unlike the reference's flat sand shapes with stepped edges.",
+    "fix": "Remove all dither. Paint the sand as 3-4 flat tones in long horizontal lens shapes with 2 px stepped edges, plus a few 2x4 px ripple clusters near objects."
+   },
+   {
+    "severity": "major",
+    "where": "Whole picture, most visible in marble cracks on the tower (x 570-590), capital outlines, courier outline",
+    "problem": "Mixed pixel density. Many strokes are 1 device px (half unit) while the reference's pixel is about 1 unit. The result is finer and crisper than the reference, so it is easy to tell which is which.",
+    "fix": "Use 1 unit (2 px) as the minimum mark for outlines, cracks and ornament on the tower, perch, head and courier. Keep half-unit only for anti-jag steps on curves."
+   },
+   {
+    "severity": "minor",
+    "where": "Moss and weed clumps: (535-640, 130-170), (540-660, 285-310), (665-720, 285-310), (555-600, 795-820), (675-715, 795-820), (605-640, 900-920)",
+    "problem": "One repeated olive pill-shaped blob with identical drips. It reads as a sticker, and the olive is more yellow than the reference's dark sea-green.",
+    "fix": "Draw 3-4 different irregular silhouettes (ragged top edge, uneven drips of different lengths) in two greens, the darker being the reference's blue-green kelp. Cut the count on the shaft to about half and gather them at the bell ledge and base."
+   },
+   {
+    "severity": "major",
+    "where": "Left face of the tower: coral at (530-580, 740-800), moss at (550-570, 510-530), purple bud at (570-585, 690-705)",
+    "problem": "Growth sticks out left of x = 296 u into the line where letters enter holes 5 and 2-3. It muddies where the entry face is.",
+    "fix": "Keep everything left of x 296 u clear between y 170 u and 400 u; move this coral to the bell ledge or the base garden."
+   },
+   {
+    "severity": "minor",
+    "where": "Corals: head's crown (420-555, 985-1050), tower corals at (540-580, 230-290), (660-710, 105-150), (565-640, 960-1040)",
+    "problem": "Saturated orange-red. They are the loudest colour in the picture, compete with the bell and the postmarks, and differ from the reference's dusty salmon-pink with darker shading.",
+    "fix": "Shift to a muted salmon (about #d98a78 light, #b0605a shade) with a 2 px dark edge. Keep full red only for the door postmarks."
+   },
+   {
+    "severity": "minor",
+    "where": "Sea-god head, (415-580, 1040-1195)",
+    "problem": "The face is geometric and mask-like (flat blank eyes, straight nose bar, symmetric locks) and bluer and darker than the reference's pale marble; it sits upright where the reference's is three-quarter sunk and leaning.",
+    "fix": "Use the tower's marble ramp (pale blue-white lights). Model brow shadow, cheek and nose wedge with 3 tones; give the beard 5-6 wavy locks of uneven length. Bury the lower beard in a sand lens. Add the second large scallop to its right and one more half-buried drum in front."
+   },
+   {
+    "severity": "minor",
+    "where": "Jellyfish beside the courier, around (155-215, 845-910)",
+    "problem": "A square lighter patch is visible around it: an emissive glow drawn as a rectangle.",
+    "fix": "Draw the glow as 2-3 stepped concentric rounded shapes or drop it; make the jellyfish itself about 1.5x larger with a bright bell, as in the reference."
+   },
+   {
+    "severity": "minor",
+    "where": "Light shafts, x 0-580, y 80-900",
+    "problem": "Hard-edged parallelograms with visible horizontal alpha steps; the edges cut straight across the far buildings.",
+    "fix": "Give each shaft a second, fainter outer band 3-4 u wider for a two-step edge, vary the widths more (one broad, two thin), and fade them out by y 380 u."
+   },
+   {
+    "severity": "minor",
+    "where": "Middle distance behind the column, the arcade at (235-410, 880-1000) and the left palazzo (0-130, 480-900)",
+    "problem": "Mid-teal throughout. The reference has a luminous near-white haze layer here that separates the perch from the far city and gives the picture its glow.",
+    "fix": "Lighten the nearest far layer below y 420 u by one step toward pale cyan, keeping the band above y 400 u (the letters' space) as it is."
+   },
+   {
+    "severity": "minor",
+    "where": "Foreground silhouettes, bottom corners (0-240, 1040-1280) and (600-720, 1010-1280)",
+    "problem": "Navy with visible lighter facets; the right coral's branches overlap the tower base and the purple and blue corals. The reference's are near-black with only faint facets, and frame the picture harder.",
+    "fix": "Darken to near-black (about #0c1820) with a single slightly lighter facet tone; lower the right silhouette about 15 u so it does not cover the base garden."
+   }
+  ],
+  "summary": "Overall 7, and only just: a viewer would say \"same picture, same style\", but would pick the reference at once, so it is not an 8. No blockers.\n\nStrong points: the far city (palazzo, temple, tholos, stepped citadel with light points), the bell storey and dome, the shut bronze doors with postmarks, and readability for play. Flatness is clean. Paint cost is 0.56 ms per live frame, with no page errors.\n\nWhat still separates it from the reference, in order of visibility:\n1. **Tower base:** the lower third is a plain grey brick plinth instead of marble storeys running into a coral garden.\n2. **Openings:** the five holes read as a rack of dark panels with thin pilasters, not arched windows with surrounds and sills in a marble wall.\n3. **Courier:** still about 77% of reference size, and in idle little pigeon shows.\n4. **Capital:** too wide, too tidy and vector-like; the reference's is tilted and broken.\n5. **Pixel grain:** sand dither and many 1-device-pixel strokes make it finer than the reference's grain.\n6. **Colour:** corals are too saturated; moss is one repeated blob.\n\nPixel-art laws broken:\n- **Clusters, no lone pixels:** broken by the sand and drum dither and the 1 px marble cracks.\n- **Emissive accents each light something:** broken by the jellyfish's square glow patch.\n- **70/30 calm to detail:** the picture as a whole holds, but the brick plinth is calm that is empty, while the bell ledge is overcrowded.\n- **Texture follows structure:** the repeated moss pills ignore the ledges they sit on.\n- **Far things fewer and larger; motion in held steps from shared causes:** both appear to hold.\n\nScreenshots and side-by-side crops are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-critic-atlantis-r3 (open-idle.png, mixed-cheer.png, shut-dismay.png, windup.png, release.png, live-a.png, live-b.png, c-tower-top.png, c-tower-bot.png, c-courier.png, c-ground.png, c-far.png, c-poses.png). Nothing under /Users/xiaoxuansu/second-guess was edited."
+ },
+ {
+  "done": [
+   "Tower base (major): the grey brick plinth is gone. The marble shaft, corner pilasters and a third bronze collar now run down to y 484; under the fifth opening there is a tall garland band and a blind storey with a shell-headed niche (not an opening) between two large inlaid tridents. Only a low ashlar ledge (top at y 490) remains, with the coral garden on it: salmon branch coral, blue, rose and violet brain corals, six live kelp fronds, hanging weed.",
+   "Openings (major, partly): each dark rectangle is still exactly on the contract (x 296, 47 x 40, head rounded by 4 u). Outside it there is now a 3 u white marble surround with a 1 u dark edge, a projecting sill slab, a 4 u bronze band with verdigris swags and a shell boss in each gap, a 9 u pilaster with three flutes, and tridents redrawn as 1 u strokes in dull bronze.",
+   "Entry face (major): nothing grows left of x 296 between y 170 and 400 any more. The coral, moss and bud on the left face were removed or moved to the bell ledge and the base garden; the weed hanging by the top opening's right edge now ends at about y 168.",
+   "Courier (major): drawn about 54 u tall (was 47), measured against the reference's roughly 55 u, feet on the same line. Tunic shortened 2 u so grey belly and thighs show above the orange legs; 1 u dark outline; no mark thinner than 1 u. Dismay no longer shrinks him and the beak hangs clear outside the helmet. All five poses checked in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis-r3/poses.png.",
+   "Perch capital (major): rebuilt at 1 u grain and narrowed to about 83 u (was 95). The slab has a broken left corner, a crack, a bite and barnacles; smaller thick volutes; two tiers of chunky acanthus with curled tips and dark under-shadows. The whole capital is sheared in 6 u strips so it tips down to the right, staying level under his feet at (54, 470); the lantern moved to stand on the raised end. Shaft narrowed from 52 u to 42 u.",
+   "Sand (major): all checker dither removed. The bed is flat tone steps with 2 u stepped edges, flat lens-shaped drifts and shadow pools, and ripple clusters 2 to 4 u long instead of lone pixels.",
+   "Pixel grain (major, partly): the shared outline is now 1 u (galley, trident, drums, head, shells, perch, lantern, bell, tower growth, courier). Tower pilasters, bands, collars, cracks, marble clouds and tridents were rewritten with 1 u as the smallest mark.",
+   "Moss (minor): one painter now gives each clump its own ragged top edge and uneven strands, in two greens (olive and dark blue-green kelp); the count on the shaft is cut and clumps are gathered at the dome, bell ledge and base.",
+   "Corals (minor): all tower corals and the sea-god's crown changed from orange-red to muted salmon (#c9796a / #e6a892) with a dark edge; branches thinned. Full red is kept only for the postmarks.",
+   "Sea-god head (minor, partly): repainted in the pale marble ramp; six beard locks of uneven length, thicker and wavier; the beard is buried deeper in a sand drift; the large scallop moved to its right where it shows; a third half-buried drum added in front.",
+   "Jellyfish (minor): the square glow patch is gone (the glow is three stepped round shapes) and the jellyfish is about 1.5x larger with a bright bell.",
+   "Light shafts (minor): each is a baked sprite with a bright core inside a fainter band 4 u wider, fading smoothly with no horizontal steps, all ending by y 380; widths now vary (one broad at 40 u, two thin at 7 u).",
+   "Middle haze (minor): a pale cyan haze in four steps lies over the far city from y 428 to the sand, and the near viaduct and its arches are lighter; the band above y 400 where letters fly is unchanged.",
+   "Foreground silhouettes (minor): darkened to near-black with one faint facet tone; the right group lowered 14 u so it no longer covers the base garden.",
+   "Checks: type check is clean for my files (only the known errors in src/proto/art/cast.ts remain); no page errors; paint cost 1.2 to 1.4 ms per frame in headless Chrome without GPU, static and live (the same setup measured 1.7 ms before this pass).",
+   "Files edited, all under /Users/xiaoxuansu/second-guess/src/proto/scenes/: atlantis.ts, atlantisTower.ts, atlantisBack.ts, atlantisKit.ts, atlantisCourier.ts, atlantisHead.ts. Nothing else touched, nothing committed. Pre-pass copies are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis-r3/bak2."
+  ],
+  "notDone": [
+   "Arch head (lunette) above each opening: not possible inside the contract. The gap between openings is 6 u, and an earlier critic rejected arches that eat the corners of the opening. Only the blind niche in the base storey shows the reference's true window proportion.",
+   "Sea-god face modelling: it is still frontal and symmetric. Palette, beard and burial changed, but the brow, cheek and nose planes were not redrawn as a three-quarter view.",
+   "Half-unit detail remains in parts I did not rewrite: dome ribs, cornice wave frieze, corbel arches, galley planking, the shut bronze doors, the far city.",
+   "The courier's size was not tried in the game page. STATUS.md says the page already draws every courier 1.5x, so whoever wires Atlantis in should check the combined size and the breath bubbles.",
+   "No fresh critic score for this pass."
+  ],
+  "selfCritique": "Where it still differs from the locked reference, most visible first:\n\n1. **Openings.** The contract makes them 47 u wide by 40 u tall with 6 u between, against the reference's roughly 22 u wide arched windows in a broad wall. The shaft still reads as five wide dark panels with thin white frames. The bands between them are 4 u strips, where the reference has broad bronze bands, and the tridents are small because only 6 u of wall is left beside each opening.\n2. **Sea-god head.** Still a frontal mask. The reference's is turned, leaning and softly modelled, with a fuller beard.\n3. **Sand.** Clean now, but paler and more even than the reference, which has stronger blue shadow shapes and a brighter white foreground. The flat shadow pools under objects have hard elliptical edges.\n4. **Perch.** The capital is chunky, broken and tilted, but its leaves are blockier than the reference's carved acanthus, and the shaft is still wider (42 u against about 35 u) and less weathered.\n5. **Base garden.** The branch coral is stiffer and more tree-like than the reference's. The reference also has a large feathery olive frond that I only approximate with swaying kelp.\n6. **Blind niche.** It is my invention to fill the storey the contract leaves below the fifth opening. It is mid-teal with a trident relief so it will not be mistaken for a sixth hole; the reference has a real window there.\n7. **Courier.** His helmet is brighter and more golden than the scene reference's brown one (it follows the pose sheet). The dismay beak is rather long.\n8. **Haze.** It is drawn as four flat steps with toothed edges, so faint horizontal lines can be seen across the far buildings.\n9. **Right foreground.** The silhouette coral still crosses part of the scallop and the ashlar ledge (the reference's does something similar).\n10. **Mixed grain.** The dome, frieze, galley and far city were not converted to 1 u marks.",
+  "msPerFrame": 1.37,
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis-r3/final2-open.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis-r3/final2-mixed.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis-r3/final2-windup.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis-r3/side-by-side2.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis-r3/poses.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/scene-atlantis-r3/live2.png"
+  ]
+ }
+]

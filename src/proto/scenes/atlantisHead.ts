@@ -7,7 +7,7 @@ import type { Ctx } from '../art/base';
 import { B, disc, poly, stroke } from './atlantisKit';
 import type { P } from './atlantisKit';
 
-const S = { white: '#d2f1ee', lite: '#a9dcdb', mid: '#82c0c4', shade: '#5fa0aa', dark: '#42808f', deep: '#285b6d', pit: '#1b4558' };
+const S = { white: '#eef9f6', lite: '#cde8e7', mid: '#a3ccd2', shade: '#79a8b5', dark: '#4f8298', deep: '#2f5a6e', pit: '#1c4157' };
 type Tone = { base: string; hi: string; lo: string };
 const LIT: Tone = { base: S.lite, hi: S.white, lo: S.mid };
 const MIDT: Tone = { base: S.mid, hi: S.lite, lo: S.shade };
@@ -18,7 +18,7 @@ const FX = 32; // the middle of the face; the hair spreads further on the right,
 
 /** The beard's locks: [x at the chin line, length, tone, phase]. */
 const LOCKS: readonly (readonly [number, number, Tone, number])[] = [
-  [11, 24, LIT, 0.4], [18.5, 33, LIT, 2.1], [26.5, 40, LIT, 3.6], [34.5, 42, MIDT, 0.9], [42.5, 38, MIDT, 2.6], [50, 31, SHD, 4.4], [56.5, 23, SHD, 1.2],
+  [11, 22, LIT, 0.4], [19.5, 37, LIT, 2.1], [28.5, 30, LIT, 3.6], [36.5, 43, MIDT, 0.9], [45.5, 33, MIDT, 2.6], [54, 25, SHD, 4.4],
 ];
 /** The hair at each side: [x at the temple, top, length, tone, phase, drift outward]. */
 const HAIR: readonly (readonly [number, number, number, Tone, number, number])[] = [
@@ -32,9 +32,9 @@ export const paintHead = (c: Ctx) => {
   const OX = HEAD.x;
   const OY = HEAD.y;
   const g = (pts: readonly P[], col: string) => poly(c, pts.map(([x, y]): P => [OX + x + sh(y), OY + y]), col, 0.5);
-  const b = (x: number, y: number, w: number, h: number, col: string) => B(c, OX + x + sh(y), OY + y, w, h, col);
+  const b = (x: number, y: number, w: number, h: number, col: string) => B(c, OX + x + sh(y), OY + y, w, h >= 1 || w > 1.5 ? h : 1, col);
   const d = (x: number, y: number, rx: number, ry: number, col: string) => disc(c, OX + x + sh(y), OY + y, rx, ry, col, 0.5);
-  const s = (x0: number, y0: number, x1: number, y1: number, w: number, col: string) => stroke(c, OX + x0 + sh(y0), OY + y0, OX + x1 + sh(y1), OY + y1, w, col, 0.5);
+  const s = (x0: number, y0: number, x1: number, y1: number, w: number, col: string) => stroke(c, OX + x0 + sh(y0), OY + y0, OX + x1 + sh(y1), OY + y1, Math.max(1, w), col, 0.5);
   /** A thick waving lock falling from x0, y0: lit edge on the left, shaded edge on the right, a dark gap all round. */
   const lock = (x0: number, y0: number, len: number, w0: number, k: Tone, ph: number, drift: number, pull: number, wave = 2.4) => {
     const at = (q: number) => x0 + drift * q + (FX + 2 - x0) * pull * (q / len) + Math.sin(q * 0.2 + ph) * wave * Math.min(1, q / 7);
@@ -47,9 +47,9 @@ export const paintHead = (c: Ctx) => {
           continue;
         }
         b(x - w / 2, y0 + q, w, 0.5, k.base);
-        b(x - w / 2, y0 + q, 1.5, 0.5, k.hi);
-        b(x + w / 2 - 1.5, y0 + q, 1.5, 0.5, k.lo);
-        if (w > 4.5 && Math.floor(q / 4) % 2 === 0) b(x + 0.5, y0 + q, 0.5, 0.5, k.lo);
+        b(x - w / 2, y0 + q, 2, 0.5, k.hi);
+        b(x + w / 2 - 2, y0 + q, 2, 0.5, k.lo);
+        if (w > 5.5 && Math.floor(q / 5) % 2 === 0) b(x, y0 + q, 1, 0.5, k.lo);
       }
     }
   };
@@ -63,7 +63,7 @@ export const paintHead = (c: Ctx) => {
   /* the beard: a dark ground cut into thick locks that draw together as they fall */
   g([[7, 46], [58, 46], [61, 60], [57, 74], [49, 84], [39, 91], [27, 91], [16, 83], [8, 72], [5, 58]], S.deep);
   for (let i = 0; i < 6; i++) lock(14 + i * 7.6, 54, 28 + (2.5 - Math.abs(i - 2.5)) * 5, 6, BACK, i * 1.7 + 1, 0, 0.3);
-  for (const [x, len, k, ph] of LOCKS) lock(x, 52, len, 7.5, k, ph, 0, 0.34);
+  for (const [x, len, k, ph] of LOCKS) lock(x, 52, len, 9, k, ph, 0, 0.3, 3);
 
   /* the face: an oval, its near side full in the light, its far side falling into shade */
   d(FX, 36, 20.5, 24.5, S.deep);
@@ -155,9 +155,9 @@ export const paintHead = (c: Ctx) => {
   for (let i = 0; i < 4; i++) b(70 - i * 0.5, 36 + i * 7, 2.5, 1.5, '#4a6e4a');
 
   /* the crown: a bronze band gone green, bowed over the brow, with thick red coral standing up from it like tines */
-  const red = '#d9654f';
-  const pink = '#f4a58c';
-  const dark = '#9c4034';
+  const red = '#c9796a';
+  const pink = '#e6a892';
+  const dark = '#9a5048';
   const bandY = (x: number) => 11.5 - Math.sin(((x - 6) / 60) * Math.PI) * 5.5;
   const tine = (x: number, h: number, lean: number) => {
     const y = bandY(x) + 1;

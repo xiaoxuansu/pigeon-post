@@ -1,6 +1,6 @@
 // The courier in Atlantis: the grey carrier pigeon in a round bronze-brass diving helmet with a porthole (his face and
 // orange beak show through it), a brass collar, a seaweed-green tunic with a wave hem and a shell clasp, a satchel.
-// He is stocky and about 46 units tall, wings folded at rest (they open only to throw and to cheer).
+// He is stocky and about 54 units tall, as large against the perch as the locked scene shows him, wings folded at rest (they open only to throw and to cheer).
 // Five poses, each baked once (two or three frames) with a dark outline. Reference: refs/locked/courier_atlantis_poses.png.
 import { canvasOf } from '../art/base';
 import type { Ctx } from '../art/base';
@@ -44,10 +44,12 @@ const K = {
   seal: '#c8371b',
 };
 
-const OX = 42;
-const OY = 68;
-const SW = 88;
-const SH = 74;
+/** The figure is laid out on a 47-unit model and painted this much larger; no mark comes out thinner than a unit. */
+const S = 1.15;
+const OX = 50;
+const OY = 80;
+const SW = 106;
+const SH = 90;
 
 type Brush = {
   b: (x: number, y: number, w: number, h: number, col: string) => void;
@@ -61,12 +63,12 @@ type Brush = {
 const brush = (c: Ctx, ox: number, oy: number, mono?: string): Brush => ({
   b: (x, y, w, h, col) => {
     c.fillStyle = mono ?? col;
-    c.fillRect(Math.round((ox + x) * 2) / 2, Math.round((oy + y) * 2) / 2, Math.round(w * 2) / 2, Math.round(h * 2) / 2);
+    c.fillRect(Math.round((ox + x * S) * 2) / 2, Math.round((oy + y * S) * 2) / 2, Math.max(1, Math.round(w * S * 2) / 2), Math.max(1, Math.round(h * S * 2) / 2));
   },
-  d: (cx, cy, rx, ry, col) => disc(c, ox + cx, oy + cy, rx, ry, mono ?? col, 0.5),
-  g: (pts, col) => poly(c, pts.map(([x, y]): P => [ox + x, oy + y]), mono ?? col, 0.5),
-  s: (x0, y0, x1, y1, w, col) => stroke(c, ox + x0, oy + y0, ox + x1, oy + y1, w, mono ?? col, 0.5),
-  r: (cx, cy, r, th, col) => ring(c, ox + cx, oy + cy, r, th, mono ?? col, 0.5),
+  d: (cx, cy, rx, ry, col) => disc(c, ox + cx * S, oy + cy * S, rx * S, ry * S, mono ?? col, 0.5),
+  g: (pts, col) => poly(c, pts.map(([x, y]): P => [ox + x * S, oy + y * S]), mono ?? col, 0.5),
+  s: (x0, y0, x1, y1, w, col) => stroke(c, ox + x0 * S, oy + y0 * S, ox + x1 * S, oy + y1 * S, Math.max(1, Math.round(w * S * 2) / 2), mono ?? col, 0.5),
+  r: (cx, cy, r, th, col) => ring(c, ox + cx * S, oy + cy * S, r * S, Math.max(1, th * S), mono ?? col, 0.5),
 });
 
 /** lean: the body's shift; hx, hy: the head's shift on top of it; hop: how high he jumps on the second frame. */
@@ -76,7 +78,7 @@ const RIG: Record<Pose, Rig> = {
   windup: { lean: -2, hx: -1, hy: 0.5, hop: 0 },
   release: { lean: 3, hx: 2.5, hy: 1.5, hop: 0 },
   cheer: { lean: 0, hx: 0, hy: -1, hop: 3 },
-  dismay: { lean: 1, hx: 2.5, hy: 5, hop: 0 },
+  dismay: { lean: 1, hx: 3, hy: 2.5, hop: 0 },
 };
 
 /** An open wing: a fan of n long overlapping feathers from the shoulder (x, y), the middle one pointing at (tx, ty). */
@@ -150,7 +152,7 @@ const letter = (p: Brush, x: number, y: number) => {
 
 const figure = (p: Brush, pose: Pose, frame: number) => {
   const { lean, hx, hy, hop } = RIG[pose];
-  const T = pose === 'cheer' ? -hop * frame : pose === 'dismay' ? 1.5 : 0; // offset of everything above the legs
+  const T = pose === 'cheer' ? -hop * frame : pose === 'dismay' ? 0.5 : 0; // offset of everything above the legs
   const breathe = pose === 'idle' ? (frame === 1 ? 0.5 : 0) : pose === 'dismay' ? frame * 0.5 : 0;
   const blink = pose === 'idle' && frame === 2;
   const L = lean;
@@ -208,31 +210,33 @@ const figure = (p: Brush, pose: Pose, frame: number) => {
     leg(L + 4, 4, -8);
   }
 
-  /* the tunic: a stocky rounded body, flaring a little to the hem */
+  /* the grey belly and thighs showing under the short tunic */
   const B0 = breathe;
+  p.d(L, -8.5 + T, 9.5, 5, K.greyDark);
+  p.d(L - 0.5, -9 + T, 8.5, 4.5, K.grey);
+  p.d(L + 2, -8 + T, 5, 3, K.greyLite);
+  p.b(L - 0.5, -6 + T, 1, 2, K.greyDark);
+
+  /* the tunic: a stocky rounded body, flaring a little to the hem, cut short above the thighs */
   p.d(L, -19.5 + T + B0, 10.5, 8, K.green);
-  p.g([[L - 10, -21 + T], [L + 10, -21 + T], [L + 11.5, -6 + T], [L - 11.5, -6 + T]], K.green);
+  p.g([[L - 10, -21 + T], [L + 10, -21 + T], [L + 11.5, -8.5 + T], [L - 11.5, -8.5 + T]], K.green);
   p.d(L + 3, -19.5 + T, 5.5, 6, K.greenLite);
   p.d(L + 2, -18.5 + T, 5, 5.5, K.green);
-  p.g([[L + 7, -23 + T], [L + 10, -21 + T], [L + 11.5, -6 + T], [L + 8, -6 + T]], K.greenDark);
+  p.g([[L + 7, -23 + T], [L + 10, -21 + T], [L + 11.5, -8.5 + T], [L + 8, -8.5 + T]], K.greenDark);
   // folds falling from the belt
-  p.b(L - 6, -15 + T, 0.5, 5, K.greenDark);
-  p.b(L - 1.5, -15 + T, 0.5, 5.5, K.greenDark);
-  p.b(L + 3, -15 + T, 0.5, 4.5, K.greenDark);
-  p.b(L - 1, -15 + T, 0.5, 4, K.greenLite);
-  p.b(L + 3.5, -15 + T, 0.5, 3.5, K.greenLite);
+  p.b(L - 6, -15 + T, 1, 3, K.greenDark);
+  p.b(L - 1.5, -15 + T, 1, 3, K.greenDark);
+  p.b(L + 3.5, -15 + T, 1, 2.5, K.greenLite);
   // the hem: a band of sea-green with a running wave of foam
-  p.b(L - 11.5, -10.5 + T, 23, 4.5, K.hem);
-  p.b(L - 11.5, -11 + T, 23, 0.5, K.greenDeep);
+  p.b(L - 11.5, -12.5 + T, 23, 4.5, K.hem);
+  p.b(L - 11.5, -13 + T, 23, 0.5, K.greenDeep);
   for (let i = 0; i < 5; i++) {
     const x = L - 11 + i * 4.6;
-    p.b(x, -7.5 + T, 4.5, 1, K.foam);
-    p.b(x + 1.5, -8.5 + T, 2.5, 1, K.foam);
-    p.b(x + 1, -9.5 + T, 2, 1, K.foam);
-    p.b(x + 0.5, -9 + T, 1, 0.5, K.foam);
+    p.b(x, -9.5 + T, 4.5, 1, K.foam);
+    p.b(x + 1.5, -10.5 + T, 2.5, 1, K.foam);
+    p.b(x + 1, -11.5 + T, 2, 1, K.foam);
   }
-  p.b(L - 11.5, -6.5 + T, 23, 0.5, K.foam);
-  p.b(L + 8.5, -10.5 + T, 3, 4, '#1f6f6c');
+  p.b(L + 8.5, -12.5 + T, 3, 3.5, '#1f6f6c');
   // belt
   p.b(L - 10.5, -16.5 + T, 21, 2, K.leatherDark);
   p.b(L - 10.5, -16.5 + T, 21, 0.5, K.leather);
@@ -320,8 +324,8 @@ const figure = (p: Brush, pose: Pose, frame: number) => {
   }
   // the beak pokes out through the porthole: out to the right at rest, hanging when he is downcast
   if (pose === 'dismay') {
-    p.g([[px + 3, py + 1], [px + 8.5, py + 2.5], [px + 7.5, py + 8], [px + 3.5, py + 4.5]], K.beak);
-    p.g([[px + 3, py + 3], [px + 5.5, py + 4], [px + 7.5, py + 8], [px + 3.5, py + 4.5]], K.beakDark);
+    p.g([[px + 3, py + 0.5], [px + 11.5, py + 5.5], [px + 9.5, py + 9.5], [px + 3, py + 5]], K.beak);
+    p.g([[px + 3, py + 3], [px + 8, py + 6.5], [px + 9.5, py + 9.5], [px + 3, py + 5]], K.beakDark);
   } else {
     p.g([[px + 3, py - 0.5], [px + 10, py + 2], [px + 3, py + 4.5]], K.beak);
     p.g([[px + 3, py + 2], [px + 10, py + 2], [px + 3, py + 4.5]], K.beakDark);
@@ -354,7 +358,7 @@ const figure = (p: Brush, pose: Pose, frame: number) => {
 };
 
 const cache = new Map<string, HTMLCanvasElement>();
-const OUTLINE: readonly P[] = [[-0.5, 0], [0.5, 0], [0, -0.5], [0, 0.5]];
+const OUTLINE: readonly P[] = [[-1, 0], [1, 0], [0, -1], [0, 1], [-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]];
 
 const sprite = (pose: Pose, frame: number): HTMLCanvasElement => {
   const key = `${pose}${frame}`;
@@ -375,8 +379,8 @@ export const paintCourier = (c: Ctx, x: number, y: number, pose: Pose, t: number
   c.drawImage(sprite(pose, frame), Math.round((x - OX) * 2) / 2, Math.round((y - OY) * 2) / 2);
   // his breath leaves the helmet's valve as a string of bubbles
   const { lean, hx, hy } = RIG[pose];
-  const bx = x + lean + hx + 1;
-  const by = y - 47 + hy;
+  const bx = x + (lean + hx + 1) * S;
+  const by = y - (47 - hy) * S;
   for (let i = 0; i < 3; i++) {
     const life = (t * 0.45 + i / 3) % 1;
     const r = 0.5 + life * 1.5;
