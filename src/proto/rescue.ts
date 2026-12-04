@@ -7,6 +7,14 @@ import { PAL, R, hash, unitContext } from './art/base';
 import type { Ctx } from './art/base';
 import { paintLetter, paintPigeon } from './art/cast';
 import { text7, text7Edged, width7 } from './art/font7';
+import { scene as changanScene } from './scenes/changan';
+import { scene as lagoonScene } from './scenes/lagoon';
+import { scene as moonScene } from './scenes/moon';
+import type { Pose, Scene } from './scenes/types';
+
+// the painted place behind the play: a post tower of the place, its ground, its far layers, and the courier in its dress
+const SCENES: Partial<Record<WorldId, Scene>> = { earth: changanScene, sea: lagoonScene, moon: moonScene };
+const art = (): Scene | undefined => SCENES[world.id];
 
 const canvas = document.getElementById('rescue');
 if (!(canvas instanceof HTMLCanvasElement)) throw new Error('no canvas');
@@ -641,10 +649,17 @@ const drawHole = (i: number, lit: boolean) => {
   const h = RACK.pitch - RACK.gap;
   const jolt = time - (knockAt[i] ?? -9) < 0.25 ? Math.sin((time - (knockAt[i] ?? 0)) * 70) * 2.5 : 0;
   const x = RACK.x + jolt;
-  R(c, x, y, RACK.w - 5, h, '#17121c');
-  R(c, x, y + h - 3, RACK.w - 5, 3, 'rgba(255,255,255,0.08)');
   const since = time - (doorAt[i] ?? -9);
   const [lo, hi] = mouthOf(world.id, i);
+  const sc = art();
+  if (sc) {
+    // the place paints its own window: lit and inviting when open, its own door with a postmark when shut
+    sc.hole(c, i, !doorShut[i], Math.max(0, since), time);
+    if (doorShut[i]) return;
+  } else {
+    R(c, x, y, RACK.w - 5, h, '#17121c');
+    R(c, x, y + h - 3, RACK.w - 5, 3, 'rgba(255,255,255,0.08)');
+  }
   if (doorShut[i]) {
     // the door swings shut over the letter, with a postmark on it
     const s = Math.min(1, since / 0.16);
@@ -661,7 +676,7 @@ const drawHole = (i: number, lit: boolean) => {
   }
   // an open hole is lit inside, so open against shut is a difference of brightness
   const fresh = since < 0.5;
-  c.globalAlpha = fresh ? 0.9 : 0.34 + 0.1 * Math.sin(time * 4 + i);
+  c.globalAlpha = sc ? (fresh ? 0.6 * (1 - since / 0.5) : 0) : fresh ? 0.9 : 0.34 + 0.1 * Math.sin(time * 4 + i);
   R(c, x, lo, RACK.w - 5, hi - lo, fresh ? '#fff3c4' : '#ffb347');
   c.globalAlpha = 1;
   if (world.id === 'earth' && lo > y) {
@@ -723,11 +738,13 @@ const drawHole = (i: number, lit: boolean) => {
 const drawTower = (lit: number) => {
   const k = skin();
   const bottom = RACK.top + RACK.holes * RACK.pitch;
-  R(c, RACK.x, bottom, RACK.w, GROUND - bottom, k.woodDark); // the stone foot
-  R(c, RACK.x, bottom, RACK.w, 3, k.wood);
-  R(c, RACK.x - 3, RACK.top - 8, RACK.w + 6, 8, k.woodDark); // the cap
-  R(c, RACK.x - 5, RACK.top - 11, RACK.w + 10, 4, k.wood);
-  R(c, RACK.x, RACK.top, RACK.w, bottom - RACK.top, k.wood);
+  if (!art()) {
+    R(c, RACK.x, bottom, RACK.w, GROUND - bottom, k.woodDark); // the stone foot
+    R(c, RACK.x, bottom, RACK.w, 3, k.wood);
+    R(c, RACK.x - 3, RACK.top - 8, RACK.w + 6, 8, k.woodDark); // the cap
+    R(c, RACK.x - 5, RACK.top - 11, RACK.w + 10, 4, k.wood);
+    R(c, RACK.x, RACK.top, RACK.w, bottom - RACK.top, k.wood);
+  }
   for (let i = 0; i < HOLES; i++) drawHole(i, lit === i);
 };
 
@@ -806,10 +823,13 @@ const drawForce = () => {
       R(c, BRAZIER.x0 + 4 + hash(i, 12) * (BRAZIER.x1 - BRAZIER.x0 - 8) + Math.sin(time * 5 + i) * 2, GROUND - 16 - ky * (GROUND - BRAZIER.top - 16), 2, 7, i % 3 ? '#ffe2a8' : '#ff8a3c');
     }
     c.globalAlpha = 1;
-    R(c, bx - 16, GROUND - 12, 32, 8, '#3d2a22');
-    R(c, bx - 12, GROUND - 4, 4, 4, '#3d2a22');
-    R(c, bx + 8, GROUND - 4, 4, 4, '#3d2a22');
-    for (let i = 0; i < 5; i++) R(c, bx - 13 + i * 6, GROUND - 14 - ((Math.floor(time * 9) + i * 2) % 4) * 2, 4, 6, i % 2 ? '#ffd27a' : '#ff8a3c');
+    if (!art()) {
+      // the painted scene has its own brazier standing under this column
+      R(c, bx - 16, GROUND - 12, 32, 8, '#3d2a22');
+      R(c, bx - 12, GROUND - 4, 4, 4, '#3d2a22');
+      R(c, bx + 8, GROUND - 4, 4, 4, '#3d2a22');
+      for (let i = 0; i < 5; i++) R(c, bx - 13 + i * 6, GROUND - 14 - ((Math.floor(time * 9) + i * 2) % 4) * 2, 4, 6, i % 2 ? '#ffd27a' : '#ff8a3c');
+    }
   } else if (world.id === 'sea') {
     const tide = tideAt(n, s);
     const soon = tideAt(n, s + 40);
@@ -847,6 +867,11 @@ const drawForce = () => {
 
 const drawBack = () => {
   const k = skin();
+  const sc = art();
+  if (sc) {
+    sc.back(c, time);
+    return;
+  }
   k.sky.forEach((col, i) => R(c, -10, (i * VH) / k.sky.length - 10, VW + 20, VH + 20, col));
   if (world.id === 'moon' || world.id === 'orbit') {
     for (let i = 0; i < 80; i++) R(c, hash(i, 1) * VW, hash(i, 2) * (world.id === 'orbit' ? VH : GROUND * 0.9), 1.5, 1.5, hash(i, 4) > 0.5 ? '#ffffff' : '#9fb0d0');
@@ -919,6 +944,15 @@ const drawCourier = () => {
     c.moveTo(-4, 292);
     c.quadraticCurveTo(x * 0.5, y + 26 + Math.sin(time) * 4, x - 4, y - 8);
     c.stroke();
+  }
+  // in orbit he keeps the pressure suit he wore on the Moon, until that map has a picture of its own
+  const sc = world.id === 'orbit' ? moonScene : art();
+  if (sc && world.id !== 'earth') {
+    // this place dresses him itself (diving hood, pressure suit): hand it the mood as a pose
+    const dancing = mood === 'dance' || (phase === 'done' && score.postmarks > 0 && time > doneAt + 0.5);
+    const pose: Pose = windup ? 'windup' : rel < 14 ? 'release' : dancing || (mood === 'cheer' && since < 0.5) ? 'cheer' : (mood === 'dismay' && since < 0.7) || (mood === 'flinch' && since < 0.45) ? 'dismay' : 'idle';
+    sc.courier(c, x, y - hop, pose, time);
+    return;
   }
   paintPigeon(c, { x, y: y - hop, facing, squash, lean, phase: 0, moving: false, grounded: !floating && hop < 1, mounted: false, charging: windup, kite: false, climbing: false, charge: windup ? 1 - gapLeft / 34 : 0, release: rel, vy: 0 });
   if (world.id !== 'earth') {
@@ -1162,6 +1196,8 @@ const draw = () => {
     R(c, b.x - b.size / 2, b.y - b.size / 2, b.size, b.size, b.col);
   }
   c.globalAlpha = 1;
+  // dark things in the bottom corners stand in front of the flight
+  art()?.front(c, time);
   if (time - word.t0 < 0.9) {
     const kk = (time - word.t0) / 0.9;
     const s = (word.big ? 3 : 2) + (kk < 0.12 ? 1 : 0);

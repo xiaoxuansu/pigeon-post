@@ -289,7 +289,7 @@ const far = (c: Ctx) => {
 
 /* ---------- the terrace, the brazier ---------- */
 
-const BRAZIER = { x: 180, y: GROUND };
+const BRAZIER = { x: 237, y: GROUND }; // under the column of hot air the rules use (src/game/rescue.ts BRAZIER, x 206 to 268)
 /** A lotus roundel cut in stone, as on the paving bricks of the Tang palaces: eight petals round a seed head. */
 const roundel = (c: Ctx, cx: number, cy: number, warm: boolean) => {
   disc(c, cx, cy, 8.5, '#3a2c34');
