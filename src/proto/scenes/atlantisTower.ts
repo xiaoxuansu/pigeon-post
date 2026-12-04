@@ -336,7 +336,7 @@ export const paintTower = (c: Ctx) => {
 
   /* ---- the dome: pale and glassy, ribbed, lit on its left shoulder; a bronze ball on top ---- */
   const DR = 34;
-  const DH = 22;
+  const DH = 19;
   dome(c, CX, CT, DR + 0.5, DH + 0.5, M.ink, 0.5);
   dome(c, CX, CT, DR, DH, '#b4dfe3', 0.5);
   for (let y = CT - DH; y < CT; y += 0.5) {
@@ -363,9 +363,9 @@ export const paintTower = (c: Ctx) => {
   B(c, CX - 5, CT - DH - 2, 10, 3, M.ink);
   B(c, CX - 4.5, CT - DH - 1.5, 9, 2, Z.bronze);
   B(c, CX - 4.5, CT - DH - 1.5, 9, 0.5, Z.lite);
-  disc(c, CX, CT - DH - 4, 3.5, 3.5, M.ink, 0.5);
-  disc(c, CX, CT - DH - 4, 3, 3, Z.bronze, 0.5);
-  disc(c, CX - 1, CT - DH - 5, 1.5, 1.5, Z.lite, 0.5);
+  disc(c, CX, CT - DH - 4, 3, 3, M.ink, 0.5);
+  disc(c, CX, CT - DH - 4, 2.5, 2.5, Z.bronze, 0.5);
+  disc(c, CX - 1, CT - DH - 5, 1, 1, Z.lite, 0.5);
 };
 
 /** The bell on its own, cast in pale sea-green metal that gives off light; hung at 0, 0 of a 26 x 26 sprite's top centre. */
@@ -414,12 +414,10 @@ export const paintTowerGrowth = (c: Ctx) => {
   bush(c, 334, LEDGE - 2, 12, 7, '#3f7fb8', '#7ab4e0', '#2a5688', 8);
   bush(c, 349, LEDGE - 3, 18, 11, '#a04f9e', '#d088c8', '#6c3274', 9);
   moss(c, 332, LEDGE + 2, 26, [[4, 14], [9, 24], [14, 9], [17, 40], [21, 52], [24, 30]], 10);
-  // tufts on the sills and bands, clear of the openings
-  moss(c, 284, holeTop(1) + OPEN.h + 1, 8, [[2, 7], [5, 12]], 31);
-  moss(c, 347, holeTop(2) + OPEN.h + 1, 9, [[3, 9], [6, 5]], 32);
-  moss(c, 276, holeTop(3) + OPEN.h + 1, 9, [[2, 10], [5, 18], [7, 7]], 33);
-  bush(c, 351, holeTop(0) + OPEN.h, 6, 3, '#e08a78', '#f8c0a8', '#b05a50', 34);
-  bush(c, 289, holeTop(2) + OPEN.h, 6, 3, '#6a5ab0', '#9a8ad8', '#463a80', 35);
+  // small tufts on the bands, clear of the openings
+  moss(c, 277, holeTop(1) + OPEN.h + 2, 7, [[2, 9], [5, 5]], 31);
+  moss(c, 354, holeTop(2) + OPEN.h + 2, 6, [[3, 7]], 32);
+  bush(c, 289, holeTop(3) + OPEN.h + 0.5, 6, 3, '#6a5ab0', '#9a8ad8', '#463a80', 35);
   // on the ledge under the lowest window, clear of the opening
   coral(c, 277, FOOT, 30, RED[0], RED[1], 25, 0.7, 4, 2.5);
   bush(c, 287, FOOT - 1, 11, 6, '#2f6f8a', '#5aa0b8', '#1f4a64', 11);
@@ -427,8 +425,7 @@ export const paintTowerGrowth = (c: Ctx) => {
   moss(c, 280, FOOT + 3, 18, [[4, 18], [9, 28], [13, 12]], 15);
   moss(c, 340, FOOT + 3.5, 16, [[4, 10], [10, 22]], 16);
   // growing from the sand against the plinth
-  coral(c, 286, 524, 56, RED[0], RED[1], 24, 0.6, 5, 2.5);
-  coral(c, 271, 526, 34, RED[0], RED[1], 26, 0.7, 4.5, 2.5);
+  coral(c, 300, 524, 40, RED[0], RED[1], 24, 0.6, 4.5, 2.5);
   bush(c, 310, 522, 22, 12, '#2f6f8a', '#5aa0b8', '#1f4a64', 13);
   bush(c, 334, 520, 16, 10, '#c8506a', '#f08898', '#8a3048', 14);
   bush(c, 350, 522, 18, 13, '#3f7fb8', '#7ab4e0', '#2a5688', 18);

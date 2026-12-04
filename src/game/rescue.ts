@@ -58,7 +58,7 @@ export const WORLDS: Record<WorldId, World> = {
     gap: [52, 38],
   },
   orbit: {
-    id: 'orbit', name: 'THE ORBIT LINE', age: 'NO COUNTRY 2150', tapWord: 'MAGNET!', how: 'TAP: MAGNET ON', force: 'NO FALLING. THE RING TURNS.',
+    id: 'orbit', name: 'THE STAR RING', age: 'BEYOND THE MAP 2150', tapWord: 'MAGNET!', how: 'TAP: MAGNET ON', force: 'NO FALLING. THE RING TURNS.',
     kick: { vx: 0, vy: 0 },
     throws: [{ vx: 100, vy: -57 }, { vx: 100, vy: -57 }, { vx: 99, vy: 59 }, { vx: 94, vy: 67 }, { vx: 99, vy: 59 }, { vx: 94, vy: 67 }, { vx: 94, vy: 67 }, { vx: 94, vy: 67 }, { vx: 94, vy: 67 }, { vx: 94, vy: 67 }],
     spares: [{ vx: 56, vy: -42 }, { vx: 69, vy: -49 }, { vx: 56, vy: 42 }, { vx: 69, vy: 49 }],

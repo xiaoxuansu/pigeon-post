@@ -66,7 +66,7 @@ button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px }
 </style>
 <div class="wrap">
   <div class="top" id="r-top"><h1>Pigeon Post</h1><button id="r-mute" type="button">Sound on</button></div>
-  <div class="maps" id="r-maps" aria-label="Maps (for testing)"><button type="button" data-map="0">1 Chang\'an</button><button type="button" data-map="1">2 Lagoon</button><button type="button" data-map="2">3 Moon</button><button type="button" data-map="3">4 Orbit</button></div>
+  <div class="maps" id="r-maps" aria-label="Maps (for testing)"><button type="button" data-map="0">1 Chang\'an</button><button type="button" data-map="1">2 Lagoon</button><button type="button" data-map="2">3 Moon</button><button type="button" data-map="3">4 Star Ring</button></div>
   <canvas id="rescue" width="360" height="640" aria-label="Pigeon Post: tap anywhere to rescue the letter"></canvas>
   <div id="r-sheet" role="dialog" aria-label="Board and comment" hidden></div>
 </div>

@@ -257,13 +257,13 @@ const KELP: readonly Kelp[] = [
   { x: 349, y: 400, h: 30, w: 3.5, lean: 0.04, ...DARK },
   { x: 354, y: 400, h: 46, w: 4, lean: -0.02, ...DARK },
   { x: 358, y: 400, h: 34, w: 4, lean: 0.03, ...OLIVE },
-  { x: 268, y: 526, h: 92, w: 5, lean: 0.04, ...OLIVE },
-  { x: 273, y: 526, h: 64, w: 4.5, lean: 0.1, ...OLIVE },
-  { x: 263, y: 526, h: 46, w: 4, lean: -0.08, ...TEAL },
+  { x: 290, y: 524, h: 96, w: 5, lean: -0.12, ...OLIVE },
+  { x: 294, y: 524, h: 70, w: 4.5, lean: -0.02, ...OLIVE },
+  { x: 298, y: 524, h: 48, w: 4, lean: 0.08, ...TEAL },
   { x: 343, y: 522, h: 54, w: 4.5, lean: -0.05, ...DARK },
   { x: 356, y: 522, h: 70, w: 4.5, lean: -0.03, ...DARK },
-  { x: 186, y: 560, h: 16, w: 3, lean: 0.05, ...TEAL },
-  { x: 190, y: 560, h: 11, w: 2.5, lean: -0.1, ...TEAL },
+  { x: 176, y: 560, h: 16, w: 3, lean: 0.05, ...TEAL },
+  { x: 180, y: 560, h: 11, w: 2.5, lean: -0.1, ...TEAL },
 ];
 const FRONT_KELP: readonly Kelp[] = [
   { x: 28, y: 602, h: 40, w: 5, lean: 0.06, col: '#07121c', lite: '#07121c' },
@@ -379,18 +379,25 @@ const paintDrift = (c: Ctx, t: number) => {
     const x = half((hash(i, 603) * VW + Math.sin(t * 0.3 + i) * 6 + t * 1.5) % VW);
     const y = half(70 + ((hash(i, 605) * 520 - t * (1 + hash(i, 607) * 2)) % 520 + 520) % 520);
     c.fillStyle = '#8ff6e0';
-    c.globalAlpha = a * 0.38;
+    c.globalAlpha = a * 0.16;
+    c.fillRect(x - 1, y - 0.5, 2.5, 1.5);
+    c.fillRect(x - 0.5, y - 1, 1.5, 2.5);
+    c.globalAlpha = a * 0.6;
     c.fillRect(x, y, 0.5, 0.5);
   }
   // the city's lights breathe, each on its own beat
   c.fillStyle = '#6eebe1';
   LIGHTS.forEach(([x, y], i) => {
     const a = 0.5 + 0.5 * Math.sin(t * (1.1 + (i % 5) * 0.23) + i * 2.3);
-    c.globalAlpha = a * 0.12;
+    // a soft round dot: a faint wide halo, a cross, a bright heart
+    c.globalAlpha = a * 0.1;
+    c.fillRect(x - 3.5, y - 1.5, 7, 3);
+    c.fillRect(x - 1.5, y - 3.5, 3, 7);
     c.fillRect(x - 2.5, y - 2.5, 5, 5);
-    c.globalAlpha = a * 0.25;
-    c.fillRect(x - 1.5, y - 1.5, 3, 3);
-    c.globalAlpha = 0.4 + a * 0.6;
+    c.globalAlpha = a * 0.3;
+    c.fillRect(x - 1.5, y - 0.5, 3, 1);
+    c.fillRect(x - 0.5, y - 1.5, 1, 3);
+    c.globalAlpha = 0.45 + a * 0.55;
     c.fillRect(x - 0.5, y - 0.5, 1, 1);
   });
   c.globalAlpha = 1;

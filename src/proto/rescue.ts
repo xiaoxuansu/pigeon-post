@@ -10,6 +10,7 @@ import { text7, text7Edged, width7 } from './art/font7';
 import { scene as changanScene } from './scenes/changan';
 import { scene as lagoonScene } from './scenes/lagoon';
 import { scene as moonScene } from './scenes/moon';
+import { scene as starScene } from './scenes/starring';
 import type { Pose, Scene } from './scenes/types';
 import { ORDER } from '../game/rescue';
 import { RULES, STAMPS, dateOf, daysUntil, lastDayOf, rankName, replay, seedOf, shareText, stampEarned, worldOfDay } from '../game/rescueRecord';
@@ -22,6 +23,8 @@ import type { Profile, Store, Today } from './rescue/store';
 // the painted place behind the play: a post tower of the place, its ground, its far layers, and the courier in its dress
 const SCENES: Partial<Record<WorldId, Scene>> = { earth: changanScene, sea: lagoonScene, moon: moonScene };
 const art = (): Scene | undefined => SCENES[world.id];
+/** how much larger than painted the courier is shown */
+const BIG = 1.5;
 
 const canvas = document.getElementById('rescue');
 if (!(canvas instanceof HTMLCanvasElement)) throw new Error('no canvas');
@@ -917,19 +920,8 @@ const drawTower = (lit: number) => {
 /** Orbit: the hub and its ring of five hatches, which really turns */
 const drawRing = (lit: number) => {
   const a0 = ringShown;
-  for (let s = 0; s < 5; s++) {
-    const a = a0 + (s * Math.PI * 2) / 5 + Math.PI / 5;
-    c.strokeStyle = '#4a4f62';
-    c.lineWidth = 3;
-    c.beginPath();
-    c.moveTo(RING.x + Math.cos(a) * 12, RING.y + Math.sin(a) * 12);
-    c.lineTo(RING.x + Math.cos(a) * (RING.r - 4), RING.y + Math.sin(a) * (RING.r - 4));
-    c.stroke();
-  }
-  ring(RING.x, RING.y, RING.r - 4, '#8a8fa0', 9);
-  ring(RING.x, RING.y, RING.r - 9, '#4a4f62', 1.5);
-  disc(RING.x, RING.y, 13, '#8a8fa0');
-  disc(RING.x, RING.y, 8, mail?.tapped ? '#7fe0ff' : '#4a4f62');
+  // the painted wheel, turned to where the rules have it
+  starScene.ring(c, a0, time);
   // which way it turns: arrowheads that ride round with the ring, and each open hatch drags a short wake of light
   for (let i = 0; i < HOLES; i++) {
     const b = a0 + ((i + 0.5) * Math.PI * 2) / HOLES;
@@ -957,25 +949,25 @@ const drawRing = (lit: number) => {
   }
   for (let i = 0; i < HOLES; i++) {
     const a = a0 + (i * Math.PI * 2) / HOLES;
-    const arc = (col: string, wide: number, r: number, half: number) => {
-      c.strokeStyle = col;
-      c.lineWidth = wide;
-      c.beginPath();
-      c.arc(RING.x, RING.y, r, a - half, a + half);
-      c.stroke();
-    };
-    if (doorShut[i]) {
-      arc(PAL.paper, 9, RING.r - 4, RING.half);
-      disc(RING.x + Math.cos(a) * (RING.r - 4), RING.y + Math.sin(a) * (RING.r - 4), 3, PAL.red);
-    } else {
-      arc('#17121c', 10, RING.r - 4, RING.half);
-      arc(time - (doorAt[i] ?? -9) < 0.5 ? '#fff3c4' : '#ffb347', 5, RING.r - 5, RING.half * 0.8);
-      if (lit === i) {
-        arc(Math.floor(time * 12) % 2 ? '#ffffff' : GOLD, 9, RING.r - 4, RING.half);
-        arc('#ffffff', 2, RING.r + 4, RING.half);
+    const hx = RING.x + Math.cos(a) * RING.r;
+    const hy = RING.y + Math.sin(a) * RING.r;
+    const since = Math.max(0, time - (doorAt[i] ?? -9));
+    if (!doorShut[i]) {
+      // an open hatch is a lamp: it lights the rim around it and breathes; a shut one goes dark
+      const breath = 0.75 + 0.25 * Math.sin(time * 2.2 + i * 1.3);
+      c.globalCompositeOperation = 'lighter';
+      for (const [r, al] of [[19, 0.07], [14, 0.1], [10, 0.14]]) {
+        c.globalAlpha = (al ?? 0.1) * breath;
+        disc(Math.round(hx), Math.round(hy), r ?? 10, '#ff9a3c');
       }
+      c.globalAlpha = 1;
+      c.globalCompositeOperation = 'source-over';
     }
-    if (time - (knockAt[i] ?? -9) < 0.25) arc(PAL.redLight, 3, RING.r + 3, 0.5);
+    starScene.hatch(c, i, hx, hy, a, !doorShut[i], since, time);
+    if (!doorShut[i] && lit === i) {
+      ring(hx, hy, 11 + Math.sin(time * 16) * 1.5, Math.floor(time * 12) % 2 ? '#ffffff' : GOLD, 2.5);
+    }
+    if (time - (knockAt[i] ?? -9) < 0.25) ring(hx, hy, 12, PAL.redLight, 2.5);
   }
 };
 
@@ -1129,25 +1121,12 @@ const drawBack = () => {
     sc.back(c, time);
     return;
   }
-  k.sky.forEach((col, i) => R(c, -10, (i * VH) / k.sky.length - 10, VW + 20, VH + 20, col));
-  if (world.id === 'moon' || world.id === 'orbit') {
-    for (let i = 0; i < 80; i++) R(c, hash(i, 1) * VW, hash(i, 2) * (world.id === 'orbit' ? VH : GROUND * 0.9), 1.5, 1.5, hash(i, 4) > 0.5 ? '#ffffff' : '#9fb0d0');
-    if (world.id === 'moon') {
-      disc(70, 110, 24, '#3f7fb3');
-      disc(63, 104, 9, '#5fa36a');
-    } else {
-      disc(60, 560, 70, '#3a3f52');
-      disc(48, 548, 12, '#2c3042');
-      disc(92, 590, 8, '#2c3042');
-    }
-  } else if (world.id === 'earth') {
-    disc(250, 120, 22, '#fff3c4');
-    for (let x = 0; x < VW; x += 2) {
-      const a = (x / VW) * Math.PI * 2;
-      R(c, x, 420 - 50 * (0.5 + 0.5 * Math.sin(a * 1.5 + 1)) - 16 * Math.sin(a * 4), 2, 200, '#6fb0ae');
-    }
+  if (world.id === 'orbit') {
+    starScene.back(c, time);
+    return;
   }
-  if (world.id === 'orbit') return;
+  // a map with no painted scene yet: plain bands, ground and a perch
+  k.sky.forEach((col, i) => R(c, -10, (i * VH) / k.sky.length - 10, VW + 20, VH + 20, col));
   R(c, -10, GROUND, VW + 20, VH - GROUND + 10, k.ground);
   R(c, -10, GROUND, VW + 20, 4, k.top);
   for (let i = 0; i < 40; i++) R(c, hash(i, 8) * VW, GROUND + 8 + hash(i, 9) * 100, 3, 1.5, 'rgba(0,0,0,0.14)');
@@ -1216,16 +1195,22 @@ const drawCourier = () => {
     c.quadraticCurveTo(x * 0.5, y + 26 + Math.sin(time) * 4, x - 4, y - 8);
     c.stroke();
   }
-  // in orbit he keeps the pressure suit he wore on the Moon, until that map has a picture of its own
-  const sc = world.id === 'orbit' ? moonScene : art();
+  // every courier is drawn half as large again, about his feet: at two pixels a unit that is three whole pixels, so it stays crisp
+  c.save();
+  c.translate(x, y - hop);
+  c.scale(BIG, BIG);
+  c.translate(-x, -(y - hop));
+  const sc = world.id === 'orbit' ? starScene : art();
   if (sc && world.id !== 'earth') {
     // this place dresses him itself (diving hood, pressure suit): hand it the mood as a pose
     const dancing = mood === 'dance' || (phase === 'done' && score.postmarks > 0 && time > doneAt + 0.5);
     const pose: Pose = windup ? 'windup' : rel < 14 ? 'release' : dancing || (mood === 'cheer' && since < 0.5) ? 'cheer' : (mood === 'dismay' && since < 0.7) || (mood === 'flinch' && since < 0.45) ? 'dismay' : 'idle';
     sc.courier(c, x, y - hop, pose, time);
+    c.restore();
     return;
   }
   paintPigeon(c, { x, y: y - hop, facing, squash, lean, phase: 0, moving: false, grounded: !floating && hop < 1, mounted: false, charging: windup, kite: false, climbing: false, charge: windup ? 1 - gapLeft / 34 : 0, release: rel, vy: 0 });
+  c.restore();
   if (world.id !== 'earth') {
     c.globalAlpha = 0.28;
     disc(x + 1, y - 21 - hop, 9, '#dff6ff');
@@ -1537,7 +1522,8 @@ const draw = () => {
   }
   c.globalAlpha = 1;
   // dark things in the bottom corners stand in front of the flight
-  art()?.front(c, time);
+  if (world.id === 'orbit') starScene.front(c, time);
+  else art()?.front(c, time);
   if (time - word.t0 < 0.9) {
     const kk = (time - word.t0) / 0.9;
     const s = (word.big ? 3 : 2) + (kk < 0.12 ? 1 : 0);

@@ -13,12 +13,12 @@ export const LANTERN = { x: 25, y: 470 };
 /** Points of living light on the drowned city: [x, y]. */
 export const LIGHTS: readonly P[] = [
   [89, 296], [116, 313], [272, 187], [262, 203], [250, 225], [238, 247], [226, 267], [206, 264], [181, 339], [44, 250],
-  [236, 310], [124, 470], [296.5, 505], [60, 392], [154, 420], [222, 443],
+  [236, 310], [124, 470], [308, 446], [60, 392], [154, 420], [222, 443], [28, 292], [338, 478], [19, 394], [246, 427],
 ];
 
 /** Light shafts leaning down from the surface: [x at the surface, width, length, strength]. Half is baked, half breathes live. */
 export const SHAFTS: readonly (readonly [number, number, number, number])[] = [
-  [118, 22, 300, 0.05], [158, 12, 260, 0.07], [186, 40, 380, 0.06], [236, 14, 240, 0.07], [262, 26, 300, 0.05], [300, 12, 200, 0.045],
+  [104, 26, 330, 0.085], [150, 12, 280, 0.1], [182, 44, 420, 0.095], [236, 14, 260, 0.1], [262, 30, 330, 0.08], [304, 12, 200, 0.06],
 ];
 
 const BANDS: readonly (readonly [number, string])[] = [
@@ -65,7 +65,7 @@ export const paintWater = (c: Ctx) => {
 /* ---------- the drowned city ---------- */
 
 type Tone = { base: string; dark: string; lite: string };
-const FAR: Tone = { base: '#348795', dark: '#2a7685', lite: '#4599a6' };
+const FAR: Tone = { base: '#2f8190', dark: '#256e7e', lite: '#4396a3' };
 const MID: Tone = { base: '#4a9dab', dark: '#3a8a99', lite: '#62b3be' };
 const NEAR: Tone = { base: '#5faab4', dark: '#4c98a4', lite: '#86cdd2' };
 const CIT: Tone = { base: '#55a0aa', dark: '#46909c', lite: '#72b8c0' };
@@ -82,43 +82,68 @@ const columns = (c: Ctx, x0: number, x1: number, n: number, y: number, h: number
   }
 };
 
+/** A window roundel cut with four lobes. */
+const quatrefoil = (c: Ctx, x: number, y: number, r: number, k: Tone, hole: string) => {
+  ring(c, x, y, r, 1, k.lite, 0.5);
+  disc(c, x, y, r - 1, r - 1, k.base, 0.5);
+  const q = r * 0.36;
+  for (const [dx, dy] of [[-q, 0], [q, 0], [0, -q], [0, q]]) disc(c, x + (dx ?? 0), y + (dy ?? 0), q, q, hole, 0.5);
+};
+
+/** The great palace at the left edge, the farthest and dimmest layer: a low gable, a tall pointed window over a balcony, a traceried arcade, a water gate. */
 const greatTemple = (c: Ctx) => {
   const k = FAR;
-  // half of its pediment shows; the ridge is off the picture to the left
-  poly(c, [[-2, 230], [68, 262], [68, 268], [-2, 268]], k.base);
-  stroke(c, -2, 230, 68, 262, 1, k.lite, 0.5);
-  poly(c, [[0, 240], [56, 265], [0, 265]], k.dark);
-  // a rider and sea-horses in the tympanum, no more than a few marks
-  B(c, 6, 256, 10, 9, k.base);
-  B(c, 9, 251, 4, 5, k.base);
-  B(c, 20, 259, 9, 6, k.base);
-  B(c, 33, 262, 7, 3, k.base);
-  B(c, -2, 268, 68, 8, k.base);
+  const hole = '#22687a';
+  // half of its gable shows; the ridge is off the picture to the left
+  poly(c, [[-2, 234], [66, 262], [66, 268], [-2, 268]], k.base);
+  stroke(c, -2, 234, 66, 262, 1, k.lite, 0.5);
+  B(c, -2, 268, 68, 6, k.base);
   B(c, -2, 268, 68, 1, k.lite);
-  for (let x = 2; x < 64; x += 6) B(c, x, 270.5, 3, 4, k.dark);
-  B(c, -2, 275, 66, 1, k.lite);
-  // the porch: fluted columns before a dark cella wall with one tall door
-  B(c, 0, 276, 62, 118, k.dark);
-  arch(c, 26, 300, 16, 94, 8, '#226878', 1);
-  B(c, 24, 298, 20, 1, k.base);
-  for (const x of [2, 22, 46]) {
-    B(c, x, 280, 9, 112, k.base);
-    for (let f = 0; f < 3; f++) B(c, x + 1.5 + f * 3, 282, 1, 108, k.dark);
-    B(c, x, 280, 1, 112, k.lite);
-    B(c, x - 1.5, 276, 12, 2, k.lite);
-    B(c, x - 1, 278, 11, 2, k.base);
-    B(c, x - 1, 390, 11, 2, k.lite);
+  for (let x = 1; x < 64; x += 5) B(c, x, 270.5, 3, 2.5, k.dark);
+  // the wall, a corner strip, string courses
+  B(c, 0, 274, 62, 250, k.base);
+  B(c, 57, 274, 5, 250, k.dark);
+  B(c, 57, 274, 1, 250, k.lite);
+  for (const y of [282, 368, 384, 452]) {
+    B(c, 0, y, 62, 1, k.lite);
+    B(c, 0, y + 1, 62, 1, k.dark);
   }
-  B(c, -2, 392, 68, 3, k.lite);
-  B(c, -2, 395, 66, 3, k.base);
-  // the podium below, with an arcade
-  B(c, 0, 398, 62, 122, k.base);
-  B(c, 0, 404, 62, 1, k.dark);
-  for (const x of [3, 23, 43]) {
-    arch(c, x, 414, 15, 100, 7.5, k.dark, 1);
-    arch(c, x + 2, 417, 11, 97, 5.5, '#2f7a88', 1);
+  // the tall pointed window with its roundel, colonnettes and balcony
+  ring(c, 28, 292, 3.5, 1, k.lite, 0.5);
+  arch(c, 14, 300, 28, 62, 22, k.lite, 0.5);
+  arch(c, 15.5, 302.5, 25, 59.5, 20, k.dark, 0.5);
+  arch(c, 18, 306, 20, 56, 17, hole, 0.5);
+  B(c, 27.5, 312, 1, 50, k.dark);
+  for (const x of [12, 42]) {
+    B(c, x, 318, 2, 44, k.lite);
+    B(c, x - 0.5, 316, 3, 2, k.lite);
   }
-  for (let x = 1; x < 60; x += 4) B(c, x, 407, 2, 3, k.dark);
+  B(c, 8, 350, 40, 1.5, k.lite);
+  for (let x = 10; x < 47; x += 3) B(c, x, 351.5, 1, 9, k.lite);
+  B(c, 7, 360, 42, 2, k.lite);
+  B(c, 9, 362, 38, 2, k.dark);
+  // the traceried arcade: cusped arches on colonnettes, a quatrefoil over each column
+  B(c, 0, 386, 57, 66, k.dark);
+  for (let i = 0; i < 3; i++) {
+    const x = 1 + i * 19;
+    arch(c, x, 400, 17, 42, 13, k.lite, 0.5);
+    arch(c, x + 1.5, 402.5, 14, 39.5, 11, hole, 0.5);
+    disc(c, x + 3.5, 409, 2.5, 2.5, k.dark, 0.5);
+    disc(c, x + 13.5, 409, 2.5, 2.5, k.dark, 0.5);
+    B(c, x + 17, 412, 2, 30, k.lite);
+    B(c, x + 16.5, 410, 3, 2, k.lite);
+    quatrefoil(c, x + 18, 394, 5, k, hole);
+    // the balustrade between the columns
+    for (let bx = x + 1; bx < x + 16; bx += 3) B(c, bx, 434, 1, 8, k.base);
+    B(c, x, 433, 17, 1, k.lite);
+  }
+  B(c, 0, 442, 58, 2, k.lite);
+  // the water gates below
+  for (const x of [2, 31]) {
+    arch(c, x, 464, 24, 60, 15, k.dark, 0.5);
+    arch(c, x + 2, 467, 20, 57, 13, hole, 0.5);
+    B(c, x + 25.5, 476, 2, 48, k.lite);
+  }
 };
 
 const citadel = (c: Ctx) => {
@@ -197,9 +222,12 @@ const hall = (c: Ctx) => {
   // the roof line: a cornice, a row of palmette antefixes, a finial on the corner
   B(c, 203, 287, 99, 3, k.lite);
   B(c, 204, 290, 98, 1, k.dark);
-  for (let x = 213; x < 290; x += 8) {
-    poly(c, [[x, 287], [x + 2.5, 280], [x + 5, 287]], k.base, 0.5);
-    B(c, x + 2, 282, 1, 5, k.lite);
+  for (let x = 213; x < 290; x += 10) {
+    const tall = (x - 213) % 20 === 0;
+    poly(c, [[x, 287], [x + 3, tall ? 272 : 278], [x + 6, 287]], k.base, 0.5);
+    B(c, x + 2.5, tall ? 274 : 280, 1, tall ? 13 : 7, k.lite);
+    arch(c, x + 1.5, 282, 3, 5, 2.5, k.dark, 0.5);
+    if (tall) B(c, x + 2, 269.5, 2, 2.5, k.lite);
   }
   poly(c, [[203, 287], [206.5, 266], [210, 287]], k.base, 0.5);
   B(c, 205, 262, 3, 3, k.lite);
@@ -220,19 +248,22 @@ const hall = (c: Ctx) => {
   B(c, 244, 376, 44, 2, k.lite);
   B(c, 206, 392, 96, 2, k.lite);
   B(c, 206, 394, 96, 1, k.dark);
-  // a frieze of shell roundels over the arcade
+  // a traceried gallery: quatrefoils over cusped arches on colonnettes, a balustrade behind
   B(c, 210, 416, 92, 22, k.dark);
   B(c, 206, 414, 96, 2, k.lite);
-  for (const x of [224, 248, 272, 296]) {
-    ring(c, x, 427, 9, 1.5, k.base, 0.5);
-    scallop(c, x, 431, 6, k.lite, k.lite, k.dark);
+  for (const x of [222, 246, 270, 294]) quatrefoil(c, x, 427, 9, k, '#2f7c8c');
+  for (const x of [234, 258, 282]) {
+    B(c, x - 1.5, 418, 3, 18, k.base);
+    disc(c, x, 421, 2, 2, '#2f7c8c', 0.5);
   }
   B(c, 206, 438, 96, 2, k.lite);
   for (const x of [212, 236, 260]) {
-    arch(c, x, 446, 20, 76, 10, k.dark, 0.5);
-    arch(c, x + 2, 449, 16, 73, 8, '#2f7c8c', 0.5);
-    B(c, x - 2.5, 456, 1, 66, k.lite);
-    B(c, x - 3.5, 454, 3, 2, k.lite);
+    arch(c, x, 446, 20, 76, 14, k.dark, 0.5);
+    arch(c, x + 2, 449, 16, 73, 12, '#2f7c8c', 0.5);
+    disc(c, x + 4.5, 458, 2.5, 2.5, k.dark, 0.5);
+    disc(c, x + 15.5, 458, 2.5, 2.5, k.dark, 0.5);
+    B(c, x - 2.5, 456, 1.5, 66, k.lite);
+    B(c, x - 3.5, 454, 3.5, 2, k.lite);
   }
   for (let x = 213; x < 282; x += 3) B(c, x, 482, 1, 8, k.base);
   B(c, 210, 481, 74, 1.5, k.lite);
@@ -250,7 +281,14 @@ const causeway = (c: Ctx) => {
     arch(c, x, 448, 22, 72, 11, k.lite, 0.5);
     arch(c, x + 1, 449, 20, 71, 10, '#78c6cd', 0.5);
   }
-  for (let i = 0; i < 26; i++) B(c, 119 + hash(i, 41) * 88, 404 + hash(i, 43) * 34, 3 + hash(i, 45) * 4, 0.5, hash(i, 47) < 0.5 ? k.dark : k.lite);
+  for (let i = 0; i < 40; i++) B(c, 119 + hash(i, 41) * 88, 404 + hash(i, 43) * 40, 3 + hash(i, 45) * 5, 0.5, hash(i, 47) < 0.6 ? k.dark : k.lite);
+  B(c, 118, 432, 92, 1, k.lite);
+  for (let x = 120; x < 208; x += 4) B(c, x, 434, 2, 3, k.dark);
+  for (const x of [124, 152, 180]) {
+    B(c, x + 9.5, 444, 3, 4, k.lite);
+    B(c, x - 3.5, 462, 1.5, 58, k.dark);
+    B(c, x - 4.5, 460, 3.5, 2, k.lite);
+  }
 };
 
 export const paintCity = (c: Ctx) => {
@@ -262,9 +300,9 @@ export const paintCity = (c: Ctx) => {
   tholos(c);
   // each light: a hard bright point in a small soft cross
   for (const [x, y] of LIGHTS) {
-    c.globalAlpha = 0.22;
-    B(c, x - 1.5, y - 1.5, 3, 3, '#6eebe1');
-    c.globalAlpha = 0.6;
+    c.globalAlpha = 0.14;
+    disc(c, x, y, 3, 3, '#6eebe1', 0.5);
+    c.globalAlpha = 0.5;
     B(c, x - 0.5, y - 0.5, 1, 1, '#6eebe1');
     c.globalAlpha = 1;
   }
@@ -274,7 +312,7 @@ export const paintCity = (c: Ctx) => {
 
 const STUMPS: readonly P[] = [[142, 9], [150, 6], [166, 11], [188, 7], [196, 12], [228, 8]];
 const TINES: readonly P[] = [[-9, 13], [-1, 19], [7, 13]];
-const SAND = { base: '#b4d8da', lite: '#e9f6f2', white: '#f8fdfa', shade: '#93c1c9', deep: '#74a8b6', pool: '#5c96a6' };
+const SAND = { base: '#aed4d6', lite: '#cfe8e5', white: '#eef9f5', shade: '#8fbcc5', deep: '#6fa2b0', pool: '#55899b', far: '#3f7387' };
 const step = (a: number, b: number, x: number) => {
   const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return k * k * (3 - 2 * k);
@@ -298,6 +336,19 @@ const lens = (c: Ctx, cx: number, cy: number, rx: number, ry: number, col: strin
     }
   }
 };
+/** A pool of shadow on the sand: a dark core, then two rings broken into finer and finer checker. */
+const pool = (c: Ctx, cx: number, cy: number, rx: number, ry: number, col: string) => {
+  c.fillStyle = col;
+  for (let y = Math.floor(cy - ry); y < cy + ry; y++) {
+    for (let x = Math.floor(cx - rx); x < cx + rx; x++) {
+      const dx = (x + 0.5 - cx) / rx;
+      const dy = (y + 0.5 - cy) / ry;
+      const r = dx * dx + dy * dy;
+      if (r >= 1) continue;
+      if (r < 0.42 || (r < 0.72 && (x + y) % 2 === 0) || (x % 2 === 0 && y % 2 === 0)) c.fillRect(x, y, 1, 1);
+    }
+  }
+};
 
 export const paintBed = (c: Ctx) => {
   // the dark rise behind the wreck, with the stumps of a drowned quay
@@ -312,61 +363,65 @@ export const paintBed = (c: Ctx) => {
   for (let x = 0; x <= 300; x += 10) near.push([x, 507 - Math.sin(x * 0.03 + 2) * 5 - Math.sin(x * 0.09) * 2]);
   near.push([300, 524]);
   poly(c, near, '#174e5e');
-  // white sand
-  c.fillStyle = SAND.base;
+  // the sand: far off it lies in the water's shadow, and comes up pale toward us, in dithered steps
+  const RAMP: readonly (readonly [number, string])[] = [[0, SAND.far], [5, SAND.pool], [12, SAND.deep], [24, SAND.shade], [42, SAND.base]];
   for (let x = 0; x < VW; x++) {
-    const y = Math.round(sandTop(x) * 2) / 2;
-    c.fillRect(x, y, 1, VH - y);
+    const y0 = Math.round(sandTop(x));
+    RAMP.forEach(([dy, col], i) => {
+      c.fillStyle = col;
+      const y = y0 + dy;
+      c.fillRect(x, y, 1, VH - y);
+      if (i === 0) return;
+      // two rows of checker above each step
+      if ((x + y) % 2 === 0) c.fillRect(x, y - 1, 1, 1);
+      if (x % 2 === 0 && y % 2 === 0) c.fillRect(x, y - 3, 1, 1);
+      if ((x + y) % 2 === 1) c.fillRect(x, y - 2, 1, 1);
+    });
+    c.fillStyle = SAND.deep;
+    c.fillRect(x, y0, 1, 1);
   }
-  c.fillStyle = SAND.lite;
-  for (let x = 0; x < VW; x++) {
-    const y = Math.round(sandTop(x) * 2) / 2;
-    c.fillRect(x, y, 1, 1.5);
-    if (x % 2 === 0) c.fillRect(x, y + 2, 1, 1);
-    if (x % 4 === 1) c.fillRect(x, y + 4, 1, 1);
-  }
-  // drifts: long flat lenses of white and of shadow
-  for (let i = 0; i < 46; i++) {
+  // drifts: long flat lenses of light and of shadow, brighter and more of them toward us
+  for (let i = 0; i < 40; i++) {
     const x = hash(i, 51) * VW;
-    const y = 526 + hash(i, 53) * 108;
-    const rx = 10 + hash(i, 55) * 34;
+    const y = 552 + hash(i, 53) * 84;
+    const rx = 10 + hash(i, 55) * 30;
     const r = hash(i, 57);
-    lens(c, x, y, rx, 1.5 + hash(i, 59) * 2.5, r < 0.5 ? SAND.lite : r < 0.75 ? SAND.shade : SAND.white);
+    lens(c, x, y, rx, 1.5 + hash(i, 59) * 2, r < 0.45 ? SAND.lite : r < 0.8 ? SAND.shade : y > 580 ? SAND.white : SAND.lite);
   }
-  // the bright bank round the head and the wreck
-  lens(c, 220, 590, 96, 14, SAND.lite);
-  lens(c, 200, 602, 70, 6, SAND.white);
-  lens(c, 150, 570, 60, 4, SAND.lite);
-  lens(c, 250, 620, 80, 5, SAND.white);
+  // the bright banks in front
+  lens(c, 206, 606, 90, 8, SAND.lite);
+  lens(c, 190, 610, 64, 4, SAND.white);
+  lens(c, 150, 578, 50, 3, SAND.lite);
+  lens(c, 250, 626, 80, 5, SAND.white);
+  lens(c, 110, 628, 60, 4, SAND.lite);
   // ripples: short broken lines following the bed
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 80; i++) {
     const x = hash(i, 73) * VW;
-    const y = 528 + Math.floor(hash(i, 75) * 36) * 3;
-    B(c, x, y, 6 + hash(i, 77) * 18, 1, hash(i, 79) < 0.6 ? SAND.shade : SAND.base);
+    const y = 540 + Math.floor(hash(i, 75) * 32) * 3;
+    B(c, x, y, 6 + hash(i, 77) * 18, 1, hash(i, 79) < 0.6 ? SAND.shade : SAND.deep);
   }
-  // shadows where things lie
-  // teal pools of shadow where things lie
-  lens(c, 262, 596, 46, 5, SAND.deep);
-  lens(c, 262, 597, 36, 3, SAND.pool);
-  lens(c, 182, 557, 76, 5, SAND.shade);
-  lens(c, 182, 557, 62, 3, SAND.deep);
-  lens(c, 96, 580, 30, 3.5, SAND.shade);
-  lens(c, 98, 580, 20, 2, SAND.deep);
-  lens(c, 150, 614, 28, 3, SAND.shade);
-  lens(c, 150, 614, 18, 1.5, SAND.deep);
-  lens(c, 52, 604, 40, 5, SAND.shade);
-  lens(c, 50, 606, 28, 3, SAND.deep);
-  lens(c, 198, 588, 18, 2.5, SAND.shade);
-  lens(c, 322, 594, 22, 3, SAND.deep);
+  // pools of shadow where things lie: under the wreck, the column and its drums, the head, the shells, the plinth
+  pool(c, 186, 558, 84, 9, SAND.pool);
+  pool(c, 180, 557, 60, 5, SAND.far);
+  pool(c, 104, 584, 46, 8, SAND.deep);
+  pool(c, 110, 583, 30, 4, SAND.pool);
+  pool(c, 162, 624, 36, 6, SAND.deep);
+  pool(c, 160, 623, 22, 3, SAND.pool);
+  pool(c, 252, 600, 56, 9, SAND.deep);
+  pool(c, 250, 598, 40, 5, SAND.pool);
+  pool(c, 322, 598, 36, 8, SAND.deep);
+  pool(c, 326, 596, 22, 4, SAND.pool);
+  pool(c, 60, 610, 50, 10, SAND.deep);
+  pool(c, 192, 596, 20, 4, SAND.deep);
   for (let i = 0; i < 16; i++) lens(c, 60 + hash(i, 61) * 260, 566 + hash(i, 63) * 66, 8 + hash(i, 65) * 22, 1, SAND.shade);
-  speckle(c, 0, 524, VW, 114, SAND.shade, 90, 67);
-  speckle(c, 0, 524, VW, 114, SAND.white, 70, 69);
-  speckle(c, 0, 530, VW, 108, SAND.deep, 24, 71);
+  speckle(c, 0, 540, VW, 98, SAND.shade, 110, 67);
+  speckle(c, 0, 560, VW, 78, SAND.white, 60, 69);
+  speckle(c, 0, 530, VW, 108, SAND.deep, 50, 71);
 };
 
 /** The wreck of a war galley, lying on her side in the sand: curled stern-post, ram, oar ports, the stump of a mast. */
 export const paintGalley = (c: Ctx) => {
-  const W = { hull: '#5d5a3a', lite: '#7c7648', dark: '#3d4230', deep: '#27322c', weed: '#4f7a5c' };
+  const W = { hull: '#3f4433', lite: '#5a5c40', dark: '#2b3228', deep: '#18231f', weed: '#3a6450' };
   // stern-post rising and curling over at the left
   poly(c, [[112, 536], [104, 510], [103, 496], [107, 487], [114, 484], [119, 488], [117, 493], [112, 492], [110, 498], [112, 510], [122, 530]], W.hull, 0.5);
   ring(c, 113.5, 490, 4.5, 1.5, W.lite, 0.5);
@@ -399,6 +454,13 @@ export const paintGalley = (c: Ctx) => {
     c.fillStyle = W.lite;
     c.fillRect(x, y0, 1, 1);
   }
+  // her ribs showing inside the open hull
+  for (let x = 130; x < 244; x += 8) {
+    const up = Math.max(0, 7 - Math.pow(Math.abs(x - 184) / 62, 2) * 7);
+    if (up < 1.5) continue;
+    B(c, x, rail(x) - up + 0.5, 1.5, up - 0.5, W.dark);
+    B(c, x, rail(x) - up + 0.5, 0.5, up - 0.5, W.hull);
+  }
   // thwarts across the open hull, oar ports along the side
   for (let x = 140; x < 240; x += 14) {
     B(c, x, rail(x) - 4.5, 5, 1.5, W.hull);
@@ -430,26 +492,27 @@ export const paintGalley = (c: Ctx) => {
 
 /** Sand drifted against things lying on the bed (painted over their feet). */
 export const paintDrifts = (c: Ctx) => {
-  disc(c, 170, 557, 54, 5, SAND.lite, 0.5);
-  disc(c, 150, 555, 30, 3.5, SAND.white, 0.5);
-  disc(c, 210, 556, 14, 2.5, SAND.base, 0.5);
-  disc(c, 262, 599, 38, 4, SAND.white, 0.5);
-  disc(c, 240, 596, 16, 2.5, SAND.lite, 0.5);
-  disc(c, 288, 596.5, 12, 2, SAND.lite, 0.5);
-  disc(c, 96, 592, 28, 3.5, SAND.lite, 0.5);
-  disc(c, 150, 618, 30, 3.5, SAND.white, 0.5);
-  disc(c, 198, 590.5, 12, 2, SAND.lite, 0.5);
-  disc(c, 322, 597, 20, 2.5, SAND.lite, 0.5);
+  disc(c, 158, 558, 44, 4, SAND.shade, 0.5);
+  disc(c, 146, 557, 28, 2.5, SAND.base, 0.5);
+  disc(c, 244, 601, 40, 4, SAND.lite, 0.5);
+  disc(c, 230, 600, 18, 2.5, SAND.white, 0.5);
+  disc(c, 276, 599, 12, 2, SAND.base, 0.5);
+  disc(c, 100, 596, 30, 3.5, SAND.base, 0.5);
+  disc(c, 94, 596, 16, 2, SAND.lite, 0.5);
+  disc(c, 152, 626, 32, 3.5, SAND.lite, 0.5);
+  disc(c, 150, 626.5, 18, 2, SAND.white, 0.5);
+  disc(c, 191, 594.5, 13, 2, SAND.lite, 0.5);
+  disc(c, 324, 600, 20, 2.5, SAND.lite, 0.5);
 };
 
 const BRZ = { base: '#4f9c8c', lite: '#8ed2bd', dark: '#2c6f6c' };
 
 /** The sea god's trident, planted in the sand and leaning. */
 export const paintTrident = (c: Ctx) => {
-  const x = 204;
-  const y = 500;
-  stroke(c, 214, 568, x + 0.5, y, 1.5, BRZ.base, 0.5);
-  stroke(c, 213.5, 568, x, y, 0.5, BRZ.lite, 0.5);
+  const x = 196;
+  const y = 498;
+  stroke(c, 207, 572, x + 0.5, y, 2, BRZ.base, 0.5);
+  stroke(c, 206.5, 572, x, y, 0.5, BRZ.lite, 0.5);
   // the head: a crossbar, three barbed tines, the middle one tallest
   B(c, x - 9, y - 2, 18, 2, BRZ.base);
   B(c, x - 9, y - 2, 18, 0.5, BRZ.lite);
@@ -467,7 +530,7 @@ export const paintTrident = (c: Ctx) => {
 
 /** A fallen column drum: a fluted cylinder lying at a slant, its round end toward us on the right or left. */
 const drum = (c: Ctx, x: number, y: number, len: number, d: number, slope: number, endRight: boolean) => {
-  const S = { lite: '#dff2f0', mid: '#b5d9dc', shade: '#86b6c1', dark: '#5d8fa0' };
+  const S = { lite: '#d2ecea', mid: '#a6ccd1', shade: '#7aa9b6', dark: '#507f92' };
   for (let i = 0; i < len; i += 0.5) {
     const yy = Math.round((y + i * slope) * 2) / 2;
     c.fillStyle = S.mid;
@@ -486,20 +549,20 @@ const drum = (c: Ctx, x: number, y: number, len: number, d: number, slope: numbe
 };
 
 export const paintBedThings = (c: Ctx) => {
-  drum(c, 76, 556, 34, 20, 0.3, true);
-  drum(c, 128, 596, 36, 15, 0.42, false);
+  drum(c, 84, 556, 40, 26, 0.26, true);
+  drum(c, 122, 594, 46, 20, 0.4, false);
   // a wine jar half sunk, dark against the bright sand
-  disc(c, 92, 549, 4.5, 6, '#3a6a70', 0.5);
-  B(c, 90, 541, 4, 3, '#3a6a70');
-  B(c, 89, 540, 6, 1, '#4f8a8c');
-  ring(c, 87, 545, 2, 0.5, '#3a6a70', 0.5);
-  ring(c, 97, 545, 2, 0.5, '#3a6a70', 0.5);
-  disc(c, 91, 547, 1.5, 3, '#4f8a8c', 0.5);
+  disc(c, 138, 551, 5.5, 7, '#2f5f68', 0.5);
+  B(c, 135.5, 541, 5, 4, '#2f5f68');
+  B(c, 134.5, 540, 7, 1.5, '#47808a');
+  ring(c, 132.5, 546, 2.5, 1, '#2f5f68', 0.5);
+  ring(c, 143.5, 546, 2.5, 1, '#2f5f68', 0.5);
+  disc(c, 136.5, 549, 1.5, 3.5, '#47808a', 0.5);
 };
 
 /** A giant scallop standing in the sand as a fan: nine ribs in two tones, a scalloped edge, hinge ears, its foot in shadow. */
 const giantScallop = (c: Ctx, cx: number, cy: number, r: number) => {
-  const T = { a: '#f3fbf8', b: '#cfe6e4', groove: '#8db9c2', foot: '#a9cfd4', dark: '#6f9fb0' };
+  const T = { a: '#e9f6f2', b: '#c2dfde', groove: '#7fabb8', foot: '#9cc4cb', dark: '#5f8fa2' };
   const ribs = 9;
   const a0 = 0.16;
   const span = Math.PI - a0 * 2;
@@ -533,8 +596,8 @@ const giantScallop = (c: Ctx, cx: number, cy: number, r: number) => {
 };
 
 export const paintShells = (c: Ctx) => {
-  giantScallop(c, 198, 589, 12.5);
-  giantScallop(c, 322, 595, 16.5);
+  giantScallop(c, 191, 593, 13);
+  giantScallop(c, 324, 598, 17);
 };
 
 /* ---------- the perch ---------- */
