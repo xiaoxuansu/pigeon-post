@@ -1,0 +1,238 @@
+{
+ "paint": {
+  "built": [
+   {
+    "what": "Steam City painted to the locked reference, replacing the grey box's drawing",
+    "proof": "New files /Users/xiaoxuansu/second-guess/src/proto/scenes/steam.ts (machine, boxes and lids, gauge, locomotive, still for stamps), steamBack.ts (hall baked once: brick, three arched windows, gantry, lattice columns, brass pipes, slate band, pit, cylinder, belt beds, cobbles, lamps, corner wheels), steamCourier.ts, steamKit.ts. Side-by-side with the reference: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/side-1.png and side-2.png."
+   },
+   {
+    "what": "The five mailboxes are painted where the rules put their mouths and move as the rules move them",
+    "proof": "The page (section 'STEAM CITY: the painted machine' in /Users/xiaoxuansu/second-guess/src/proto/rescue.ts) hands paintMachine the list from mouthsNow() every frame: lip middle at (q.x, q.y), lid exactly BOX_GAPE wide, open/shut from q.live, full from doorShut. The arm is drawn from ARM pivot to the rules' own arm end; the grate is the rules' 80-wide shell with the hole as the mouth; the piston's sleeve rim is at PISTON.clear. Two rounds at each size ended 'referee agrees true'."
+   },
+   {
+    "what": "Shut, open and full read apart at 360 px",
+    "proof": "Shut: clasped dome lid, duller brass. Open: lid stood up on its hinge, dark hopper, pale lip bar, bright body, white frame on the snap. Full: dark pewter body, letter with red seal in the slot, red flag up. Seen in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/sheet-360.png (blink-letter7-360.png, round1-delivery-9-360.png)."
+   },
+   {
+    "what": "One machine, driven by the rules' step count",
+    "proof": "Gears turn on sh.clock * STEP * MACHINE_RUN; belt cleats and roller pins travel with the box's own x; the piston rod and table follow box 4; steam at the pipe vent, copper pot and locomotive chimney, and the furnace fire, all run on the piston's stroke (pistonBeat, computed from boxAt). The scene keeps no clock of its own except lamp flicker."
+   },
+   {
+    "what": "Grey box logic kept",
+    "proof": "BLINK gauge (same lamps, bar, QUICK/SLOW, seconds; now a brass instrument on the long pipe), lid tick as a letter slides past, letter drawn in front with its shadow on the box, snap flash and click, lesson rings and frames, loss words. Round 2 said 'THE LID WAS DOWN | NO SNAP' and 'A HAIR LATE | ON THE RIM'."
+   },
+   {
+    "what": "Courier: the pigeon as an engine driver on the locomotive",
+    "proof": "Flat cap with brass goggles, red neckerchief, waistcoat, satchel. His own moves: goggles snap down for windup and release, cap flung in the air on a delivery, cap pulled over his eyes on a loss. Wired through drawCourier like the other scenes; the locomotive's wheels turn with its position on the gantry."
+   },
+   {
+    "what": "Result card and stamp use the painted scene",
+    "proof": "painterOf('steam') paints the hall plus the machine at rest (paintStill); the stamp shows on the result card (round1-card-390.png, round2-card-360.png). The cover and feed card are the live painted scene (cover-390.png, cover-360.png)."
+   },
+   {
+    "what": "Two repair rounds against the reference",
+    "proof": "Round 1 (side-1 to side-2): darker brick and arch recesses, narrower windows, bronze gears and arm instead of yellow brass, warm cobbles, bigger corner wheels, larger locomotive, bigger white steam. Round 2 (after seeing it in play): orange lanterns with larger glow, spoked corner wheels, lighter shade in the piston sleeve."
+   },
+   {
+    "what": "Frame time measured in play",
+    "proof": "Headless Chrome, software canvas, whole requestAnimationFrame callback, mean over a full round or two: painted Steam 0.54 to 0.58 ms (390x700: 0.539, 0.553, 0.557; 360x640: 0.575); the earlier grey box 0.574 ms; the Moon 0.382 to 0.394 ms. The painting is not slower than the grey box it replaces, but Steam City IS slower than the Moon, so that requirement is not met. A profile puts the gap mostly in the page's forecasting over the field (foresee, snapAhead, boxAt), which predates the painting; the scene's own JavaScript is about 0.1 ms a frame."
+   },
+   {
+    "what": "STATUS.md updated",
+    "proof": "New section '2026-12-05 (midday) — Steam City painted' at the end of /Users/xiaoxuansu/second-guess/STATUS.md."
+   }
+  ],
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/cover-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/cover-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/throw-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/throw-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/pass-shut-box-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/pass-shut-box-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/blink-letter7-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/blink-letter7-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/round1-delivery-9-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/round1-delivery-9-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/round2-loss-8-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/round2-loss-8-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/round1-card-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/round2-card-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/album-steam-picked-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/sheet-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/shots/side-2.png"
+  ],
+  "differsFromReference": [
+   "The piston's box stands in a sleeve with posts and a brass rim (the rule's 'clear' line, below which it takes no mail) and is shaded while sunk; the reference has a box on an open pedestal.",
+   "The pit has a sliding iron grate with one lidded hole over it (the rules' mouth); the reference has an open brick alcove with a box in it.",
+   "A BLINK instrument panel hangs on the vertical brass pipe; the reference has no such thing.",
+   "Boxes are 36 wide by 32 tall (the rules' shell) with a clasped dome lid; the reference's boxes are taller, with a rounded hood, and brighter gold. Shut boxes are deliberately duller so that open ones stand out.",
+   "The arm goes from its wheel to a pin through the box's panel (the rules' true arm end, behind the box); the reference's arm ends in a round joint at the box's top right corner.",
+   "The locomotive is smaller and simpler than the reference's (about 97 units long against about 106, no tender, plainer wheels and rods).",
+   "The courier wears a driver's flat cap, goggles, neckerchief and waistcoat (the standing rule), not the reference's top hat and red coat; drawn at 1.5 he is large against the locomotive.",
+   "A furnace door with a live fire stands in the right-hand brick block (asked for; not in the reference), and that block is wider.",
+   "The hall is redder and more evenly lit: the reference has deeper shadow, darker arch recesses and warmer lamp light pooling on the brick. Lamp halos are a dithered disc, not a soft glow.",
+   "Pipes are thinner (10 units against about 13) with a square elbow; the reference's elbow is rounded and has a second fork.",
+   "Belts are thinner with four small rollers each; the reference's are thick loops with large rollers.",
+   "The foreground corner wheels are spoked silhouettes kept below the cobble line; the reference's are larger, toothed, and rise higher.",
+   "Steam puffs are three round dabs; the reference's are fuller clouds with stray wisps.",
+   "The letter in flight is the grey box's plain cream rectangle with a red seal, not a tilted envelope.",
+   "The MAPS album lists Steam City as a trial row (name and PLAY) with no stamp mount, as it did before; the stamp appears on the result card only."
+  ],
+  "skipped": [
+   "The real standalone build (node tools/build-rescue.mjs ... --maps) could not be produced: the Beat City builder has src/game/rescue.ts and the page between two states. The page imports LEDGE, LOOSE, SPEAKERS, bumpsOf, firedBy, looseAt, rallyAt, which the rules no longer export. I built and played from a scratch build with stand-ins for those seven names only (/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/build-shim.mjs and shim.ts); nothing in the repo was changed for this. Once Beat City settles, the real build, type check and a replay should be re-run.",
+   "Frame time is not at the Moon's level (about 0.55 ms against 0.39 ms). I baked the resting boxes, the gauge and the steam puffs and lightened the arm; the rest of the gap is in the page's general forecasting for free-target maps, which I did not touch.",
+   "No 'lids-dropped' shot at 360x640 (that moment did not fall on a sampled frame in that run); every required shot exists at both sizes.",
+   "Steam City was not added to the specimen page src/proto/scenes/preview.ts; I used a scratch specimen instead (/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/spec.ts).",
+   "Nobody has played the painted map by hand."
+  ],
+  "checks": "I changed no rule: src/game/rescue.ts was not edited by me.\n\n- node tools/run-ts.mjs tools/rescue-check.mjs: does NOT end \"all fair; ladder holds; referee agrees\". It ends \"8 FAILURES\", and all eight lines are \"FAIL beat ...\" (Beat City, the other builder's work in progress). Steam's block passes (310 cases, tightest 0.25 s, reactive thumb 7.75 against Chang'an 8.03). Output: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-paint/check.txt\n- npm run test:types: FAILS with seven errors, all on line 4 of src/proto/rescue.ts, all Beat City names missing from the rules (LEDGE, LOOSE, SPEAKERS, bumpsOf, firedBy, looseAt, rallyAt). No error in the Steam files or the Steam section.\n- npm run lint: 0 errors, 20 warnings, none in the Steam files (eslint on src/proto/scenes/steam*.ts is clean).\n- npm run test:unit: 46 pass, 0 fail.\n- npm run build: FAILS, for the same seven missing Beat City exports.\n- Play by script, real touch, headless Chrome over CDP on port 9511 (killed afterwards), from the scratch build with stand-ins: two full rounds at 390x700 and two at 360x640. Round 1: 10 of 10, 3 perfect, 6950 points. Round 2: 5 of 10 with losses. \"referee agrees true\" every time, no page errors."
+ },
+ "verdict": {
+  "score": 6.5,
+  "blockers": [],
+  "repairs": [
+   {
+    "what": "Draw the flying letter and its white ring over the paper slip whenever the letter is under it (letter y < about 56), or keep the slip from covering it. A probe of one round found the letter's centre rises to stage y 41-48 on letters 1-4 and 7-9 (letters 5, 6 and 10 stay below y 100), while the slip ends at about y 50. So at the top of its arc, just before it drops onto the upper-belt box, the letter is partly or fully under the slip. In the shots steam-a-letter2-lead and letter2-wait the ring is cut off by the slip.",
+    "where": "src/proto/rescue.ts, draw order of the letter/ring vs the header slip (Steam only, or for every map)",
+    "why": "Of everything here, this does most harm to 'where is the letter'. The upper box sits only about 36 units below the slip, so the player loses the letter just as they need to time a snap for that box."
+   },
+   {
+    "what": "Replace the black 'BLINK / SLOW / 0.45 S' sign with a brass 1850 instrument about half its size: a round dial on the pipe whose needle sweeps between a QUICK and a SLOW mark, with no decimal readout, using the same brass and cream as the floor gauges.",
+    "where": "src/proto/scenes/steam.ts (the BLINK instrument on the long pipe)",
+    "why": "It is the largest object that is not in the reference. It reads as a digital display in a 1850 engine house and as a UI panel stuck onto a picture that is otherwise flat-painted. The Moon and Chang'an have nothing like it in the scene."
+   },
+   {
+    "what": "Light the piston's box to the same tones as the other four, and raise its open lid (or lower the sleeve's brass rim) so the lid is seen above the sleeve when the lids blink.",
+    "where": "src/proto/scenes/steam.ts (piston box in its sleeve)",
+    "why": "At 390 and 360 wide the piston box always looks duller and olive. You cannot tell whether it is shut, open or full the way you can for the other four, and its blink is the hardest of the five to see."
+   },
+   {
+    "what": "Paint the open lid as a real lid plate tipped back about 70 degrees with its dome edge showing, instead of the 2-3 px brass stick, and give the open mouth a warm glow inside.",
+    "where": "src/proto/scenes/steam.ts (box lid states)",
+    "why": "Full boxes read at once: grey, a red flag, the letter sticking out. Shut and open differ only by a thin stick and a dark band, so with the blink as short as 0.16 s the open state hardly shows on a phone."
+   },
+   {
+    "what": "Make the locomotive about 30% of the stage's width, as in the reference: a longer boiler, the funnel at the front, a cowcatcher, a proper cab. Stand the courier at the cab's footplate rather than on top of the boiler, and keep his present size.",
+    "where": "src/proto/scenes/steam.ts (the locomotive) and steamCourier.ts (where he stands)",
+    "why": "The reference's main object, top left, is shrunk to a toy, and the pigeon standing on top of the boiler reads oddly for an engine driver."
+   },
+   {
+    "what": "Redraw the wings in the dismay/loss pose as tapered feathered shapes like the other poses, instead of the grey rectangles now raised to the cap.",
+    "where": "src/proto/scenes/steamCourier.ts (dismay rig)",
+    "why": "Seen at 3x (pose-loss.png), the wings are blocky slabs. That is the one unfinished-looking piece of the courier, and the pose is on screen at every loss."
+   },
+   {
+    "what": "In the cheer pose, give the flung cap a small tilt or spin per frame, plus one or two motion pixels, so it reads as thrown.",
+    "where": "src/proto/scenes/steamCourier.ts (cap 'off' state)",
+    "why": "In a still (steam-a-word-2 and between), the cap and goggles hang about 10 px above a bare head, which looks like a layering glitch rather than a gag."
+   },
+   {
+    "what": "Darken the lower third and the corners under the gantry, as in the reference, where the light comes in through the arches and fades towards the floor. Use one flat darker tone band, not a gradient.",
+    "where": "src/proto/scenes/steamBack.ts (hall bake)",
+    "why": "The hall is evenly lit and redder than the locked picture, which loses the reference's depth and its pool of light behind the loco."
+   },
+   {
+    "what": "Make the brass dome on the pit's sliding grate a flat iron hatch with a brass rim.",
+    "where": "src/proto/scenes/steam.ts (pit grate)",
+    "why": "The small gold dome on the grate looks like the lid of a sixth mailbox, which is a possible misreading of the targets."
+   },
+   {
+    "what": "On the cover, make sure the pit box and its lamps are not wholly under the lesson text panel: lift the panel's lower edge, or dim it less over the pit.",
+    "where": "src/proto/rescue.ts (Steam cover text panel) or scene layout",
+    "why": "On the cover at both sizes one of the five targets (the pit box) and both street lamps cannot be seen, so the first picture a player sees shows only four boxes."
+   }
+  ],
+  "good": [
+   "I could not build the repo's page: npm build-rescue fails because Beat City's rules are half-changed (LEDGE, LOOSE, SPEAKERS, bumpsOf, firedBy, looseAt, rallyAt are missing). So I built it from scratch with stand-ins for those seven names, which Steam does not use: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-critic/shim.ts and build-shim.mjs. Four scripted Steam rounds at each size, no page errors, and the referee agreed every time.",
+   "Close likeness to scene_steam.png: arched windows, loco on the gantry at top left, upper belt at right, the big gear at centre, the gear arm carrying a box, the dark diagonal band for the letter, the brass pipe at left with steam, the copper tank and its crossing rod, the lower-right belt, the piston at centre bottom, the pit at lower left, the gauge, both lamps, the cobbles and the floor gears are all where the reference has them. There is no tower and no column of windows.",
+   "Full boxes read at once at both phone sizes: grey, a red flag, the letter's corner sticking out.",
+   "The machine is alive: the big and small gears turn, the belts and their boxes slide, the arm swings its box, the piston rises and falls, and steam puffs from the stack, the pipe and the tank.",
+   "The courier is right for the time and place: driver's cap, brass goggles, red neckerchief, satchel. He is the same size as the Moon and Chang'an couriers (courier-compare.png). His moves are his own: he snaps the goggles down to throw, flings the cap on a delivery and pulls it down in dismay.",
+   "House style holds: flat fills, a dark outline, a palette limited to brick, iron, brass and copper. It sits well beside the Moon and Chang'an.",
+   "Nothing in the picture predicts a route after letter 2. The gold path shows only in the lesson. The TAP ring with its line is the house trace of the previous tap (drawTrace), not a forecast."
+  ]
+ },
+ "repair": {
+  "built": [
+   {
+    "what": "1. The flying letter is never lost under the paper slip",
+    "proof": "In /Users/xiaoxuansu/second-guess/src/proto/rescue.ts the letter and its ring are painted a second time, after the slip, whenever the letter is above stage y 72 (Steam City only; constant SLIP_SHADOW). Seen in letter-over-slip-390.png and letter1-over-slip-390.png: the letter and ring sit on top of the slip."
+   },
+   {
+    "what": "2. The black BLINK sign is replaced by a round brass dial on the pipe",
+    "proof": "paintDial in /Users/xiaoxuansu/second-guess/src/proto/scenes/steam.ts: brass case, cream face, needle in a red arc for QUICK and a brass arc for SLOW, falling back while the lids are up; five small lamps and the word (QUICK/SLOW, font7 at size 1) on a brass plate; no seconds readout. About 39 x 58 units against the old 68 x 78. Seen in cover-390.png (SLOW) and blink-letter7-390.png (QUICK)."
+   },
+   {
+    "what": "3. The piston's box is lit like the other four and its blink shows",
+    "proof": "The dark shade over the sunk box is removed, and its open lid is painted again in front of the sleeve's brass rim. Seen in blink-letter7-390.png: the piston box is the same gold as the others, lid above the rim."
+   },
+   {
+    "what": "4. An open lid is a lid plate, and an open mouth glows",
+    "proof": "paintLidUp in steam.ts: a plate as long as the hopper is wide, tipped back about 70 degrees on its hinge, with the same three steps as the clasped dome, pale underside (white on the snap frame). A mouth that takes mail has warm orange bands inside; one that does not (piston sunk) stays dark. Seen in blink-letter5 to blink-letter10-390.png."
+   },
+   {
+    "what": "5. The locomotive is larger with a proper cab, and the courier stands on the footplate",
+    "proof": "paintLoco in steam.ts: 106 units long (29% of the stage), roofed cab on posts with a glazed weatherboard and red-lined side sheets, firebox, banded boiler, brass dome, funnel on the smokebox at the front, headlamp, cowcatcher, three coupled wheels with a moving rod. The courier's position and size are unchanged (the page still hands the same feet point); the engine is drawn around him. Seen in throw-390.png and cover-390.png."
+   },
+   {
+    "what": "6. Dismay wings redrawn as tapered feathered shapes",
+    "proof": "plume and clasp in /Users/xiaoxuansu/second-guess/src/proto/scenes/steamCourier.ts: both wings taper from the shoulder to the cap, with covert feather edges and three feather tips curled over the cap. Seen in the specimen sheet /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-repair/spec/poses2.png."
+   },
+   {
+    "what": "7. The flung cap reads as thrown",
+    "proof": "In the cheer pose the cap tips back as it rises and forward as it falls (a shear of whole columns, so pixels stay hard), with two streaks behind it. Seen in round1-delivery-9-390.png and spec/poses.png."
+   },
+   {
+    "what": "8. The hall is darker under the gantry and at its foot",
+    "proof": "/Users/xiaoxuansu/second-guess/src/proto/scenes/steamBack.ts: one flat tone (GLOOM, no gradient) over the corner under the gantry and over everything from y 468 to the cobbles; the lamps are painted over it. Side by side with the reference: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-repair/spec/side.png."
+   },
+   {
+    "what": "9. The pit's shut hole is a flat iron hatch",
+    "proof": "steam.ts, pit section: the brass dome is replaced by a flat iron plate with a brass rim and a lifting ring, flush in the grate; it still ticks white as a letter slides past, and opens as a flat plate without a dome. Seen in pass-shut-box-390.png and blink-letter7-390.png."
+   },
+   {
+    "what": "10. The cover shows all five boxes and both lamps",
+    "proof": "rescue.ts, cover: for Steam City each row of lesson words has its own dark plate no wider than the row, and the full-width band covers only the keys (and the post office bar when there is one). Seen in cover-390.png: pit box and both street lamps visible."
+   },
+   {
+    "what": "STATUS.md updated",
+    "proof": "New section '2026-12-05 (afternoon) — Steam City: the critic's ten repairs' at the end of /Users/xiaoxuansu/second-guess/STATUS.md."
+   }
+  ],
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-repair/shots/sheet-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-repair/shots/cover-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-repair/shots/cover-lesson-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-repair/shots/throw-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-repair/shots/letter-over-slip-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-repair/shots/letter1-over-slip-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-repair/shots/pass-shut-box-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-repair/shots/blink-letter7-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-repair/shots/round1-delivery-9-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-repair/shots/round2-loss-8-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-repair/shots/round1-card-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-repair/spec/side.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-repair/spec/poses2.png"
+  ],
+  "differsFromReference": [
+   "The locomotive is still shorter than the reference's (106 units against roughly 130 with its tender); it has a roofed open cab and no tender, and the courier stands on the footplate inside the cab, where the reference has him on top of the boiler.",
+   "His flung cap and, in the dance, his head are drawn in front of the cab roof.",
+   "A round brass BLINK dial with five lamps and a QUICK/SLOW plate sits on the vertical pipe; the reference has only a valve there.",
+   "The piston's box still stands in a sleeve with posts and a brass rim (the rule's 'clear' line); the reference has an open pedestal.",
+   "The pit still has a sliding iron grate over it, now with a flat hatch; the reference has an open brick alcove.",
+   "Boxes keep the rules' 36 x 32 shell with a stepped dome lid; open lids stand up as plates and open mouths glow orange, which the reference (all boxes shut) does not show.",
+   "The foot of the hall is now darker than the reference's brick blocks, which are lit warm by the lamps; lamp halos are still a dithered disc, not light pooling on the brick.",
+   "The courier wears the driver's flat cap, goggles, neckerchief and waistcoat (the standing rule), not the reference's top hat and red coat.",
+   "Unchanged from the first painting: thinner pipes with a square elbow, thinner belts with small rollers, the furnace door in the right-hand block, three-dab steam puffs, a plain cream letter rather than a tilted envelope, and spoked corner wheels kept below the cobble line."
+  ],
+  "skipped": [
+   "Frame time was not brought down, and it measured higher than the earlier report: Steam City 0.64, 0.66 and 0.69 ms a frame in three runs this session, against the Moon's 0.378 ms in the same session and the earlier builder's 0.54 to 0.58 ms for Steam. A profile of the cover puts almost no canvas time in the painters I changed (the machine about 6 ms of 210, the train under 1 ms), so I could not attribute the difference; the machine was also under load from the other builder. Not resolved.",
+   "No shots at 360x640 this time (the task asked for 390x700).",
+   "The windup and release poses still end in square fists; the critic named only the dismay pose, so I left them.",
+   "Steam City is still not on the specimen page src/proto/scenes/preview.ts; I used a scratch specimen (/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-repair/spec.ts).",
+   "The cover with a post office bar (once Steam City is in the calendar) was not seen: as a trial map it has no bar. The code keeps the band behind the bar in that case, which would cover the lower half of the pit box.",
+   "Nobody has played the repaired map by hand."
+  ],
+  "checks": "All run after the last edit, with src/game/rescue.ts untouched by me. Beat City had settled, so the real build worked this time (no stand-ins).\n\n- node tools/run-ts.mjs tools/rescue-check.mjs: ends \"all fair; ladder holds; referee agrees\", 0 FAIL lines. Output: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-repair/check.txt\n- npm run test:types: passes.\n- npm run lint: 0 errors, 20 warnings (same count as before); eslint on src/proto/scenes/steam*.ts is clean.\n- npm run test:unit: 46 pass, 0 fail.\n- npm run build: \"Build complete\".\n- Play by script, real touch, headless Chrome (--mute-audio, port 9513, own user-data-dir, killed afterwards), page built with node tools/build-rescue.mjs --maps, 390x700: round 1 was 10 of 10 (3 perfect, 6950 points); round 2 was 5 of 10 with \"THE LID WAS DOWN | NO SNAP\" and \"A HAIR LATE | ON THE RIM\". \"referee agrees true\" both times, no page errors. I used the steam-paint descendant of the named driver (it knows the painted map's shot moments), copied to /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-repair/drive.mjs with the port changed and two shots added.\n\nBesides the three scene files, I changed the page in four small places: the letter over the slip, the gauge call (the width and seconds fields are gone from GaugeLook), the Steam cover plates, and one constant. I also appended a section to STATUS.md. Nothing committed or pushed."
+ }
+}

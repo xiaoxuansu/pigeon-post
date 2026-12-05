@@ -11,9 +11,9 @@
 //   Steam     the whole scene is one machine that never stands still, and a running mailbox has its lid down; the
 //             letter falls plumb down one column of it, IN FRONT of every shut box, untouched by the tap: the tap
 //             SNAPS every lid open for one blink, and the letter goes into the box whose mouth it is crossing then
-//   Beat      a yard seen from above: three speakers pass the record sleeve between themselves ON THE BEAT (every
-//             slide takes a whole number of beats); the tap is the bass kick, and the speaker that last had the
-//             sleeve fires it straight off in that speaker's OWN FIXED DIRECTION, into one of five instruments
+//   Beat      a pinball table seen from above: the sleeve bounces from bumper to bumper (three speakers and the
+//             turning record), ONE BUMP EVERY HALF BEAT, comes down on one of two skateboards and crosses one pad of
+//             it on every half beat; the tap FLIPS both boards, and a sleeve flipped over a pad flies to that pad's instrument
 // THREE KINDS OF TARGET: a rack of five holes in a tower (RACK, mouthOf), the Star Ring's turning ring of
 // hatches (RING), and FREE TARGETS (Field): five mouths anywhere on the stage, each a function of (letter,
 // step), each entered from a stated side. Atlantis is the first map on free targets, Steam City the second, Beat City the third; see
@@ -101,16 +101,20 @@ export const WORLDS: Record<WorldId, World> = {
     gap: [52, 38],
   },
   beat: {
-    id: 'beat', name: 'BEAT CITY', age: 'THE YARD 1989', tapWord: 'BLAST!', how: 'TAP: THE SPEAKER FIRES', force: 'EACH SPEAKER FIRES ITS OWN WAY.',
+    id: 'beat', name: 'BEAT CITY', age: 'THE YARD 1989', tapWord: 'FLIP!', how: 'TAP: BOTH BOARDS FLIP', force: 'FLIP OVER A PAD, ON THE BEAT.',
     kick: { vx: 0, vy: 0 },
-    // A THROW HERE IS NOT A SPEED BUT A RALLY (see "Beat City" below, and `rally`): vx names the two speakers
-    // (3 x the first + the second; top 0, left 1, right 2) and vy the count-in in half beats. As written: top-left,
-    // top-right, the same two again (the lesson), top-right with the loose record rolling (the one new thing of
-    // letter 5), top-left (the breather), then the rallies that start on a side speaker: right-top, left-top,
-    // left-right, left-top. Right-left is a spare: the pigeon plays it when the snare is what is left.
-    throws: [{ vx: 1, vy: 1 }, { vx: 2, vy: 1 }, { vx: 1, vy: 1 }, { vx: 2, vy: 1 }, { vx: 2, vy: 1 }, { vx: 1, vy: 1 }, { vx: 6, vy: 1 }, { vx: 3, vy: 1 }, { vx: 5, vy: 1 }, { vx: 3, vy: 1 }],
-    // the six rallies: whatever is still open, one of them passes it
-    spares: [{ vx: 1, vy: 1 }, { vx: 2, vy: 1 }, { vx: 7, vy: 1 }, { vx: 5, vy: 1 }, { vx: 6, vy: 1 }, { vx: 3, vy: 1 }],
+    // A THROW HERE IS NOT A SPEED BUT A SCRIPT (see "Beat City" below, and `flipThrow`): vx = 10 x the board it ends
+    // on (0 left, 1 right) + the bumps before it; vy is always 1.
+    // As written: left after three bumps, right after two, the same two again (the lesson); left with the mixer cut
+    // (the one new thing of letter 5); left after two bumps (the breather); then left, RIGHT, left, left, after 3, 2,
+    // 4 and 3 bumps. THE BUMPS WERE CHOSEN BY SEARCH (2026-12-05, scratchpad beat-flip/fastfix.mjs) so that one tap
+    // step on all ten letters delivers 3 of 10 at most (tools/rescue-check.mjs, section 9): a pad comes by at another
+    // moment on every letter, and what a counted tap finds under it is mostly an instrument it has already filled.
+    // ONE late letter comes down the right board, where the mixer has nothing to cut once the boombox is full: that
+    // is what keeps the thumb that flips at the first chance near 7.5 of 10 (all four on the left: 6.9; two on the right: over Chang'an's).
+    throws: [{ vx: 3, vy: 1 }, { vx: 12, vy: 1 }, { vx: 3, vy: 1 }, { vx: 12, vy: 1 }, { vx: 3, vy: 1 }, { vx: 2, vy: 1 }, { vx: 3, vy: 1 }, { vx: 12, vy: 1 }, { vx: 4, vy: 1 }, { vx: 3, vy: 1 }],
+    // either board, after three bumps or two: whatever is still open, one of the two boards reaches it
+    spares: [{ vx: 3, vy: 1 }, { vx: 13, vy: 1 }, { vx: 2, vy: 1 }, { vx: 12, vy: 1 }],
     gap: [52, 38],
   },
 };
@@ -360,7 +364,12 @@ export type Field = {
    */
   clears?: boolean;
   /**
-   * The throws a day may draw for letter n, where a throw is not a speed that can be scaled (Beat City: a rally).
+   * true where the mail is in the air over the mouths (Beat City: a flipped sleeve): one that comes at a mouth from
+   * behind or from beside its lip passes over it and touches nothing. Without it that is a loss on the shell.
+   */
+  over?: boolean;
+  /**
+   * The throws a day may draw for letter n, where a throw is not a speed that can be scaled (Beat City: a script).
    * dailyThrow draws from these by the day's seed and keeps one only if it passes the same tests as a scaled throw.
    */
   days?: (n: number) => Launch[];
@@ -548,165 +557,290 @@ const STEAM: Field = {
   // A FULL BOX IS OUT OF THE COLUMN: its lid never springs, and nothing touches it
   clears: true,
 };
-/* ---------- Beat City: the half-pipe, the rally on the beat, the bass kick ---------- */
+/* ---------- Beat City: the half-pipe, the bumpers, the two skateboards, the flip on the beat ---------- */
 
-/** the yard is a table seen from above: nothing falls on it. A fired sleeve that leaves it is lost. */
+/** the yard is a pinball table seen from above: nothing falls on it. A flipped sleeve that leaves it is lost. */
 export const TABLE = { x0: 6, x1: 354, y0: 100, y1: 624 };
-/** the courier's hand: he rolls to and fro along the ledge of the half-pipe, a different place for every letter */
-export const LEDGE = { x: 112, sway: 30, y: 214 };
-/** a speaker: where it stands, and THE ONE WAY IT FIRES (a unit vector). That way never changes. */
-export type Speaker = { x: number; y: number; fx: number; fy: number };
-/** top (fires up and a little right), left (fires down and left), right (fires right and a little up) */
-export const SPEAKERS: Speaker[] = [
-  { x: 180, y: 334, fx: 5 / 13, fy: -12 / 13 },
-  { x: 93, y: 389, fx: -0.6, fy: 0.8 },
-  { x: 266, y: 389, fx: 0.8, fy: -0.6 },
+/** the courier's hand: the top of his swing on the half-pipe, where he lets the sleeve go */
+export const PIPE = { x: 58, y: 178 };
+/** the four bumpers: the three speakers (top, left, right) and the turning record at the centre of the table */
+export const BUMPERS: { name: string; x: number; y: number }[] = [
+  { name: 'top speaker', x: 180, y: 334 },
+  { name: 'left speaker', x: 93, y: 389 },
+  { name: 'right speaker', x: 266, y: 389 },
+  { name: 'record', x: 180, y: 434 },
 ];
-/** the drain between the two boards at the foot of the table: where a sleeve nobody fired ends */
-export const DRAIN = { x: 180, y: 606 };
-/** how fast a fired sleeve flies (units a second), straight: it is in the air, over the speakers */
-export const BLAST = 420;
+/** the two skateboards at the foot, THE FLIPPERS: hinge (outer, high) and tip (inner, low). 0 = left, 1 = right. */
+export const BOARDS: { hx: number; hy: number; tx: number; ty: number }[] = [
+  { hx: 48, hy: 538, tx: 160, ty: 590 },
+  { hx: 312, hy: 538, tx: 200, ty: 590 },
+];
+/** the drain between the two boards: where a sleeve nobody flipped ends, `steps` after it leaves a board's tip */
+export const DRAIN = { x: 180, y: 606, steps: 24 };
+/** how fast a flipped sleeve flies (units a second), straight: it is in the air, over the bumpers */
+export const FLIP = 540;
 /**
- * The five instruments, pigeonholes 1 to 5: the middle of each lip, the side it is entered from and its widest
- * mouth. The top speaker's line finds the boombox and the cymbal, the right speaker's the snare and the drum pad
- * (and, from low on the table, the cymbal), the left speaker's the kick drum.
+ * The five instruments, pigeonholes 1 to 5, at their painted places: the middle of each lip, the side it is entered
+ * from and its mouth. A flipped sleeve comes up from the foot of the table, so the boombox, the cymbal, the snare and
+ * the drum pad are entered from below (the picture's glowing bars are these lips) and the kick drum through its
+ * right-hand face.
  */
 export const INSTRUMENTS: { name: string; x: number; y: number; side: Side; gape: number }[] = [
-  { name: 'boombox', x: 213, y: 200, side: 'below', gape: 40 },
-  { name: 'cymbal', x: 300, y: 216, side: 'below', gape: 46 },
-  { name: 'snare', x: 300, y: 330, side: 'left', gape: 38 },
-  { name: 'drum pad', x: 304, y: 424, side: 'left', gape: 46 },
-  { name: 'kick drum', x: 75, y: 474, side: 'above', gape: 58 },
+  { name: 'boombox', x: 213, y: 206, side: 'below', gape: 56 },
+  { name: 'cymbal', x: 300, y: 222, side: 'below', gape: 44 },
+  { name: 'snare', x: 305, y: 336, side: 'below', gape: 42 },
+  { name: 'drum pad', x: 318, y: 446, side: 'below', gape: 56 },
+  { name: 'kick drum', x: 108, y: 492, side: 'right', gape: 54 },
 ];
 /** an instrument's shell is its mouth and `rim` more; its body reaches `deep` behind the lip */
 export const INSTRUMENT = { rim: 10, deep: 14 };
-/** THE TEMPO: whole steps in a beat for letter n (96 = 75 beats a minute, 72 = 100). Always even: the count-in is half a beat. */
-export const BEAT_STEPS = [96, 96, 96, 96, 88, 92, 84, 80, 76, 72];
-/** the share of its widest mouth each instrument takes mail on, for letter n */
-export const BEAT_GAPE = [1, 1, 1, 1, 0.92, 1, 0.92, 1, 0.88, 0.86];
-/** the beats a slide takes: between the top speaker and a side one, between the two side ones, from a speaker down to the drain */
-export const SLIDE = { short: 1, long: 2, drain: 2 };
+/** THE TEMPO: whole steps in a beat for letter n (92 = 78 beats a minute, 84 = 86). Always even: a bump, and a pad, come every HALF beat. */
+export const BEAT_STEPS = [92, 92, 92, 92, 88, 92, 88, 88, 84, 84];
+/** how long the sleeve is over one pad, in steps, for letter n: the window of that pad's instrument */
+export const PAD_STEPS = [40, 40, 40, 40, 37, 42, 34, 34, 34, 34];
 /**
- * THE HAZARD, from the fifth letter: a loose record rolls round the groove of the giant record the table stands on
- * and knocks away a FIRED sleeve that meets it (a sleeve still on the table slides under it). `rev` is the steps one
- * round takes for letter n (0 = it lies still, out of play: the lesson and the breather), `phase` where it is at the throw.
- * Chosen by search (2026-12-04, scratchpad beat-build/climb.py and sweep.py, scored by the check's own thumbs) so that
- * every set of open instruments keeps at least 0.28 s of delivering taps, and so that the record crosses the line of
- * the FIRST chance of a letter: firing at the first moment an instrument comes into line is what it punishes, and a
- * thumb that does only that delivers no more than it does in Chang'an (tools/rescue-check.mjs, section 9).
+ * THE PADS. A board is five half beats long, hinge to tip, and the sleeve is at the middle of fifth f exactly f half
+ * beats down it. PADS[board][f] is the instrument whose pad lies at fifth f (-1 = bare board). Left board: boombox,
+ * cymbal, snare, drum pad. Right board: boombox, a rest, kick drum (from there the snare hides the cymbal and the
+ * drum pad hides the snare).
  */
-export const LOOSE = { x: 180, y: 404, orbit: 108, r: 11, rev: [0, 0, 0, 0, 420, 0, 420, 380, 420, 400], phase: [0, 0, 0, 0, 4.053, 0, 4.341, 0.626, 0.995, 1.57] };
-export const looseAt = (n: number, s: number): { x: number; y: number } | null => {
-  const rev = LOOSE.rev[n] ?? 0;
-  if (!rev) return null;
-  const a = (LOOSE.phase[n] ?? 0) + (TAU * s) / rev;
-  return { x: LOOSE.x + LOOSE.orbit * Math.cos(a), y: LOOSE.y + LOOSE.orbit * Math.sin(a) };
-};
-/** instrument i for letter n: they stand still; only their mouths narrow through the level */
-export const instrumentAt = (n: number, i: number): Mouth => {
-  const t = INSTRUMENTS[i] ?? { x: 0, y: 0, side: 'above', gape: 0 };
-  const gape = t.gape * (BEAT_GAPE[n] ?? 0.78);
-  // (`live` is written first on purpose. These mouths have fractional widths where the scallops' and the mailboxes' are
-  // whole numbers; written in the same order as theirs they would share one hidden layout with them, and the engine
-  // would re-specialise the other two maps' flights for it: measured 2026-12-04, Steam City's ran four times slower.)
-  return { live: true, x: t.x, y: t.y, side: t.side, shell: gape + INSTRUMENT.rim, gape, deep: INSTRUMENT.deep };
-};
+export const PADS: number[][] = [
+  [-1, 0, 1, 2, 3, -1],
+  [-1, -1, 0, -1, 4, -1],
+];
+/** the fifth of each board's first pad */
+const FIRST_PAD = [1, 2];
+/** the fan swings this far (radians) past a board's first and last pad, and is flat `rest` of the board beyond that */
+const FAN = { over: (5 * Math.PI) / 180, rest: 0.1, lip: 0.97 };
 /**
- * A THROW IN BEAT CITY IS A RALLY, written in a Launch's two numbers: the pigeon slides the sleeve onto speaker
- * `first`, which passes it to speaker `second`, which sends it down the drain. `count` is the count-in: how many
- * half beats the first slide takes (1 as the level is written; a day may make it 2).
+ * A THROW IN BEAT CITY IS A SCRIPT, written in a Launch's two numbers: `vx` = 10 x the board it ends on (0 left,
+ * 1 right) + the number of bumpers it bounces on first (2 to 5); `vy` is always 1 (nothing reads it). The sleeve
+ * always comes down a half beat before that board's first pad.
  */
-export const rally = (first: number, second: number, count = 1): Launch => ({ vx: first * 3 + second, vy: count });
-/** one slide of a rally: from a to b, beginning at step `s0` and `len` steps long; `has` is the speaker that last had the sleeve (-1 = none yet) */
-export type Slide = { ax: number; ay: number; bx: number; by: number; s0: number; len: number; has: number };
-const slides = new Map<number, Slide[]>();
+export const flipThrow = (board: 0 | 1, bumps: number): Launch => ({ vx: board * 10 + bumps, vy: 1 });
 /**
- * The three slides of rally l for letter n: every one of them a whole number of half beats, so every bump is on the
- * beat. (Worked out once for each letter and rally and remembered: every step of every flight asks.)
+ * The timetable of one letter, in whole steps: `via` the bumpers it bounces on and `bumps` the steps it does (ONE
+ * EVERY HALF BEAT); `land` the step it comes down on board `side`, at fifth `f0`; `tip` the step it rolls off the
+ * tip; `end` the step it is down the drain. `half` is the half beat.
  */
-export const slidesOf = (n: number, l: Launch): Slide[] => {
-  const whole = Number.isInteger(n) && Number.isInteger(l.vx) && Number.isInteger(l.vy) && n >= 0 && l.vx >= 0 && l.vx < 16 && l.vy >= 0 && l.vy < 8;
-  const key = (n * 16 + l.vx) * 8 + l.vy;
-  const had = whole ? slides.get(key) : undefined;
+export type Script = { side: 0 | 1; half: number; via: number[]; bumps: number[]; f0: number; land: number; tip: number; end: number };
+/** the rounds the sleeve makes of the bumpers before each board (the LAST `bumps` of one of them): two for each board, by the letter */
+const ROUTES: number[][][] = [
+  [[0, 2, 3, 0, 1], [0, 1, 0, 2, 3]],
+  [[0, 1, 3, 0, 2], [0, 2, 0, 1, 3]],
+];
+const scripts = new Map<number, Script>();
+/** (worked out once for each letter and throw and remembered: every step of every flight asks) */
+export const scriptOf = (n: number, l: Launch): Script => {
+  const whole = Number.isInteger(n) && Number.isInteger(l.vx) && Number.isInteger(l.vy) && n >= 0 && l.vx >= 0 && l.vx < 128 && l.vy >= 0 && l.vy < 8;
+  const key = (n * 128 + l.vx) * 8 + l.vy;
+  const had = whole ? scripts.get(key) : undefined;
   if (had) return had;
-  const beat = BEAT_STEPS[n] ?? 72;
-  const first = Math.max(0, Math.min(2, Math.floor(l.vx / 3)));
-  const second = Math.max(0, Math.min(2, Math.round(l.vx) % 3));
-  const a = SPEAKERS[first] ?? { x: 0, y: 0 };
-  const b = SPEAKERS[second] ?? { x: 0, y: 0 };
-  const hx = LEDGE.x + LEDGE.sway * Math.sin(n * 1.9);
-  const t0 = (Math.max(1, Math.round(l.vy)) * beat) / 2;
-  const mid = (first === 0 || second === 0 ? SLIDE.short : SLIDE.long) * beat;
-  const out = [
-    { ax: hx, ay: LEDGE.y, bx: a.x, by: a.y, s0: 0, len: t0, has: -1 },
-    { ax: a.x, ay: a.y, bx: b.x, by: b.y, s0: t0, len: mid, has: first },
-    { ax: b.x, ay: b.y, bx: DRAIN.x, by: DRAIN.y, s0: t0 + mid, len: SLIDE.drain * beat, has: second },
-  ];
-  if (whole) slides.set(key, out);
+  const half = (BEAT_STEPS[n] ?? 88) / 2;
+  const side = Math.floor(l.vx / 10) >= 1 ? 1 : 0;
+  const count = Math.max(1, Math.min(5, Math.round(Math.abs(l.vx)) % 10));
+  const route = ROUTES[side]?.[Math.abs(Math.round(n)) % 2] ?? [];
+  const via = route.slice(route.length - count);
+  const bumps = via.map((_, j) => (j + 1) * half);
+  const f0 = (FIRST_PAD[side] ?? 1) - 1;
+  const land = (count + 1) * half;
+  const tip = land + (5 - f0) * half;
+  const out: Script = { side, half, via, bumps, f0, land, tip, end: tip + DRAIN.steps };
+  if (whole) scripts.set(key, out);
   return out;
 };
-/** the step at which each bump of rally l falls (the two speakers), and the step it reaches the drain */
-export const bumpsOf = (n: number, l: Launch): [number, number, number] => {
-  const g = slidesOf(n, l);
-  return [g[1]?.s0 ?? 0, g[2]?.s0 ?? 0, (g[2]?.s0 ?? 0) + (g[2]?.len ?? 0)];
+/** where the sleeve is at fifth `f` (any number from 0, the hinge, to 5, the tip) of a board */
+export const onBoard = (side: number, f: number): { x: number; y: number } => {
+  const b = BOARDS[side] ?? { hx: 0, hy: 0, tx: 0, ty: 0 };
+  return { x: b.hx + ((b.tx - b.hx) * f) / 5, y: b.hy + ((b.ty - b.hy) * f) / 5 };
 };
-/** the slide the sleeve is on at step s (the last one still, once it has reached the drain) */
-const slideAt = (g: Slide[], s: number): Slide | undefined => {
-  for (const q of g) if (s < q.s0 + q.len) return q;
-  return g[g.length - 1];
-};
-/** where the sleeve of rally l is at step s while nobody has fired it, and the speaker that last had it (-1 = none yet) */
-export const rallyAt = (n: number, l: Launch, s: number): { x: number; y: number; has: number } => {
-  const q = slideAt(slidesOf(n, l), s);
-  if (!q) return { x: DRAIN.x, y: DRAIN.y, has: -1 };
-  if (s >= q.s0 + q.len) return { x: DRAIN.x, y: DRAIN.y, has: q.has };
-  const f = Math.max(0, s - q.s0) / q.len;
-  return { x: q.ax + (q.bx - q.ax) * f, y: q.ay + (q.by - q.ay) * f, has: q.has };
-};
-/** the speaker that fired this sleeve, or -1 while nobody has (not tapped, or tapped before any speaker had it: that tap is spent) */
-export const firedBy = (n: number, m: Mail): number => (m.tapped ? (slideAt(slidesOf(n, m), m.t0)?.has ?? -1) : -1);
-const RALLIES: Launch[] = [rally(0, 1), rally(0, 2), rally(2, 1), rally(1, 2), rally(2, 0), rally(1, 0)];
-/** what a day may draw: any of the six rallies, with the count-in as written or a whole beat. THE TEMPO IS NEVER A DAY'S TO CHANGE. */
-const BEAT_DAYS: Launch[] = [...RALLIES, ...RALLIES.map((l) => ({ vx: l.vx, vy: 2 }))];
-/** one step of a sleeve: fired, it flies straight in its speaker's own direction from where it was; on the table it is a closed form of the step, nothing summed up */
-const sleeveMove = (n: number, m: Mail): void => {
-  const sp = SPEAKERS[firedBy(n, m)];
-  if (sp) {
-    m.x += sp.fx * BLAST * STEP;
-    m.y += sp.fy * BLAST * STEP;
-    return;
+/** the fifth of its board the sleeve is at on step s (meaningful from `land` to `tip`) */
+export const fifthAt = (g: Script, s: number): number => g.f0 + (s - g.land) / g.half;
+/** the step at which the sleeve is on the middle of fifth f: always a whole number of half beats after the drop */
+export const padStep = (g: Script, f: number): number => g.land + (f - g.f0) * g.half;
+/**
+ * Where the sleeve of throw l is at step s while nobody has flipped it: a closed form of the step, nothing summed
+ * up. From the pigeon's hand to bumper after bumper in straight hops of a half beat each, down onto the board, along
+ * it, and off the tip into the drain.
+ */
+export const sleeveAt = (n: number, l: Launch, s: number): { x: number; y: number } => {
+  const g = scriptOf(n, l);
+  if (s >= g.tip) {
+    const t = onBoard(g.side, 5);
+    const k = Math.min(1, (s - g.tip) / DRAIN.steps);
+    return { x: t.x + (DRAIN.x - t.x) * k, y: t.y + (DRAIN.y - t.y) * k };
   }
-  const s = m.s + 1;
-  const q = slideAt(slidesOf(n, m), s);
-  if (!q || s >= q.s0 + q.len) {
-    m.x = DRAIN.x;
-    m.y = DRAIN.y;
-    return;
-  }
-  const f = Math.max(0, s - q.s0) / q.len;
-  m.x = q.ax + (q.bx - q.ax) * f;
-  m.y = q.ay + (q.by - q.ay) * f;
+  if (s >= g.land) return onBoard(g.side, fifthAt(g, s));
+  const hop = Math.max(0, Math.min(g.via.length, Math.floor(s / g.half)));
+  const a = hop === 0 ? PIPE : (BUMPERS[g.via[hop - 1] ?? 0] ?? PIPE);
+  const b = hop === g.via.length ? onBoard(g.side, g.f0) : (BUMPERS[g.via[hop] ?? 0] ?? PIPE);
+  const k = Math.max(0, s - hop * g.half) / g.half;
+  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
 };
-/** how a sleeve no instrument has stopped is lost: down the drain if nobody fired it; fired, to the loose record or off the table */
-const sleeveLost = (n: number, m: Mail): Miss | null => {
-  if (firedBy(n, m) < 0) {
-    const last = slidesOf(n, m)[2];
-    return !last || m.s >= last.s0 + last.len ? 'ground' : null;
-  }
-  const h = looseAt(n, m.s);
-  if (h && (m.x - h.x) ** 2 + (m.y - h.y) ** 2 <= LOOSE.r * LOOSE.r) return 'eaten';
-  return m.x < TABLE.x0 || m.x > TABLE.x1 || m.y < TABLE.y0 || m.y > TABLE.y1 ? 'over' : null;
+/** instrument i: they stand still, and their mouths are the same on every letter (what narrows through the level is the time over a pad) */
+export const instrumentAt = (_n: number, i: number): Mouth => {
+  const t = INSTRUMENTS[i] ?? { x: 0, y: 0, side: 'below', gape: 0 };
+  // (`live` is written first on purpose. These mouths are written in another order than the scallops' and the
+  // mailboxes', so that they do not share one hidden layout with them: measured 2026-12-04, with the same layout the
+  // engine re-specialised the other two maps' flights and Steam City's ran four times slower.)
+  return { live: true, x: t.x, y: t.y, side: t.side, shell: t.gape + INSTRUMENT.rim, gape: t.gape, deep: INSTRUMENT.deep };
 };
+/** the five instruments three times over, made once: as they stand, cut out by the mixer (dark: they gape nothing), and out of play */
+const STAND: Mouth[] = INSTRUMENTS.map((_, i) => instrumentAt(0, i));
+const DARK: Mouth[] = STAND.map((q) => ({ live: true, x: q.x, y: q.y, side: q.side, shell: q.shell, gape: 0, deep: q.deep }));
+const AWAY: Mouth[] = STAND.map((q) => ({ live: false, x: q.x, y: q.y, side: q.side, shell: q.shell, gape: q.gape, deep: q.deep }));
+const fans = new Map<number, [number, number][]>();
+/**
+ * THE FAN of one board for letter n: the direction (radians) a sleeve flipped at fifth f leaves in, as knots (f,
+ * direction) with straight lines between. While the sleeve is over a pad (PAD_STEPS, centred on the middle of the
+ * pad) the fan sweeps slowly across that pad's instrument, from one end of its mouth to the other, DEAD CENTRE AT THE
+ * MIDDLE OF THE PAD; between two pads it swings quickly from the one instrument to the next. One continuous fan: the
+ * outcome moves smoothly with the tap step.
+ */
+const fanOf = (n: number, side: number): [number, number][] => {
+  const key = n * 2 + side;
+  const had = fans.get(key);
+  if (had) return had;
+  const half = (BEAT_STEPS[n] ?? 88) / 2;
+  const d = (PAD_STEPS[n] ?? 36) / 2 / half;
+  // the left board's fan turns clockwise on the screen (angles rise), the right board's the other way
+  const sense = side === 0 ? 1 : -1;
+  const out: [number, number][] = [];
+  (PADS[side] ?? []).forEach((inst, f) => {
+    const t = INSTRUMENTS[inst];
+    if (!t) return;
+    const h = (t.gape / 2) * FAN.lip;
+    const across = t.side === 'left' || t.side === 'right';
+    const ends = [{ x: across ? t.x : t.x - h, y: across ? t.y - h : t.y }, { x: across ? t.x : t.x + h, y: across ? t.y + h : t.y }];
+    const to = (at: number): number[] => {
+      const p = onBoard(side, at);
+      return ends.map((e) => Math.atan2(e.y - p.y, e.x - p.x)).sort((x, y) => sense * (x - y));
+    };
+    const a = to(f - d)[0] ?? 0;
+    const b = to(f + d)[1] ?? 0;
+    const p = onBoard(side, f);
+    if (!out.length) out.push([Math.max(0, f - d - FAN.rest * 5), a - sense * FAN.over]);
+    // (the knot in the middle: from the middle of the pad the fan points at the middle of the lip exactly)
+    out.push([f - d, a], [f, Math.atan2(t.y - p.y, t.x - p.x)], [f + d, b]);
+  });
+  const last = out[out.length - 1];
+  if (last) out.push([Math.min(5, last[0] + FAN.rest * 5), last[1] + sense * FAN.over]);
+  fans.set(key, out);
+  return out;
+};
+/** the direction a sleeve flipped at fifth f of board `side` leaves in, on letter n */
+export const fanAt = (n: number, side: number, f: number): number => {
+  const knots = fanOf(n, side);
+  const first = knots[0];
+  const last = knots[knots.length - 1];
+  if (!first || !last) return -Math.PI / 2;
+  if (f <= first[0]) return first[1];
+  for (let i = 1; i < knots.length; i++) {
+    const a = knots[i - 1];
+    const b = knots[i];
+    if (!a || !b) continue;
+    if (f <= b[0]) return a[1] + ((b[1] - a[1]) * (f - a[0])) / Math.max(1e-9, b[0] - a[0]);
+  }
+  return last[1];
+};
+/**
+ * THE MIXER CUT, the one hazard, from the fifth letter and never on the breather (CUT.on). On each such letter the DJ
+ * cuts ONE instrument: THE FIRST ONE THAT STILL TAKES MAIL ON THE SLEEVE'S WAY DOWN ITS BOARD. Its light BLINKS from
+ * the drop, and HE CUTS IT ON THE BEAT: it goes DARK as the sleeve passes the middle of its pad (`late` steps after
+ * the beat: a flip dead on the beat still gets in) and stays dark for the rest of the letter. So the back half of
+ * that pad is gone: its instrument takes only a flip that is AHEAD of the beat. A dark instrument turns mail away.
+ * WHAT COUNTS IS THE INSTANT OF THE FLIP: an instrument that is lit when the boards flip takes the sleeve, whatever
+ * the mixer does while it flies.
+ * He never cuts an instrument that has had its letter, and NEVER THE LAST ONE: an instrument is cut only while
+ * another that still takes mail lies further down the same board. So whatever is open, some pad the sleeve comes to
+ * is whole; and the thumb that waits for the first pad to light and then flips finds it dark.
+ */
+export const CUT = { on: [false, false, false, false, true, false, true, true, true, true], late: 1 };
+/** the cut of letter n thrown as l with these instruments open: the instrument, and the step it goes `dark` from; null = the mixer leaves this letter alone */
+export const cutOf = (n: number, l: Launch, open: boolean[]): { hole: number; dark: number } | null => {
+  if (!CUT.on[n]) return null;
+  const g = scriptOf(n, l);
+  const pads = PADS[g.side] ?? [];
+  let hole = -1;
+  let at = 0;
+  for (let f = g.f0; f <= 4; f++) {
+    const i = pads[f] ?? -1;
+    if (i < 0 || !open[i]) continue;
+    // the second one found: the first has another ahead of it, and is cut
+    if (hole >= 0) return { hole, dark: at + CUT.late };
+    hole = i;
+    at = padStep(g, f);
+  }
+  return null;
+};
+const NO_CUT = { at: -1, soon: -1 };
+/** the mixer at step s: `at` is the instrument dark right now (-1 = none), `soon` the one blinking (it is `at` too once it is dark) */
+export const mixAt = (n: number, l: Launch, s: number, open: boolean[]): { at: number; soon: number } => {
+  const c = cutOf(n, l, open);
+  if (!c) return NO_CUT;
+  return s >= c.dark ? { at: c.hole, soon: c.hole } : { at: -1, soon: c.hole };
+};
+/** a flip that found the sleeve on a board: where it was (x, y, the fifth `f` of the board), and its speed through the air (units a step) */
+export type Flipped = { x: number; y: number; dx: number; dy: number; f: number };
+/** (the last one worked out is remembered: a flight asks for the same flip at every step) */
+const last: { n: number; vx: number; vy: number; t0: number; out: Flipped | null } = { n: -1, vx: 0, vy: 0, t0: -1, out: null };
+/**
+ * THE FLIP: one tap flips both boards. If the sleeve is on a board at that step it leaves along the fan; if it is not
+ * (still among the bumpers, or already off the tip) the flip is spent and the sleeve goes on down the drain: null.
+ */
+export const flipOf = (n: number, m: Mail): Flipped | null => {
+  if (!m.tapped) return null;
+  if (last.n === n && last.t0 === m.t0 && last.vx === m.vx && last.vy === m.vy) return last.out;
+  const g = scriptOf(n, m);
+  let out: Flipped | null = null;
+  if (m.t0 >= g.land && m.t0 < g.tip) {
+    const f = fifthAt(g, m.t0);
+    const p = onBoard(g.side, f);
+    const a = fanAt(n, g.side, f);
+    out = { x: p.x, y: p.y, dx: Math.cos(a) * FLIP * STEP, dy: Math.sin(a) * FLIP * STEP, f };
+  }
+  last.n = n;
+  last.vx = m.vx;
+  last.vy = m.vy;
+  last.t0 = m.t0;
+  last.out = out;
+  return out;
+};
+/** what a day may draw: either board, after two to five bumps (so the pads come by at another moment). THE TEMPO IS NEVER A DAY'S TO CHANGE. */
+const BEAT_DAYS: Launch[] = [0, 1].flatMap((board) => [2, 3, 4, 5].map((bumps) => ({ vx: board * 10 + bumps, vy: 1 })));
 const BEAT: Field = {
-  start: (n) => ({ x: LEDGE.x + LEDGE.sway * Math.sin(n * 1.9), y: LEDGE.y }),
-  mouth: (n, _s, i) => instrumentAt(n, i),
-  // the kick is the speaker's business (tap() has noted the step in m.t0; the mail's vx and vy stay the rally's two numbers)
+  start: () => PIPE,
+  // only a flipped sleeve can meet an instrument, and what the mixer had dark AT THE FLIP turns it away
+  mouth: (n, _s, i, m, open) => {
+    if (!m) return STAND[i] ?? AWAY[0] ?? instrumentAt(n, i);
+    if (!flipOf(n, m)) return AWAY[i] ?? instrumentAt(n, i);
+    return (mixAt(n, m, m.t0, open ?? ALL_OPEN).at === i ? DARK[i] : STAND[i]) ?? instrumentAt(n, i);
+  },
+  // the flip is the boards' business (tap() has noted the step in m.t0; the mail's vx and vy stay the script's two numbers)
   tap: () => undefined,
-  move: sleeveMove,
-  // only a tapped sleeve can meet an instrument; one on the table slides clear of them all
+  // flipped, it flies straight from where it was on the board; unflipped it follows its script: both a closed form of the step
+  move: (n, m) => {
+    const fl = flipOf(n, m);
+    if (fl) {
+      const k = m.s - m.t0 + 1;
+      m.x = fl.x + fl.dx * k;
+      m.y = fl.y + fl.dy * k;
+      return;
+    }
+    const p = sleeveAt(n, m, m.s + 1);
+    m.x = p.x;
+    m.y = p.y;
+  },
   held: true,
+  // PERFECT is ON THE BEAT: the middle of a pad is the dead centre of its instrument's mouth
   perfect: 1.6,
-  lost: sleeveLost,
+  // unflipped (or the flip spent): down the drain; flipped and past every instrument: off the table
+  lost: (n, m) => {
+    if (!flipOf(n, m)) return m.s >= scriptOf(n, m).end ? 'ground' : null;
+    return m.x < TABLE.x0 || m.x > TABLE.x1 || m.y < TABLE.y0 || m.y > TABLE.y1 ? 'over' : null;
+  },
+  // IN THE AIR: a sleeve that passes over an instrument from behind or beside its lip touches nothing
+  over: true,
   days: () => BEAT_DAYS,
 };
 /** the maps on free targets */
@@ -866,7 +1000,7 @@ const stepFree = (f: Field, n: number, m: Mail, open: boolean[]): End | null => 
       const q = f.mouth(n, m.s, i, m, open);
       if (!q.live) continue;
       const t = touch(q, px, py, m.x, m.y);
-      if (!t) continue;
+      if (!t || (t.kind === 'side' && f.over)) continue;
       m.knock = i;
       // one that has had its letter is shut: whatever touches it is turned away
       if (!open[i]) return { kind: 'miss', where: 'shut' };

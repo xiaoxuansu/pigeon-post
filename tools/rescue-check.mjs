@@ -56,20 +56,23 @@
 //    letters the letter passes two or more boxes it could be caught by); it is no lead (the letter goes in within
 //    one blink of the tap); THE THUMB THAT FIRES AT THE FIRST CHANCE DOES NOT BEAT CHANG'AN'S; the level cannot be
 //    counted off; a blind thumb is well under a first-day one.
-// 9. BEAT CITY, the third map on free targets, where a throw is a RALLY and not a speed: every bump of every rally
-//    falls on the beat, at the speaker's own place (closed form: nothing is summed up); a day never changes the tempo,
-//    only the rally and the count-in; a tap before any speaker has the sleeve is spent and never delivers; a sleeve
-//    goes in only when FIRED, along the firing speaker's own fixed direction, into an instrument that still takes
-//    mail; untapped it always goes down the drain; the loose record rolls only after the lesson and never on the
-//    breather, and really knocks sleeves away; the level's tightest case keeps a margin over the fairness rule;
-//    THE TAP IS A CHOICE (every letter offers two instruments from two speakers with all open); the thumb that fires
-//    at the first chance it is shown does no better than in Chang'an; the level cannot be counted off; a blind thumb
-//    is well under a first-day one.
+// 9. BEAT CITY, the third map on free targets, where a throw is a SCRIPT and not a speed (FLIP ON THE BEAT): the
+//    sleeve bounces on 2 to 5 bumpers, one every half beat, comes down on a skateboard and is on the middle of one
+//    pad of it on every half beat (closed form: nothing is summed up); a day never changes the tempo, only the script;
+//    a flip that finds no sleeve on a board is spent and never delivers; a sleeve goes in only when FLIPPED over the pad
+//    of that instrument (dead centre at the middle of the pad), into one that still takes mail and that the mixer has
+//    not cut; untapped it always goes down the drain; THE MIXER CUT comes only after the lesson and never on the
+//    breather, takes the first open instrument down the board and never the last, blinks before it is dark, and
+//    really turns sleeves away; the tightest case of the level and of eight days keeps a margin over the fairness rule;
+//    THE FLIP IS A CHOICE (every letter reaches two instruments or more with all open) and the days differ from the
+//    level; the thumb that flips at the first chance does not beat Chang'an's, and the thumb that takes the first lit
+//    pad does worse than the one that picks the roomiest; the level cannot be counted off; a blind thumb is well under
+//    a first-day one; a round lasts about 32 s played and 40 s untouched at most.
 import { readFileSync } from 'node:fs';
 import { RULES, boardScore, dayOf, lastDayOf, pack, rank, replay, seedOf, shareText, squares, unpack, worldOfDay, START, DAY_MS } from '../src/game/rescueRecord.ts';
 import { THUMBS, playSample } from '../src/game/rescueSamples.ts';
 import { flyAs } from '../src/game/rescueCommunity.ts';
-import { lessonOf, BEAT_STEPS, LOOSE, SPEAKERS, bumpsOf, firedBy, looseAt, rallyAt, BOX_GAPE, MACHINE_PHASE, SNAP, blinkOf, lidsUp, BREATHER, BUILT, FILE, FILE_GAPE, FILE_SWIM, LESSON, scallopAt, slotOf, FAIR, FAIR_RUN, FISH, TAUGHT, GOLD_PERFECTS, HOLES, LETTERS, ORDER, RACK, REACT, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, WORLDS, dailyThrow, hatchAngle, ringHalf, ringRate, emptyScore, endsOf, fishAt, flight, gustAt, isFair, judge, mailOf, morayAt, offerOf, shutterAt, step, tally, tap, throwFor, tideAt } from '../src/game/rescue.ts';
+import { lessonOf, BEAT_STEPS, BUMPERS, CUT, DRAIN, INSTRUMENTS, PADS, PAD_STEPS, PIPE, cutOf, fanAt, flipOf, flipThrow, mixAt, onBoard, padStep, scriptOf, sleeveAt, BOX_GAPE, MACHINE_PHASE, SNAP, blinkOf, lidsUp, BREATHER, BUILT, FILE, FILE_GAPE, FILE_SWIM, LESSON, scallopAt, slotOf, FAIR, FAIR_RUN, FISH, TAUGHT, GOLD_PERFECTS, HOLES, LETTERS, ORDER, RACK, REACT, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, WORLDS, dailyThrow, hatchAngle, ringHalf, ringRate, emptyScore, endsOf, fishAt, flight, gustAt, isFair, judge, mailOf, morayAt, offerOf, shutterAt, step, tally, tap, throwFor, tideAt } from '../src/game/rescue.ts';
 
 let bad = 0;
 const fail = (msg) => { bad++; console.log('  FAIL ' + msg); };
@@ -1041,133 +1044,207 @@ console.log('8. STEAM CITY (free targets, the tap is the shutter): the instant t
   if (blind > ladder.steam.first.delivered - 1) fail('steam: a blind tap is within one letter of a first-day player by eye');
 }
 
-console.log('9. BEAT CITY (free targets, a throw is a rally): on the beat, the spent tap, each speaker its own way, the loose record, the margin, the choice, the thumb that fires at the first chance, the counting thumb');
+console.log('9. BEAT CITY (free targets, a throw is a script): on the half beat, the spent flip, the fan and the pads, the mixer cut, the margin, the choice, the days, the thumbs, the round');
 {
   const w = WORLDS.beat;
   const masks = [];
   for (let mask = 1; mask < 1 << HOLES; mask++) masks.push(all.map((_, i) => !!(mask & (1 << i))));
   const seeds = [0, seedOf(0), seedOf(1), seedOf(2)];
-  const NAMES = ['top', 'left', 'right'];
-  const pairOf = (l) => `${NAMES[Math.floor(l.vx / 3)]}-${NAMES[l.vx % 3]}`;
-  // (a) ON THE BEAT. Every throw the pigeon can make (the level's, the spares, whatever a day draws over 40 days): the
-  // count-in is a whole number of half beats, each bump falls a whole number of beats after the first, the sleeve
-  // is then exactly on that speaker, and the tempo is the letter's own whatever the day
-  let throws = 0, off = 0, drawn = 0, counted = 0;
-  const pool = new Map();
+  const NAMES = INSTRUMENTS.map((t) => t.name);
+  const near = (p, q) => Math.hypot(p.x - q.x, p.y - q.y) < 1e-9;
+  // (a) ON THE HALF BEAT. Every throw the pigeon can make (the level's, the spares, whatever a day draws over 40 days):
+  // it leaves his hand at the drop, bounces on 2 to 5 bumpers, ONE EVERY HALF BEAT and exactly at that bumper, never the
+  // same one twice running, comes down on a board a half beat after the last, is on the middle of each pad of that board
+  // on a half beat, and ends in the drain; and the tempo is the letter's own whatever the day
+  let throws = 0, off = 0, drawn = 0;
+  const pool = new Map(), landings = new Set();
   for (let n = 0; n < LETTERS; n++) {
-    const beat = BEAT_STEPS[n];
-    if (!Number.isInteger(beat) || beat % 2) fail(`beat letter ${n + 1}: a beat of ${beat} steps cannot be halved`);
+    const beat = BEAT_STEPS[n], half = beat / 2;
+    if (!Number.isInteger(half)) fail(`beat letter ${n + 1}: a beat of ${beat} steps cannot be halved`);
+    if (PAD_STEPS[n] > half - 4 || PAD_STEPS[n] < FAIR + 3) fail(`beat letter ${n + 1}: ${PAD_STEPS[n]} steps over a pad: two pads would run together, or one alone would be under the fairness rule with its margin`);
     const list = [w.throws[n], ...w.spares];
-    for (let day = 0; day < 40; day++) { const l = dailyThrow(w, n, seedOf(day)); if (l !== w.throws[n]) { drawn++; if (l.vy !== 1) counted++; } list.push(l); }
+    for (let day = 0; day < 40; day++) { const l = dailyThrow(w, n, seedOf(day)); if (l !== w.throws[n]) drawn++; list.push(l); }
     for (const l of list) {
-      pool.set(`${l.vx}/${l.vy}`, l);
-      const [b1, b2, end] = bumpsOf(n, l);
-      const first = Math.floor(l.vx / 3), second = l.vx % 3;
+      pool.set(l.vx, l);
       throws++;
-      const at1 = rallyAt(n, l, b1), at2 = rallyAt(n, l, b2), before = rallyAt(n, l, b1 - 1);
-      const on = (p, k) => Math.abs(p.x - SPEAKERS[k].x) < 1e-9 && Math.abs(p.y - SPEAKERS[k].y) < 1e-9;
-      if (b1 % (beat / 2) || (b2 - b1) % beat || (end - b2) % beat || !on(at1, first) || !on(at2, second) || at1.has !== first || at2.has !== second || before.has !== -1 || first === second || first > 2 || second > 2 || (l.vy !== 1 && l.vy !== 2)) off++;
+      const g = scriptOf(n, l);
+      landings.add(g.land);
+      let bad = g.half !== half || g.via.length < 2 || g.via.length > 5 || g.land !== (g.via.length + 1) * half || l.vy !== 1 || g.side !== Math.floor(l.vx / 10) || g.via.length !== l.vx % 10;
+      g.bumps.forEach((s, j) => { if (s !== (j + 1) * half || !near(sleeveAt(n, l, s), BUMPERS[g.via[j]]) || (j && g.via[j] === g.via[j - 1])) bad = true; });
+      PADS[g.side].forEach((inst, f) => {
+        if (inst < 0) return;
+        const s = padStep(g, f);
+        if (s % half || s <= g.land || s >= g.tip || !near(sleeveAt(n, l, s), onBoard(g.side, f))) bad = true;
+      });
+      if (!near(sleeveAt(n, l, 0), PIPE) || !near(sleeveAt(n, l, g.land), onBoard(g.side, g.f0)) || !near(sleeveAt(n, l, g.end), DRAIN) || g.end > 780) bad = true;
+      if (bad) off++;
     }
   }
-  console.log(`  ${throws} throws (the level's, the spares, the first 40 days'): ${off} with a bump off the beat or off its speaker; the tempo, letter 1..10 (s a beat): ${BEAT_STEPS.map(sec).join(' ')}; a day drew another rally or count-in ${drawn} times (${counted} with a whole beat of count-in), never another tempo; rallies seen: ${[...pool.values()].map((l) => pairOf(l) + (l.vy === 2 ? '+' : '')).join(' ')}`);
-  if (off) fail(`beat: ${off} throws have a bump off the beat`);
+  console.log(`  ${throws} throws (the level's, the spares, the first 40 days'): ${off} with a bump or a pad off the half beat, or off its place; the tempo, letter 1..10 (s a beat): ${BEAT_STEPS.map(sec).join(' ')}; over a pad (s): ${PAD_STEPS.map(sec).join(' ')}; a day drew another script ${drawn} times, never another tempo; scripts seen (board + bumps): ${[...pool.keys()].sort((a, b) => a - b).map((v) => (v >= 10 ? 'R' : 'L') + (v % 10)).join(' ')}; the sleeve lands ${sec(Math.min(...landings))} to ${sec(Math.max(...landings))} s after the drop`);
+  if (off) fail(`beat: ${off} throws have a bump or a pad off the half beat`);
   for (let n = LESSON + 1; n < LETTERS; n++) if (n !== BREATHER && n - 1 !== BREATHER && BEAT_STEPS[n] > BEAT_STEPS[n - 1]) fail(`beat letter ${n + 1}: the tempo falls`);
   if (BEAT_STEPS[BREATHER] <= BEAT_STEPS[BREATHER - 1] || BEAT_STEPS[LETTERS - 1] >= BEAT_STEPS[0]) fail('beat: the tempo does not rise through the level, or the breather is no slower than the letter before it');
-  // (b) the spent tap and the first window: a tap before the first bump never delivers (so never inside the first
-  // 0.10 s); the first window comes within 2 s on every letter and day; on the two taught letters it opens after
-  // the reaction time, nothing delivers before it, and it is roomy
+  // letters 3 and 4 are letters 1 and 2 again: the same script at the same tempo, and no cut on any of the four
+  for (let n = TAUGHT; n < LESSON; n++) if (w.throws[n].vx !== w.throws[n - TAUGHT].vx || BEAT_STEPS[n] !== BEAT_STEPS[n - TAUGHT] || PAD_STEPS[n] !== PAD_STEPS[n - TAUGHT]) fail(`beat letter ${n + 1} is not letter ${n - TAUGHT + 1} again`);
+  // DEAD CENTRE AT THE MIDDLE OF THE PAD: on every letter and both boards, a flip on the half beat of a pad goes into that
+  // pad's instrument and is PERFECT; a flip half way between two pads goes into nothing
+  let centre = 0, between = 0, pads = 0;
+  for (let n = 0; n < LETTERS; n++) for (const board of [0, 1]) {
+    const l = flipThrow(board, 3), g = scriptOf(n, l);
+    PADS[board].forEach((inst, f) => {
+      if (inst < 0) return;
+      pads++;
+      const e = flight(w, n, l, padStep(g, f), all).end;
+      if (e.kind !== 'in' || e.hole !== inst || !e.perfect) centre++;
+      if (flight(w, n, l, padStep(g, f) - g.half / 2, all).end.kind === 'in') between++;
+    });
+  }
+  console.log(`  ${pads} pads (ten letters, both boards): a flip on the pad's half beat misses the dead centre of its instrument on ${centre}; a flip half way to it delivers on ${between}`);
+  if (centre || between) fail('beat: the middle of a pad is not the dead centre of its instrument, or a flip between two pads delivers');
+  // (b) the spent flip and the first window: a tap before the sleeve is on a board never delivers (so never inside the
+  // first 0.10 s); on the two taught letters the first window opens after the reaction time and is roomy
   let early = 0, cases = 0, latest = 0;
   for (const seed of seeds) for (let n = 0; n < LETTERS; n++) for (const open of masks) {
     const { launch } = throwFor(w, n, open, seed);
     const ends = lookAt(w, n, open, seed).ends;
     cases++;
-    for (let t = 0; t < bumpsOf(n, launch)[0]; t++) if (ends[t].kind === 'in') { early++; break; }
+    for (let t = 0; t < scriptOf(n, launch).land; t++) if (ends[t].kind === 'in') { early++; break; }
   }
-  const firsts = [], straddle = [];
+  const firsts = [];
   for (const seed of seeds) for (let n = 0; n < LETTERS; n++) {
     const v = lookAt(w, n, all, seed);
-    let t = REACT;
+    let t = 0;
     while (t < v.ends.length && v.ends[t].kind !== 'in') t++;
     let len = 0;
     while (t + len < v.ends.length && v.ends[t + len].kind === 'in') len++;
     latest = Math.max(latest, t);
-    if (t * STEP > 2) fail(`beat letter ${n + 1} (seed ${seed}): the first delivering moment comes ${sec(t)} s after the throw`);
     if (seed === 0) {
       firsts.push(`${sec(t)}+${sec(len)}`);
-      let inside = 0;
-      for (let q = 18; q < REACT + 12; q++) if (v.ends[q].kind === 'in') inside++;
-      straddle.push(inside);
-      if (n < TAUGHT && (len < 30 || inside)) fail(`beat letter ${n + 1}: the first window of a taught letter is ${sec(len)} s long, with ${inside} delivering steps inside the reaction time`);
+      if (n < TAUGHT && (len < 30 || t < REACT)) fail(`beat letter ${n + 1}: the first window of a taught letter opens at ${sec(t)} s and is ${sec(len)} s long`);
     }
   }
-  console.log(`  a tap before the first bump delivers in ${early} of ${cases} cases (the level and ${seeds.length - 1} days); the first window after ${sec(REACT)} s, letter 1..10 (opens + lasts, s): ${firsts.join(' ')}; latest on any day ${sec(latest)} s; delivering steps between 0.15 and 0.40 s: ${straddle.join(' ')}`);
-  if (early) fail(`beat: a tap before any speaker has the sleeve delivers in ${early} cases`);
-  // (c) every flight of the level (every second tap step, every set of open instruments): in only when fired, into an
-  // instrument that takes mail; fired, it flies the firing speaker's own way; untapped or spent, it ends in the drain;
-  // nothing touches an instrument unfired; the loose record takes sleeves on its letters and on no other
-  let flights = 0, wrong = 0, astray = 0;
-  const lost = {}, taken = Array(LETTERS).fill(0), by = [0, 0, 0];
+  console.log(`  a tap before the sleeve is on a board delivers in ${early} of ${cases} cases (the level and ${seeds.length - 1} days); the first window, all open, letter 1..10 (opens + lasts, s): ${firsts.join(' ')}; latest on any day ${sec(latest)} s`);
+  if (early) fail(`beat: a flip before the sleeve is on a board delivers in ${early} cases`);
+  if (latest * STEP > 3) fail(`beat: the first window comes ${sec(latest)} s after the drop`);
+  // (c) every flight of the level (every second tap step, every set of open instruments): in only when FLIPPED OFF A
+  // BOARD, over the pad of that very instrument, into one that takes mail and was not dark at the flip; flipped, it
+  // flies straight along the fan; untapped, or the flip spent, it ends in the drain at the script's own step and has
+  // touched nothing; a dark instrument turns mail away on its letters and on no other
+  let flights = 0, wrong = 0, astray = 0, rim = 0;
+  const lost = {}, cut = Array(LETTERS).fill(0), by = [Array(HOLES).fill(0), Array(HOLES).fill(0)];
   for (let n = 0; n < LETTERS; n++) for (const open of masks) {
     const { launch, offer } = throwFor(w, n, open);
+    const g = scriptOf(n, launch);
     eachFlight(w, n, launch, open, offer.steps, 2, (t, m, e, px, py) => {
       flights++;
-      const k = firedBy(n, m);
-      if (k >= 0) {
-        const d = Math.hypot(m.x - px, m.y - py);
-        if (Math.abs((m.x - px) / d - SPEAKERS[k].fx) > 1e-6 || Math.abs((m.y - py) / d - SPEAKERS[k].fy) > 1e-6) astray++;
+      const fl = flipOf(n, m);
+      if (fl) {
+        const d = Math.hypot(m.x - px, m.y - py), a = fanAt(n, g.side, fl.f);
+        if (Math.abs((m.x - px) / d - Math.cos(a)) > 1e-6 || Math.abs((m.y - py) / d - Math.sin(a)) > 1e-6) astray++;
       }
-      if (e.kind === 'in') { if (!open[e.hole] || k < 0 || e.lucky) wrong++; else by[k]++; }
-      else {
-        lost[e.where] = (lost[e.where] ?? 0) + 1;
-        if (k < 0 && e.where !== 'ground') wrong++;
-        if (k >= 0 && e.where === 'ground') wrong++;
-        if (e.where === 'shut' && (m.knock < 0 || open[m.knock])) wrong++;
-        if (e.where === 'away') wrong++;
-        if (e.where === 'eaten') { taken[n]++; if (!looseAt(n, m.s)) wrong++; }
+      const dark = fl ? mixAt(n, launch, m.t0, open).at : -1;
+      if (e.kind === 'in') {
+        const f = fl ? Math.round(fl.f) : -1;
+        if (!fl || !open[e.hole] || e.lucky || PADS[g.side][f] !== e.hole || Math.abs(fl.f - f) * g.half > PAD_STEPS[n] / 2 + 2 || dark === e.hole) wrong++;
+        else by[g.side][e.hole]++;
+        return;
+      }
+      lost[e.where] = (lost[e.where] ?? 0) + 1;
+      if (!fl && (e.where !== 'ground' || m.s !== g.end || m.knock >= 0)) wrong++;
+      if (fl && (e.where === 'ground' || e.where === 'away' || e.where === 'eaten')) wrong++;
+      if (e.where === 'shut' && (m.knock < 0 || open[m.knock])) wrong++;
+      if (e.where === 'hull') {
+        if (m.knock < 0 || !open[m.knock]) wrong++;
+        if (dark === m.knock) cut[n]++; else rim++;
       }
     });
   }
-  console.log(`  ${flights} flights: delivered by the top / left / right speaker ${by.join(' / ')}; lost down the drain ${lost.ground ?? 0}, off the table ${lost.over ?? 0}, on a rim ${lost.hull ?? 0}, on a full instrument ${lost.shut ?? 0}, to the loose record ${lost.eaten ?? 0} (per letter ${taken.join(' ')}); ${astray} flew another way than their speaker's; ${wrong} broke the rule`);
-  if (wrong || astray || !lost.ground || !lost.over || !lost.hull || !lost.shut || !lost.eaten || by.some((x) => !x)) fail('beat: the speakers do not behave (or a way of losing, or a speaker, is never used under test)');
-  for (let n = 0; n < LETTERS; n++) {
-    const rolls = !!looseAt(n, 0);
-    if ((n < LESSON || n === BREATHER) && (rolls || taken[n])) fail(`beat letter ${n + 1}: the loose record rolls inside the lesson or on the breather`);
-    if (n >= LESSON && n !== BREATHER && (!rolls || !taken[n])) fail(`beat letter ${n + 1}: the loose record never takes a sleeve`);
-    for (let s = 1; rolls && s < 780; s++) { const a = looseAt(n, s - 1), b = looseAt(n, s); if (Math.hypot(a.x - b.x, a.y - b.y) > 3) { fail(`beat letter ${n + 1}: the loose record jumps`); break; } }
+  console.log(`  ${flights} flights: delivered off the left board into ${by[0].map((x, i) => (x ? NAMES[i] : '')).filter((x) => x).join(', ')}; off the right board into ${by[1].map((x, i) => (x ? NAMES[i] : '')).filter((x) => x).join(', ')}; lost down the drain ${lost.ground ?? 0}, off the table ${lost.over ?? 0}, on a rim ${rim}, on a full instrument ${lost.shut ?? 0}, on one the mixer had dark ${cut.reduce((a, b) => a + b, 0)} (per letter ${cut.join(' ')}); ${astray} flew another way than the fan's; ${wrong} broke the rule`);
+  if (wrong || astray || !lost.ground || !lost.over || !rim || !lost.shut) fail('beat: the boards do not behave (or a way of losing never happens under test)');
+  for (let b = 0; b < 2; b++) for (let i = 0; i < HOLES; i++) if ((by[b][i] > 0) !== PADS[b].includes(i)) fail(`beat: the ${b ? 'right' : 'left'} board ${by[b][i] ? 'reaches' : 'never reaches'} the ${NAMES[i]}`);
+  // THE MIXER CUT, over the level and eight days, every set of open instruments: only on its letters (never in the
+  // lesson, never on the breather); it is the FIRST open instrument down the board, and another open one lies beyond it
+  // (never the last one); it blinks from the drop and is never dark before the sleeve is on the middle of its pad; and
+  // whatever is open, the roomiest stretch a letter offers is a whole pad
+  let cuts = 0, uncut = 0, cutBad = 0, half = 0, warn = 9999;
+  for (let day = -1; day < 8; day++) for (let n = 0; n < LETTERS; n++) for (const open of masks) {
+    const { launch, offer } = throwFor(w, n, open, day < 0 ? 0 : seedOf(day));
+    const g = scriptOf(n, launch), c = cutOf(n, launch, open);
+    const reach = PADS[g.side].map((inst, f) => (inst >= 0 && open[inst] ? f : -1)).filter((f) => f >= 0);
+    if (offer.run < PAD_STEPS[n]) half++;
+    if (!c) {
+      uncut++;
+      if (CUT.on[n] && reach.length > 1) cutBad++;
+      if (mixAt(n, launch, 0, open).soon >= 0 || mixAt(n, launch, g.tip, open).at >= 0) cutBad++;
+      continue;
+    }
+    cuts++;
+    warn = Math.min(warn, c.dark);
+    if (!CUT.on[n] || n < LESSON || n === BREATHER || !open[c.hole] || reach.length < 2 || PADS[g.side][reach[0]] !== c.hole || c.dark !== padStep(g, reach[0]) + CUT.late) cutBad++;
+    const a = mixAt(n, launch, 0, open), b = mixAt(n, launch, c.dark - 1, open), d = mixAt(n, launch, c.dark, open), z = mixAt(n, launch, g.end, open);
+    if (a.at >= 0 || a.soon !== c.hole || b.at >= 0 || b.soon !== c.hole || d.at !== c.hole || z.at !== c.hole) cutBad++;
   }
-  // (d) THE MARGIN: zero was what the design had. The level's tightest case, over every letter x set of open instruments
-  let tight = 9999, tightRun = 9999;
-  for (let n = 0; n < LETTERS; n++) for (const open of masks) { const o = throwFor(w, n, open).offer; tight = Math.min(tight, o.fair); tightRun = Math.min(tightRun, o.run); }
-  console.log(`  the margin: the level's tightest case offers ${sec(tight)} s (the rule asks ${sec(FAIR)} s), its shortest unbroken stretch ${sec(tightRun)} s (the rule asks ${sec(FAIR_RUN)} s); the loose record: radius ${LOOSE.r}, one round in ${LOOSE.rev.map((x) => (x ? sec(x) : '-')).join(' ')} s`);
-  if (tight < FAIR + 3) fail(`beat: the tightest case has ${sec(tight)} s: no margin over the rule (wanted at least 0.28 s)`);
-  // (e) THE TAP IS A CHOICE: what one letter offers. With all open, the instruments in reach and the speakers that
-  // reach them; over every letter x set of open instruments, how often two or more instruments are on offer
+  console.log(`  the mixer cut (the level and 8 days, every set of open instruments): ${cuts} letters with a cut, ${uncut} without (the lesson, the breather, or one instrument left on the board); ${cutBad} break its rule; the blink is seen at least ${sec(warn)} s before the dark; letters whose roomiest stretch is under a whole pad: ${half}`);
+  if (cutBad || half) fail('beat: the mixer cut does not behave');
+  for (let n = 0; n < LETTERS; n++) if (CUT.on[n] !== cut[n] > 0) fail(`beat letter ${n + 1}: the mixer ${CUT.on[n] ? 'never turns a sleeve away' : 'turns sleeves away'}`);
+  // (d) THE MARGIN. The tightest case of the level and of the first eight days, over every letter x set of open instruments
+  let tight = 9999, tightRun = 9999, dayTight = 9999, dayRun = 9999;
+  for (let n = 0; n < LETTERS; n++) for (const open of masks) {
+    const o = throwFor(w, n, open).offer;
+    tight = Math.min(tight, o.fair); tightRun = Math.min(tightRun, o.run);
+    for (let day = 0; day < 8; day++) { const d = throwFor(w, n, open, seedOf(day)).offer; dayTight = Math.min(dayTight, d.fair); dayRun = Math.min(dayRun, d.run); }
+  }
+  console.log(`  the margin: the level's tightest case offers ${sec(tight)} s (${tight} steps; the rule asks ${FAIR}), its shortest unbroken stretch ${sec(tightRun)} s (the rule asks ${sec(FAIR_RUN)} s); over eight days ${sec(dayTight)} s (${dayTight} steps) and ${sec(dayRun)} s`);
+  if (tight < FAIR + 3 || dayTight < FAIR + 3) fail(`beat: the tightest case has ${Math.min(tight, dayTight)} steps: no margin over the rule (wanted at least ${FAIR + 3})`);
+  if (tightRun < FAIR_RUN + 3 || dayRun < FAIR_RUN + 3) fail(`beat: the shortest unbroken stretch is ${Math.min(tightRun, dayRun)} steps: on the floor (${FAIR_RUN})`);
+  // (e) THE FLIP IS A CHOICE: the instruments one letter offers a window of 0.15 s or more to. And THE DAYS DIFFER: how
+  // many letters outside the lesson a day throws with another script than the level's (about two thirds must)
   const offered = [];
   let two = 0, total = 0;
-  for (let n = 0; n < LETTERS; n++) {
-    for (const open of masks) {
-      const { launch } = throwFor(w, n, open);
-      const ends = lookAt(w, n, open).ends;
-      const holes = new Set(), speakers = new Set();
-      for (let t = REACT; t < ends.length - 80; t++) {
-        if (ends[t].kind !== 'in') continue;
-        holes.add(ends[t].hole);
-        speakers.add(rallyAt(n, launch, t).has);
-      }
-      if (open.filter((o) => o).length > 1) { total++; if (holes.size > 1) two++; }
-      if (open.every((o) => o)) {
-        offered.push(`${holes.size}/${speakers.size}`);
-        if (holes.size < 2 || speakers.size < 2) fail(`beat letter ${n + 1}: with all open only ${holes.size} instrument(s) from ${speakers.size} speaker(s) are on offer: no choice`);
-      }
+  for (let n = 0; n < LETTERS; n++) for (const open of masks) {
+    const ends = lookAt(w, n, open).ends;
+    const per = Array(HOLES).fill(0);
+    for (let t = REACT; t < ends.length - 80; t++) if (ends[t].kind === 'in') per[ends[t].hole]++;
+    const k = per.filter((x) => x >= FAIR_RUN).length;
+    if (open.filter((o) => o).length > 1) { total++; if (k > 1) two++; }
+    if (open.every((o) => o)) {
+      offered.push(k);
+      if (k < 2) fail(`beat letter ${n + 1}: with all open only ${k} instrument is on offer: no choice`);
     }
   }
-  console.log(`  the choice, all open, letter 1..10 (instruments on offer / speakers that reach them): ${offered.join(' ')}; with two or more instruments still open, two or more are on offer in ${two} of ${total} cases`);
-  // (f) THE THUMB THAT FIRES AT THE FIRST CHANCE (it is shown every window, and taps 0.20 s after the first one opens):
-  // what made Steam City easy. Here the first chance is the one the loose record guards.
+  let differ = 0, free = 0;
+  for (let day = 0; day < 8; day++) for (let n = LESSON; n < LETTERS; n++) { free++; if (dailyThrow(w, n, seedOf(day)).vx !== w.throws[n].vx) differ++; }
+  console.log(`  the choice: instruments one letter reaches with all open, letter 1..10: ${offered.join(' ')}; with two or more still open, two or more are on offer in ${two} of ${total} cases; over eight days ${differ} of ${free} letters outside the lesson are thrown with another script than the level's`);
+  if (differ < free * 0.66) fail(`beat: only ${differ} of ${free} day letters differ from the level's own (about two thirds must)`);
+  // (f) THE THUMBS THAT DO NOT CHOOSE. The one that fires at the first chance (0.20 s after the first window opens)
+  // MUST NOT BEAT CHANG'AN'S: what made Steam City easy. And "TAKE THE FIRST LIT PAD" MUST NOT BE THE BEST PLAN: the
+  // thumb that aims by eye at the middle of the first window of 0.15 s or more, whatever comes after, against the one
+  // that aims at the roomiest (who has picked his instrument), at the same timing noise
+  const firstOf = new Map();
+  const firstPad = (sd) => (n, v, g) => {
+    let at = firstOf.get(v);
+    if (at === undefined) {
+      at = -1;
+      for (let t = REACT; t < v.steps && at < 0; t++) {
+        if (v.ends[t].kind !== 'in') continue;
+        let e = t;
+        while (e < v.steps && v.ends[e].kind === 'in') e++;
+        if (e - t >= FAIR_RUN) at = (t + e) / 2;
+        t = e;
+      }
+      firstOf.set(v, at);
+    }
+    return at < 0 ? -1 : Math.max(0, Math.round(at + (g() * sd) / STEP));
+  };
   const react = ladder.beat[0], shown = watcher('beat', 0.12, 0.04, 400), shownEarth = watcher('earth', 0.12, 0.04, 400);
-  console.log(`  the thumb that fires at the first chance (0.20 s, +-0.06): ${react.delivered.toFixed(2)} of 10 (Chang'an ${ladder.earth[0].delivered.toFixed(2)}, Steam City ${ladder.steam[0].delivered.toFixed(2)}, the Moon ${ladder.moon[0].delivered.toFixed(2)}); per letter (percent) ${react.per.map((x) => (x * 100).toFixed(0)).join(' ')}; a practised one shown every window (0.12 s, +-0.04), level only: ${shown.delivered.toFixed(1)} (Chang'an ${shownEarth.delivered.toFixed(1)})`);
-  if (react.delivered > ladder.earth[0].delivered) fail(`beat: firing at the first chance delivers ${react.delivered.toFixed(2)}: easier than Chang'an (${ladder.earth[0].delivered.toFixed(2)})`);
-  if (shown.delivered > shownEarth.delivered) fail('beat: a practised thumb that is shown every window finds it easier than Chang\'an');
+  const NOISE = [0.08, 0.12];
+  const firstBeat = NOISE.map((sd, k) => thumbRounds('beat', firstPad(sd), ROUNDS5, 555 + k).delivered);
+  const firstEarth = NOISE.map((sd, k) => thumbRounds('earth', firstPad(sd), ROUNDS5, 555 + k).delivered);
+  const roomy = NOISE.map((sd, k) => thumbRounds('beat', aim(sd), ROUNDS5, 655 + k).delivered);
+  console.log(`  the thumb that fires at the first chance (0.20 s, +-0.06): ${react.delivered.toFixed(2)} of 10 (Chang'an ${ladder.earth[0].delivered.toFixed(2)}, Steam City ${ladder.steam[0].delivered.toFixed(2)}, the Moon ${ladder.moon[0].delivered.toFixed(2)}); per letter (percent) ${react.per.map((x) => (x * 100).toFixed(0)).join(' ')}; one shown every window who is quicker than a person (0.12 s, +-0.04), level only: ${shown.delivered.toFixed(1)} (Chang'an ${shownEarth.delivered.toFixed(1)})`);
+  console.log(`  the thumb that takes the first lit pad by eye (+-0.08 / 0.12 s): ${firstBeat.map((x) => x.toFixed(2)).join(' / ')} (the same thumb in Chang'an ${firstEarth.map((x) => x.toFixed(2)).join(' / ')}); the one that picks the roomiest: ${roomy.map((x) => x.toFixed(2)).join(' / ')}`);
+  if (react.delivered >= ladder.earth[0].delivered) fail(`beat: flipping at the first chance delivers ${react.delivered.toFixed(2)}: it beats Chang'an's (${ladder.earth[0].delivered.toFixed(2)})`);
+  NOISE.forEach((sd, k) => { if (firstBeat[k] > roomy[k] - 0.3) fail(`beat: at +-${sd} s taking the first lit pad delivers ${firstBeat[k].toFixed(2)} against ${roomy[k].toFixed(2)} for the roomiest: the choice of instrument does not matter`); });
   // (g) the counting thumb and the blind one, on whole rounds
   const roundsOf = (count, rseed, choose) => {
     const r = rng(rseed);
@@ -1188,11 +1265,31 @@ console.log('9. BEAT CITY (free targets, a throw is a rally): on the beat, the s
     return delivered / count;
   };
   let fixed = 0, fixedAt = 0;
-  for (let t = 0; t < 420; t += 2) { const d = roundsOf(1, 1, () => t); if (d > fixed) { fixed = d; fixedAt = t; } }
+  for (let t = 0; t < 600; t++) { const d = roundsOf(1, 1, () => t); if (d > fixed) { fixed = d; fixedAt = t; } }
   const blind = roundsOf(1500, 99, (v, r) => Math.floor(r() * v.steps));
   console.log(`  the same tap step on all ten letters delivers at most ${fixed} of 10 (at ${sec(fixedAt)} s); a blind tap at any moment of the flight: ${blind.toFixed(1)} of 10; by eye, first day: ${ladder.beat.first.delivered.toFixed(1)}; practised (+-0.06 s): ${ladder.beat[1].delivered.toFixed(1)}`);
-  if (fixed > 4) fail(`beat: tapping at ${sec(fixedAt)} s on every letter delivers ${fixed}: the level can be counted off`);
+  if (fixed > 3) fail(`beat: tapping at ${sec(fixedAt)} s on every letter delivers ${fixed}: the level can be counted off`);
   if (blind > ladder.beat.first.delivered - 1) fail('beat: a blind tap is within one letter of a first-day player by eye');
+  // (h) THE ROUND: how long ten letters last, by the rules' own steps (each flight and the pause before the next throw):
+  // never tapped, and tapped in the middle of the roomiest window with every letter going in
+  let idle = 0, played = 0;
+  {
+    let open = all.slice(), fresh = false, reopened = false, combo = 0;
+    const s = emptyScore();
+    for (let i = 0; i < LETTERS; i++) {
+      idle += throwFor(w, i, all).offer.steps + (i ? w.gap[0] : 0);
+      const n = slotOf(i, fresh), v = lookAt(w, n, open);
+      const f = flight(w, n, throwFor(w, n, open).launch, v.best + (v.len >> 1), open);
+      played += f.steps + (i ? w.gap[reopened ? 1 : 0] : 0);
+      const t = tally(s, combo, open, f.end);
+      combo = t.combo; open = t.open; fresh = t.flushed;
+      if (t.flushed) reopened = true;
+    }
+    if (s.delivered !== LETTERS) fail('beat: a tap in the middle of the roomiest window does not deliver');
+  }
+  console.log(`  a round by the rules' own steps: ${sec(played)} s with every letter flipped in the middle of its roomiest window, ${sec(idle)} s if nobody ever taps`);
+  if (played * STEP > 33) fail(`beat: a played round lasts ${sec(played)} s (about 32 at most)`);
+  if (idle * STEP > 40.5) fail(`beat: a round nobody taps lasts ${sec(idle)} s (about 40 at most)`);
 }
 
 const ri = process.argv.indexOf('--replay');

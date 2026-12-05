@@ -166,7 +166,7 @@ export const STAMPS: Record<WorldId, Stamp> = {
   beat: {
     name: 'ON THE BEAT', place: 'BEAT CITY',
     story: 'A DEMO RECORD FOR A BAND THAT IS NOT FAMOUS YET.',
-    note: 'MADE UP: A YARD WHERE THE SPEAKERS PASS THE POST.',
+    note: 'MADE UP: A YARD THAT IS ONE GREAT PINBALL TABLE.',
     claim: 'fiction',
   },
 };

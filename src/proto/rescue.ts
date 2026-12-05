@@ -1,7 +1,7 @@
 // Pigeon Post, the rescue game, playable: the pigeon throws by itself; one tap rescues the letter in the air.
 // Ten letters a level, five pigeonholes that shut as they fill, one level per map. All rules live in
 // ../game/rescue.ts and time is counted in whole steps there; this page only decides how fast steps are shown.
-import { ARM, BEAT_STEPS, BELT_LOW, BELT_UP, BOX, BOX_GAPE, BRAZIER, BUILT, COBBLES, DRAIN, FIELDS, LEDGE, LOOSE, SPEAKERS, TABLE, bumpsOf, firedBy, looseAt, rallyAt, FILE, FISH, GRATE, MACHINE_RUN, PISTON, SNAP, blinkOf, boxAt, lidsUp, GOLD_PERFECTS, GROUND, HOLES, LETTERS, MAGNET, RACK, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, TAUGHT, VH, VW, WORLDS, emptyScore, endsOf, fishAt, flight, gustAt, hatchAngle, hatchNear, holeTop, magnetAt, mailOf, morayAt, mouthOf, ringAt, ringHalf, ringRate, shutterAt, slotOf, stageOf, startOf, step, tally, tap, throwFor, tideAt } from '../game/rescue';
+import { ARM, BEAT_STEPS, BELT_LOW, BELT_UP, BOARDS, BOX, BOX_GAPE, BRAZIER, BUILT, BUMPERS, COBBLES, CUT, DRAIN, FIELDS, PADS, PAD_STEPS, PIPE, TABLE, cutOf, fifthAt, flipOf, instrumentAt, mixAt, onBoard, padStep, scriptOf, FILE, FISH, GRATE, MACHINE_RUN, PISTON, SNAP, blinkOf, boxAt, lidsUp, GOLD_PERFECTS, GROUND, HOLES, LETTERS, MAGNET, RACK, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, TAUGHT, VH, VW, WORLDS, emptyScore, endsOf, fishAt, flight, gustAt, hatchAngle, hatchNear, holeTop, magnetAt, mailOf, morayAt, mouthOf, ringAt, ringHalf, ringRate, shutterAt, slotOf, stageOf, startOf, step, tally, tap, throwFor, tideAt } from '../game/rescue';
 import type { End, Field, Fish, Launch, Mail, Miss, Mouth, Score, World, WorldId } from '../game/rescue';
 import { PAL, R, hash, unitContext } from './art/base';
 import type { Ctx } from './art/base';
@@ -12,6 +12,9 @@ import { scene as changanScene } from './scenes/changan';
 import { scene as lagoonScene } from './scenes/lagoon';
 import { scene as moonScene } from './scenes/moon';
 import { scene as starScene } from './scenes/starring';
+import { paintGauge, paintMachine, paintStill, paintTrain, scene as steamScene } from './scenes/steam';
+import type { BoxLook } from './scenes/steam';
+import { BODY } from './scenes/steamKit';
 import type { Pose, Scene } from './scenes/types';
 import { ORDER } from '../game/rescue';
 import { RULES, STAMPS, dateOf, daysUntil, lastDayOf, rankName, replay, seedOf, stampEarned, worldOfDay } from '../game/rescueRecord';
@@ -54,7 +57,7 @@ const SKIN: Record<WorldId, Skin> = {
   moon: { sky: ['#07080f', '#090a13', '#0b0d17', '#0d0f1a', '#0f111d', '#111420', '#131623', '#151926'], ground: '#8d9099', top: '#c4c7ce', wood: '#7c7f88', woodDark: '#4a4d56', streak: '#9fb0d0', path: '#c9d2e4' },
   orbit: { sky: ['#05060c', '#06070f', '#080912', '#0a0b16', '#0b0d19', '#0d0f1d', '#0e1120', '#101324'], ground: '#101324', top: '#2a3350', wood: '#8a8fa0', woodDark: '#4a4f62', streak: '#9fb0d0', path: '#c9d2e4' },
   atlantis: { sky: ['#1c6f86', '#19667c', '#175c72', '#145268', '#12495e', '#103f54', '#0e364a', '#0c2d40'], ground: '#9fb09a', top: '#c9d6b8', wood: '#5f7f88', woodDark: '#2a4650', streak: '#bfeef2', path: '#d5e6ee' },
-  // a flat dark ground for the grey box: nothing is painted yet
+  // (the hall is painted by src/proto/scenes/steam.ts; these are the colours of the letter's trail and paths)
   steam: { sky: ['#17151c', '#18161d', '#19171e', '#1a181f', '#1b1920', '#1c1a21', '#1d1b22', '#1e1c23'], ground: '#3a3438', top: '#57504f', wood: '#8a6a3a', woodDark: '#4a3a24', streak: '#f1e6cf', path: '#f1e6cf' },
   // the same for Beat City: a flat night yard
   beat: { sky: ['#12121c', '#13131d', '#14141e', '#15151f', '#161620', '#171721', '#181822', '#191923'], ground: '#2c2c3a', top: '#4a4a5e', wood: '#6a5a8a', woodDark: '#3a3050', streak: '#fff1b8', path: '#fff1b8' },
@@ -519,12 +522,14 @@ const doTap = () => {
   tappedEver = true;
   tapClock = time;
   if (phase === 'attract') phase = 'play';
-  if (world.id === 'beat' && firedBy(n, m) < 0) {
-    // BEAT CITY: a kick before any speaker has the sleeve moves nothing, and the one tap is spent: a dull thud and a word
+  if (world.id === 'beat') flipClock = time; // both boards kick up, whatever is on them
+  if (world.id === 'beat' && !flipOf(n, m)) {
+    // BEAT CITY: a flip that finds no sleeve on a board moves nothing, and the one tap is spent: a dull thud and a word
+    const soon = m.s < scriptOf(n, m).land;
     SFX.no();
     shake = 2;
     feel('flinch');
-    shout('TOO SOON', Math.max(70, m.x + 30), m.y - 30, '#ffffff', false, 'NO SPEAKER HAS IT YET');
+    shout(soon ? 'TOO EARLY' : 'TOO LATE', Math.max(70, Math.min(VW - 70, m.x + 30)), m.y - 30, '#ffffff', false, soon ? 'NOT ON A BOARD YET' : 'IT HAD LEFT THE BOARD');
     return;
   }
   SFX.tap(world.id);
@@ -540,13 +545,10 @@ const doTap = () => {
       burst(q.x, q.y - 6, 5, ['#ffffff', '#fff3c4', '#bfc2cc'], 80, -90, 0.3);
     }
   } else if (world.id === 'beat') {
-    // the speaker that has it fires: its cone thumps, and the sleeve leaves the table
-    const k = firedBy(n, m);
-    const sp = SPEAKERS[k];
-    conePulse[k] = time;
+    // THE FLIP: the board under the sleeve kicks it off the table, in the colour of the pad it was on (white between pads)
+    const pad = PADS[scriptOf(n, m).side]?.[Math.round(flipOf(n, m)?.f ?? 0)] ?? -1;
     shake = 4;
-    if (sp) burst(sp.x, sp.y, 12, [SPEAKER_COL[k] ?? '#ffffff', '#ffffff'], 150, 0, 0.4);
-    burst(m.x, m.y, 10, ['#ffffff', SPEAKER_COL[k] ?? '#ffffff'], 110, 0, 0.4);
+    burst(m.x, m.y, 14, ['#ffffff', INSTRUMENT_COL[pad] ?? '#ffffff'], 140, 0, 0.4);
   } else burst(m.x, m.y, 14, cols, 130, wet() ? -80 : 80, 0.45);
   // the word stands beside the path, behind the letter: the rescue itself is the big thing on screen now
   shout(world.tapWord, m.x - 64, m.y + 30, '#ffffff');
@@ -858,7 +860,7 @@ const resolve = (e: End) => {
     nWas = n;
     n = slotOf(ix, t.flushed);
     if (world.id === 'orbit' && ringHalf(n) < ringHalf(nWas)) notice = { text: 'THE HATCHES NARROW', t0: time };
-    if (world.id === 'beat' && looseAt(n, 0) && !looseAt(nWas, 0)) notice = { text: 'A LOOSE RECORD ROLLS', t0: time };
+    if (world.id === 'beat' && CUT.on[n] && !CUT.on[nWas]) notice = { text: 'THE DJ CUTS ONE LIGHT', t0: time };
     if (world.id === 'moon' && stageOf(n) !== stageOf(nWas)) notice = { text: stageOf(n) > stageOf(nWas) ? 'THE RINGS NARROW' : 'THE RINGS OPEN WIDE', t0: time };
     gapLeft = gapFull = wait;
     throwFor(world, n, open, seed); // worked out during the pause, so the throw itself costs nothing
@@ -1656,11 +1658,8 @@ const advance = (dt: number) => {
         }
       }
     }
-    if (world.id === 'beat' && !e && firedBy(n, m) < 0) {
-      // ON THE BEAT: the sleeve has just reached a speaker (the rules' own steps)
-      const [b1, b2] = bumpsOf(n, m);
-      if (m.s === b1 || m.s === b2) bump(rallyAt(n, m, m.s).has);
-    }
+    // ON THE HALF BEAT: a bump, the landing, the middle of a pad, and the loop of what is filled (the rules' own steps)
+    if (world.id === 'beat' && !e) beatStep(m);
     if (m.s % 3 === 0) trail.push({ x: m.x, y: m.y, tapped: m.tapped });
     if (world.id === 'earth' && !e && shutterAt(n, m.s, open).at >= 0 && shutterAt(n, m.s - 1, open).at < 0) SFX.clack();
     if (e) resolve(e);
@@ -1785,11 +1784,11 @@ const drawMail = (m: Mail) => {
     c.setLineDash([]);
   }
   // THE RESCUE IS THE BIG THING ON SCREEN: once tapped, the letter and what carries it are drawn large about the letter itself
-  // (Beat City: only a FIRED sleeve is in the air; a spent tap leaves it on the table, life size)
-  const fired = world.id === 'beat' && firedBy(n, m) >= 0;
-  const k = world.id === 'beat' ? (fired ? rescueScale() * 0.8 : 1) : m.tapped && world.id !== 'steam' ? rescueScale() : 1;
+  // (Beat City: only a FLIPPED sleeve is in the air; a spent tap leaves it on the table, where it only hops from bumper to bumper)
+  const fired = world.id === 'beat' && !!flipOf(n, m);
+  const k = world.id === 'beat' ? (fired ? rescueScale() * 0.8 : beatHop(m)) : m.tapped && world.id !== 'steam' ? rescueScale() : 1;
   if (fired) {
-    // its shadow stays on the table, on the rules' own path: the sleeve is seen to fly over the speakers
+    // its shadow stays on the table, on the rules' own path: the sleeve is seen to fly over the bumpers
     c.globalAlpha = 0.4;
     R(c, x - 4, y + 5, 14, 12, '#000000');
     c.globalAlpha = 1;
@@ -1799,7 +1798,7 @@ const drawMail = (m: Mail) => {
   c.scale(k, k);
   c.translate(-x, -y);
   if (world.id === 'steam') {
-    // GREY BOX: a plain letter with a dark edge, IN FRONT of the whole machine (the snap does not touch it, so it is
+    // a plain letter with a dark edge, IN FRONT of the whole machine (the snap does not touch it, so it is
     // never drawn large). The depth is shown: its shadow lies on whatever box it is sliding past.
     mouthsNow().forEach((q, i) => {
       const tall = i === 4 ? GRATE.deep : BODY;
@@ -2185,8 +2184,8 @@ const FIELD_SAYS: Partial<Record<WorldId, FieldSays>> = {
   atlantis: { shut: 'THAT ONE WAS FED', hull: 'ON THE SHELL', ground: 'ON THE SAND', away: 'INTO THE WEED', full: 'ALL FED!' },
   // (said more exactly by steamPlace: the lid was down, the lid had dropped, the rim, the piston, the cobbles)
   steam: { shut: 'THAT BOX WAS FULL', hull: 'ON THE RIM', ground: 'ON THE COBBLES', away: 'LOST IN THE WORKS', full: 'ALL FIVE FULL!' },
-  // (said more exactly by beatLoss: the drain, a spent tap, the loose record, a rim, off the table)
-  beat: { shut: 'THAT ONE WAS FULL', hull: 'ON THE RIM', ground: 'DOWN THE DRAIN', away: 'OFF THE TABLE', full: 'FULL BAND!' },
+  // (said more exactly by beatLoss: no flip, a spent flip, between pads, the mixer cut, a rim, a full instrument)
+  beat: { shut: 'ALREADY FULL', hull: 'ON THE RIM', ground: 'DOWN THE DRAIN', away: 'OFF THE TABLE', full: 'FULL BAND!' },
 };
 /**
  * Steam City's hindsight: was the snap too early or too late? Every tap step of this throw is looked up (the rules
@@ -2260,19 +2259,14 @@ const fieldLoss = (m: Mail, where: Miss) => {
   shout(text, Math.max(60, Math.min(VW - 60, m.x)), low ? GROUND - 56 : m.y - 44, '#ffffff', false, sub, 1.35);
 };
 
-/* ---------- STEAM CITY: the grey box (plain shapes over a flat dark ground; nothing is painted yet) ---------- */
-// Everything here is drawn from the rules' own numbers (boxAt, lidsUp, blinkOf), so what is seen is what is judged:
-// a box whose LID IS DOWN is dim, and its brass lid is exactly as wide as the hopper under it (the mouth is always
-// in sight); the letter slides past it IN FRONT, its shadow on the box, and the lid ticks. A SNAPPED box is bright,
-// its lid stood up at the back and a pale bar on its lip exactly as wide as the hopper. A FULL box is dark and sealed.
+/* ---------- STEAM CITY: the painted machine (src/proto/scenes/steam.ts), handed the rules' own numbers ---------- */
+// Everything is painted from the rules' own numbers (boxAt, lidsUp, blinkOf), so what is seen is what is judged:
+// a box whose LID IS DOWN wears a clasped brass lid exactly as wide as the hopper under it; the letter slides past it
+// IN FRONT, its shadow on the box, and the lid ticks. A SNAPPED box is bright, its lid stood up on its hinge and a
+// pale bar on its lip exactly as wide as the hopper. A FULL box is dark, a letter in its slot and its red flag up.
 
-const IRON = { edge: '#0f0d13', dark: '#2a2730', mid: '#45414c', light: '#6b6672', run: '#77727c', lit: '#e9e2d0', full: '#2b2830', brass: '#b98a3e', brassLight: '#e8b658' };
-/** the boiler's gauge of the blink: in the open band, clear of the columns the letters fall down */
-const GAUGE = { x: 122, y: 384, w: 54 };
-/** the deck the train runs on (the pigeon's feet are 22 above it) */
-const VIADUCT = 152;
-/** how tall a box is drawn below its lip */
-const BODY = 22;
+/** the boiler's gauge of the blink: hung on the long brass pipe, in the open band, clear of the columns the letters fall down */
+const GAUGE = { x: 121, y: 392 };
 /**
  * The machine as it stands on screen: its clock (it never stops), whether the lids are up, how long the blink is
  * for the letter in hand or in the air with the boxes that still take mail (`blink`, steps), and how much of it is
@@ -2298,228 +2292,65 @@ const bar = (x0: number, y0: number, x1: number, y1: number, col: string, wide: 
   c.stroke();
   c.lineCap = 'butt';
 };
-/** GREY BOX: the hall. A flat dark ground, the cobbles, and the viaduct the train runs on. */
-const drawHall = () => {
-  R(c, -10, -10, VW + 20, VH + 20, '#17151c');
-  R(c, -10, COBBLES, VW + 20, VH - COBBLES + 10, '#2c2930');
-  R(c, -10, COBBLES, VW + 20, 2, '#4a4650');
-  for (let i = 0; i < 18; i++) R(c, hash(i, 8) * VW, COBBLES + 8 + hash(i, 9) * 30, 5, 1.5, 'rgba(255,255,255,0.06)');
-  R(c, -10, VIADUCT, 224, 5, IRON.mid);
-  R(c, -10, VIADUCT, 224, 1.5, IRON.light);
-  R(c, -10, VIADUCT + 5, 224, 2, IRON.dark);
-  for (const x of [4, 208]) R(c, x, VIADUCT + 7, 4, COBBLES - VIADUCT - 7, IRON.dark);
+/** where the piston is in its stroke at step s of letter k, from the rules' own box: 0 = right out at the top, 0.5 = right down */
+const pistonBeat = (k: number, s: number): number => {
+  const y = boxAt(k, s, 3).y;
+  const w = Math.max(-1, Math.min(1, (y - (PISTON.top + PISTON.bottom) / 2) / ((PISTON.bottom - PISTON.top) / 2)));
+  const th = boxAt(k, s + 1, 3).y >= y ? Math.asin(w) : Math.PI - Math.asin(w);
+  return ((((th + Math.PI / 2) / (Math.PI * 2)) % 1) + 1) % 1;
 };
-/** GREY BOX: the train under the pigeon. It stands at a different place on the viaduct for every letter (the rules' startOf). */
-const drawTrain = () => {
-  const x = courier.x - 8;
-  const top = courier.y + 18;
-  R(c, x - 27, top - 1, 62, 17, IRON.edge);
-  R(c, x - 26, top, 60, 15, IRON.light);
-  R(c, x - 26, top, 60, 2, '#8d8894');
-  R(c, x + 15, top - 13, 9, 14, IRON.edge);
-  R(c, x + 16, top - 12, 7, 12, IRON.light);
-  R(c, x + 34, top + 5, 5, 7, IRON.mid);
-  for (const dx of [-16, 2, 20]) {
-    disc(Math.round(x + dx), Math.round(top + 17), 5, IRON.edge);
-    disc(Math.round(x + dx), Math.round(top + 17), 3, IRON.mid);
-  }
-  for (let q = 0; q < 3; q++) {
-    const u = (time * 0.8 + q / 3) % 1;
-    c.globalAlpha = 0.45 * (1 - u);
-    disc(Math.round(x + 19 + u * 7), Math.round(top - 17 - u * 26), 3 + Math.round(u * 3), '#bfc2cc');
-  }
-  c.globalAlpha = 1;
-};
-/** GREY BOX: the lid of a hopper `gape` wide whose middle is at x and whose lip is at y: down (and ticking as the letter slides past), or stood up at the back */
-const steamLid = (x: number, y: number, gape: number, up: boolean, dark: boolean, i: number) => {
-  const g = gape / 2;
-  if (up) {
-    const fresh = time - tapClock < 0.1;
-    R(c, x + g - 1, y - 21, 7, 22, IRON.edge);
-    R(c, x + g, y - 20, 5, 20, fresh ? '#ffffff' : IRON.brassLight);
-    R(c, x + g, y - 20, 5, 2, '#ffffff');
-    return;
-  }
-  const tick = time - (passAt[i] ?? -9);
-  const lift = tick < 0.18 ? 2 + Math.round(Math.sin(tick * 90)) : 0;
-  R(c, x - g - 1, y - 4 - lift, gape + 2, 6, IRON.edge);
-  R(c, x - g, y - 3 - lift, gape, 4, dark ? IRON.dark : tick < 0.18 ? '#ffffff' : IRON.brass);
-  if (!dark) R(c, x - g, y - 3 - lift, gape, 1.5, IRON.brassLight);
-  if (!dark) R(c, x - 2, y - 6 - lift, 4, 3, IRON.brass);
-};
-/** GREY BOX: one mailbox on its mover. `lit`: a snap now would deliver into it (the lesson); `due`: the letter's column is about to reach its mouth (the lesson). */
-const steamBox = (q: Mouth, i: number, lit: boolean, due: boolean, hurry: boolean) => {
-  const full = !!doorShut[i];
-  const up = !full && q.live;
-  const jolt = time - (knockAt[i] ?? -9) < 0.25 ? Math.sin((time - (knockAt[i] ?? 0)) * 70) * 2 : 0;
-  const x0 = q.x - q.shell / 2 + jolt;
-  const y0 = q.y;
-  const passed = time - (passAt[i] ?? -9) < 0.18;
-  c.globalAlpha = full ? 0.6 : 1;
-  R(c, x0 - 1, y0 - 1, q.shell + 2, BODY + 2, IRON.edge);
-  R(c, x0, y0, q.shell, BODY, full ? IRON.full : up ? IRON.lit : passed ? '#9a95a0' : IRON.run);
-  R(c, x0 + 8, y0 + 11, q.shell - 16, 3, full ? IRON.edge : up ? '#8f8674' : IRON.dark);
-  if (up && q.gape > 0) {
-    const g = q.gape / 2;
-    // the hopper: dark inside, and the pale bar on its lip is exactly what takes mail
-    R(c, q.x - g + jolt, y0, q.gape, 7, '#0a090d');
-    R(c, q.x - g + jolt, y0 - 2, q.gape, 2.5, hurry ? PAL.redLight : time - tapClock < 0.25 ? '#ffffff' : '#fff3c4');
-    R(c, q.x - g + jolt, y0 - 2, 1.5, 4, '#ffffff');
-    R(c, q.x + g - 1.5 + jolt, y0 - 2, 1.5, 4, '#ffffff');
-  }
-  // (the piston's box, down in its cylinder, springs its lid like the others, and its hopper is still out of reach)
-  steamLid(q.x + jolt, y0, BOX_GAPE[Math.min(n, LETTERS - 1)] ?? 28, up, full, i);
-  if (full) {
-    disc(Math.round(q.x), Math.round(y0 + 12), 4, PAL.red);
-    disc(Math.round(q.x), Math.round(y0 + 12), 2, IRON.full);
-  }
-  c.globalAlpha = 1;
-  if (up && time - tapClock < 0.1) {
-    // the snap is seen: for a few frames every sprung box is framed in white
-    R(c, x0 - 3, y0 - 3, q.shell + 6, 2, '#ffffff');
-    R(c, x0 - 3, y0 + BODY + 1, q.shell + 6, 2, '#ffffff');
-    R(c, x0 - 3, y0 - 3, 2, BODY + 6, '#ffffff');
-    R(c, x0 + q.shell + 1, y0 - 3, 2, BODY + 6, '#ffffff');
-  }
-  if (due && !full) ring(q.x, y0 + 8, 27 + Math.sin(time * 10) * 2, lit ? '#ffffff' : GOLD, lit ? 3 : 2);
-  if (lit && !full) {
-    const col = Math.floor(time * 12) % 2 ? '#ffffff' : GOLD;
-    R(c, x0 - 5, y0 - 8, q.shell + 10, 2.5, col);
-    R(c, x0 - 5, y0 + BODY + 4, q.shell + 10, 2.5, col);
-    R(c, x0 - 5, y0 - 8, 2.5, BODY + 14, col);
-    R(c, x0 + q.shell + 2.5, y0 - 8, 2.5, BODY + 14, col);
-  }
-  if (time - (knockAt[i] ?? -9) < 0.3) ring(q.x, y0 + 8, 25, PAL.redLight, 2.5);
-};
-/** GREY BOX: the whole machine. Two belts, the gear arm, the piston, the pit and its grate, five boxes, the gauge of the blink. */
+/** the locomotive under the pigeon: it stands at a different place on the gantry for every letter (the rules' startOf) */
+const drawTrain = () => paintTrain(c, courier.x - 8, courier.y + 18, beatNow);
+let beatNow = 0; // the piston's stroke as the machine was last painted
+/** a letter (and the ring round it) higher than this is partly under the slip at the top of the picture */
+const SLIP_SHADOW = 72;
+/** The whole machine, painted where the rules have it, then what the page adds: the flash of the snap, the lesson's rings, the gauge of the blink. */
 const drawMachine = (list: Mouth[], lit: number) => {
   const sh = machineShown();
   const spin = sh.clock * STEP * (MACHINE_RUN[sh.k] ?? 1);
   const hurry = sh.up && sh.left < 0.3 && Math.floor(time * 18) % 2 === 0;
-  const b0 = list[0];
-  const b1 = list[1];
-  const b2 = list[2];
-  const b3 = list[3];
-  const b4 = list[4];
-  if (!b0 || !b1 || !b2 || !b3 || !b4) return;
-  // the two belts: a bed with a roller at its end, and treads that travel with the box
-  const belt = (b: { y: number; mid: number; reach: number }, q: Mouth) => {
-    const y = b.y + BODY;
-    const x0 = b.mid - b.reach - 24;
-    const x1 = VW + 6;
-    R(c, x0, y, x1 - x0, 8, IRON.edge);
-    R(c, x0, y + 1, x1 - x0, 6, IRON.mid);
-    const span = 12;
-    const off = (((q.x - b.mid) % span) + span) % span;
-    for (let x = x0 + off; x < x1; x += span) R(c, x, y + 1, 3, 6, IRON.light);
-    disc(Math.round(x0 + 2), Math.round(y + 4), 6, IRON.edge);
-    disc(Math.round(x0 + 2), Math.round(y + 4), 4, IRON.light);
-    disc(Math.round(x0 + 2 + Math.cos(spin * 5) * 2), Math.round(y + 4 + Math.sin(spin * 5) * 2), 1, IRON.edge);
-  };
-  // the gears: a big one that only shows the machine turning, and the small one the arm hangs from
-  const gear = (gx: number, gy: number, r: number, turn: number) => {
-    ring(gx, gy, r, IRON.edge, 7);
-    ring(gx, gy, r, IRON.mid, 4);
-    for (let k = 0; k < 4; k++) {
-      const a = turn + (k * Math.PI) / 4;
-      bar(gx - Math.cos(a) * r, gy - Math.sin(a) * r, gx + Math.cos(a) * r, gy + Math.sin(a) * r, IRON.mid, 2);
+  const gape = BOX_GAPE[Math.min(n, LETTERS - 1)] ?? 28;
+  const boxes = list.map((q, i): BoxLook => {
+    const jolt = time - (knockAt[i] ?? -9) < 0.25 ? Math.sin((time - (knockAt[i] ?? 0)) * 70) * 2 : 0;
+    // (the piston's box, down in its cylinder, springs its lid like the others, and its hopper is still out of reach)
+    return { x: q.x, y: q.y, state: doorShut[i] ? 'full' : q.live ? 'open' : 'shut', mouth: q.gape > 0, pass: time - (passAt[i] ?? -9), jolt };
+  });
+  beatNow = pistonBeat(sh.k, sh.clock);
+  paintMachine(c, { boxes, gape, spin, beat: beatNow, snap: time - tapClock, hurry, t: time });
+  const fresh = time - tapClock < 0.1;
+  const blinkCol = Math.floor(time * 12) % 2 ? '#ffffff' : GOLD;
+  for (let i = 0; i < HOLES; i++) {
+    const q = list[i];
+    const b = boxes[i];
+    if (!q || !b) continue;
+    // the pit's mouth is the hole in its grate; every other box's is its own hopper
+    const pit = i === HOLES - 1;
+    const w = pit ? gape : q.shell;
+    const tall = pit ? GRATE.deep : BODY;
+    const x0 = q.x - w / 2 + b.jolt;
+    const y0 = q.y;
+    const cy = pit ? y0 + 4 : y0 + 8;
+    if (b.state === 'open' && fresh) {
+      // the snap is seen: for a few frames every sprung box is framed in white
+      R(c, x0 - 3, y0 - 5, w + 6, 2, '#ffffff');
+      R(c, x0 - 3, y0 + tall + 1, w + 6, 2, '#ffffff');
+      if (!pit) R(c, x0 - 3, y0 - 5, 2, tall + 8, '#ffffff');
+      if (!pit) R(c, x0 + w + 1, y0 - 5, 2, tall + 8, '#ffffff');
     }
-    for (let k = 0; k < 8; k++) {
-      const a = turn + (k * Math.PI) / 4 + 0.2;
-      R(c, gx + Math.cos(a) * (r + 3) - 2, gy + Math.sin(a) * (r + 3) - 2, 4, 4, IRON.mid);
+    if (dueNow === i && b.state !== 'full') ring(q.x, cy, (pit ? 24 : 29) + Math.sin(time * 10) * 2, lit === i ? '#ffffff' : GOLD, lit === i ? 3 : 2);
+    if (lit === i && b.state !== 'full') {
+      R(c, x0 - 5, y0 - 10, w + 10, 2.5, blinkCol);
+      R(c, x0 - 5, y0 + tall + 4, w + 10, 2.5, blinkCol);
+      if (!pit) R(c, x0 - 5, y0 - 10, 2.5, tall + 16, blinkCol);
+      if (!pit) R(c, x0 + w + 2.5, y0 - 10, 2.5, tall + 16, blinkCol);
     }
-    disc(Math.round(gx), Math.round(gy), 4, IRON.light);
-  };
-  gear(233, 190, 30, spin * 1.3);
-  gear(ARM.px, ARM.py, 14, -spin * 2.8);
-  belt(BELT_UP, b0);
-  belt(BELT_LOW, b2);
-  // the arm, from the small gear to its box
-  bar(ARM.px, ARM.py, b1.x + 10, b1.y + 6, IRON.edge, 9);
-  bar(ARM.px, ARM.py, b1.x + 10, b1.y + 6, IRON.light, 5);
-  // the piston: a cylinder on the cobbles, the rod, the plate the box stands on, and the sleeve it sinks into
-  const cyl = PISTON.bottom + BODY + 6;
-  R(c, PISTON.x - 16, cyl, 32, COBBLES - cyl, IRON.edge);
-  R(c, PISTON.x - 15, cyl + 1, 30, COBBLES - cyl - 1, IRON.mid);
-  R(c, PISTON.x - 15, cyl + 1, 30, 2, IRON.light);
-  R(c, PISTON.x - 3, b3.y + BODY + 3, 6, Math.max(0, cyl - b3.y - BODY - 3), IRON.light);
-  R(c, PISTON.x - 22, b3.y + BODY, 44, 4, IRON.edge);
-  R(c, PISTON.x - 21, b3.y + BODY + 1, 42, 2, IRON.light);
-  // (a box whose lip is below the sleeve's rim takes nothing, even with its lid sprung)
-  for (const dx of [-25, 22]) R(c, PISTON.x + dx, PISTON.clear + 2, 3, cyl - PISTON.clear - 2, IRON.dark);
-  R(c, PISTON.x - 28, PISTON.clear, 8, 3, IRON.light);
-  R(c, PISTON.x + 20, PISTON.clear, 8, 3, IRON.light);
-  // the pit: its walls, the box in it, and the grate that slides over it with one hole
-  const px0 = GRATE.mid - GRATE.reach - 22;
-  const px1 = GRATE.mid + GRATE.reach + 22;
-  const pitFull = !!doorShut[4];
-  const pitUp = !pitFull && b4.live;
-  R(c, px0 - 3, GRATE.y, 3, COBBLES - GRATE.y, IRON.dark);
-  R(c, px1, GRATE.y, 3, COBBLES - GRATE.y, IRON.dark);
-  c.globalAlpha = pitFull ? 0.6 : 1;
-  R(c, GRATE.mid - 19, GRATE.y + 30, 38, 34, IRON.edge);
-  R(c, GRATE.mid - 18, GRATE.y + 31, 36, 32, pitFull ? IRON.full : pitUp ? IRON.lit : IRON.run);
-  R(c, GRATE.mid - 10, GRATE.y + 42, 20, 3, pitFull ? IRON.edge : pitUp ? '#8f8674' : IRON.dark);
-  if (pitFull) {
-    disc(Math.round(GRATE.mid), Math.round(GRATE.y + 52), 4, PAL.red);
-    disc(Math.round(GRATE.mid), Math.round(GRATE.y + 52), 2, IRON.full);
+    if (time - (knockAt[i] ?? -9) < 0.3) ring(q.x, cy, pit ? 22 : 27, PAL.redLight, 2.5);
   }
-  c.globalAlpha = 1;
-  R(c, px0, GRATE.y - 1, px1 - px0, GRATE.deep + 2, IRON.edge);
-  R(c, px0, GRATE.y, px1 - px0, GRATE.deep, IRON.mid);
-  for (let x = px0 + 3; x < px1 - 2; x += 7) R(c, x, GRATE.y, 2, GRATE.deep, IRON.dark);
-  const hole = BOX_GAPE[Math.min(sh.k, LETTERS - 1)] ?? 28;
-  const jolt4 = time - (knockAt[4] ?? -9) < 0.25 ? Math.sin((time - (knockAt[4] ?? 0)) * 70) * 2 : 0;
-  const hx = Math.max(px0, b4.x - hole / 2) + jolt4;
-  if (pitFull) R(c, hx, GRATE.y, hole, GRATE.deep, IRON.full);
-  else if (pitUp) {
-    R(c, hx, GRATE.y - 1, hole, GRATE.deep + 2, '#0a090d');
-    R(c, hx, GRATE.y - 3, hole, 2.5, hurry ? PAL.redLight : time - tapClock < 0.25 ? '#ffffff' : '#fff3c4');
-    R(c, hx, GRATE.y - 3, 1.5, 4, '#ffffff');
-    R(c, hx + hole - 1.5, GRATE.y - 3, 1.5, 4, '#ffffff');
-  }
-  // (the hole's own lid: down over it and ticking as a letter slides past, or stood up beside it)
-  if (!pitFull) steamLid(hx + hole / 2, GRATE.y, hole, pitUp, false, 4);
-  if (pitUp && time - tapClock < 0.1) {
-    R(c, hx - 3, GRATE.y - 5, hole + 6, 2, '#ffffff');
-    R(c, hx - 3, GRATE.y + GRATE.deep + 2, hole + 6, 2, '#ffffff');
-  }
-  if (dueNow === 4 && !pitFull) ring(hx + hole / 2, GRATE.y + 4, 24 + Math.sin(time * 10) * 2, lit === 4 ? '#ffffff' : GOLD, lit === 4 ? 3 : 2);
-  if (lit === 4 && !pitFull) {
-    const col = Math.floor(time * 12) % 2 ? '#ffffff' : GOLD;
-    R(c, hx - 4, GRATE.y - 8, hole + 8, 2.5, col);
-    R(c, hx - 4, GRATE.y + GRATE.deep + 4, hole + 8, 2.5, col);
-  }
-  if (time - (knockAt[4] ?? -9) < 0.3) ring(b4.x, GRATE.y + 4, 22, PAL.redLight, 2.5);
-  // the four boxes that ride a mover
-  steamBox(b0, 0, lit === 0, dueNow === 0, hurry);
-  steamBox(b1, 1, lit === 1, dueNow === 1, hurry);
-  steamBox(b2, 2, lit === 2, dueNow === 2, hurry);
-  steamBox(b3, 3, lit === 3, dueNow === 3, hurry);
   // THE GAUGE OF THE BLINK: how long the lids will stay up for a snap made now. The boiler has four or five lids to
   // spring: a QUICK blink; three or fewer: a SLOW one. It moves the moment a box fills, and drains during the blink.
   // This states a rule of the place and forecasts nothing, so it stays for all ten letters.
-  const gx = GAUGE.x - GAUGE.w / 2;
-  const longest = SNAP.slow[0] ?? 54;
-  const whole = Math.round((GAUGE.w * sh.blink) / longest);
-  text7(c, 'BLINK', GAUGE.x, GAUGE.y - 26, IRON.light, 2, 'center');
-  // five lamps: one for every lid the boiler still has to spring
-  for (let i = 0; i < HOLES; i++) {
-    const lamp = i < sh.taking;
-    // (the fourth and fifth stand apart: with either of them lit the blink is the quick one)
-    const lx = gx + 1 + i * 10 + (i > SNAP.few - 1 ? 4 : 0);
-    R(c, lx, GAUGE.y - 11, 8, 6, IRON.edge);
-    R(c, lx + 1, GAUGE.y - 10, 6, 4, !lamp ? IRON.dark : sh.quick ? PAL.redLight : IRON.brassLight);
-  }
-  R(c, gx + 1 + SNAP.few * 10 + 1, GAUGE.y - 12, 1, 8, IRON.light);
-  R(c, gx - 1, GAUGE.y - 1, GAUGE.w + 2, 11, IRON.edge);
-  R(c, gx, GAUGE.y, GAUGE.w, 9, IRON.dark);
-  R(c, gx, GAUGE.y, whole, 9, IRON.mid);
-  R(c, gx, GAUGE.y, Math.round(whole * Math.max(0, Math.min(1, sh.left))), 9, sh.up ? '#ffffff' : sh.quick ? PAL.redLight : '#fff3c4');
-  R(c, gx + whole - 1, GAUGE.y - 2, 2, 13, '#ffffff');
   const moved = time - gaugeAt < 0.9 && Math.floor(time * 10) % 2 === 0;
-  text7(c, sh.quick ? 'QUICK' : 'SLOW', GAUGE.x, GAUGE.y + 15, moved ? '#ffffff' : sh.quick ? PAL.redLight : '#fff3c4', 2, 'center');
-  text7(c, `${(sh.blink * STEP).toFixed(2)} S`, GAUGE.x, GAUGE.y + 32, IRON.light, 1, 'center');
+  paintGauge(c, { x: GAUGE.x, y: GAUGE.y, taking: sh.taking, few: SNAP.few, quick: sh.quick, share: sh.blink / (SNAP.slow[0] ?? 54), left: sh.left, up: sh.up, moved });
   if (sh.blink !== gaugeWas) {
     if (gaugeWas > 0) gaugeAt = time;
     gaugeWas = sh.blink;
@@ -2699,87 +2530,234 @@ const greyMouth = (q: Mouth, i: number, isOpen: boolean, lit: boolean) => {
   c.restore();
 };
 /* ---------- BEAT CITY: the grey box (plain shapes over a flat dark ground; nothing is painted yet) ---------- */
-// Everything here is drawn from the rules' own numbers (SPEAKERS, rallyAt, bumpsOf, firedBy, looseAt, instrumentAt),
-// so what is seen is what is judged. THE FIRE DIRECTION OF EACH SPEAKER IS ALWAYS ON SCREEN: a wedge on the speaker
-// in the speaker's own colour; the speaker that has the sleeve burns, and the sleeve takes its colour. THE BEAT IS
-// ALWAYS ON SCREEN (the game is played with the sound off): a bar of lamps under the slip, one lamp a beat, with a
-// cursor that sweeps from lamp to lamp; every bump pulses its cone and plays one quiet note of a pentatonic scale.
+// A PINBALL TABLE SEEN FROM ABOVE, every piece at the place the locked picture has it (refs/locked/scene_beat.png):
+// the half-pipe at the top left, the three speakers and the turning record (the bumpers), the two skateboards (the
+// flippers) with the drain between them, the five instruments. Everything is drawn from the rules' own numbers
+// (BUMPERS, BOARDS, PADS, scriptOf, flipOf, mixAt, instrumentAt), so what is seen is what is judged. A PAD LIGHTS ONLY
+// WHILE THE SLEEVE IS ON IT (never the next one); the mixer cut is the instrument's own light, blinking and then dark.
+// THE BEAT IS ALWAYS ON SCREEN (the game is played with the sound off): the row of lamps at the foot counts half
+// beats, the pigeon rides the half-pipe one swing a beat, every bump pulses its bumper and plays one note.
 
 const YARD = { floor: '#12121c', table: '#1a1a28', edge: '#3a3a52', dim: '#2b2b3d', mid: '#4c4c66', lit: '#ece8f4', full: '#262630', ink: '#0b0b12' };
-/** the three speakers' own colours: top, left, right (the wedge, the sleeve while that speaker has it, its lamp on the beat bar) */
-const SPEAKER_COL = ['#5fe0ff', '#ff6fc0', '#ffd84a'];
+/** each instrument's own colour: its light, and its pad on the boards (boombox, cymbal, snare, drum pad, kick drum) */
+const INSTRUMENT_COL = ['#5fe0ff', '#ffd84a', '#ff6fc0', '#7dff9a', '#ff9a4a'];
 const INSTRUMENT_NAMES = ['BOOM', 'CYMBAL', 'SNARE', 'PAD', 'KICK'];
-/** the beat bar: a row of lamps under the slip, clear of the table and of the cover's panel */
-const BEAT_BAR = { x: 44, y: 76, w: 272 };
-/** when each speaker's cone last pulsed (a bump, or its shot) */
-const conePulse = [-9, -9, -9];
-/** one bump of the rally: the cone pulses, and one quiet note (top, left, right: three notes of a pentatonic scale) */
-const bump = (k: number) => {
-  if (k < 0) return;
-  conePulse[k] = time;
-  tone(note([7, 0, 4][k] ?? 0), 0.16, 'triangle', 0.06);
+const INSTRUMENT_SAYS = ['THE BOOMBOX', 'THE CYMBAL', 'THE SNARE', 'THE DRUM PAD', 'THE KICK DRUM'];
+/** the beat bar: the row of lamps at the foot of the table, one lamp a half beat (the large ones are the beats) */
+const BEAT_BAR = { x: 134, y: 631, pitch: 13, lamps: 8 };
+/** when each bumper was last hit (the three speakers, the record), and how often the record has been */
+const bumperPulse = [-9, -9, -9, -9];
+let recordHits = 0;
+/** when the boards last flipped */
+let flipClock = -9;
+/** one bump: the bumper pulses, sparks fly, and one note sounds (four notes of a pentatonic scale: top, left, right, record) */
+const bump = (k: number, x: number, y: number) => {
+  bumperPulse[k] = time;
+  if (k === 3) recordHits++;
+  tone(note([7, 0, 4, -5][k] ?? 0), 0.16, 'triangle', 0.07);
   tone(72, 0.07, 'sine', 0.07, -20);
+  burst(x, y, 5, ['#ffffff', '#9fe8ff'], 70, 0, 0.25);
 };
-/** the speaker that has the sleeve right now (-1: none yet, or it has been fired) */
-const holderNow = (): number => {
+/**
+ * THE LOOP: every instrument that has had its letter plays its layer, on the letter's own half beats (`h` counts them
+ * from the drop): the kick drum four on the floor, the cymbal the hats, the snare the backbeat, the boombox the bass
+ * line, the drum pad its chords. An empty table is silent; a full band is the whole groove.
+ */
+const beatLoop = (h: number) => {
+  const on = h % 2 === 0;
+  if (doorShut[4] && on) tone(60, 0.16, 'sine', 0.2, -26);
+  if (doorShut[1]) hiss(0.03, on ? 0.05 : 0.08, 7000);
+  if (doorShut[2] && h % 4 === 2) {
+    hiss(0.09, 0.14, 3000);
+    tone(190, 0.07, 'triangle', 0.08, -60);
+  }
+  if (doorShut[0] && on) tone(note([-24, -24, -21, -19][(h / 2) % 4] ?? -24), 0.2, 'triangle', 0.12);
+  if (doorShut[3] && (h % 8 === 0 || h % 8 === 3)) for (const k of [0, 4, 7]) tone(note(k), 0.22, 'sine', 0.05);
+};
+/** the fifth of its board whose pad the sleeve is on right now (-1: on none, or it has been flipped off) */
+const padUnder = (m: Mail): number => {
+  if (flipOf(n, m)) return -1;
+  const g = scriptOf(n, m);
+  if (m.s < g.land || m.s >= g.tip) return -1;
+  const at = fifthAt(g, m.s);
+  const f = Math.round(at);
+  if ((PADS[g.side]?.[f] ?? -1) < 0) return -1;
+  return Math.abs(at - f) * g.half <= (PAD_STEPS[n] ?? 34) / 2 ? f : -1;
+};
+/** one step of a letter, heard and seen: a bump is a note, the landing a knock, the middle of a pad a tick, and the loop plays on the half beat */
+const beatStep = (m: Mail) => {
+  const g = scriptOf(n, m);
+  if (m.s % g.half === 0) beatLoop(m.s / g.half);
+  if (flipOf(n, m)) return;
+  const j = g.bumps.indexOf(m.s);
+  if (j >= 0) bump(g.via[j] ?? 0, m.x, m.y);
+  else if (m.s === g.land) tone(150, 0.05, 'square', 0.07, -50);
+  else if (m.s > g.land && m.s < g.tip && (m.s - g.land) % g.half === 0 && padUnder(m) >= 0) tone(990, 0.03, 'square', 0.035);
+};
+/** the instrument whose dark light has just turned a sleeve away, and when */
+let mixHeld = { at: -1, t0: -9 };
+/** the mixer as it is shown: WHAT COUNTS IS THE INSTANT OF THE FLIP, so once the boards have flipped the lights stay as they were then */
+const mixNow = (): { at: number; soon: number } => {
   const m = mail;
-  if (!m || firedBy(n, m) >= 0) return -1;
-  return rallyAt(n, m, m.s).has;
+  // (a sleeve the mixer has just turned away: that light stays out while the loss is read)
+  if (!m) return time - mixHeld.t0 < 1.2 ? { at: mixHeld.at, soon: mixHeld.at } : { at: -1, soon: -1 };
+  return mixAt(n, m, flipOf(n, m) ? m.t0 : m.s, open);
 };
-/** GREY BOX: the yard. A flat dark ground, the table, the groove the loose record rolls in, the half-pipe and the drain. */
+/** the half-pipe: a quarter pipe of radius `r`; the top of a swing is `top` radians up its curve, the other end `flat` along its ledge */
+const RIDE = { r: 100, top: 0.82, flat: 34 };
+/** the middle of the pipe's curve: placed so that at the top of a swing the pigeon's hand is exactly where the rules drop the sleeve (PIPE) */
+const pipeMid = (): { x: number; y: number } => ({ x: PIPE.x - 8 + RIDE.r * Math.sin(RIDE.top), y: PIPE.y + 19 - RIDE.r * Math.cos(RIDE.top) });
+/** where the skateboard is on the pipe: u = 1 at the top of a swing, 0 at the foot of the curve, -1 at the far end of the ledge; `tilt` is the slope under it */
+const rideAt = (u: number): { x: number; y: number; tilt: number } => {
+  const o = pipeMid();
+  if (u < 0) return { x: o.x - u * RIDE.flat, y: o.y + RIDE.r, tilt: 0 };
+  const a = RIDE.top * u;
+  return { x: o.x - RIDE.r * Math.sin(a), y: o.y + RIDE.r * Math.cos(a), tilt: a };
+};
+/** his ride as it is shown, and the slip that carries him smoothly from one letter's count to the next */
+const ride = { u: 1, slip: 0, slipAt: -9, flying: false };
+/**
+ * HE RIDES THE HALF-PIPE ON THE BEAT: one swing a beat, counted in the letter's own steps, and he is AT THE TOP OF A
+ * SWING AT THE DROP (step 0), so his ride counts the player in. While a letter is under way he rides on in time with it.
+ */
+const rideNow = (): { x: number; y: number; tilt: number } => {
+  const beat = BEAT_STEPS[n] ?? 88;
+  const want = phase === 'done' ? -0.5 : Math.cos((Math.PI * 2 * (mail ? mail.s : -gapLeft)) / beat);
+  if (ride.flying !== !!mail) {
+    // a letter has ended (or been thrown): the count changes, and he glides over to it instead of jumping
+    ride.flying = !!mail;
+    ride.slip = ride.u - want;
+    ride.slipAt = time;
+  }
+  ride.u = want + ride.slip * Math.max(0, 1 - (time - ride.slipAt) / 0.3);
+  return rideAt(ride.u);
+};
+/** GREY BOX: the yard. A flat dark ground, the table, the groove of the giant record it stands on, the half-pipe and the drain. */
 const drawYard = () => {
   R(c, -10, -10, VW + 20, VH + 20, YARD.floor);
   R(c, TABLE.x0 - 2, TABLE.y0 - 2, TABLE.x1 - TABLE.x0 + 4, TABLE.y1 - TABLE.y0 + 4, YARD.edge);
   R(c, TABLE.x0, TABLE.y0, TABLE.x1 - TABLE.x0, TABLE.y1 - TABLE.y0, YARD.table);
-  // the giant record the table stands on: its groove is the loose record's road
-  ring(LOOSE.x, LOOSE.y, LOOSE.orbit, 'rgba(255,255,255,0.045)', LOOSE.r * 2 + 2);
-  ring(LOOSE.x, LOOSE.y, LOOSE.orbit + LOOSE.r + 1, 'rgba(255,255,255,0.07)', 1);
-  ring(LOOSE.x, LOOSE.y, LOOSE.orbit - LOOSE.r - 1, 'rgba(255,255,255,0.07)', 1);
-  // the half-pipe: a curved wall at the left and the ledge the pigeon rolls along
-  const deck = LEDGE.y + 23;
+  // the giant record the table stands on: two faint grooves about the centre record
+  const mid = BUMPERS[3] ?? { x: 180, y: 434 };
+  ring(mid.x, mid.y - 30, 150, 'rgba(255,255,255,0.05)', 22);
+  ring(mid.x, mid.y - 30, 118, 'rgba(255,255,255,0.05)', 1);
+  // the half-pipe at the top left: its curve up the wall and the ledge at its foot
+  const o = pipeMid();
+  const foot = o.y + RIDE.r;
+  const end = o.x + RIDE.flat + 16;
+  const curve = () => {
+    for (let a = 1.45; a > 0; a -= 0.05) c.lineTo(o.x - RIDE.r * Math.sin(a), o.y + RIDE.r * Math.cos(a));
+    c.lineTo(o.x, foot);
+    c.lineTo(end, foot);
+  };
   c.fillStyle = YARD.dim;
   c.beginPath();
-  c.moveTo(TABLE.x0, deck - 86);
-  c.quadraticCurveTo(TABLE.x0 + 6, deck, TABLE.x0 + 70, deck);
-  c.lineTo(TABLE.x0, deck);
+  c.moveTo(TABLE.x0, o.y + RIDE.r * Math.cos(1.45));
+  curve();
+  c.lineTo(end, foot + 7);
+  c.lineTo(TABLE.x0, foot + 7);
   c.closePath();
   c.fill();
-  R(c, TABLE.x0, deck, 160, 6, YARD.mid);
-  R(c, TABLE.x0, deck, 160, 1.5, '#7a7a96');
-  R(c, TABLE.x0, deck + 6, 160, 2, YARD.ink);
-  // the drain between the two boards at the foot of the table (the boards are rails: they never move)
+  c.strokeStyle = '#7a7a96';
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(o.x - RIDE.r * Math.sin(1.45), o.y + RIDE.r * Math.cos(1.45));
+  curve();
+  c.stroke();
+  R(c, TABLE.x0, foot + 7, end - TABLE.x0, 2, YARD.ink);
+  // the drain between the two boards at the foot of the table
   R(c, DRAIN.x - 15, DRAIN.y - 8, 30, TABLE.y1 - DRAIN.y + 8, YARD.ink);
-  bar(96, 560, DRAIN.x - 18, DRAIN.y - 6, YARD.mid, 7);
-  bar(264, 560, DRAIN.x + 18, DRAIN.y - 6, YARD.mid, 7);
-  text7(c, 'DRAIN', DRAIN.x, DRAIN.y + 6, '#5a5a74', 1, 'center');
+  text7(c, 'DRAIN', DRAIN.x, DRAIN.y + 4, '#5a5a74', 1, 'center');
 };
-/** GREY BOX: the skateboard under the pigeon (he rolls to a new place on the ledge for every letter) */
-const drawBoard = () => {
-  const x = courier.x - 8;
-  const y = courier.y + 19;
-  R(c, x - 15, y, 30, 3, YARD.ink);
-  R(c, x - 14, y, 28, 2, '#c8a45a');
-  disc(Math.round(x - 9), Math.round(y + 4), 2, '#d9dde4');
-  disc(Math.round(x + 9), Math.round(y + 4), 2, '#d9dde4');
+/** GREY BOX: the skateboard under the pigeon, on the slope of the pipe; and the pigeon is put on it */
+const drawSkate = () => {
+  const f = rideNow();
+  courier = { x: f.x + 8, y: f.y - 19 };
+  c.save();
+  c.translate(f.x, f.y);
+  c.rotate(f.tilt);
+  R(c, -15, 0, 30, 3, YARD.ink);
+  R(c, -14, 0, 28, 2, '#c8a45a');
+  disc(-9, 4, 2, '#d9dde4');
+  disc(9, 4, 2, '#d9dde4');
+  c.restore();
 };
-/** GREY BOX: one instrument. Open = bright, with a dark slot and a pale bar on its lip exactly as wide as the part that takes mail; full = dark. */
+/**
+ * GREY BOX: the two skateboards at the foot, THE FLIPPERS, hinge to tip, with their pads: a band in the colour of the
+ * instrument it flips to, dim; BRIGHT ONLY WHILE THE SLEEVE IS ON IT. A bare stretch of board has two bolts. On a tap
+ * both boards kick up about their hinges.
+ */
+const drawFlippers = () => {
+  const m = mail;
+  const g = m ? scriptOf(n, m) : null;
+  const under = m ? padUnder(m) : -1;
+  const up = Math.max(0, 1 - (time - flipClock) / 0.16);
+  BOARDS.forEach((b, side) => {
+    const len = Math.hypot(b.tx - b.hx, b.ty - b.hy);
+    const fifth = len / 5;
+    const half = (BEAT_STEPS[n] ?? 88) / 2;
+    const reach = (((PAD_STEPS[n] ?? 34) / 2) * fifth) / half;
+    c.save();
+    c.translate(b.hx, b.hy);
+    c.rotate(Math.atan2(b.ty - b.hy, b.tx - b.hx) + (side === 0 ? -0.4 : 0.4) * up);
+    // wheels under the deck, then the deck, then its pale rubber tip
+    disc(16, 7, 3, '#d9dde4');
+    disc(Math.round(len - 16), 7, 3, '#d9dde4');
+    R(c, -11, -8, len + 24, 16, YARD.ink);
+    R(c, -10, -7, len + 12, 14, up > 0 ? '#8a7ab0' : '#5a4c78');
+    R(c, -10, -7, len + 12, 2, '#8a7ab0');
+    R(c, len + 2, -5, 10, 10, '#e8e0d0');
+    (PADS[side] ?? []).forEach((inst, f) => {
+      if (f < 1 || f > 4) return;
+      const x = f * fifth;
+      if (inst < 0) {
+        // a rest: bare grip tape and two bolts
+        disc(Math.round(x - 4), 0, 1, '#2c2440');
+        disc(Math.round(x + 4), 0, 1, '#2c2440');
+        return;
+      }
+      const col = INSTRUMENT_COL[inst] ?? '#ffffff';
+      const on = !!g && g.side === side && under === f;
+      R(c, x - reach - 1, -7, reach * 2 + 2, 14, YARD.ink);
+      c.globalAlpha = on ? 1 : 0.34;
+      R(c, x - reach, -6, reach * 2, 12, col);
+      c.globalAlpha = 1;
+      if (on) {
+        R(c, x - reach, -6, reach * 2, 2, '#ffffff');
+        R(c, x - reach, 4, reach * 2, 2, '#ffffff');
+        R(c, x - 1, -6, 2, 12, '#ffffff');
+      } else R(c, x - 0.5, -3, 1, 6, 'rgba(255,255,255,0.4)');
+    });
+    c.restore();
+  });
+};
+/**
+ * GREY BOX: one instrument. Open = bright, with a dark slot and ITS LIGHT on its lip (in its own colour, exactly as wide
+ * as the part that takes mail). THE MIXER CUT IS THAT LIGHT: blinking while the cut is coming, then dark, and the body
+ * dims with it. Full = dark, with its colour beating on the half beat: it has joined the loop.
+ */
 const beatBox = (q: Mouth, i: number, isOpen: boolean, lit: boolean) => {
   const sh = q.shell / 2;
-  const g = q.gape / 2;
+  const g = q.gape > 0 ? q.gape / 2 : sh - 5;
   const since = time - (doorAt[i] ?? -9);
   const jolt = time - (knockAt[i] ?? -9) < 0.25 ? Math.sin((time - (knockAt[i] ?? 0)) * 70) * 2 : 0;
   const deep = 22;
+  const col = INSTRUMENT_COL[i] ?? '#ffffff';
+  const mix = mixNow();
+  const dark = mix.at === i;
+  const blink = mix.soon === i && !dark;
   c.save();
   c.translate(q.x + jolt, q.y);
   c.rotate(SIDE_TURN[q.side]);
   R(c, -sh - 1, -1, q.shell + 2, deep + 2, YARD.ink);
   if (isOpen) {
-    R(c, -sh, 0, q.shell, deep, YARD.lit);
-    R(c, -sh, deep - 5, q.shell, 5, '#bdb8cc');
-    R(c, -g, 0, q.gape, 7, YARD.ink);
-    R(c, -g, -2.5, q.gape, 2.5, since < 0.5 ? '#ffffff' : '#fff3c4');
-    R(c, -g, -2.5, 1.5, 4.5, '#ffffff');
-    R(c, g - 1.5, -2.5, 1.5, 4.5, '#ffffff');
+    R(c, -sh, 0, q.shell, deep, dark ? YARD.mid : YARD.lit);
+    R(c, -sh, deep - 5, q.shell, 5, dark ? '#3c3c52' : '#bdb8cc');
+    R(c, -g, 0, g * 2, 7, YARD.ink);
+    const light = dark ? '#2a2a36' : blink && Math.floor(time * 9) % 2 === 0 ? '#2a2a36' : since < 0.5 ? '#ffffff' : col;
+    R(c, -g - 1, -4.5, g * 2 + 2, 4.5, YARD.ink);
+    R(c, -g, -3.5, g * 2, 3.5, light);
+    if (blink) ring(0, deep / 2, sh + 4, Math.floor(time * 9) % 2 ? col : 'rgba(255,255,255,0.25)', 1.5);
     if (time - openFlash < 0.55 && Math.floor((time - openFlash) * 9) % 2 === 0) {
       // a sleeve has just met a full one: these are the ones that still take mail
       R(c, -sh - 4, -6, q.shell + 8, 2.5, '#ffffff');
@@ -2787,10 +2765,16 @@ const beatBox = (q: Mouth, i: number, isOpen: boolean, lit: boolean) => {
       R(c, sh + 1.5, -6, 2.5, deep + 10, '#ffffff');
     }
   } else {
+    // full: it plays. Its colour beats on the half beat of the letter under way
+    const half = (BEAT_STEPS[n] ?? 88) / 2;
+    const s = mail ? mail.s : -gapLeft;
+    const k = 1 - (((s % half) + half) % half) / half;
     R(c, -sh, 0, q.shell, deep, YARD.full);
     R(c, -sh, 0, q.shell, 2, '#3a3a48');
-    disc(0, Math.round(deep / 2), 4, PAL.red);
-    disc(0, Math.round(deep / 2), 2, YARD.full);
+    c.globalAlpha = 0.45 + 0.55 * k;
+    disc(0, Math.round(deep / 2), 4 + Math.round(k * 2), col);
+    c.globalAlpha = 1;
+    disc(0, Math.round(deep / 2), 1.5, YARD.full);
   }
   if (lit && isOpen) ring(0, deep / 2, sh + 7 + Math.sin(time * 16) * 1.5, Math.floor(time * 12) % 2 ? '#ffffff' : GOLD, 2.5);
   if (time - (knockAt[i] ?? -9) < 0.3) ring(0, deep / 2, sh + 5, PAL.redLight, 2.5);
@@ -2799,138 +2783,163 @@ const beatBox = (q: Mouth, i: number, isOpen: boolean, lit: boolean) => {
   const nx = q.side === 'left' ? 1 : q.side === 'right' ? -1 : 0;
   const ny = q.side === 'above' ? 1 : q.side === 'below' ? -1 : 0;
   const name = INSTRUMENT_NAMES[i] ?? '';
-  const lx = nx ? Math.min(VW - 4 - width7(name, 1) / 2, q.x + nx * (deep + 6 + width7(name, 1) / 2)) : q.x;
+  const lx = nx ? Math.max(4 + width7(name, 1) / 2, Math.min(VW - 4 - width7(name, 1) / 2, q.x + nx * (deep + 6 + width7(name, 1) / 2))) : q.x;
   const ly = ny ? q.y + ny * (deep + (ny > 0 ? 5 : 12)) : q.y - 3;
-  text7(c, name, lx, ly, isOpen ? '#b9b4cc' : '#55556a', 1, 'center');
+  text7(c, name, lx, ly, isOpen ? (dark ? '#6a6a80' : '#b9b4cc') : '#55556a', 1, 'center');
 };
-/** GREY BOX: one speaker, with THE WEDGE THAT SAYS WHICH WAY IT FIRES. `has`: it has the sleeve (its wedge burns). */
-const drawSpeaker = (k: number, has: boolean) => {
-  const sp = SPEAKERS[k];
-  if (!sp) return;
-  const col = SPEAKER_COL[k] ?? '#ffffff';
-  const pulse = Math.max(0, 1 - (time - (conePulse[k] ?? -9)) / 0.2);
-  const r = 16 + Math.round(pulse * 3);
-  // the wedge first, so the cone sits on its root
-  const reach = has ? 30 + Math.sin(time * 18) * 2 : 24;
-  const wide = has ? 9 : 7.5;
-  const bx = sp.x + sp.fx * 13;
-  const by = sp.y + sp.fy * 13;
-  const tx = sp.x + sp.fx * (16 + reach);
-  const ty = sp.y + sp.fy * (16 + reach);
-  const wedge = (grow: number, fill: string) => {
-    c.fillStyle = fill;
-    c.beginPath();
-    c.moveTo(bx - sp.fy * (wide + grow), by + sp.fx * (wide + grow));
-    c.lineTo(tx + sp.fx * grow * 1.6, ty + sp.fy * grow * 1.6);
-    c.lineTo(bx + sp.fy * (wide + grow), by - sp.fx * (wide + grow));
-    c.closePath();
-    c.fill();
-  };
-  wedge(2, YARD.ink);
-  c.globalAlpha = has ? 1 : 0.85;
-  wedge(0, col);
-  c.globalAlpha = 1;
-  disc(Math.round(sp.x), Math.round(sp.y), r + 2, YARD.ink);
-  disc(Math.round(sp.x), Math.round(sp.y), r, has ? '#5a5a78' : '#3c3c52');
-  ring(sp.x, sp.y, r - 4, has || pulse > 0 ? col : '#6a6a86', has ? 2.5 : 1.5);
-  disc(Math.round(sp.x), Math.round(sp.y), 5 + Math.round(pulse * 2), has ? col : '#1c1c28');
-  if (pulse > 0) ring(sp.x, sp.y, r + 4 + (1 - pulse) * 10, col, 2);
+/** GREY BOX: one bumper. The three speakers are cones in a ring of bolts; the fourth is THE RECORD, which turns, and faster for every bump. */
+const drawBumper = (k: number) => {
+  const b = BUMPERS[k];
+  if (!b) return;
+  const pulse = Math.max(0, 1 - (time - (bumperPulse[k] ?? -9)) / 0.22);
+  if (k === 3) {
+    const r = 33 + Math.round(pulse * 3);
+    disc(b.x, b.y, r + 2, YARD.ink);
+    disc(b.x, b.y, r, '#16161f');
+    ring(b.x, b.y, r - 5, '#2e2e40', 1);
+    ring(b.x, b.y, r - 11, '#2e2e40', 1);
+    ring(b.x, b.y, r - 17, '#2e2e40', 1);
+    disc(b.x, b.y, 9, pulse > 0 ? '#ffffff' : '#5fe0ff');
+    disc(b.x, b.y, 5, '#ff6fc0');
+    disc(b.x, b.y, 1.5, YARD.ink);
+    // it turns: one mark on its edge and one on its label
+    const a = time * 2.4 + (recordHits - pulse) * 1.1;
+    R(c, b.x + Math.cos(a) * (r - 3) - 1, b.y + Math.sin(a) * (r - 3) - 1, 2, 2, '#ffffff');
+    R(c, b.x + Math.cos(a) * 7 - 1, b.y + Math.sin(a) * 7 - 1, 2, 2, YARD.ink);
+    if (pulse > 0) ring(b.x, b.y, r + 4 + (1 - pulse) * 10, '#ffffff', 2);
+    return;
+  }
+  const r = 21 + Math.round(pulse * 3);
+  disc(b.x, b.y, r + 2, YARD.ink);
+  disc(b.x, b.y, r, pulse > 0 ? '#5a5a78' : '#3c3c52');
+  for (let q = 0; q < 14; q++) R(c, b.x + Math.cos((q * Math.PI) / 7) * (r - 2.5) - 0.75, b.y + Math.sin((q * Math.PI) / 7) * (r - 2.5) - 0.75, 1.5, 1.5, pulse > 0 ? '#ffffff' : '#c8a45a');
+  ring(b.x, b.y, r - 7, pulse > 0 ? '#ffffff' : '#6a6a86', 1.5);
+  disc(b.x, b.y, 7 + Math.round(pulse * 2), pulse > 0 ? '#ffffff' : '#1c1c28');
+  if (pulse > 0) ring(b.x, b.y, r + 4 + (1 - pulse) * 10, '#ffffff', 2);
 };
-/** GREY BOX: the beat bar. One lamp a beat from the first bump to the drain (a small one before them for the count-in); the cursor sweeps on from lamp to lamp. */
+/**
+ * GREY BOX: the beat bar, the row of lamps at the foot. One lamp a half beat, eight to a round (the large ones are the
+ * beats); the lamp of the half beat under way is white and fades through it. It counts the letter's own steps, and
+ * counts on through the pause, so the drop always falls on the first lamp of a beat.
+ */
 const drawBeatBar = () => {
-  const m = mail;
-  const { x, y, w } = BEAT_BAR;
-  R(c, x - 10, y - 9, w + 20, 18, YARD.ink);
-  R(c, x - 9, y - 8, w + 18, 16, '#1e1e2c');
-  const slot = w / 5;
-  const lamps = 5;
-  const [b1, b2, end] = bumpsOf(n, m ?? launchNow);
-  const beat = BEAT_STEPS[n] ?? 96;
-  const at = (s: number): number => x + slot / 2 + ((s - b1) / beat) * slot;
-  const now = m ? (firedBy(n, m) >= 0 ? m.t0 : m.s) : -1;
-  R(c, x, y - 0.5, w, 1, '#34344a');
-  // the count-in: a small lamp half a beat (or a beat) before the first bump
-  disc(Math.round(Math.max(x, at(0))), y, 2, now >= 0 ? '#8a8aa6' : '#34344a');
+  const { x, y, pitch, lamps } = BEAT_BAR;
+  const half = (BEAT_STEPS[n] ?? 88) / 2;
+  const s = mail ? mail.s : -gapLeft;
+  const h = Math.floor(s / half);
+  const now = ((h % lamps) + lamps) % lamps;
+  const through = (s - h * half) / half;
+  R(c, x - 9, y - 6.5, pitch * (lamps - 1) + 18, 13, YARD.ink);
+  R(c, x - 8, y - 5.5, pitch * (lamps - 1) + 16, 11, '#1e1e2c');
   for (let k = 0; k < lamps; k++) {
-    const s = b1 + k * beat;
-    if (s > end) break;
-    const lx = Math.round(at(s));
-    const passed = now >= s;
-    const speaker = s === b1 || s === b2;
-    const has = rallyAt(n, m ?? launchNow, s).has;
-    const fresh = m && passed && m.s - s < 14 && firedBy(n, m) < 0;
-    disc(lx, y, speaker ? 6 : 4, YARD.ink);
-    disc(lx, y, speaker ? 5 : 3, s >= end ? (passed ? PAL.redLight : '#4a2a34') : passed ? (fresh ? '#ffffff' : (SPEAKER_COL[has] ?? '#ffffff')) : '#34344a');
-    if (speaker && !passed) ring(lx, y, 5, '#55556e', 1);
-  }
-  if (now >= 0) {
-    // the cursor: where in the bar the letter is; white and still once the kick has fallen
-    const cx = Math.max(x, Math.min(x + w, at(now)));
-    R(c, cx - 1, y - 7, 2, 14, '#ffffff');
+    const big = k % 2 === 0;
+    const lx = x + k * pitch;
+    disc(lx, y, big ? 4.5 : 3.5, YARD.ink);
+    disc(lx, y, big ? 3.5 : 2.5, k === now ? (through < 0.45 ? '#ffffff' : '#ffe9a8') : k < now ? '#6a6a86' : '#34344a');
   }
 };
-/** GREY BOX: the table's furniture, each piece where the rules have it: the five instruments, the three speakers, the loose record, the beat bar */
+/** GREY BOX: the table's furniture, each piece where the rules have it: the five instruments, the four bumpers, the two flippers, the beat bar */
 const drawTable = (list: Mouth[], lit: number) => {
   list.forEach((q, i) => beatBox(q, i, !doorShut[i], lit === i));
-  const has = holderNow();
-  for (let k = 0; k < SPEAKERS.length; k++) drawSpeaker(k, k === has);
-  // the loose record: where the rules have it while a letter flies; in the pause it rolls in to where the next letter will find it
-  const loose = mail ? looseAt(n, mail.s) : looseAt(n, -gapLeft);
-  if (loose) {
-    c.globalAlpha = mail ? 1 : ease(Math.min(1, 1 - gapLeft / Math.max(1, gapFull)));
-    disc(Math.round(loose.x), Math.round(loose.y), LOOSE.r + 1, '#ffffff');
-    disc(Math.round(loose.x), Math.round(loose.y), LOOSE.r, YARD.ink);
-    ring(loose.x, loose.y, LOOSE.r - 4, '#3a3a52', 1);
-    disc(Math.round(loose.x), Math.round(loose.y), 3, PAL.redLight);
-    // it turns as it rolls: one mark on its edge
-    const a = time * 9;
-    R(c, loose.x + Math.cos(a) * (LOOSE.r - 3) - 1, loose.y + Math.sin(a) * (LOOSE.r - 3) - 1, 2, 2, '#ffffff');
-    c.globalAlpha = 1;
-  }
+  for (let k = 0; k < BUMPERS.length; k++) drawBumper(k);
+  drawFlippers();
   drawBeatBar();
 };
-/** GREY BOX: the record sleeve. On the table it wears the colour of the speaker that has it, with a small arrow the way a kick would send it; fired, it is in the air (large, over its shadow). */
+/** how large the sleeve is drawn while it hops from bumper to bumper: it leaves the table a little on every hop */
+const beatHop = (m: Mail): number => {
+  const g = scriptOf(n, m);
+  if (m.s >= g.land) return 1;
+  return 1 + 0.3 * Math.sin((Math.PI * (m.s % g.half)) / g.half);
+};
+/** GREY BOX: the record sleeve. On a pad it wears that pad's colour; flipped, it spins in the air (large, over its shadow). */
 const drawSleeve = (m: Mail) => {
   const { x, y } = m;
-  const by = firedBy(n, m);
-  const has = by >= 0 ? by : rallyAt(n, m, m.s).has;
-  const col = has >= 0 ? (SPEAKER_COL[has] ?? '#ffffff') : '#8a8aa0';
-  const sp = SPEAKERS[has];
-  if (by < 0 && sp && !m.tapped) {
-    // direction only, never where it would land: the same arrow as the wedge on the speaker, riding on the sleeve
-    const ax = x + sp.fx * 12;
-    const ay = y + sp.fy * 12;
-    c.fillStyle = YARD.ink;
-    c.beginPath();
-    c.moveTo(ax - sp.fy * 8, ay + sp.fx * 8);
-    c.lineTo(ax + sp.fx * 13.5, ay + sp.fy * 13.5);
-    c.lineTo(ax + sp.fy * 8, ay - sp.fx * 8);
-    c.closePath();
-    c.fill();
-    c.fillStyle = col;
-    c.beginPath();
-    c.moveTo(ax - sp.fy * 6, ay + sp.fx * 6);
-    c.lineTo(ax + sp.fx * 11, ay + sp.fy * 11);
-    c.lineTo(ax + sp.fy * 6, ay - sp.fx * 6);
-    c.closePath();
-    c.fill();
+  const f = padUnder(m);
+  const inst = f >= 0 ? (PADS[scriptOf(n, m).side]?.[f] ?? -1) : -1;
+  const col = inst >= 0 ? (INSTRUMENT_COL[inst] ?? '#ffffff') : '#8a8aa0';
+  c.save();
+  c.translate(x, y);
+  if (flipOf(n, m)) c.rotate((m.s - m.t0) * 0.22);
+  R(c, -8, -8, 16, 16, YARD.ink);
+  R(c, -7, -7, 14, 14, col);
+  R(c, -5.5, -5.5, 11, 11, '#f4ead2');
+  disc(0, 0, 4, '#1a1a22');
+  disc(0, 0, 1, col);
+  c.restore();
+};
+/**
+ * THE LESSON OF BEAT CITY (letters 1 and 2 only, with the gold line): THE PAD TO FLIP ON is ringed in gold on its
+ * board (the first pad still ahead whose instrument takes mail), and THE FLIGHT FROM IT to its instrument is drawn.
+ * While the sleeve is on that pad the ring beats and the word says so. Nothing of this is shown from letter 3.
+ */
+const drawFlipLesson = (m: Mail) => {
+  const g = scriptOf(n, m);
+  const pads = PADS[g.side] ?? [];
+  const reach = (PAD_STEPS[n] ?? 34) / 2;
+  let f = -1;
+  for (let k = 1; k <= 4 && f < 0; k++) {
+    const i = pads[k] ?? -1;
+    if (i >= 0 && open[i] && m.s <= padStep(g, k) + reach) f = k;
   }
-  R(c, x - 8, y - 8, 16, 16, YARD.ink);
-  R(c, x - 7, y - 7, 14, 14, col);
-  R(c, x - 5.5, y - 5.5, 11, 11, '#f4ead2');
-  disc(Math.round(x), Math.round(y), 4, '#1a1a22');
-  disc(Math.round(x), Math.round(y), 1, col);
+  if (f < 0) return;
+  const p = onBoard(g.side, f);
+  const q = instrumentAt(n, pads[f] ?? 0);
+  const on = padUnder(m) === f;
+  const flash = Math.floor(time * 10) % 2 === 0;
+  const line = (col: string, wide: number) => {
+    c.strokeStyle = col;
+    c.lineWidth = wide;
+    c.beginPath();
+    c.moveTo(p.x, p.y);
+    c.lineTo(q.x, q.y);
+    c.stroke();
+  };
+  c.globalAlpha = on ? 0.75 : 0.4;
+  line('#14101c', 4.5);
+  c.globalAlpha = on ? 1 : 0.7;
+  c.setLineDash([6, 4]);
+  line(on && flash ? '#ffffff' : GOLD, on ? 2.5 : 1.5);
+  c.setLineDash([]);
+  c.globalAlpha = 1;
+  ring(p.x, p.y, 15 + (on ? Math.sin(time * 16) * 1.5 : 0), '#14101c', 5);
+  ring(p.x, p.y, 15 + (on ? Math.sin(time * 16) * 1.5 : 0), on && flash ? '#ffffff' : GOLD, 2.5);
+  text7Edged(c, on ? 'FLIP NOW!' : 'FLIP HERE', Math.max(52, Math.min(VW - 52, p.x)), p.y - 32, on && flash ? '#ffffff' : GOLD, DARK, 2, 'center');
 };
 /** Beat City: why a sleeve was lost, in the place's own words */
 const beatLoss = (m: Mail, where: Miss) => {
-  const by = firedBy(n, m);
-  const tip = phase === 'attract' || !m.tapped ? '' : hindsight();
-  let text = 'DOWN THE DRAIN';
-  let sub = m.tapped ? 'TAPPED TOO SOON' : 'NO TAP';
-  if (by >= 0) {
-    const place = where === 'eaten' ? 'THE LOOSE RECORD' : where === 'shut' ? 'THAT ONE WAS FULL' : where === 'hull' ? 'ON THE RIM' : 'OFF THE TABLE';
-    text = tip || place;
-    sub = tip ? place : where === 'eaten' ? 'KNOCKED IT AWAY' : '';
+  const fl = flipOf(n, m);
+  const g = scriptOf(n, m);
+  let text = 'NO FLIP';
+  let sub = 'DOWN THE DRAIN';
+  if (m.tapped && !fl) {
+    // the flip found no sleeve on a board: it was spent
+    text = m.t0 < g.land ? 'TOO EARLY' : 'TOO LATE';
+    sub = m.t0 < g.land ? 'NOT ON A BOARD YET' : 'IT HAD LEFT THE BOARD';
+  } else if (fl) {
+    const pads = PADS[g.side] ?? [];
+    const first = pads.findIndex((i) => i >= 0);
+    const last = pads.reduce((a, i, f) => (i >= 0 ? f : a), 0);
+    const reach = (PAD_STEPS[n] ?? 34) / 2;
+    if (where === 'shut') {
+      text = 'ALREADY FULL';
+      sub = `${INSTRUMENT_SAYS[m.knock] ?? 'THAT ONE'} HAS ITS RECORD`;
+    } else if (where === 'hull' && mixAt(n, m, m.t0, open).at === m.knock) {
+      text = 'THE MIX CUT IT';
+      sub = 'ITS LIGHT WAS OUT';
+      mixHeld = { at: m.knock, t0: time };
+    } else if ((first - fl.f) * g.half > reach) {
+      text = 'TOO EARLY';
+      sub = 'BEFORE THE FIRST PAD';
+    } else if ((fl.f - last) * g.half > reach) {
+      text = 'TOO LATE';
+      sub = 'PAST THE LAST PAD';
+    } else if (where === 'hull') {
+      text = 'ON THE RIM';
+      sub = 'BETWEEN PADS';
+    } else {
+      text = 'BETWEEN PADS';
+      sub = 'OFF THE TABLE';
+    }
   }
   if (where === 'shut') openFlash = time; // the ones that still take mail are pointed out
   if ((where === 'shut' || where === 'hull') && m.knock >= 0 && m.knock < HOLES) knockAt[m.knock] = time;
@@ -2948,6 +2957,12 @@ const beatLoss = (m: Mail, where: Miss) => {
   }
   why = { text, sub };
   shout(text, Math.max(84, Math.min(VW - 84, m.x)), Math.max(120, Math.min(VH - 110, m.y - 40)), '#ffffff', false, sub, 1.35);
+};
+/** Beat City, for the test hook: the script of the letter in the air, in the rules' own steps */
+const beatState = (m: Mail) => {
+  const g = scriptOf(n, m);
+  const pads = (PADS[g.side] ?? []).map((inst, f) => ({ f, inst, at: padStep(g, f) })).filter((p) => p.inst >= 0);
+  return { side: g.side, bumps: g.bumps, via: g.via, land: g.land, tip: g.tip, pads, pad: PAD_STEPS[n] ?? 0, under: padUnder(m), flipped: !!flipOf(n, m), cut: cutOf(n, m, open), mix: mixNow(), ride: +ride.u.toFixed(2), launch: launchNow.vx };
 };
 
 /** the five free targets, each where the rules have it; a filled one is shut */
@@ -3168,7 +3183,7 @@ const drawBack = () => {
     return;
   }
   if (world.id === 'steam') {
-    drawHall();
+    steamScene.back(c, time);
     return;
   }
   if (world.id === 'beat') {
@@ -3216,6 +3231,10 @@ const drawCourier = () => {
     squash = 0.3;
     lean = -0.5;
     x += Math.sin(since * 30) * 1.2 * (1 - since / 0.7);
+  } else if (world.id === 'beat') {
+    // BEAT CITY: he keeps the beat WITH HIS FEET (never a head-bob): he pumps the board at the foot of the pipe, once a swing
+    squash = 0.3 * Math.max(0, 1 - Math.abs(ride.u) * 2.5);
+    lean = mail ? 0.2 : 0;
   } else if (!windup && rel > 14) {
     // idle: a head-bob on the beat, and a look after the letter
     const beat = (time * 1.6) % 1;
@@ -3253,7 +3272,7 @@ const drawCourier = () => {
   c.translate(x, y - hop);
   c.scale(big, big);
   c.translate(-x, -(y - hop));
-  const sc = world.id === 'orbit' ? starScene : world.id === 'atlantis' ? atlantisScene : art();
+  const sc = world.id === 'orbit' ? starScene : world.id === 'atlantis' ? atlantisScene : world.id === 'steam' ? steamScene : art();
   if (sc && world.id !== 'earth') {
     // this place dresses him itself (diving hood, pressure suit): hand it the mood as a pose
     const pose: Pose = windup ? 'windup' : rel < 14 ? 'release' : dancing || (mood === 'cheer' && since < 0.5) ? 'cheer' : (mood === 'dismay' && since < 0.7) || (mood === 'flinch' && since < 0.45) ? 'dismay' : 'idle';
@@ -3399,7 +3418,7 @@ const ringPainter: Painter = {
     starScene.hatch(cx, i, RING.x + Math.cos(a) * RING.r, RING.y + Math.sin(a) * RING.r, a, isOpen, since, t);
   },
 };
-const painterOf = (id: WorldId): Painter | undefined => (id === 'orbit' ? ringPainter : id === 'atlantis' ? { back: atlantisScene.back, hole: () => undefined } : SCENES[id]);
+const painterOf = (id: WorldId): Painter | undefined => (id === 'orbit' ? ringPainter : id === 'atlantis' ? { back: atlantisScene.back, hole: () => undefined } : id === 'steam' ? { back: paintStill, hole: () => undefined } : SCENES[id]);
 const SQ: Record<Mark, string> = { in: '#2f8f5a', perfect: '#e0a52a', lucky: '#3f7fc4', miss: '#3a3340' };
 /** one of the ten squares of a round: green in, gold dead centre, blue off a lucky bounce, dark lost */
 const square = (x: number, y: number, size: number, m: Mark) => {
@@ -3769,7 +3788,8 @@ const draw = () => {
   const taught = n < TAUGHT && !save;
   // STEAM CITY: where the letter ends untouched depends on where the running machine WILL be, so that grey line is a
   // forecast of the machine: it belongs to the lesson (letters 1 and 2) and is not drawn after it
-  const grey = m && !m.tapped && (world.id !== 'steam' || taught) ? foresee(m, false) : null;
+  // BEAT CITY: where the sleeve goes untouched is its script (which bumpers, which board): never forecast, on any letter
+  const grey = m && !m.tapped && world.id !== 'beat' && (world.id !== 'steam' || taught) ? foresee(m, false) : null;
   const gold = m ? foresee(m, !m.tapped) : null;
   sightNow = gold;
   const canHelp = !!m && !m.tapped && m.s <= lastSave;
@@ -3780,9 +3800,8 @@ const draw = () => {
   // on the Star Ring the lesson is the plain rule (an open hatch ON your line): the gold does not come on for a tap
   // that would only be saved by the rail's grip, so that stays a stroke of luck and is never taught as the way in
   const direct = !!gold && gold.end.kind === 'in' && !(world.id === 'orbit' && gold.end.lucky && !m?.tapped);
-  // BEAT CITY: until a speaker has the sleeve a kick fires nothing, so there is nothing to show yet
-  const armed = world.id !== 'beat' || !m || m.tapped || rallyAt(n, m, m.s).has >= 0;
-  const fireLesson = world.id === 'beat' && !!m && !m.tapped;
+  // BEAT CITY has its own lesson (drawFlipLesson): the pad to flip on and the flight from it, until the boards flip
+  const flipLesson = world.id === 'beat' && !!m && !m.tapped;
   const showLit = taught && direct ? litNow : -1;
   goldNow = showLit;
   // STEAM CITY, the lesson: the box whose mouth the letter's column reaches next is ringed
@@ -3802,25 +3821,10 @@ const draw = () => {
   }
   // AFTER LETTER 2 NOTHING IS FORECAST: once a later letter is tapped only its trail is drawn behind it, and the
   // path it flew is read afterwards (drawTrace). The approach keeps its doubt.
-  if (gold && m && taught && armed) {
+  if (gold && m && taught) {
     const good = direct;
-    if (fireLesson) {
-      // THE LESSON OF BEAT CITY: where the speaker that has the sleeve would send it if the kick fell now, straight from the sleeve
-      const line = (col: string, wide: number) => {
-        c.strokeStyle = col;
-        c.lineWidth = wide;
-        c.beginPath();
-        c.moveTo(m.x, m.y);
-        c.lineTo(gold.x, gold.y);
-        c.stroke();
-      };
-      c.globalAlpha = good ? 0.7 : 0.3;
-      line('#14101c', 4.5);
-      c.globalAlpha = good ? 1 : 0.5;
-      c.setLineDash([6, 4]);
-      line(good && Math.floor(time * 10) % 2 ? '#ffffff' : GOLD, good ? 2.5 : 1.5);
-      c.setLineDash([]);
-      c.globalAlpha = 1;
+    if (flipLesson) {
+      drawFlipLesson(m);
     } else if (good) {
       dots(gold.pts, '#14101c', 5, 0.55);
       dots(gold.pts, GOLD, 3.5, 1);
@@ -3863,7 +3867,7 @@ const draw = () => {
     if (q) R(c, q.x - 1, q.y - 1, 2, 2, q.tapped ? '#ffffff' : 'rgba(255,246,220,0.55)');
   }
   if (world.id === 'steam') drawTrain();
-  if (world.id === 'beat') drawBoard();
+  if (world.id === 'beat') drawSkate();
   if (world.id === 'atlantis') {
     drawBell();
     // the jellyfish, having let go, drifts up and away from where it was tapped
@@ -3903,7 +3907,8 @@ const draw = () => {
       c.stroke();
     }
   }
-  if (m) {
+  const letterNow = () => {
+    if (!m) return;
     drawMail(m);
     if (!m.tapped) {
       // the ring on the letter: gold and beating while a tap now delivers, white while it would not yet, grey once nothing can help
@@ -3911,7 +3916,8 @@ const draw = () => {
       const r = good ? 13 + Math.sin(time * 16) * 3 : 12;
       ring(m.x, m.y, r, good ? GOLD : canHelp ? 'rgba(255,255,255,0.9)' : 'rgba(150,150,150,0.6)', good ? 3 : canHelp ? 2 : 1);
     }
-  }
+  };
+  letterNow();
   for (const b of bits) {
     c.globalAlpha = Math.max(0, b.life / b.max);
     R(c, b.x - b.size / 2, b.y - b.size / 2, b.size, b.size, b.col);
@@ -3920,6 +3926,7 @@ const draw = () => {
   // dark things in the bottom corners stand in front of the flight
   if (world.id === 'orbit') starScene.front(c, time);
   else if (world.id === 'atlantis') atlantisScene.front(c, time);
+  else if (world.id === 'steam') steamScene.front(c, time);
   else art()?.front(c, time);
   if (time - word.t0 < word.life) {
     const kk = (time - word.t0) / word.life;
@@ -4002,6 +4009,9 @@ const draw = () => {
     else { R(c, x + 4, 37, 7, 3, '#ffffff'); }
   }
   if (combo >= 2 && phase !== 'done') text7(c, `×${combo}`, VW - 12, 32, PAL.red, 2, 'right');
+  // STEAM CITY: the locomotive stands high, so a letter flung from it rises behind the slip just before it drops
+  // on the upper belt's box: there the letter and its ring are painted again, over the slip, and are never lost
+  if (m && world.id === 'steam' && m.y < SLIP_SHADOW) letterNow();
   // one short line under the slip: what the Star Ring has just archived; and, when they do, that the hatches narrow
   const ct = time - caption.t0;
   if (ct >= 0 && ct < 1.7 && caption.text && phase !== 'done') {
@@ -4038,7 +4048,13 @@ const draw = () => {
       text7(c, 'TAP TO PLAY', VW / 2, GROUND + 69, '#fff3c4', 3, 'center');
     }
   } else if (phase === 'attract') {
-    R(c, 0, GROUND + 2, VW, VH - GROUND - 2, 'rgba(20,16,28,0.86)');
+    // (Beat City: the two boards at the foot ARE the game, so the band covers only the drain under them, and the words stand at the head of the table)
+    // (Steam City: the pit's box and the two lamps stand below the ground line, so the band covers only the keys (and
+    // the post office's bar, when there is one), and each row of words has a plate of its own, no wider than the row)
+    const plated = world.id === 'steam';
+    const bandTop = world.id === 'beat' ? 600 : plated ? (off ? GROUND + 56 : 598) : GROUND + 2;
+    const wordsTop = world.id === 'beat' ? TABLE.y0 + 6 : plated ? GROUND + 1 : GROUND + 7;
+    R(c, 0, bandTop, VW, VH - bandTop, 'rgba(20,16,28,0.86)');
     const slipNow = coverSlip();
     const stripNow = coverStrip();
     if (slipNow) {
@@ -4066,10 +4082,16 @@ const draw = () => {
       button(stripNow.yes, 'SAVE IT', true);
       button(stripNow.no, 'NOT NOW', false);
     } else {
-      text7(c, world.how, VW / 2, GROUND + 7, GOLD, 2, 'center');
-      text7(c, world.force, VW / 2, GROUND + 24, '#ffffff', 2, 'center');
       const lead = canHelp ? (showLit >= 0 ? 'TAP NOW!' : 'WAIT FOR GOLD') : 'TOO LATE';
-      text7(c, lead, VW / 2, GROUND + 41, showLit >= 0 && canHelp ? (Math.floor(time * 8) % 2 ? '#ffffff' : GOLD) : '#b8b0c0', 2, 'center');
+      if (plated) {
+        [world.how, world.force, lead].forEach((row, i) => {
+          const w = Math.min(VW - 44, width7(row, 2) + 14);
+          R(c, (VW - w) / 2, wordsTop - 3 + i * 17, w, 17, 'rgba(20,16,28,0.86)');
+        });
+      }
+      text7(c, world.how, VW / 2, wordsTop, GOLD, 2, 'center');
+      text7(c, world.force, VW / 2, wordsTop + 17, '#ffffff', 2, 'center');
+      text7(c, lead, VW / 2, wordsTop + 34, showLit >= 0 && canHelp ? (Math.floor(time * 8) % 2 ? '#ffffff' : GOLD) : '#b8b0c0', 2, 'center');
       // THE POST OFFICE: one bar that turns through its rows (the count, the shared goal, the player's share, yesterday)
       if (off) drawMeter(GROUND + 60, meterLabel(meterRows(off, true)), off.o);
     }
@@ -4081,8 +4103,8 @@ const draw = () => {
       text7(c, warming() ? 'WARM-UP ROUND' : streakLine(), VW - 10, 605, profile.streak > 0 || warming() ? GOLD : '#b8b0c0', 2, 'right');
       text7(c, `${warming() ? 'TODAY' : 'TOMORROW'}: ${short(WORLDS[warming() ? today.world : today.nextWorld].name)}`, VW - 10, 622, '#ffffff', 2, 'right');
     }
-  } else if (phase === 'play' && m && !m.tapped && taught && canHelp) {
-    // said only while a tap can still help, and never on top of the letter
+  } else if (phase === 'play' && m && !m.tapped && taught && canHelp && world.id !== 'beat') {
+    // said only while a tap can still help, and never on top of the letter (Beat City says it at the pad itself: drawFlipLesson)
     const good = showLit >= 0;
     text7Edged(c, good ? 'TAP!' : 'WAIT', VW / 2, GROUND + 30, good ? GOLD : '#d8d0e0', DARK, good ? 4 : 3, 'center');
   }
@@ -4209,7 +4231,7 @@ Object.assign(window, {
       sight: sightNow ? sightNow.end : null, day: playDay, today: today.day, seed, next: today.nextWorld, profile, sheet, album: album.open ? album.pick : '', marks10: replayed ? replayed.marks.join(',') : '', savedWhy, gust: gustAt(n, mail ? mail.s : 0), tide: tideAt(n, mail ? mail.s : 0), moray: morayAt(n, mail ? mail.s : 0).at, magnet: magnetAt(n, mail ? mail.s : 0, open), time,
       first: firstDay >= 0 && playDay === firstDay, warming: warming(), warmedUp: warmedUp(), warmDone, feed: inFeed(), standalone: STANDALONE, storeKind: store.kind, acts: cardActs(), labels: cardActs().map((a, i) => actLabel(a, i === 0)), grip: mail ? mail.grip : 0, iris: irisShown, half: ringHalf(n), caption: time - caption.t0 < 1.7 ? caption.text : '', notice: time - notice.t0 < 1.5 ? notice.text : '', sub: time - word.t0 < word.life ? word.sub : '',
       taps: taps.slice(), tense, slowLeft, slowUsed, endStep, trace: trace ? { ok: trace.ok, age: time - trace.t0, points: trace.pts.length / 2 } : null, why, gapLeft, gapFull, cardAt, doneAt, stage: stageOf(Math.min(n, LETTERS - 1)), mouths: mouthShown.map((m) => +(m[1] - m[0]).toFixed(1)), openFlash: time - openFlash < 0.55,
-      beat: world.id === 'beat' && mail ? { has: holderNow(), fired: firedBy(n, mail), bumps: bumpsOf(n, mail), launch: launchNow.vx, count: launchNow.vy } : null,
+      beat: world.id === 'beat' && mail ? beatState(mail) : null,
       snap: world.id === 'steam' ? { ...machineShown(), due: dueNow, ahead: mail && !mail.tapped ? snapAhead(mail) : [], passed: passAt.map((t) => +(time - t).toFixed(2)) } : null,
       trial: trial ?? '', mouths5: mouthsNow().map((q) => ({ x: +q.x.toFixed(1), y: q.y, live: q.live, gape: q.gape })),
       ring: ringShown, x: mail ? mail.x : -1, y: mail ? mail.y : -1, lit5: doorShut.map((d) => (d ? 1 : 0)).join(''), fullFor: time - fullAt,
