@@ -17,6 +17,7 @@ const FRAME: Record<WorldId, [string, string]> = {
   sea: ['#1f7f86', '#7fe0d0'],
   moon: ['#aab0bc', '#f08a3c'],
   orbit: ['#3c3590', '#a98cf0'],
+  atlantis: ['#1d6f7a', '#9ff8e4'],
 };
 /**
  * The part of each 360 x 640 scene its stamp shows: the post tower, from its roof down (the same shape as the
@@ -29,6 +30,7 @@ const CROPS: Record<WorldId, Crop> = {
   sea: { x: 222, y: 92, w: 138, h: 181 },
   moon: { x: 232, y: 128, w: 128, h: 168, inset: { x: 66, y: 129, w: 44, h: 44, size: 17 } },
   orbit: { x: 148, y: 176, w: 176, h: 231 }, // the whole wheel
+  atlantis: { x: 60, y: 330, w: 190, h: 249 }, // the sea bed the scallops swim over
 };
 
 /** what paints a place: the scene's own back layer and its five windows, or nothing where a map has no painting yet */

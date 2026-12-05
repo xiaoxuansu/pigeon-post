@@ -5,7 +5,7 @@
 //   3. the share card: a title and one line chosen from HOW the round was lost (never from when the taps came)
 //   4. the daily postcard question of each map
 //   5. the week a day belongs to
-import { HOLES, LETTERS, WORLDS, emptyScore, flight, tally, throwFor } from './rescue';
+import { HOLES, LETTERS, WORLDS, emptyScore, flight, slotOf, tally, throwFor } from './rescue';
 import type { Miss, WorldId } from './rescue';
 import { DAY_MS, RULES, STAMPS, START, dateOf, rankName, replay, seedOf, squares, stampEarned, worldOfDay } from './rescueRecord';
 import type { DayRound, Mark, Replayed } from './rescueRecord';
@@ -36,12 +36,15 @@ export const flyAs = (r: DayRound, world: WorldId, seed: number): Replayed => {
   const lost: (Miss | '')[] = [];
   let combo = 0;
   let tapSum = 0;
+  let fresh = false;
   for (let n = 0; n < LETTERS; n++) {
     const at = r.taps[n] ?? -1;
-    const e = flight(w, n, throwFor(w, n, open, seed).launch, at, open).end;
+    const k = slotOf(n, fresh);
+    const e = flight(w, k, throwFor(w, k, open, seed).launch, at, open).end;
     const t = tally(score, combo, open, e);
     combo = t.combo;
     open = t.open;
+    fresh = t.flushed;
     if (e.kind === 'in') {
       marks.push(e.perfect ? 'perfect' : e.lucky ? 'lucky' : 'in');
       lost.push('');
@@ -180,6 +183,13 @@ export const cardOf = (t: Pick<Replayed, 'score' | 'lost'>, world: string): Card
   }
   if (!kind) return { title: 'Suspiciously Good Courier', joke: 'Ten letters, ten pigeonholes. The pigeons are asking questions.' };
   const n = most;
+  if (world === 'atlantis') {
+    // the sea bed has its own ways of losing a letter: a fed scallop, a shell, the sand, the weed
+    if (kind === 'shut') return { title: 'Overfeeder', joke: `${letters(n)} offered to a scallop that had already eaten.` };
+    if (kind === 'hull') return { title: 'Shell Polisher', joke: `${letters(n)} bounced off a scallop's shell.` };
+    if (kind === 'ground') return { title: 'Sand Collector', joke: `${letters(n)} ${n === 1 ? 'is' : 'are'} resting on the sea bed.` };
+    return { title: 'Weed Gardener', joke: `The jellyfish took ${n === 1 ? 'one letter' : `${n} letters`} into the weed.` };
+  }
   if (kind === 'eaten') return { title: 'Certified Fish Feeder', joke: n === 1 ? 'One letter went to feed the grouper.' : `The grouper ate ${n} letters and is asking for seconds.` };
   if (kind === 'shut') return { title: 'Professional Wrong Address', joke: `${letters(n)} knocked on a pigeonhole that was already shut.` };
   if (kind === 'hull') return { title: 'Hull Decorator', joke: `${letters(n)} ${n === 1 ? 'is' : 'are'} now stuck to the outside of the station.` };

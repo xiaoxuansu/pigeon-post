@@ -6,7 +6,7 @@
 // turns true, with its own unsteadiness; one of them (Rook) presses whenever it feels like it. The taps it
 // made are then handed to the referee (replay in ./rescueRecord.ts), and only the referee's score is shown.
 // They are SAMPLES. The page says so on every row; they are never passed off as people.
-import { HOLES, LETTERS, REACT, STEP, WORLDS, emptyScore, flight, rngOf, tally, throwFor } from './rescue';
+import { HOLES, LETTERS, REACT, STEP, WORLDS, emptyScore, flight, rngOf, slotOf, tally, throwFor } from './rescue';
 import { RULES, replay, seedOf, worldOfDay } from './rescueRecord';
 import type { DayRound, Replayed } from './rescueRecord';
 
@@ -39,7 +39,10 @@ export const playSample = (day: number, k: number): SampleRound | null => {
   const s = emptyScore();
   let combo = 0;
   const taps: number[] = [];
-  for (let n = 0; n < LETTERS; n++) {
+  let fresh = false;
+  for (let i = 0; i < LETTERS; i++) {
+    // the letter of the level this letter of the round is flown as (the breather follows the reopening)
+    const n = slotOf(i, fresh);
     const { launch, offer } = throwFor(w, n, open, seed);
     let at = -1;
     const mood = r();
@@ -58,6 +61,7 @@ export const playSample = (day: number, k: number): SampleRound | null => {
     const t = tally(s, combo, open, flight(w, n, launch, at, open).end);
     combo = t.combo;
     open = t.open;
+    fresh = t.flushed;
   }
   const says = th.says[(day + k) % th.says.length] ?? '';
   const round: DayRound = { v: RULES, day, world: id, taps, says };

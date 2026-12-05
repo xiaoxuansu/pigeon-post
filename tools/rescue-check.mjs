@@ -6,8 +6,12 @@
 //    makes must miss if nobody taps, and must offer at least 0.25 s of delivering tap time after the first
 //    0.30 s, with at least 0.15 s of it unbroken. Everything that acts on the mail (gusts, brazier, tide,
 //    moray, the grouper, shutters, magnets, the turning ring) is inside the flight, so it is covered here.
-// 2. LADDER: inside a level the letters get tighter, and the sixth letter (thrown as the tower reopens after a
-//    clean first five) is a breather: roomier than the letters beside it, never the hardest. From map to map
+// 2. LADDER: inside a level the letters get tighter, and the sixth letter of the level is a breather: roomier than
+//    the letters beside it, never the hardest. THE BREATHER FOLLOWS THE REOPENING (slotOf in the rules): whichever
+//    letter of a round is thrown right after a full tower reopens is flown as that roomy letter, and every thumb
+//    below plays whole rounds that way. A map with a LESSON (lessonOf: the Lagoon, Atlantis) flies its two taught
+//    throws once more as letters 3 and 4, with no hazard yet. Every BUILT map is measured; the rungs are held
+//    between the maps of the rotation (ORDER); a trial map (Atlantis) is judged by eye. From map to map
 //    FIVE kinds of simulated thumb, playing the level as written and the map's first three days, each deliver less: one that reacts (0.20 s after a delivering stretch begins,
 //    +-0.06 s), three that aim by eye at the roomiest stretch from letter 3 (timing noise 0.06, 0.10 and 0.15 s;
 //    the gold line is theirs on letters 1 and 2 only), and one that taps at any moment a letter is on screen.
@@ -35,10 +39,18 @@
 //    of looking gets nowhere; a thumb that taps blind lands clearly fewer than a first-day player; ONE rule (tap when
 //    an open hatch stands on your line to the hub), tuned on the two taught letters only, still works on letters
 //    3 to 10; the rail's grip (a hair's breadth) really scoops (LUCKY) and never opens a shut hatch; the iris closes through the level.
+// 7. ATLANTIS, the first map on FREE TARGETS (five mouths anywhere, each a function of letter and step): a tap in the
+//    first tenth of a second never delivers; the first window opens after the reaction time and within 2 s on every
+//    letter and day (on the taught letters nothing delivers before it, and it is roomy); nothing goes into a fed
+//    scallop and a bottle still carried touches nothing; the lead a drop needs grows through the level and stays
+//    under one spacing of the file; the same tap step on every letter cannot count the level off; a blind thumb is
+//    well under a first-day one. Section 5 also flies it under the seeds of the first days (a trial map is practised
+//    with the letters of whatever day it is).
 import { readFileSync } from 'node:fs';
 import { RULES, boardScore, dayOf, lastDayOf, pack, rank, replay, seedOf, shareText, squares, unpack, worldOfDay, START, DAY_MS } from '../src/game/rescueRecord.ts';
 import { THUMBS, playSample } from '../src/game/rescueSamples.ts';
-import { BREATHER, FAIR, FAIR_RUN, FISH, TAUGHT, GOLD_PERFECTS, HOLES, LETTERS, ORDER, RACK, REACT, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, WORLDS, dailyThrow, hatchAngle, ringHalf, ringRate, emptyScore, fishAt, flight, gustAt, isFair, judge, mailOf, morayAt, offerOf, shutterAt, step, tally, tap, throwFor, tideAt } from '../src/game/rescue.ts';
+import { flyAs } from '../src/game/rescueCommunity.ts';
+import { lessonOf, BREATHER, BUILT, FILE, FILE_GAPE, FILE_SWIM, LESSON, scallopAt, slotOf, FAIR, FAIR_RUN, FISH, TAUGHT, GOLD_PERFECTS, HOLES, LETTERS, ORDER, RACK, REACT, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, WORLDS, dailyThrow, hatchAngle, ringHalf, ringRate, emptyScore, fishAt, flight, gustAt, isFair, judge, mailOf, morayAt, offerOf, shutterAt, step, tally, tap, throwFor, tideAt } from '../src/game/rescue.ts';
 
 let bad = 0;
 const fail = (msg) => { bad++; console.log('  FAIL ' + msg); };
@@ -47,7 +59,7 @@ const sec = (steps) => (steps * STEP).toFixed(2);
 
 console.log(`1. FAIR: every map x letter x set of open holes; needs >= ${sec(FAIR)} s of delivering taps after ${sec(REACT)} s, >= ${sec(FAIR_RUN)} s unbroken`);
 const openFair = {};
-for (const id of ORDER) {
+for (const id of BUILT) {
   const w = WORLDS[id];
   let cases = 0, worst = 9999, worstRun = 9999, swaps = 0, where = '';
   openFair[id] = [];
@@ -107,12 +119,13 @@ const watcher = (id, react, sd, rounds) => {
   for (let k = 0; k < rounds; k++) {
     let open = all.slice();
     const s = emptyScore();
-    let combo = 0;
-    for (let n = 0; n < LETTERS; n++) {
+    let combo = 0, fresh = false;
+    for (let i = 0; i < LETTERS; i++) {
+      const n = slotOf(i, fresh);
       const v = lookAt(w, n, open);
       const at = Math.max(0, Math.round(Math.max(v.start + react / STEP, REACT) + (gauss() * sd) / STEP));
       const t = tally(s, combo, open, v.start < 0 ? v.none : (v.ends[at] ?? v.none));
-      combo = t.combo; open = t.open;
+      combo = t.combo; open = t.open; fresh = t.flushed;
     }
     delivered += s.delivered; perfect += s.perfect;
     if (s.delivered === LETTERS) flawless++;
@@ -130,8 +143,9 @@ const byEye = (id, sdEye, rounds) => {
   for (let k = 0; k < rounds; k++) {
     let open = all.slice();
     const s = emptyScore();
-    let combo = 0;
-    for (let n = 0; n < LETTERS; n++) {
+    let combo = 0, fresh = false;
+    for (let i = 0; i < LETTERS; i++) {
+      const n = slotOf(i, fresh);
       const v = lookAt(w, n, open);
       let at;
       if (n < 2) at = Math.max(0, Math.round(Math.max(v.start + 0.16 / STEP, REACT) + (gauss() * 0.05) / STEP));
@@ -144,7 +158,7 @@ const byEye = (id, sdEye, rounds) => {
         at = best < 0 ? -1 : Math.max(0, Math.round(best + len / 2 + (gauss() * sdEye) / STEP));
       }
       const t = tally(s, combo, open, at < 0 ? v.none : (v.ends[at] ?? v.none));
-      combo = t.combo; open = t.open;
+      combo = t.combo; open = t.open; fresh = t.flushed;
     }
     delivered += s.delivered;
     if (s.delivered === LETTERS) flawless++;
@@ -155,7 +169,7 @@ const byEye = (id, sdEye, rounds) => {
 // THE FIVE THUMBS of the ladder. Each plays whole rounds of the level as written AND of the map's first three days
 // (what is really played is always a day); the tower fills and reopens as it would.
 const LADDER_DAYS = 3;
-const seedsOf = (id) => { const out = [0]; for (let d = 0; out.length <= LADDER_DAYS; d++) if (worldOfDay(d) === id) out.push(seedOf(d)); return out; };
+const seedsOf = (id) => { const out = [0]; for (let d = 0; out.length <= LADDER_DAYS; d++) if (!ORDER.includes(id) || worldOfDay(d) === id) out.push(seedOf(d)); return out; };
 const TAIL = 60; // a letter nothing can save is hurried off the screen in about half a second
 const aim = (sd) => (n, v, g) => {
   if (n < 2) return v.start < 0 ? -1 : Math.max(0, Math.round(Math.max(v.start + 0.16 / STEP, REACT) + (g() * 0.05) / STEP));
@@ -176,29 +190,32 @@ const thumbRounds = (id, choose, each, rseed) => {
   const rounds = each * seeds.length;
   const g = () => { let a = 0; for (let i = 0; i < 6; i++) a += r(); return (a - 3) / Math.sqrt(0.5); };
   let delivered = 0, perfect = 0, lucky = 0, gold = 0, flawless = 0;
-  const per = Array(LETTERS).fill(0);
+  // per letter OF THE LEVEL: how often it was thrown, and how often it then went in (the breather is only thrown after a reopening)
+  const per = Array(LETTERS).fill(0), thrown = Array(LETTERS).fill(0);
   for (const seed of seeds) for (let k = 0; k < each; k++) {
     let open = all.slice();
     const s = emptyScore();
-    let combo = 0;
-    for (let n = 0; n < LETTERS; n++) {
+    let combo = 0, fresh = false;
+    for (let i = 0; i < LETTERS; i++) {
+      const n = slotOf(i, fresh);
       const v = lookAt(w, n, open, seed);
       const at = choose(n, v, g, r);
       const e = at < 0 ? v.none : (v.ends[at] ?? v.none);
+      thrown[n]++;
       if (e.kind === 'in') per[n]++;
       const t = tally(s, combo, open, e);
-      combo = t.combo; open = t.open;
+      combo = t.combo; open = t.open; fresh = t.flushed;
     }
     delivered += s.delivered; perfect += s.perfect; lucky += s.lucky;
     if (s.gold) gold++;
     if (s.delivered === LETTERS) flawless++;
   }
-  return { delivered: delivered / rounds, perfect: perfect / rounds, lucky: lucky / rounds, gold: gold / rounds, flawless: flawless / rounds, per: per.map((x) => x / rounds) };
+  return { delivered: delivered / rounds, perfect: perfect / rounds, lucky: lucky / rounds, gold: gold / rounds, flawless: flawless / rounds, per: per.map((x, i) => x / Math.max(1, thrown[i])), thrown: thrown.map((x) => x / rounds) };
 };
 const eye = {};
 const ladder = {};
 const ROUNDS5 = 300; // for each of the level and its three days
-for (const id of ORDER) {
+for (const id of BUILT) {
   const fairs = openFair[id].map((o) => o.fair);
   const runs = openFair[id].map((o) => o.run);
   const early = fairs.slice(0, 5).reduce((a, b) => a + b, 0) / 5;
@@ -224,13 +241,13 @@ for (const id of ORDER) {
 }
 console.log(`  THE LADDER OF PLACES: letters delivered of 10 by five kinds of thumb (${ROUNDS5} rounds each on the level as written and on each of the map's first ${LADDER_DAYS} days); each must fall from map to map`);
 THUMBS5.forEach(([name], k) => {
-  console.log(`    ${name.padEnd(24)} ${ORDER.map((id) => `${id} ${ladder[id][k].delivered.toFixed(2)}`).join('   ')}`);
+  console.log(`    ${name.padEnd(24)} ${BUILT.map((id) => `${id} ${ladder[id][k].delivered.toFixed(2)}`).join('   ')}`);
   for (let i = 1; i < ORDER.length; i++) {
     const up = ladder[ORDER[i - 1]][k].delivered, here = ladder[ORDER[i]][k].delivered;
     if (here > up - 0.05) fail(`ladder: for the thumb that ${name}, ${ORDER[i]} (${here.toFixed(2)}) is not harder than ${ORDER[i - 1]} (${up.toFixed(2)})`);
   }
 });
-console.log(`    ${FIRST_DAY[0].padEnd(24)} ${ORDER.map((id) => `${id} ${ladder[id].first.delivered.toFixed(2)}`).join('   ')}   (a first-day player by eye)`);
+console.log(`    ${FIRST_DAY[0].padEnd(24)} ${BUILT.map((id) => `${id} ${ladder[id].first.delivered.toFixed(2)}`).join('   ')}   (a first-day player by eye)`);
 for (let i = 1; i < ORDER.length; i++) if (ladder[ORDER[i]].first.delivered > ladder[ORDER[i - 1]].first.delivered - 0.05) fail(`ladder: for a first-day player by eye, ${ORDER[i]} is not harder than ${ORDER[i - 1]}`);
 {
   const f = ladder.earth.first.delivered;
@@ -238,8 +255,17 @@ for (let i = 1; i < ORDER.length; i++) if (ladder[ORDER[i]].first.delivered > la
   if (f < 6.6 || f > 7.9) fail(`earth: a first-day player by eye delivers ${f.toFixed(2)} (Chang'an is to stay welcoming: about 7, never 8)`);
   if (ladder.moon.first.delivered > f - 1) fail('moon: space is not clearly harder than Chang\'an for a first-day player');
 }
+{
+  // ATLANTIS HAS NO DAY OF ITS OWN YET (practice only), and its windows are stripes that come round again: the thumb that
+  // reacts to the first stretch cannot be held to a rung there. Like the Star Ring it is JUDGED BY EYE: the three thumbs
+  // that aim by eye and the first-day one must place it between Chang'an and the Moon.
+  for (const [name, a, lo, hi] of [['by eye +-0.10 s', ladder.atlantis[2], ladder.moon[2], ladder.earth[2]], ['by eye +-0.15 s', ladder.atlantis[3], ladder.moon[3], ladder.earth[3]], ['a first-day player by eye', ladder.atlantis.first, ladder.moon.first, ladder.earth.first]]) {
+    if (a.delivered > hi.delivered - 0.05 || a.delivered < lo.delivered + 0.05) fail(`ladder: for the thumb that is ${name}, atlantis (${a.delivered.toFixed(2)}) is not between the Moon (${lo.delivered.toFixed(2)}) and Chang'an (${hi.delivered.toFixed(2)})`);
+  }
+  console.log(`    (atlantis is not in the rotation yet: judged by eye, between Chang'an and the Moon for the thumbs that aim by eye at +-0.10 s, +-0.15 s and +-0.22 s)`);
+}
 console.log('  THE BREATHER: how often each letter is delivered by the thumb that aims by eye at +-0.10 s (percent), letter 1..10');
-for (const id of ORDER) {
+for (const id of BUILT) {
   const per = ladder[id][2].per;
   const rest = per.slice(2).reduce((a, b) => a + b, 0) / (LETTERS - 2);
   const least = Math.min(...per);
@@ -248,7 +274,7 @@ for (const id of ORDER) {
   if (per[BREATHER] < rest + 0.03) fail(`${id}: letter ${BREATHER + 1} is no breather (${(per[BREATHER] * 100).toFixed(0)}% against ${(rest * 100).toFixed(0)}% for letters 3-10)`);
 }
 console.log(`  RARITY: PERFECT, LUCKY and the gold seal (all ten in and ${GOLD_PERFECTS} of them PERFECT), per round, same thumbs`);
-for (const id of ORDER) {
+for (const id of BUILT) {
   const L = ladder[id];
   const pr = L[1]; // the practised thumb: by eye at +-0.06 s
   const share = pr.perfect / Math.max(0.01, pr.delivered);
@@ -268,21 +294,22 @@ const playLikePage = (id, taps, seed = 0) => {
   const w = WORLDS[id];
   let open = all.slice();
   const s = emptyScore();
-  let combo = 0;
-  for (let n = 0; n < LETTERS; n++) {
+  let combo = 0, fresh = false;
+  for (let i = 0; i < LETTERS; i++) {
+    const n = slotOf(i, fresh); // the letter of the level this letter of the round is flown as
     const m = mailOf(id, n, throwFor(w, n, open, seed).launch);
     let e = null;
     while (!e) {
-      if (!m.tapped && m.s === taps[n]) tap(w, m); // the finger lands between two steps
+      if (!m.tapped && m.s === taps[i]) tap(w, m); // the finger lands between two steps
       e = step(w, n, m, open);
     }
     const t = tally(s, combo, open, e);
-    combo = t.combo; open = t.open;
+    combo = t.combo; open = t.open; fresh = t.flushed;
   }
   return s;
 };
 let rounds = 0, differ = 0;
-for (const id of ORDER) {
+for (const id of BUILT) {
   const r = rng(777 + id.length);
   for (let k = 0; k < 400; k++) {
     const taps = Array.from({ length: LETTERS }, () => (r() < 0.06 ? -1 : Math.floor(r() * 330)));
@@ -297,11 +324,11 @@ console.log(`  ${rounds} random rounds, ${differ} differences`);
 console.log('4. HAZARDS: none on the first two letters; each seen before it acts; each one exercised');
 {
   const LONG = 900;
-  // the first two letters are free of every hazard, at every step
-  for (let n = 0; n < 2; n++) {
+  // the letters of a map's lesson (two where it has no repeat, four where it has) are free of every hazard, at every step
+  for (let n = 0; n < LESSON; n++) {
     for (let s = 0; s <= LONG; s++) {
-      if (gustAt(n, s) !== 0) { fail(`earth letter ${n + 1}: a gust at step ${s}`); break; }
-      if (shutterAt(n, s, all).at >= 0 || shutterAt(n, s, all).soon >= 0) { fail(`earth letter ${n + 1}: a shutter at step ${s}`); break; }
+      if (n < lessonOf('earth') && gustAt(n, s) !== 0) { fail(`earth letter ${n + 1}: a gust at step ${s}`); break; }
+      if (n < lessonOf('earth') && (shutterAt(n, s, all).at >= 0 || shutterAt(n, s, all).soon >= 0)) { fail(`earth letter ${n + 1}: a shutter at step ${s}`); break; }
       if (tideAt(n, s) !== 1) { fail(`sea letter ${n + 1}: the tide turns at step ${s}`); break; }
       if (morayAt(n, s).at >= 0 || morayAt(n, s).soon >= 0) { fail(`sea letter ${n + 1}: the moray at step ${s}`); break; }
       if (fishAt(n, s)) { fail(`sea letter ${n + 1}: the grouper at step ${s}`); break; }
@@ -384,10 +411,10 @@ console.log('4. HAZARDS: none on the first two letters; each seen before it acts
   if (!sum(hit.earth)) fail('earth: no flight under test ever meets a shut shutter');
   if (!sum(hit.eaten)) fail('sea: no flight under test is ever swallowed');
   if (!sum(hit.sea)) fail('sea: no flight under test ever meets the moray');
-  if (from(hit.eaten) && from(hit.eaten) < 4) fail('sea: the grouper swallows mail before letter 4');
+  if (from(hit.eaten) && from(hit.eaten) <= LESSON) fail('sea: the grouper swallows mail inside the lesson (letters 1 to 4)');
   if (early) fail(`sea: ${early} flights are swallowed inside the first ${sec(REACT)} s`);
   // slivers: with all holes open, delivering stretches of one hole shorter than 0.10 s, from the reaction time on
-  for (const id of ORDER) {
+  for (const id of BUILT) {
     const w = WORLDS[id];
     let slivers = 0, stretches = 0;
     const per = [];
@@ -417,7 +444,7 @@ console.log("5. TODAY: the day's ten letters from the seed; the record; the boar
   for (let d = 0; d < 9; d++) if (worldOfDay(d) !== ORDER[d % ORDER.length]) fail(`calendar: day ${d} is not on the ladder`);
   for (const id of ORDER) { const d = lastDayOf(id, 9); if (d < 0 || d > 9 || worldOfDay(d) !== id) fail(`calendar: latest day of ${id}`); }
   if (lastDayOf('orbit', 1) !== -1) fail('calendar: the Orbit Line has a day before its turn');
-  let cases = 0, swaps = 0, worst = 9999, differ = 0, slots = 0, repeat = 0, fell = 0;
+  let cases = 0, swaps = 0, worst = 9999, differ = 0, slots = 0, repeat = 0, fell = 0, free = 0;
   for (let day = 0; day < SHAPE; day++) {
     const id = worldOfDay(day), w = WORLDS[id], seed = seedOf(day);
     const fairs = [];
@@ -426,13 +453,14 @@ console.log("5. TODAY: the day's ten letters from the seed; the record; the boar
       const o = offerOf(w, n, l, all), base = offerOf(w, n, own, all);
       fairs.push(o.fair);
       slots++;
+      if (n >= lessonOf(id)) free++;
       if (l.vx !== own.vx || l.vy !== own.vy) differ++; else fell++;
-      if (n < TAUGHT && l !== own) fail(`day ${day + 1} ${id} letter ${n + 1}: a taught letter is not the map's own lesson`);
+      if (n < lessonOf(id) && l !== own) fail(`day ${day + 1} ${id} letter ${n + 1}: a letter of the lesson is not the map's own`);
       if (!isFair(o)) fail(`day ${day + 1} ${id} letter ${n + 1}: the day's throw is not fair with the tower open`);
       const gentle = n < 5 || n === BREATHER; // the first five and the breather are never tighter than the level's own; the others never more generous
       if (gentle ? o.fair < base.fair : o.fair > base.fair) fail(`day ${day + 1} ${id} letter ${n + 1}: ${gentle ? 'tighter' : 'more generous'} than the level's own (${sec(o.fair)} against ${sec(base.fair)} s)`);
       if (gentle ? o.run < base.run : o.run > base.run) fail(`day ${day + 1} ${id} letter ${n + 1}: its roomiest stretch is ${gentle ? 'shorter' : 'longer'} than the level's own (${sec(o.run)} against ${sec(base.run)} s)`);
-      if (day >= ORDER.length && n >= TAUGHT) { const b = dailyThrow(w, n, seedOf(day - ORDER.length)); if (b.vx === l.vx && b.vy === l.vy) repeat++; }
+      if (day >= ORDER.length && n >= lessonOf(id)) { const b = dailyThrow(w, n, seedOf(day - ORDER.length)); if (b.vx === l.vx && b.vy === l.vy) repeat++; }
     }
     const early = fairs.slice(0, 5).reduce((a, b) => a + b, 0), late = fairs.slice(5).reduce((a, b) => a + b, 0);
     if (id !== 'orbit' && late > early) fail(`day ${day + 1} ${id}: the last five letters are more generous than the first five`);
@@ -450,10 +478,49 @@ console.log("5. TODAY: the day's ten letters from the seed; the record; the boar
       }
     }
   }
-  console.log(`  ${SHAPE} days: ${differ} of ${slots} letters differ from the level's own (${fell} are the level's: the two taught letters of each day always, the rest fell back to it); ${repeat} of letters 3-10 repeat the same map's day before; every day runs easy to hard`);
+  console.log(`  ${SHAPE} days: ${differ} of ${slots} letters differ from the level's own (${fell} are the level's: the letters of the map's lesson always, ${slots - free} of them; the rest fell back to it); ${repeat} of the others repeat the same map's day before; every day runs easy to hard`);
   console.log(`  first ${FULL} days, every letter x set of open holes: ${cases} cases, tightest ${sec(worst)} s; the pigeon changed the day's throw in ${swaps}`);
-  if (differ < slots * 0.55) fail('today: too few letters differ from the level as written (the two taught ones never do; of the other eight, at least about seven in ten must)');
-  if (repeat > slots * 0.1) fail('today: days of the same map repeat each other');
+  if (differ < free * 0.68) fail(`today: too few letters differ from the level as written (${differ} of the ${free} outside the lessons; at least about seven in ten must)`);
+  if (repeat > free * 0.12) fail('today: days of the same map repeat each other');
+  // A TRIAL MAP (built, but with no day of its own yet) is practised with the letters of whatever day it is: the same
+  // tests for it under the seeds of the first days, and its referee (flyAs: the map and seed handed in) agrees with the page
+  for (const id of BUILT) {
+    if (ORDER.includes(id)) continue;
+    const w = WORLDS[id];
+    let tc = 0, tworst = 9999, tswaps = 0, tdiffer = 0, tfree = 0, tr = 0, td = 0;
+    for (let day = 0; day < FULL; day++) {
+      const seed = seedOf(day);
+      const fairs = [];
+      for (let n = 0; n < LETTERS; n++) {
+        const l = dailyThrow(w, n, seed), own = w.throws[n];
+        const o = offerOf(w, n, l, all), base = offerOf(w, n, own, all);
+        fairs.push(o.fair);
+        if (n >= lessonOf(id)) { tfree++; if (l.vx !== own.vx || l.vy !== own.vy) tdiffer++; }
+        if (n < lessonOf(id) && l !== own) fail(`trial ${id}, seed of day ${day + 1}, letter ${n + 1}: a letter of the lesson is not the map's own`);
+        const gentle = n < 5 || n === BREATHER;
+        if (gentle ? o.fair < base.fair || o.run < base.run : o.fair > base.fair || o.run > base.run) fail(`trial ${id}, seed of day ${day + 1}, letter ${n + 1}: ${gentle ? 'tighter' : 'more generous'} than the level's own`);
+        for (let mask = 1; mask < 1 << HOLES; mask++) {
+          const open = all.map((_, i) => !!(mask & (1 << i)));
+          const { launch, offer } = throwFor(w, n, open, seed);
+          tc++;
+          if (launch !== l) tswaps++;
+          if (offer.untapped.kind !== 'miss') fail(`trial ${id}, seed of day ${day + 1}, letter ${n + 1} open ${mask}: goes in with no tap`);
+          if (!isFair(offer)) fail(`trial ${id}, seed of day ${day + 1}, letter ${n + 1} open ${mask}: only ${sec(offer.fair)} s of delivering taps (longest stretch ${sec(offer.run)} s)`);
+          tworst = Math.min(tworst, offer.fair);
+        }
+      }
+      if (fairs.slice(5).reduce((a, b) => a + b, 0) > fairs.slice(0, 5).reduce((a, b) => a + b, 0)) fail(`trial ${id}, seed of day ${day + 1}: the last five letters are more generous than the first five`);
+      const r = rng(1234 + day);
+      for (let k = 0; k < 40; k++) {
+        const taps = Array.from({ length: LETTERS }, () => (r() < 0.06 ? -1 : Math.floor(r() * 400)));
+        const a = playLikePage(id, taps, seed), b = judge({ world: id, taps, seed }), c2 = flyAs({ v: RULES, day, world: id, taps, says: '' }, id, seed);
+        tr++;
+        if (!same(a, b) || !same(a, c2.score) || !c2.legal) { td++; if (td < 4) fail(`trial ${id}, seed of day ${day + 1}, taps ${taps.join(',')}: page, referee and hand-in referee disagree`); }
+      }
+      if (replay({ v: RULES, day, world: id, taps: Array(LETTERS).fill(60), says: '' }).legal) fail(`trial ${id}: the day's record accepts a round on a map that is not the day's`);
+    }
+    console.log(`  trial map ${id} under the seeds of the first ${FULL} days: ${tc} cases, tightest ${sec(tworst)} s; the pigeon changed the day's throw in ${tswaps}; ${tdiffer} of ${tfree} letters outside the lesson differ from the level's own; ${tr} random rounds, page and referees differ in ${td}`);
+  }
   // the referee replays a day from (day, taps) alone, and agrees with a page that plays it step by step
   let rr = 0, rd = 0;
   for (let day = 0; day < FULL; day++) {
@@ -549,24 +616,26 @@ console.log('6. THE STAR RING: the instant tap, the counting thumb, the blind th
     const r = rng(seed);
     const gauss = () => { let a = 0; for (let i = 0; i < 6; i++) a += r(); return (a - 3) / Math.sqrt(0.5); };
     let delivered = 0, cleared = 0, lucky = 0, refills = 0;
-    const per = Array(LETTERS).fill(0);
+    const per = Array(LETTERS).fill(0), thrown = Array(LETTERS).fill(0);
     const lost = {};
     for (let k = 0; k < rounds; k++) {
       let open = all.slice();
       const s = emptyScore();
-      let combo = 0;
-      for (let n = 0; n < LETTERS; n++) {
+      let combo = 0, fresh = false;
+      for (let i = 0; i < LETTERS; i++) {
+        const n = slotOf(i, fresh);
         const v = lookAt(w, n, open);
         const at = choose(n, v, open, r, gauss);
         const e = at < 0 ? v.none : (v.ends[at] ?? v.none);
+        thrown[n]++;
         if (e.kind === 'in') per[n]++; else lost[e.where] = (lost[e.where] ?? 0) + 1;
         const t = tally(s, combo, open, e);
-        combo = t.combo; open = t.open;
+        combo = t.combo; open = t.open; fresh = t.flushed;
       }
       delivered += s.delivered; lucky += s.lucky; refills += s.flushes;
       if (s.postmarks >= 1) cleared++;
     }
-    return { delivered: delivered / rounds, cleared: cleared / rounds, lucky: lucky / rounds, refills: refills / rounds, per: per.map((x) => x / rounds), lost };
+    return { delivered: delivered / rounds, cleared: cleared / rounds, lucky: lucky / rounds, refills: refills / rounds, per: per.map((x, i) => x / Math.max(1, thrown[i])), lost };
   };
   // (b) the counting thumb: the same tap step on every letter
   let fixed = 0, fixedAt = 0;
@@ -639,6 +708,146 @@ console.log('6. THE STAR RING: the instant tap, the counting thumb, the blind th
   for (let n = 1; n < LETTERS; n++) if (halves[n] > halves[n - 1]) fail(`orbit: the iris opens again at letter ${n + 1}`);
   if (!(halves[0] > halves[4] && halves[4] > halves[8])) fail('orbit: the iris does not close in three stages');
   console.log(`  the iris, half the opening in radians, letters 1..10: ${halves.join(' ')}; the ring turns at ${ringRate(0).toFixed(2)} to ${ringRate(LETTERS - 1).toFixed(2)} rad/s, and a tapped letter is carried round at ${(RING.carry * 100).toFixed(0)}% of that`);
+}
+
+console.log('7. ATLANTIS (free targets): the instant tap, the first window, fed scallops, the lead that grows, the counting thumb');
+{
+  const w = WORLDS.atlantis;
+  const masks = [];
+  for (let mask = 1; mask < 1 << HOLES; mask++) masks.push(all.map((_, i) => !!(mask & (1 << i))));
+  const seeds = [0, seedOf(0), seedOf(1), seedOf(2)];
+  // (a) a tap at the instant of the throw, or inside the first tenth of a second, never delivers
+  let instant = 0, quick = 0, cases = 0;
+  for (const seed of seeds) for (let n = 0; n < LETTERS; n++) for (const open of masks) {
+    const { launch } = throwFor(w, n, open, seed);
+    cases++;
+    if (flight(w, n, launch, 0, open).end.kind === 'in') instant++;
+    for (let t = 0; t < 12; t++) if (flight(w, n, launch, t, open).end.kind === 'in') { quick++; break; }
+  }
+  console.log(`  a tap at the instant of the throw delivers in ${instant} of ${cases} cases (the level and ${seeds.length - 1} days); some tap inside the first 0.10 s delivers in ${quick}`);
+  if (instant || quick) fail(`atlantis: a tap inside the first 0.10 s is a free delivery in ${Math.max(instant, quick)} cases`);
+  // (b) the first window a player can use: it opens after the reaction time (none straddles it on the level as written),
+  // within 2 s on every letter and every day, and on the two taught letters it is a roomy one
+  const firsts = [], straddle = [];
+  let latest = 0;
+  for (const seed of seeds) for (let n = 0; n < LETTERS; n++) {
+    const v = lookAt(w, n, all, seed);
+    let t = REACT;
+    while (t < v.ends.length && v.ends[t].kind !== 'in') t++;
+    let len = 0;
+    while (t + len < v.ends.length && v.ends[t + len].kind === 'in') len++;
+    latest = Math.max(latest, t);
+    if (t * STEP > 2) fail(`atlantis letter ${n + 1} (seed ${seed}): the first delivering moment comes ${sec(t)} s after the throw`);
+    if (seed === 0) {
+      firsts.push(`${sec(t)}+${sec(len)}`);
+      let early = 0;
+      for (let q = 18; q < REACT + 12; q++) if (v.ends[q].kind === 'in') early++;
+      straddle.push(early);
+      if (n < TAUGHT && (len < 30 || early)) fail(`atlantis letter ${n + 1}: the first window of a taught letter is ${sec(len)} s long, with ${early} delivering steps inside the reaction time`);
+    }
+  }
+  console.log(`  the first window after ${sec(REACT)} s, letter 1..10 (opens + lasts, s): ${firsts.join(' ')}; latest on any day ${sec(latest)} s; delivering steps between 0.15 and 0.40 s: ${straddle.join(' ')}`);
+  // (c) fed scallops, and the carrier: over every flight of the level, nothing goes into a fed scallop; a bottle the
+  // jellyfish still holds touches nothing; every way of losing really happens
+  let flights = 0, wrong = 0;
+  const lost = {};
+  for (let n = 0; n < LETTERS; n++) for (const open of masks) {
+    const { launch, offer } = throwFor(w, n, open);
+    for (let t = -1; t < offer.steps; t += t < 0 ? 1 : 2) {
+      const m = mailOf('atlantis', n, launch);
+      let e = null;
+      while (!e) {
+        if (!m.tapped && m.s === t) tap(w, m);
+        e = step(w, n, m, open);
+      }
+      flights++;
+      if (e.kind === 'in') { if (!open[e.hole] || !m.tapped || e.lucky) wrong++; }
+      else {
+        lost[e.where] = (lost[e.where] ?? 0) + 1;
+        if (e.where === 'shut' && (m.knock < 0 || open[m.knock])) wrong++;
+        if (!m.tapped && e.where !== 'away') wrong++;
+      }
+    }
+  }
+  console.log(`  ${flights} flights: lost on a fed scallop ${lost.shut ?? 0}, on a shell beside the mouth ${lost.hull ?? 0}, on the sand ${lost.ground ?? 0}, carried into the weed ${lost.away ?? 0}; ${wrong} broke the rule`);
+  if (wrong || !lost.shut || !lost.hull || !lost.ground || !lost.away) fail('atlantis: the scallops do not behave (or a way of losing never happens under test)');
+  // (d) THE LEAD GROWS. A thumb that drops when an open scallop stands L units ahead of the bottle (ahead = toward
+  // the tower, where the file comes from): each time a scallop comes to that mark after the reaction time is one try.
+  const paths = new Map();
+  const pathOf = (n) => {
+    let p = paths.get(n);
+    if (!p) {
+      p = [];
+      const m = mailOf('atlantis', n, w.throws[n]);
+      for (;;) { p.push([m.x, m.y]); if (step(w, n, m, all)) break; }
+      paths.set(n, p);
+    }
+    return p;
+  };
+  const leadRule = (L) => {
+    const per = [];
+    for (let n = 0; n < LETTERS; n++) {
+      const p = pathOf(n);
+      let tries = 0, good = 0;
+      for (let s = REACT + 1; s < p.length; s++) for (let i = 0; i < HOLES; i++) {
+        const a = scallopAt(n, s - 1, i), b = scallopAt(n, s, i);
+        if (!b.live || !a.live) continue;
+        const d0 = a.x - p[s - 1][0] - L, d1 = b.x - p[s][0] - L;
+        if (!(d0 > 0 && d1 <= 0)) continue;
+        tries++;
+        if (flight(w, n, w.throws[n], s, all).end.kind === 'in') good++;
+      }
+      per.push(tries ? good / tries : 0);
+    }
+    return per;
+  };
+  const needed = [];
+  for (let n = 0; n < LETTERS; n++) {
+    // the lead that would land dead centre, for a drop from where the jellyfish has levelled out (2 s after the throw)
+    const p = pathOf(n);
+    let sum = 0, count = 0;
+    for (let s = 220; s < Math.min(p.length, 320); s++) {
+      const e = flight(w, n, w.throws[n], s, all);
+      if (e.end.kind !== 'in') continue;
+      sum += scallopAt(n, s, e.end.hole).x - p[s][0];
+      count++;
+    }
+    needed.push(count ? sum / count : 0);
+  }
+  console.log(`  the file swims at ${FILE_SWIM.join(' ')} units/s; scallops ${FILE.gap} apart. The lead that lands a drop from the level part of the flight, letter 1..10 (units): ${needed.map((x) => x.toFixed(0)).join(' ')}`);
+  for (const L of [0, 8, 16, 24, 32]) console.log(`    a thumb that drops with a scallop ${String(L).padStart(2)} units ahead delivers (percent of tries, all open), letter 1..10: ${leadRule(L).map((x) => (x * 100).toFixed(0)).join(' ')}`);
+  if (needed[LETTERS - 1] < needed[0] + 10) fail(`atlantis: the lead does not grow through the level (${needed[0].toFixed(0)} units on letter 1, ${needed[LETTERS - 1].toFixed(0)} on letter 10)`);
+  {
+    // late on, a drop with a scallop right under the bottle must miss both that one (the lead is needed) and the one behind it (no alias)
+    const under = leadRule(0);
+    if ((under[7] + under[8] + under[9]) / 3 > 0.2) fail(`atlantis: on the last letters a drop with no lead still lands (${under.slice(7).map((x) => (x * 100).toFixed(0)).join(' ')} percent)`);
+    for (let n = 0; n < LETTERS; n++) if (needed[n] > FILE.gap - FILE_GAPE[n] / 2 - 2) fail(`atlantis letter ${n + 1}: the lead (${needed[n].toFixed(0)} units) is nearly a whole spacing of the file (${FILE.gap})`);
+  }
+  // (e) the counting thumb and the blind one, on whole rounds
+  const roundsOf = (count, rseed, choose) => {
+    const r = rng(rseed);
+    let delivered = 0;
+    for (let k = 0; k < count; k++) {
+      let open = all.slice();
+      const s = emptyScore();
+      let combo = 0, fresh = false;
+      for (let i = 0; i < LETTERS; i++) {
+        const n = slotOf(i, fresh);
+        const v = lookAt(w, n, open);
+        const e = v.ends[choose(v, r)] ?? v.none;
+        const t = tally(s, combo, open, e);
+        combo = t.combo; open = t.open; fresh = t.flushed;
+      }
+      delivered += s.delivered;
+    }
+    return delivered / count;
+  };
+  let fixed = 0, fixedAt = 0;
+  for (let t = 0; t < 420; t += 2) { const d = roundsOf(1, 1, () => t); if (d > fixed) { fixed = d; fixedAt = t; } }
+  const blind = roundsOf(1500, 99, (v, r) => Math.floor(r() * v.steps));
+  console.log(`  the same tap step on all ten letters delivers at most ${fixed} of 10 (at ${sec(fixedAt)} s); a blind tap at any moment of the flight: ${blind.toFixed(1)} of 10; by eye, first day: ${ladder.atlantis.first.delivered.toFixed(1)}; practised (+-0.06 s): ${ladder.atlantis[1].delivered.toFixed(1)}`);
+  if (fixed > 7) fail(`atlantis: tapping at ${sec(fixedAt)} s on every letter delivers ${fixed}: the level can be counted off`);
+  if (blind > ladder.atlantis.first.delivered - 1) fail('atlantis: a blind tap is within one letter of a first-day player by eye');
 }
 
 const ri = process.argv.indexOf('--replay');

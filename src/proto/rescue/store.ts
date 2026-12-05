@@ -8,7 +8,7 @@
 // referee replays every round and the board is real people. It is chosen by `serveFromReddit()` (the Reddit
 // client calls it before the page loads); if the server does not answer, it steps back to the local store,
 // so the page still plays. See docs/design/SERVER-RESCUE.md.
-import { LETTERS, ORDER } from '../../game/rescue';
+import { LETTERS, WORLDS } from '../../game/rescue';
 import type { WorldId } from '../../game/rescue';
 import { DAY_MS, RULES, SAYS_MAX, START, dayOf, pack, rank, replay, unpack, worldOfDay } from '../../game/rescueRecord';
 import type { DayRound, Replayed } from '../../game/rescueRecord';
@@ -146,7 +146,8 @@ type Kept = { days: Record<string, DayMark>; maps: Partial<Record<WorldId, MapMa
 const KEY = 'pigeon-post.rescue.store.v1';
 export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-export const isWorld = (s: string): s is WorldId => ORDER.some((id) => id === s);
+/** any map the rules know, whether or not it has a day in the rotation (so a map can join or leave the calendar and keep its marks) */
+export const isWorld = (s: string): s is WorldId => Object.hasOwn(WORLDS, s);
 export const markOf = (v: unknown): DayMark | null => {
   if (!isRecord(v)) return null;
   const points = num(v.points);

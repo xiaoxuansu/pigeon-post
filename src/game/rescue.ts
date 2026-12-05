@@ -6,6 +6,12 @@
 //   Moon      a jet kick and no air; the hatches are docking rings that narrow after the third letter, magnetised in turn
 //   Orbit     nothing falls; the courier drifts; the tap switches on the capsule's magnet and the
 //             wheel's field swings it round with the turning ring of hatches while it draws it in
+//   Atlantis  a lantern jellyfish carries the bottle out over the sea bed; the tap makes it let go, and the
+//             bottle dives onto a file of five scallops swimming the other way: the drop must LEAD them
+// THREE KINDS OF TARGET: a rack of five holes in a tower (RACK, mouthOf), the Star Ring's turning ring of
+// hatches (RING), and FREE TARGETS (Field): five mouths anywhere on the stage, each a function of (letter,
+// step), each entered from a stated side. Atlantis is the first map on free targets; see "free targets" below
+// for what a new map on them has to provide.
 // Rules only; no browser here. Time is counted in whole steps everywhere: the page and the
 // referee run the same steps, and slow motion is only a matter of how fast steps are shown.
 
@@ -14,7 +20,7 @@ export const VW = 360;
 export const VH = 640;
 export const GROUND = 520;
 
-export type WorldId = 'earth' | 'sea' | 'moon' | 'orbit';
+export type WorldId = 'earth' | 'sea' | 'moon' | 'orbit' | 'atlantis';
 export type Launch = { vx: number; vy: number };
 export type World = {
   id: WorldId;
@@ -27,7 +33,7 @@ export type World = {
   force: string;
   /** what the tap does to the speed at that instant */
   kick: { vx: number; vy: number };
-  /** the ten throws of the level, easy first */
+  /** the ten throws of the level, easy first: where the map has a lesson (see LESSON) the third and fourth are the first and second again; the sixth is the roomy one (see BREATHER) */
   throws: Launch[];
   /** other throws the pigeon knows: used when the level's own throw could not fairly reach what is still open */
   spares: Launch[];
@@ -46,7 +52,7 @@ export const WORLDS: Record<WorldId, World> = {
   sea: {
     id: 'sea', name: 'THE LAGOON', age: 'VENICE 1500', tapWord: 'BUBBLE!', how: 'TAP: BLOW THE BUBBLE', force: 'TIDE TURNS. MIND THE FISH.',
     kick: { vx: 0, vy: 0 },
-    throws: [{ vx: 240, vy: -240 }, { vx: 240, vy: -200 }, { vx: 340, vy: -360 }, { vx: 340, vy: -240 }, { vx: 340, vy: -200 }, { vx: 340, vy: -280 }, { vx: 340, vy: -360 }, { vx: 290, vy: -200 }, { vx: 290, vy: -160 }, { vx: 315, vy: -160 }],
+    throws: [{ vx: 240, vy: -240 }, { vx: 240, vy: -200 }, { vx: 240, vy: -240 }, { vx: 240, vy: -200 }, { vx: 340, vy: -200 }, { vx: 340, vy: -280 }, { vx: 340, vy: -360 }, { vx: 290, vy: -200 }, { vx: 290, vy: -160 }, { vx: 315, vy: -160 }],
     spares: [{ vx: 340, vy: -360 }, { vx: 315, vy: -360 }, { vx: 290, vy: -360 }, { vx: 340, vy: -200 }, { vx: 240, vy: -320 }, { vx: 315, vy: -200 }, { vx: 230, vy: -380 }, { vx: 260, vy: -380 }],
     gap: [54, 40],
   },
@@ -64,9 +70,23 @@ export const WORLDS: Record<WorldId, World> = {
     spares: [{ vx: 56, vy: -42 }, { vx: 69, vy: -49 }, { vx: 56, vy: 42 }, { vx: 69, vy: 49 }],
     gap: [50, 36],
   },
+  atlantis: {
+    id: 'atlantis', name: 'ATLANTIS', age: 'THE AGE OF MYTH', tapWord: 'DROP!', how: 'TAP: LET GO', force: 'THE SCALLOPS SWIM. DROP AHEAD.',
+    kick: { vx: 0, vy: 0 },
+    // the pigeon throws DOWN from the diving bell, which sinks a notch with every letter: the jellyfish catches the
+    // bottle and levels out over the file (vy = JELLY.k x the drop from the bell to the depth it levels at: 384
+    // for letters 1 to 4 and 6, then 386, 392, 398, 406, 412). So letters 3 and 4 fly the level path of letters
+    // 1 and 2 again, from a bell two notches lower; and late on, when the file swims fast, the drop is shorter,
+    // which keeps the lead inside one spacing of the file (see FILE_SWIM).
+    throws: [{ vx: 280, vy: 756 }, { vx: 280, vy: 728 }, { vx: 280, vy: 700 }, { vx: 280, vy: 672 }, { vx: 280, vy: 651 }, { vx: 280, vy: 616 }, { vx: 280, vy: 616 }, { vx: 280, vy: 609 }, { vx: 280, vy: 609 }, { vx: 280, vy: 602 }],
+    spares: [{ vx: 200, vy: 640 }, { vx: 380, vy: 640 }, { vx: 120, vy: 560 }],
+    gap: [52, 38],
+  },
 };
-/** the ladder of places, easiest first */
+/** the ladder of places, easiest first: the calendar goes round these (see worldOfDay in ./rescueRecord) */
 export const ORDER: WorldId[] = ['earth', 'sea', 'moon', 'orbit'];
+/** every map that can be played, easiest first. One that is here and not in ORDER has no day of its own yet: it is practice only. */
+export const BUILT: WorldId[] = ['earth', 'sea', 'atlantis', 'moon', 'orbit'];
 
 /* ---------- the post tower ---------- */
 
@@ -87,14 +107,34 @@ const MOUTHS: Record<WorldId, [number, number][]> = {
   moon: [[5, 35], [5, 35], [5, 35], [5, 35], [7, 33]],
   // not used: the Star Ring's hatches ride a ring, and their opening is ringHalf(n)
   orbit: [[0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING]],
+  // not used: Atlantis has free targets (see FIELDS)
+  atlantis: [[0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING]],
 };
 /**
  * OWNER'S RULE: later letters may have narrower holes. The share of its full height a mouth still has on letter n:
  * three stages of a level (letters 1-3, 4-6, 7-10). Only the Moon's docking rings do it (the Star Ring's hatches
  * have their own iris, ringHalf); the page draws the rings exactly this wide, and says when they narrow.
  */
-const TIGHTEN: Record<WorldId, [number, number, number]> = { earth: [1, 1, 1], sea: [1, 1, 1], moon: [1, 0.66, 0.66], orbit: [1, 1, 1] };
-/** the stage of the level letter n is in. The sixth letter is the breather: the one thrown as the tower reopens after a clean first five finds everything wide open again. */
+const TIGHTEN: Record<WorldId, [number, number, number]> = { earth: [1, 1, 1], sea: [1, 1, 1], moon: [1, 0.66, 0.66], orbit: [1, 1, 1], atlantis: [1, 1, 1] };
+/** the letters flown under the gold line: the map's own lesson, the same every day */
+export const TAUGHT = 2;
+/**
+ * THE LESSON: the first four letters of a level. Letters 1 and 2 are flown under the gold line (TAUGHT); letters 3
+ * and 4 are the same two throws once more without it, so what was taught is used before anything new arrives.
+ * On a map with a lesson no hazard acts before the fifth letter, and a day's seed leaves all four alone.
+ * NOT EVERY MAP HAS ONE (measured 2026-12-04, tools/rescue-check.mjs). Where the two taught throws can only reach
+ * two or three of the five mouths (Chang'an's reach windows 4 and 5, the Star Ring's three hatches), the same
+ * throws a second time find those mouths shut and the pigeon has to throw a spare instead: there letters 3 and 4
+ * stay the level's own. On the Moon the repeat works but breaks the ladder either way it is set (rings still
+ * narrowing at letter 4: the first five letters come out tighter than the last five; rings wide through letter 4:
+ * a practised thumb then finds the Moon as easy as the Lagoon), so the Moon keeps its own letters 3 and 4 too
+ * until its throws are retuned for it.
+ */
+export const LESSON = 4;
+const REPEATS: Record<WorldId, boolean> = { earth: false, sea: true, atlantis: true, moon: false, orbit: false };
+/** how many letters at the start of this map's level are its lesson: fixed every day, and free of its hazards */
+export const lessonOf = (id: WorldId): number => (REPEATS[id] ? LESSON : TAUGHT);
+/** the stage of the level letter n is in. The sixth letter of the level is the breather (see slotOf): it finds everything wide open again. */
 export const stageOf = (n: number): 0 | 1 | 2 => (n < 3 || n === 5 ? 0 : n < 5 ? 1 : 2);
 /** top and bottom (in screen units) of the part of pigeonhole i that takes mail on letter n */
 export const mouthOf = (id: WorldId, i: number, n = 0): [number, number] => {
@@ -151,7 +191,7 @@ export const shutterAt = (n: number, s: number, open: boolean[]): { at: number; 
 /** Lagoon: the current, as a share of its full strength toward the tower; below zero it runs back out. Early letters see a steady flood. */
 export const TIDE_PERIOD = 312;
 export const tideAt = (n: number, s: number): number => {
-  if (n < 2) return 1;
+  if (n < LESSON) return 1;
   const p = (((s + n * 71) % TIDE_PERIOD) + TIDE_PERIOD) % TIDE_PERIOD / TIDE_PERIOD;
   const ebb = n < 6 ? -0.2 : -0.45;
   if (p < 0.56) return 1;
@@ -173,7 +213,7 @@ export const morayAt = (n: number, s: number): { at: number; soon: number } => {
 };
 
 /**
- * Lagoon: the grouper. From the fourth letter it patrols one line of open water, there and back, and swallows
+ * Lagoon: the grouper. From the fifth letter it patrols one line of open water, there and back, and swallows
  * whatever meets it: a sinking bottle or a rising bubble alike. Low windows are reached underneath it.
  */
 export const FISH = { rx: 19, ry: 10, mid: 208, reach: 56 };
@@ -181,7 +221,7 @@ export const FISH = { rx: 19, ry: 10, mid: 208, reach: 56 };
 export const FISH_PHASE = [0, 0, 0, 35, 524, 655, 29, 440, 176, 200];
 export type Fish = { x: number; y: number; dir: 1 | -1 };
 export const fishAt = (n: number, s: number): Fish | null => {
-  if (n < 3) return null;
+  if (n < LESSON) return null;
   const period = n < 6 ? 560 : n < 9 ? 470 : 400;
   const a = (TAU * (s + (FISH_PHASE[n] ?? 0))) / period;
   return { x: FISH.mid + FISH.reach * Math.sin(a), y: n < 6 ? 286 : 318, dir: Math.cos(a) >= 0 ? 1 : -1 };
@@ -239,6 +279,121 @@ const turn = (a: number): number => {
   return d;
 };
 
+/* ---------- free targets: five mouths anywhere on the stage ---------- */
+
+/** the side a mouth is entered from: mail goes in only by crossing its lip, coming from that side */
+export type Side = 'above' | 'below' | 'left' | 'right';
+/**
+ * One mouth at one instant. (x, y) is the middle of its lip; `shell` is its whole width along the lip and `gape`
+ * the part of that which takes mail; `deep` is how far its body reaches behind the lip. `live` is false while it
+ * is out of play (passing behind scenery): then nothing can touch it.
+ */
+export type Mouth = { x: number; y: number; side: Side; shell: number; gape: number; deep: number; live: boolean };
+/**
+ * A MAP ON FREE TARGETS. To add one: its WorldId, its entry in WORLDS (throws, spares, words), and a Field in
+ * FIELDS. Nothing else in the rules asks which map it is: target i is pigeonhole i, so the open set, tally, the
+ * referee (judge, replay), the fairness test (offerOf, isFair, throwFor) and the day's throw (dailyThrow) are the
+ * ones every map uses. Everything in a Field is a pure function of (letter, whole step, the mail), with nothing
+ * carried from one letter to the next: that is what lets the referee replay a letter from its tap step alone.
+ */
+export type Field = {
+  /** where the courier's hand is for letter n */
+  start: (n: number) => { x: number; y: number };
+  /** mouth i (0 to HOLES - 1: an identity, never a place on screen) at step s of letter n */
+  mouth: (n: number, s: number, i: number) => Mouth;
+  /** what the tap does to the mail, in place of the world's `kick` */
+  tap: (m: Mail) => void;
+  /** one step of the place's own physics: it changes the mail's speed and moves it (the step count is not its business) */
+  move: (n: number, m: Mail) => void;
+  /** true where a carrier holds the mail clear of every mouth until the tap: only tapped mail can touch one */
+  held: boolean;
+  /** PERFECT: across the lip within this many units of the middle of the mouth */
+  perfect: number;
+  /** how a letter that no mouth has stopped is lost, or null while it is still under way */
+  lost: (n: number, m: Mail) => Miss | null;
+};
+/** how mail meets a mouth: `in` through the gape, `rim` on the lip beside it, `side` into the body from beside it; `off` is how far from the middle */
+export type Touch = { kind: 'in' | 'rim' | 'side'; off: number };
+/** Mail went from (px, py) to (x, y) in one step: does it meet mouth q, and how? null = it does not touch it. */
+export const touch = (q: Mouth, px: number, py: number, x: number, y: number): Touch | null => {
+  // the mouth's own frame: `d` runs inward from the lip, `a` along it
+  const nx = q.side === 'left' ? 1 : q.side === 'right' ? -1 : 0;
+  const ny = q.side === 'above' ? 1 : q.side === 'below' ? -1 : 0;
+  const d1 = (x - q.x) * nx + (y - q.y) * ny;
+  const a1 = (x - q.x) * ny - (y - q.y) * nx;
+  if (d1 < 0 || d1 > q.deep || Math.abs(a1) > q.shell / 2) return null;
+  const d0 = (px - q.x) * nx + (py - q.y) * ny;
+  if (d0 >= 0) return { kind: 'side', off: a1 };
+  const a0 = (px - q.x) * ny - (py - q.y) * nx;
+  const off = a0 + ((a1 - a0) * -d0) / Math.max(1e-9, d1 - d0);
+  return { kind: Math.abs(off) > q.gape / 2 ? 'rim' : 'in', off };
+};
+
+/* ---------- Atlantis: the diving bell, the lantern jellyfish, the file of scallops ---------- */
+
+/** the courier's perch: a diving bell high at the left, which sinks a little with every letter */
+export const BELL_PERCH = { x: 44, top: 168, sink: 8 };
+/**
+ * The lane the file swims, from x1 leftward to x0; it is as long as the file (five gaps), so as one scallop leaves
+ * at the left another arrives at the right. `shell` is a scallop's whole width, `deep` the height of its body.
+ */
+export const FILE = { x0: 72, x1: 302, gap: 46, shell: 34, deep: 16 };
+/** the depth of each scallop's lip, by identity: the file snakes over the bed at three depths (two high, two mid, one low) */
+export const FILE_Y = [452, 472, 492, 472, 452];
+/** how wide a scallop gapes for letter n */
+export const FILE_GAPE = [32, 31, 32, 31, 30, 32, 28, 27, 25, 24];
+/**
+ * How fast the file swims for letter n (units a second, leftward): so the drop must lead it further and further
+ * through the level, from about 12 units to about 30 (measured in tools/rescue-check.mjs, section 7). The lead
+ * stays under one spacing less half a gape: a drop made with a scallop right under the bottle must never land in
+ * the one behind it.
+ */
+export const FILE_SWIM = [16, 22, 16, 22, 36, 30, 52, 64, 74, 84];
+/**
+ * Where the file stands when letter n is thrown (units along the lane); no two letters alike. Chosen by search
+ * (2026-12-04) under three rules. ON THE FOUR LETTERS OF THE LESSON nothing delivers before 0.42 s and the first
+ * window then opens at once and is the level's roomiest (0.33 to 0.37 s): the gold of letters 1 and 2 never
+ * comes on and goes out inside a player's reaction time. Letters 3 and 4 stand ONE scallop further round than
+ * letters 1 and 2: the same level path and the same timing, met by the next scallop, so the lesson is used again
+ * although the scallop it was learned on has been fed. And ACROSS THE LEVEL the same tap step on every letter of
+ * a round delivers at most 4 of 10 (tools/rescue-check.mjs, section 7): the file cannot be counted off.
+ */
+export const FILE_PHASE = [168, 126, 122, 80, 208, 106, 8, 182, 30, 24];
+/** the lantern jellyfish: it takes up the thrown bottle, levels out within about half a second and drifts toward the tower with it */
+export const JELLY = { k: 3.5, drift: 46 };
+/** let go, the bottle keeps `keep` of its speed and dives */
+export const DIVE = { keep: 0.2, k: 5, sink: 380 };
+/** the weed at the tower's foot: a bottle the jellyfish carries this far is lost in it */
+export const WEED = 280;
+/** scallop i at step s of letter n */
+export const scallopAt = (n: number, s: number, i: number): Mouth => {
+  const span = FILE.x1 - FILE.x0;
+  const d = i * FILE.gap + (FILE_PHASE[n] ?? 0) - (FILE_SWIM[n] ?? 50) * s * STEP;
+  const x = FILE.x0 + (((d % span) + span) % span);
+  // in play only while its whole shell is on the lane (not while it turns behind the tower's foot or the old column)
+  return { x, y: FILE_Y[i] ?? 472, side: 'above', shell: FILE.shell, gape: FILE_GAPE[n] ?? 26, deep: FILE.deep, live: x - FILE.shell / 2 >= FILE.x0 && x + FILE.shell / 2 <= FILE.x1 };
+};
+const ATLANTIS: Field = {
+  start: (n) => ({ x: BELL_PERCH.x, y: BELL_PERCH.top + BELL_PERCH.sink * n }),
+  mouth: scallopAt,
+  tap: (m) => {
+    m.vx *= DIVE.keep;
+    m.vy *= DIVE.keep;
+  },
+  move: (_n, m) => {
+    const k = m.tapped ? DIVE.k : JELLY.k;
+    m.vx += k * ((m.tapped ? 0 : JELLY.drift) - m.vx) * STEP;
+    m.vy += k * ((m.tapped ? DIVE.sink : 0) - m.vy) * STEP;
+    m.x += m.vx * STEP;
+    m.y += m.vy * STEP;
+  },
+  held: true,
+  perfect: 1.2,
+  lost: (_n, m) => (m.y >= GROUND ? 'ground' : m.x >= WEED || m.s > MAX_STEPS ? 'away' : null),
+};
+/** the maps on free targets */
+export const FIELDS: Partial<Record<WorldId, Field>> = { atlantis: ATLANTIS };
+
 /* ---------- one letter ---------- */
 
 /**
@@ -246,13 +401,13 @@ const turn = (a: number): number => {
  * `grip` the steps it has clung to the Star Ring's rail (0 = it is not on the rail).
  */
 export type Mail = { x: number; y: number; vx: number; vy: number; tapped: boolean; s: number; bounces: number; knock: number; mag: number; grip: number };
-/** `hull`: on the Star Ring's rail between hatches, and no open hatch came by in time */
+/** `hull`: on the Star Ring's rail between hatches (and no open hatch came by in time), or on the shell of a free target beside its mouth */
 export type Miss = 'ground' | 'over' | 'away' | 'shut' | 'eaten' | 'hull';
 export type End = { kind: 'in'; hole: number; perfect: boolean; lucky: boolean } | { kind: 'miss'; where: Miss };
 export const START = { x: 62, y: 452 };
 /** where the courier's hand is for letter n: fixed on his perch, except in orbit, where he floats */
 export const startOf = (id: WorldId, n: number): { x: number; y: number } =>
-  id === 'orbit' ? { x: 46 + 12 * Math.sin(n * 2.1), y: 292 + 26 * Math.sin(n * 1.7 + 0.5) } : START;
+  FIELDS[id]?.start(n) ?? (id === 'orbit' ? { x: 46 + 12 * Math.sin(n * 2.1), y: 292 + 26 * Math.sin(n * 1.7 + 0.5) } : START);
 
 export const mailOf = (id: WorldId, n: number, l: Launch): Mail => {
   const p = startOf(id, n);
@@ -261,21 +416,38 @@ export const mailOf = (id: WorldId, n: number, l: Launch): Mail => {
 export const tap = (w: World, m: Mail): void => {
   if (m.tapped) return;
   m.tapped = true;
+  const f = FIELDS[w.id];
+  if (f) {
+    f.tap(m);
+    return;
+  }
   m.vx += w.kick.vx;
   m.vy += w.kick.vy;
 };
 
 export const LETTERS = 10;
-/** the sixth letter (counted from 0): thrown as the tower reopens after a clean first five, it is the level's breather, never its hardest */
+/** the level's roomy letter, its sixth (counted from 0): the breather, never its hardest. WHEN it is thrown is slotOf's business. */
 export const BREATHER = 5;
+/**
+ * A LEVEL is ten letters written down (throws, hazards, mouths: all functions of the letter's number in the level);
+ * a ROUND flies ten letters, and which letter of the level each one is depends on the tower. THE BREATHER FOLLOWS
+ * THE REOPENING: the letter thrown right after a full tower reopens (`fresh`) is the level's roomy one, whichever
+ * letter of the round it is. Every other letter of the round is the level's letter with the same number: so the
+ * sixth is roomy too, as written (a round whose first five all go in is the level exactly as written, and a round
+ * that never fills the tower still gets its one easy letter in the middle), and a round that fills the tower later
+ * gets the roomy letter a second time, in place of the one written for that place. Everywhere in the rules `n` is
+ * the letter of the LEVEL; only the loops that fly a whole round (judge, replay, the page) know the difference,
+ * and they all ask this function.
+ */
+export const slotOf = (n: number, fresh: boolean): number => (fresh ? BREATHER : n);
 const MAX_STEPS = 780;
 /**
  * PERFECT is rare: dead centre of the mouth, within this share of its half-height, and never off a knock.
  * LUCKY is rarer: a letter that has been knocked back once is tumbling, and goes in only if it comes back to the
  * very middle of an open mouth (within `second` of its half-height); anything else is its second knock.
  */
-export const PERFECT_SHARE: Record<WorldId, number> = { earth: 0.14, sea: 0.12, moon: 0.1, orbit: 0 };
-export const SECOND_SHARE: Record<WorldId, number> = { earth: 0.6, sea: 0.35, moon: 0.5, orbit: 0 };
+export const PERFECT_SHARE: Record<WorldId, number> = { earth: 0.14, sea: 0.12, moon: 0.1, orbit: 0, atlantis: 0 };
+export const SECOND_SHARE: Record<WorldId, number> = { earth: 0.6, sea: 0.35, moon: 0.5, orbit: 0, atlantis: 0 };
 
 /** a shut door, a shelf edge, the moray: the mail is knocked back once; a second knock and it drops */
 const knockBack = (m: Mail, hole: number): End | null => {
@@ -362,9 +534,34 @@ const stepOrbit = (n: number, m: Mail, open: boolean[]): End | null => {
   return null;
 };
 
+/** One step on a map of free targets: the place moves the mail, then any live mouth it has met settles it. */
+const stepFree = (f: Field, n: number, m: Mail, open: boolean[]): End | null => {
+  const px = m.x;
+  const py = m.y;
+  f.move(n, m);
+  m.s++;
+  if (m.tapped || !f.held) {
+    for (let i = 0; i < HOLES; i++) {
+      const q = f.mouth(n, m.s, i);
+      if (!q.live) continue;
+      const t = touch(q, px, py, m.x, m.y);
+      if (!t) continue;
+      m.knock = i;
+      // one that has had its letter is shut: whatever touches it is turned away
+      if (!open[i]) return { kind: 'miss', where: 'shut' };
+      if (t.kind !== 'in') return { kind: 'miss', where: 'hull' };
+      return { kind: 'in', hole: i, perfect: Math.abs(t.off) < f.perfect, lucky: false };
+    }
+  }
+  const lost = f.lost(n, m);
+  return lost ? { kind: 'miss', where: lost } : null;
+};
+
 /** One fixed step of letter n. `open[i]` says which pigeonholes still take mail. Returns how it ended, if it did. */
 export const step = (w: World, n: number, m: Mail, open: boolean[]): End | null => {
   if (w.id === 'orbit') return stepOrbit(n, m, open);
+  const free = FIELDS[w.id];
+  if (free) return stepFree(free, n, m, open);
   let k = 0;
   let ux = 0;
   let uy = 0;
@@ -508,13 +705,13 @@ const daily = new Map<string, Launch>();
  * unbroken stretch, which is what a thumb aiming by eye lives on. So a day's ten letters run easy to hard like the
  * level does, and if no variation passes, the level's own throw is thrown. THE TWO TAUGHT LETTERS (the ones flown
  * under the gold line) are the map's own lesson and are the same every day: a day's variation could leave them
- * fair and still hard to read, and the lesson is what the other eight are learned from.
+ * fair and still hard to read, and the lesson is what the others are learned from; the same goes for the two
+ * letters that repeat them, on a map that has them (lessonOf).
  * Letter n depends on nothing but (map, n, seed).
  */
-export const TAUGHT = 2;
 export const dailyThrow = (w: World, n: number, seed: number): Launch => {
   const own = w.throws[n % w.throws.length] ?? { vx: 100, vy: -300 };
-  if (!Number.isInteger(seed) || seed <= 0 || n < TAUGHT) return own;
+  if (!Number.isInteger(seed) || seed <= 0 || n < lessonOf(w.id)) return own;
   const key = `${w.id}/${n}/${seed}`;
   const had = daily.get(key);
   if (had) return had;
@@ -618,12 +815,15 @@ export const judge = (r: Round): Score => {
   const s = emptyScore();
   let combo = 0;
   const seed = r.seed ?? 0;
+  let fresh = false;
   for (let n = 0; n < LETTERS; n++) {
     const at = r.taps[n] ?? -1;
-    const e = flight(w, n, throwFor(w, n, open, seed).launch, Number.isInteger(at) ? at : -1, open).end;
+    const k = slotOf(n, fresh);
+    const e = flight(w, k, throwFor(w, k, open, seed).launch, Number.isInteger(at) ? at : -1, open).end;
     const t = tally(s, combo, open, e);
     combo = t.combo;
     open = t.open;
+    fresh = t.flushed;
   }
   return s;
 };

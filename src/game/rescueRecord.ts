@@ -3,11 +3,11 @@
 // day come from the day's seed, and everything shown about a round (points, postmarks, the ten squares,
 // the comment, the place on the board) is worked out again by flying it. The page and a server use this
 // same file, so neither can be told a number the rules did not produce.
-import { HOLES, LETTERS, ORDER, WORLDS, emptyScore, flight, tally, throwFor } from './rescue';
+import { HOLES, LETTERS, ORDER, WORLDS, emptyScore, flight, slotOf, tally, throwFor } from './rescue';
 import type { Miss, Score, WorldId } from './rescue';
 
 /** the rules these records were made under: a record with another number is not replayed */
-export const RULES = 5;
+export const RULES = 6;
 
 /* ---------- the calendar ---------- */
 
@@ -53,7 +53,8 @@ export type Replayed = {
   tapSum: number;
 };
 export const SAYS_MAX = 60;
-const isWorld = (s: unknown): s is WorldId => s === 'earth' || s === 'sea' || s === 'moon' || s === 'orbit';
+/** any map the rules know: one that has no day of its own yet (a practice map) is a world all the same */
+const isWorld = (s: unknown): s is WorldId => typeof s === 'string' && Object.hasOwn(WORLDS, s);
 
 /** The referee, with the story of each letter kept: flies the day's ten letters with these taps. */
 export const replay = (r: DayRound): Replayed => {
@@ -71,12 +72,15 @@ export const replay = (r: DayRound): Replayed => {
   const lost: (Miss | '')[] = [];
   let combo = 0;
   let tapSum = 0;
+  let fresh = false;
   for (let n = 0; n < LETTERS; n++) {
     const at = r.taps[n] ?? -1;
-    const e = flight(w, n, throwFor(w, n, open, seed).launch, at, open).end;
+    const k = slotOf(n, fresh);
+    const e = flight(w, k, throwFor(w, k, open, seed).launch, at, open).end;
     const t = tally(score, combo, open, e);
     combo = t.combo;
     open = t.open;
+    fresh = t.flushed;
     if (e.kind === 'in') {
       marks.push(e.perfect ? 'perfect' : e.lucky ? 'lucky' : 'in');
       lost.push('');
@@ -146,6 +150,12 @@ export const STAMPS: Record<WorldId, Stamp> = {
     story: 'EVERY LETTER EVER DELIVERED IS KEPT HERE, WHERE NOTHING FALLS.',
     note: 'MADE UP: A STATION THAT KEEPS THE LETTERS OF EVERY AGE.',
     claim: 'fiction',
+  },
+  atlantis: {
+    name: 'DEEP SEA ECHO', place: 'ATLANTIS',
+    story: 'A LETTER FOR A CITY THAT SANK BEFORE IT COULD BE ANSWERED.',
+    note: 'PLATO WROTE OF ATLANTIS ABOUT 360 BC. THE SCALLOP POST IS MADE UP.',
+    claim: 'true',
   },
 };
 /** a stamp is earned with the map's first postmark (four letters in) */

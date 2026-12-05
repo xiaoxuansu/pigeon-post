@@ -6,7 +6,7 @@
 // each row, so neither a new map order nor new rules can take an old board away.
 // No Devvit import in this file: it talks to a `Kv` (./kv.ts), so the tests run it against a fake one.
 // The routes that call it are ../routes/pp.ts; the plan it follows is docs/design/SERVER-RESCUE.md.
-import { LETTERS, ORDER, WORLDS, emptyScore } from '../../game/rescue';
+import { BUILT, LETTERS, WORLDS, emptyScore } from '../../game/rescue';
 import type { Miss, WorldId } from '../../game/rescue';
 import { DAY_MS, RULES, SAYS_MAX, START, boardScore, dayOf, pack, rank, seedOf, unpack, worldOfDay } from '../../game/rescueRecord';
 import type { DayRound, Mark, Replayed } from '../../game/rescueRecord';
@@ -546,14 +546,14 @@ export const postComment = async (deps: Deps, raw: unknown): Promise<Answer<Comm
 /* ---------- flair: the best stamp beside the player's name in the comments, only when they ask ---------- */
 
 /** the flair of each map's stamp */
-export const FLAIRS: Record<WorldId, string> = { earth: 'Tang Courier', sea: 'Lagoon Courier', moon: 'Moon Courier', orbit: 'Star Ring Courier' };
+export const FLAIRS: Record<WorldId, string> = { earth: 'Tang Courier', sea: 'Lagoon Courier', moon: 'Moon Courier', orbit: 'Star Ring Courier', atlantis: 'Atlantis Courier' };
 /**
  * The flair a record has earned: the map with the best stamp (a gold seal first, then postmarks, then points; a tie
  * goes to the map further up the ladder), or '' when no stamp is earned yet. A gold seal is named.
  */
 export const flairOf = (profile: Profile): string => {
   let best: { id: WorldId; mark: MapMark } | null = null;
-  for (const id of ORDER) {
+  for (const id of BUILT) {
     const mark = profile.maps[id];
     if (!mark || mark.postmarks < 1) continue;
     const was = best ? best.mark : null;
