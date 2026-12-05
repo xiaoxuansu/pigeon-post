@@ -1,0 +1,71 @@
+{
+ "built": [
+  {
+   "what": "Steam City's tap rebuilt as THE SHUTTER (SNAP!); the brake is gone",
+   "change": "Rules in /Users/xiaoxuansu/second-guess/src/game/rescue.ts, section \"Steam City\". brakeOn, machineClock and BRAKE_HOLD are removed; the machine's clock is the step count. New: SNAP { few: 3, sharp: 1, quick: [54,52,54,52,22,48,20,20,19,19], slow: [54,52,54,52,40,48,34,32,31,30] }, blinkOf(n, taking), lidsUp(n, s, t0, taking). Untapped, every box is out of play (live = false) and the letter falls past onto the cobbles. From the step after the tap, every box that still takes mail is in play for one blink. A snap made while the letter is already in front of a box knocks it away (rim). Field.mouth now takes the open set as an optional fifth argument and stepFree passes it; Atlantis and Beat ignore it. MACHINE_PHASE is the difference judge's frozen phases-D2.json. Words: SNAP! / TAP: EVERY LID BLINKS OPEN / SNAP AS IT MEETS A MOUTH. (the judge's longer force line was cut off at both edges of the cover).",
+   "proof": "Check ends \"all fair; ladder holds; referee agrees\". Fair in 310 of 310 on the level (tightest 0.25 s, shortest unbroken 0.16 s) and 2480 of 2480 under the first eight days' seeds (tightest 0.25 s). A tap in the first 0.10 s delivers in 0 of 1240 cases. Over 65656 flights 0 broke the rule; nothing touches a full box. Output: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-shutter/check-final.txt"
+  },
+  {
+   "what": "DEVIATION FROM THE BRIEF: the blink is quick with 4 or 5 boxes open and slow with 3 or fewer (the brief said quick with 3 or more)",
+   "change": "SNAP.few = 3. With three boxes left there are sets no single fling passes two of (for example upper belt + piston + pit), and one quick blink of 0.16 s is under the 0.25 s every letter owes, so \"quick at 3\" cannot be fair. The judge's own prototype was coded this way (FEW=3); only its prose said \"3 or more\".",
+   "proof": "With four or five open the letter passes two or more catchable boxes in 60 of 60 cases; the check fails if that drops, and fails if the blink does not turn at exactly 3."
+  },
+  {
+   "what": "The reactive thumb held under Chang'an's, with a wider margin than the judge measured",
+   "change": "I swept 32 blink tables (/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-shutter/sweep.txt). The judge's table gave 7.90 against Chang'an's 8.03; one step more on letters 7 and 8 gave 8.04 (beaten). I took one step less on letters 7 and 9 (quick 20 20 19 19). No new phase search was run: the phases barely move this thumb, the blink table does.",
+   "proof": "Check section 8: 7.75 of 10 against Chang'an 8.03 and the Moon 6.35; per letter 100 100 100 100 99 100 28 42 51 54 percent. The check now fails if Steam's figure reaches Chang'an's."
+  },
+  {
+   "what": "NOT IN THE BRIEF: PERFECT on Steam City is now a matter of timing",
+   "change": "Because the machine never stops, where a letter crosses a mouth no longer depends on the tap, so the old PERFECT (within 1.8 units of the mouth's middle) became a property of the level and the gold seal fell to 0.0% (the check failed). Added an optional Field.sharp hook; Steam's PERFECT is the letter crossing the mouth within one step of the middle of the blink (three steps in all). Other maps do not use the hook.",
+   "proof": "Practised thumb: PERFECT on 16% of letters in, gold seal in 5.0% of rounds (was 4.8% under the brake); first-day thumbs at most 0.7%. Two steps gave 1.5%, four gave 10.2%."
+  },
+  {
+   "what": "Check section 8 rewritten for the shutter",
+   "change": "/Users/xiaoxuansu/second-guess/tools/rescue-check.mjs. It asserts: no free tap in the first 0.10 s; taught letters' first window after the reaction time and at least 0.25 s long; a letter goes in only snapped, with the lids up, into an open box; untapped always ends on the cobbles; a too-early snap loses on every letter; quick is no longer than slow, equal on the lesson and breather, never under the fairness floors; letters 3 and 4 fly exactly as 1 and 2; at least two catchable boxes on at least 6 of 10 letters; the letter goes in within one blink of the snap; the reactive thumb does not reach Chang'an's; one fixed tap time delivers at most 3; a blind tap stays a letter under a first-day thumb.",
+   "proof": "The run takes 47 to 55 s. Against the run saved before I started (/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-shutter/base-check.txt), every changed line is Steam's own block, Steam's column in the six ladder rows, or the one Beat City line that quotes Steam's reactive figure (9.28 became 7.75). Nothing else differs. RULES is still 6."
+  },
+  {
+   "what": "The page: lids, depth, snap, gauge, lesson, loss words",
+   "change": "/Users/xiaoxuansu/second-guess/src/proto/rescue.ts, section \"STEAM CITY: the grey box\". A shut box shows a brass lid exactly as wide as its hopper. The letter is drawn in front with its shadow clipped onto the box it slides past; that lid lifts, flashes white and ticks. On the snap every open lid stands up, each box gets a white frame for a tenth of a second, a puff, a hall flash and a click in code; a clack when they drop. The lever is replaced by a BLINK gauge: five lamps (the fourth and fifth set apart), a bar as long as the blink that drains during it, QUICK in red or SLOW, and the seconds. Letters 1 and 2: the gold column to the cobbles, a gold ring on the box whose mouth comes next, a blinking frame when a snap now would deliver; nothing from letter 3. Loss words: TOO EARLY / TOO LATE / A HAIR EARLY or LATE over THE LID HAD DROPPED, ON THE COBBLES, ON THE RIM, THE PISTON WAS DOWN; untapped THE LID WAS DOWN over NO SNAP. Card title Lid Rattler became Rim Rattler and Cobble Sweeper's joke was reworded in /Users/xiaoxuansu/second-guess/src/game/rescueCommunity.ts.",
+   "proof": "Seen in play: \"THE LID WAS DOWN | NO SNAP\", \"TOO LATE | ON THE COBBLES\", \"A HAIR LATE | ON THE RIM\", \"TOO EARLY | THE LID HAD DROPPED\". Screenshots in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-shutter/shots/ (390x700) and /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-shutter/shots360/ (360x640); nothing is cut off at either size. No page errors."
+  },
+  {
+   "what": "Played by real touch in headless Chrome",
+   "change": "Driver: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-shutter/drive.mjs (port 9497, muted, own profile; Chrome is stopped).",
+   "proof": "Steam City, same results at 390x700 and 360x640: a good thumb at the first box 10 of 10 (2 PERFECT, about 29 s); a thumb that lets boxes go by and snaps at the last one 10 of 10; the first-chance thumb (0.20 s after a window opens) 6 of 10, letters 7 to 10 all TOO LATE; a late thumb 0; an early thumb (0.4 s after every throw) 1; no taps 0. Referee agreed on every round. At 390x700 Beat City 10, Atlantis 10, Chang'an 10, referee agreed."
+  }
+ ],
+ "measured": "Letters delivered of ten, from the final check run (300 rounds each on the level and on three days' seeds; practised is level only):\n\n| Thumb | Chang'an | Steam City | Moon |\n|---|---|---|---|\n| Random tapper | 4.34 | 2.20 | 2.81 |\n| Reactive (0.20 s, ±0.06) | 8.03 | 7.75 | 6.35 |\n| By eye ±0.06 s | 9.92 | 9.72 | 9.61 |\n| By eye ±0.10 s | 9.47 | 8.65 | 8.04 |\n| By eye ±0.15 s | 8.70 | 7.37 | 6.69 |\n| First day, by eye ±0.22 s | 7.81 | 6.10 | 5.53 |\n| Practised, shown every window (0.12 s, ±0.04) | 9.3 | 9.8 | 9.9 |\n\nAll four by-eye thumbs sit between Chang'an and the Moon. The random tapper is below the Moon. The reactive thumb is 0.28 under Chang'an's.\n\n**Other numbers**\n- By eye ±0.10 s per letter (percent): 100 100 98 97 91 96 61 69 75 75. Letter 7 is the hardest; the breather holds at 96.\n- Boxes the letter passes that a snap could catch it in, all open, letters 1 to 10: 3 3 3 3 3 3 3 3 2 3.\n- Tap to landing, mean / longest: 0.22 to 0.23 / 0.45 s on letters 1 to 4, 0.20 / 0.40 s on letter 6, 0.08 to 0.10 / 0.16 to 0.18 s on the late letters. Chang'an's means are 0.62 to 1.14 s and the Moon's 0.89 to 1.68 s, so this is a snap at contact, not a lead.\n- One fixed tap time delivers at most 1 of 10; a blind tap 1.9 of 10.\n- Blink (s): quick 0.45 0.43 0.45 0.43 0.18 0.40 0.17 0.17 0.16 0.16; slow 0.45 0.43 0.45 0.43 0.33 0.40 0.28 0.27 0.26 0.25.\n\n**Does a player who snaps at the first box he sees still win easily?** Not easily, but he loses nothing by it. A thumb that always takes the first catchable box by eye scores 9.71 / 8.63 / 7.14 at ±0.06 / 0.10 / 0.15 s; one that aims at the roomiest window scores 9.72 / 8.65 / 7.37. Chang'an's are 9.92 / 9.47 / 8.70. Every catchable box offers a window exactly one blink long, and the boxes are 0.6 s or more apart, so no later box is ever roomier than the first. The choice of box is real (the scripted thumb that waits for the last box also got 10 of 10) but, in these numbers, free: nothing rewards passing a box up.\n\n**Three things the owner should know before playing**\n- In a clean round the quick blink bites on one letter only (the one after the breather, with four boxes open). After two deliveries three boxes are left and the blink is slow again. It is the player who has just missed who stays on the quick blink.\n- With four or five boxes open the pigeon always throws the same right-hand fling, because it is the only column with two boxes. The letter therefore reaches the upper belt, the arm and the lower belt at the same moments every time (about 0.95, 2.16 and 2.75 s after the throw); only which boxes stand in the column and the blink length change. The piston and pit are thrown at only when three or fewer boxes are left.\n- Nobody has played it by hand; all figures are simulated or scripted thumbs.",
+ "skipped": [
+  {
+   "what": "Quick blink with exactly three boxes open",
+   "why": "It cannot be fair (see the deviation above). The gauge and the check both use the 4-or-5 / 3-or-fewer split."
+  },
+  {
+   "what": "A new search of the machine's phases",
+   "why": "The judge's frozen phases already pass 310 of 310 and 2480 of 2480 on the real rules. The reactive thumb was aimed at through the blink table instead, which is the knob that moves it."
+  },
+  {
+   "what": "Making a later box worth waiting for",
+   "why": "Not possible inside this rule: the letter is never touched and the machine never stops, so each catchable box's window is exactly one blink, and boxes are too far apart for two windows to merge. It would need a rule change (for example a first box that is often only half under the column)."
+  },
+  {
+   "what": "THE PISTON WAS DOWN seen in play",
+   "why": "The word is wired (a snap while the piston's box is below its sleeve) but none of the scripted rounds hit it. The check counts sunk-piston losses together with rims (2328 flights)."
+  },
+  {
+   "what": "The gauge label on the lesson letters and the breather",
+   "why": "There quick and slow are the same length, so the gauge reads SLOW with all five lamps lit. It is truthful about the length but does not match the \"four or five lamps means QUICK\" reading; left for the owner's eye."
+  },
+  {
+   "what": "Other maps at 360x640 by touch",
+   "why": "Beat City, Atlantis and Chang'an were played once each at 390x700 only; their code and check lines are unchanged."
+  },
+  {
+   "what": "STATUS.md, commit, upload",
+   "why": "STATUS.md is not updated. Nothing is committed or uploaded; .env.local was not read; nothing under src/proto/scenes/ was touched."
+  }
+ ],
+ "checks": "All run on the final tree:\n\n- `node tools/run-ts.mjs tools/rescue-check.mjs`: ends \"all fair; ladder holds; referee agrees\", 0 FAIL lines. Output: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-shutter/check-final.txt\n- Compared line by line with the run saved before any edit (/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-shutter/base-check.txt): outside section 8, the only changed lines are Steam's own, Steam's column in the ladder rows, and the Beat City line that quotes Steam's reactive figure.\n- `npm run test:types`: clean.\n- `npm run lint`: 0 errors, 20 warnings (the same count as before).\n- `npm run test:unit`: 34 of 34 pass.\n- `npm run build`: complete.\n- Standalone page built with `node tools/build-rescue.mjs <dir>/rescue.html --maps` and played by touch over CDP on port 9497; Chrome is stopped; no page errors.\n\nRULES is still 6.\n\nTo play it: open /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-shutter/out/rescue.html and press STEAM.\n\nFiles changed (none committed):\n- /Users/xiaoxuansu/second-guess/src/game/rescue.ts\n- /Users/xiaoxuansu/second-guess/src/game/rescueCommunity.ts\n- /Users/xiaoxuansu/second-guess/src/proto/rescue.ts\n- /Users/xiaoxuansu/second-guess/tools/rescue-check.mjs\n\nScratch (copies of the originals in orig/, measure.mjs, win.mjs, sweep.txt, drive.mjs, play logs, screenshots): /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-shutter/"
+}

@@ -9,8 +9,8 @@
 //   Atlantis  a lantern jellyfish carries the bottle out over the sea bed; the tap makes it let go, and the
 //             bottle dives onto a file of five scallops swimming the other way: the drop must LEAD them
 //   Steam     the whole scene is one machine that never stands still, and a running mailbox has its lid down; the
-//             letter falls plumb down one column of it, untouched by the tap: the tap pulls the BRAKE, the machine
-//             stops where it stands and the lids spring open (from letter 5 the boiler holds it only so long)
+//             letter falls plumb down one column of it, IN FRONT of every shut box, untouched by the tap: the tap
+//             SNAPS every lid open for one blink, and the letter goes into the box whose mouth it is crossing then
 //   Beat      a yard seen from above: three speakers pass the record sleeve between themselves ON THE BEAT (every
 //             slide takes a whole number of beats); the tap is the bass kick, and the speaker that last had the
 //             sleeve fires it straight off in that speaker's OWN FIXED DIRECTION, into one of five instruments
@@ -89,7 +89,7 @@ export const WORLDS: Record<WorldId, World> = {
     gap: [52, 38],
   },
   steam: {
-    id: 'steam', name: 'STEAM CITY', age: 'AD 1850', tapWord: 'BRAKE!', how: 'TAP: PULL THE BRAKE', force: 'LIDS OPEN ONLY WHEN IT STOPS.',
+    id: 'steam', name: 'STEAM CITY', age: 'AD 1850', tapWord: 'SNAP!', how: 'TAP: EVERY LID BLINKS OPEN', force: 'SNAP AS IT MEETS A MOUTH.',
     kick: { vx: 0, vy: 0 },
     // three flings from the train (see "Steam City" below): R goes up over the upper belt and comes down the right-hand
     // column (the upper belt's box, the arm's box at the right end of its swing, the lower belt's box); M drops onto the
@@ -334,10 +334,11 @@ export type Field = {
   start: (n: number) => { x: number; y: number };
   /**
    * mouth i (0 to HOLES - 1: an identity, never a place on screen) at step s of letter n. The mail is handed in for
-   * a map whose mouths answer to the tap (Steam City: the machine's clock stops at the step the brake was pulled,
-   * `m.t0`, and a lid is open only while it is on); without it the mouths are as they stand for a letter not yet tapped.
+   * a map whose mouths answer to the tap (Steam City: the lids spring open for a blink from the step after the snap,
+   * `m.t0`, and how long the blink is depends on how many boxes still take mail: `open`); without them the mouths are
+   * as they stand for a letter not yet tapped.
    */
-  mouth: (n: number, s: number, i: number, m?: Mail) => Mouth;
+  mouth: (n: number, s: number, i: number, m?: Mail, open?: boolean[]) => Mouth;
   /** what the tap does to the mail, in place of the world's `kick` */
   tap: (m: Mail) => void;
   /** one step of the place's own physics: it changes the mail's speed and moves it (the step count is not its business) */
@@ -346,6 +347,11 @@ export type Field = {
   held: boolean;
   /** PERFECT: across the lip within this many units of the middle of the mouth */
   perfect: number;
+  /**
+   * PERFECT judged the map's own way, in place of `perfect`, for mail that has just gone into a mouth (Steam City:
+   * where a letter crosses a mouth does not depend on the tap there, only WHEN the lids were sprung does).
+   */
+  sharp?: (n: number, m: Mail, open: boolean[]) => boolean;
   /** how a letter that no mouth has stopped is lost, or null while it is still under way */
   lost: (n: number, m: Mail) => Miss | null;
   /**
@@ -440,13 +446,13 @@ const ATLANTIS: Field = {
   lost: (_n, m) => (m.y >= GROUND ? 'ground' : m.x >= WEED || m.s > MAX_STEPS ? 'away' : null),
 };
 
-/* ---------- Steam City: the train, the falling letter, the machine and its brake ---------- */
+/* ---------- Steam City: the train, the falling letter, the machine that never stops, the shutter ---------- */
 
 /** the courier's hand, on the train on the viaduct: the train stands at a different place for every letter */
 export const TRAIN = { y: 112, x: [96, 104, 96, 104, 84, 88, 104, 100, 110, 92] };
 /** paper in air: it is slowed at `k` a second and falls at `sink` in the end, so a fling ends as a plumb fall. The tap does not touch it. */
 export const AIR = { k: 2, sink: 210 };
-/** the cobbles: a letter no box has stopped is lost on them */
+/** the cobbles: a letter no box has caught is lost on them */
 export const COBBLES = 596;
 /** a mailbox: `shell` wide, with a hopper on top; its body reaches `deep` below the lip */
 export const BOX = { shell: 36, deep: 16 };
@@ -465,60 +471,69 @@ export const MACHINE_RUN = [1, 1.08, 1, 1.08, 1.25, 1.12, 1.4, 1.5, 1.6, 1.68];
 /** how wide a hopper gapes for letter n */
 export const BOX_GAPE = [30, 30, 30, 30, 29, 30, 28, 28, 27, 27];
 /**
- * How long the boiler holds the brake for letter n, in steps (0 = until the letter has landed). On the four letters
- * of the lesson it holds for good, so a box can be stopped early and waited for. Letter 5 is the bridge (1.5 s: a
- * brake pulled at the first chance runs out just as the letter arrives, one pulled a little later holds); after it
- * the hold shortens letter by letter, and the brake has to be pulled in the last moments of the fall.
+ * THE SHUTTER. The machine never stops. Untapped, every lid is down, and a box whose lid is down is no target: the
+ * letter falls past it, in front of it. ONE TAP: from the next step the lid of every box that still takes mail is
+ * sprung open for a BLINK, then drops. The letter goes in if it crosses an open hopper during the blink.
+ * THE BLINK DEPENDS ON THE BOILER'S LOAD: springing four or five lids at once leaves each one only the QUICK blink
+ * (`quick`, steps for letter n); with three or fewer boxes left to spring, each gets the SLOW one (`slow`). On the
+ * four letters of the lesson and on the breather the two are the same. (Fairness sets the split at three: with three
+ * boxes left there are sets no single fling passes two of, and one quick blink is under the 0.25 s every letter owes.)
+ * THE QUICK BLINK IS WHAT HOLDS THE THUMB THAT FIRES AT THE FIRST CHANCE UNDER CHANG'AN'S (tools/rescue-check.mjs,
+ * section 8, fails if it is beaten). The tables were swept on 2026-12-04 (scratchpad steam-shutter/sweep.txt): one step
+ * more on letters 7 and 8 and that thumb passes Chang'an's; these leave it 0.28 of a letter under.
  */
-export const BRAKE_HOLD = [0, 0, 0, 0, 180, 144, 102, 90, 78, 72];
+export const SNAP = {
+  few: 3,
+  // PERFECT: the letter crosses the mouth at the top of the blink, within this many steps of its middle (the machine
+  // never stops, so WHERE it crosses is the level's doing; WHEN the lids were sprung is the player's). Three steps
+  // of the blink in all: two and the gold seal is all but out of a practised thumb's reach, four and it is common.
+  sharp: 1,
+  quick: [54, 52, 54, 52, 22, 48, 20, 20, 19, 19],
+  slow: [54, 52, 54, 52, 40, 48, 34, 32, 31, 30],
+};
+/** how long the lids stay up for letter n when `taking` boxes still take mail, in steps */
+export const blinkOf = (n: number, taking: number): number => (taking > SNAP.few ? SNAP.quick[n] : SNAP.slow[n]) ?? 30;
+const takingOf = (open: boolean[]): number => open.reduce((a, b) => a + (b ? 1 : 0), 0);
+/** true while the lids are up at step s of a letter snapped at step t0 (below zero: never), with `taking` boxes still taking mail */
+export const lidsUp = (n: number, s: number, t0: number, taking: number): boolean => t0 >= 0 && s > t0 && s <= t0 + blinkOf(n, taking);
 /**
  * Where each mover stands when letter n is thrown, as a share of its cycle (boxes 1 to 5). Chosen by search
- * (2026-12-04, scratchpad steam-build/tune.ts) so that every set of open boxes is fair, nothing delivers in the first
- * tenth of a second, no window is open at the reaction time and shut right after, the upper belt's box crosses the
- * letter's column at speed and at a different moment on every letter, and letters 3 and 4 are 1 and 2 again.
+ * (2026-12-04, scratchpad steamfix-judge-difference/tune2.ts) so that every set of open boxes is fair, nothing delivers in the first
+ * tenth of a second, the first box a late letter passes with four or five open is a quick chance and a roomier one
+ * comes lower down, and letters 3 and 4 are 1 and 2 again.
  */
-export const MACHINE_PHASE: number[][] = [[0.4167, 0.3542, 0.2917, 0, 0.125], [0.3542, 0.375, 0.7292, 0, 0.5625], [0.4167, 0.3542, 0.2917, 0, 0.125], [0.3542, 0.375, 0.7292, 0, 0.5625], [0.5313, 0, 0.7083, 0.0833, 0.25], [0.4583, 0.7708, 0.0208, 0.6458, 0.4167], [0.4792, 0.875, 0.5833, 0.1458, 0.3333], [0.25, 0.4792, 0.6042, 0.9167, 0], [0.5625, 0.5, 0.7917, 0.7083, 0.4167], [0.2396, 0.5625, 0.375, 0.5625, 0.2292]];
-/** true while the brake is on at step s of a letter whose brake was pulled at step t0 (below zero: never): the machine stands and the lids are open */
-export const brakeOn = (n: number, s: number, t0: number): boolean => {
-  if (t0 < 0 || s <= t0) return false;
-  const hold = BRAKE_HOLD[n] ?? 0;
-  return hold === 0 || s <= t0 + hold;
-};
-/** the machine's own clock at step s: it stops at the step the brake was pulled and runs on when the hold is over */
-export const machineClock = (n: number, s: number, t0: number): number => {
-  if (t0 < 0 || s <= t0) return s;
-  const hold = BRAKE_HOLD[n] ?? 0;
-  return hold === 0 || s <= t0 + hold ? t0 : s - hold;
-};
-const machineWave = (n: number, c: number, i: number, period: number): number => Math.sin(TAU * ((c * STEP * (MACHINE_RUN[n] ?? 1)) / period + (MACHINE_PHASE[n]?.[i] ?? 0)));
+export const MACHINE_PHASE: number[][] = [[0.5833, 0.1458, 0.0208, 0.125, 0.375], [0.2708, 0.1458, 0.4792, 0.7917, 0.8542], [0.5833, 0.1458, 0.0208, 0.125, 0.375], [0.2708, 0.1458, 0.4792, 0.7917, 0.8542], [0.3542, 0.875, 0.6042, 0.6875, 0.5208], [0.2917, 0.0625, 0.8542, 0.7917, 0.1875], [0.2708, 0.8958, 0.7083, 0.3542, 0.5833], [0.125, 0.7917, 0.5, 0.375, 0.8542], [0.3542, 0.8333, 0.4583, 0.0417, 0.2292], [0.3125, 0.7292, 1, 0.0417, 0.7917]];
+const machineWave = (n: number, s: number, i: number, period: number): number => Math.sin(TAU * ((s * STEP * (MACHINE_RUN[n] ?? 1)) / period + (MACHINE_PHASE[n]?.[i] ?? 0)));
 /**
- * Box i at machine clock c of letter n, as it would stand WITH ITS LID OPEN. The piston's box gapes nothing while it
- * is down in its cylinder. Always live: a box is solid wherever it is.
+ * Box i at step s of letter n, as it would stand WITH ITS LID OPEN. The piston's box gapes nothing while it is down
+ * in its cylinder. `live` here says only that the box is there: STEAM.mouth takes it out of play while its lid is down.
  */
-export const boxAt = (n: number, c: number, i: number): Mouth => {
+export const boxAt = (n: number, s: number, i: number): Mouth => {
   const gape = BOX_GAPE[n] ?? 28;
-  if (i === 0) return { x: BELT_UP.mid + BELT_UP.reach * machineWave(n, c, 0, BELT_UP.period), y: BELT_UP.y, side: 'above', shell: BOX.shell, gape, deep: BOX.deep, live: true };
+  if (i === 0) return { x: BELT_UP.mid + BELT_UP.reach * machineWave(n, s, 0, BELT_UP.period), y: BELT_UP.y, side: 'above', shell: BOX.shell, gape, deep: BOX.deep, live: true };
   if (i === 1) {
-    const a = ARM.rest + ARM.swing * machineWave(n, c, 1, ARM.period);
+    const a = ARM.rest + ARM.swing * machineWave(n, s, 1, ARM.period);
     return { x: ARM.px + ARM.len * Math.cos(a), y: ARM.py + ARM.len * Math.sin(a) - ARM.lip, side: 'above', shell: BOX.shell, gape, deep: BOX.deep, live: true };
   }
-  if (i === 2) return { x: BELT_LOW.mid + BELT_LOW.reach * machineWave(n, c, 2, BELT_LOW.period), y: BELT_LOW.y, side: 'above', shell: BOX.shell, gape, deep: BOX.deep, live: true };
+  if (i === 2) return { x: BELT_LOW.mid + BELT_LOW.reach * machineWave(n, s, 2, BELT_LOW.period), y: BELT_LOW.y, side: 'above', shell: BOX.shell, gape, deep: BOX.deep, live: true };
   if (i === 3) {
-    const y = (PISTON.top + PISTON.bottom) / 2 + ((PISTON.bottom - PISTON.top) / 2) * machineWave(n, c, 3, PISTON.period);
+    const y = (PISTON.top + PISTON.bottom) / 2 + ((PISTON.bottom - PISTON.top) / 2) * machineWave(n, s, 3, PISTON.period);
     return { x: PISTON.x, y, side: 'above', shell: BOX.shell, gape: y <= PISTON.clear ? gape : 0, deep: BOX.deep, live: true };
   }
-  return { x: GRATE.mid + GRATE.reach * machineWave(n, c, 4, GRATE.period), y: GRATE.y, side: 'above', shell: GRATE.shell, gape, deep: GRATE.deep, live: true };
+  return { x: GRATE.mid + GRATE.reach * machineWave(n, s, 4, GRATE.period), y: GRATE.y, side: 'above', shell: GRATE.shell, gape, deep: GRATE.deep, live: true };
 };
 const STEAM: Field = {
   start: (n) => ({ x: TRAIN.x[n] ?? 96, y: TRAIN.y }),
-  // A RUNNING BOX HAS ITS LID DOWN: it gapes nothing, and mail that meets it is knocked away
-  mouth: (n, s, i, m) => {
+  // A BOX WHOSE LID IS DOWN IS NOT IN PLAY: the letter falls past it. Only during the blink can anything meet a box.
+  mouth: (n, s, i, m, open) => {
+    const q = boxAt(n, s, i);
     const t0 = m ? m.t0 : -1;
-    const q = boxAt(n, machineClock(n, s, t0), i);
-    if (!brakeOn(n, s, t0)) q.gape = 0;
+    // (the slow blink is the longest: outside it no lid is up, however many boxes take mail)
+    if (t0 < 0 || s <= t0 || s > t0 + blinkOf(n, 0)) q.live = false;
+    else if (!lidsUp(n, s, t0, open ? takingOf(open) : HOLES)) q.live = false;
     return q;
   },
-  // the brake is the machine's business: the letter is not touched (tap() has noted the step in m.t0)
+  // the snap is the machine's business: the letter is not touched (tap() has noted the step in m.t0)
   tap: () => undefined,
   move: (_n, m) => {
     m.vx += -AIR.k * m.vx * STEP;
@@ -527,9 +542,10 @@ const STEAM: Field = {
     m.y += m.vy * STEP;
   },
   held: false,
-  perfect: 1.8,
+  perfect: 0,
+  sharp: (n, m, open) => Math.abs(m.s - m.t0 - Math.ceil(blinkOf(n, takingOf(open)) / 2)) <= SNAP.sharp,
   lost: (_n, m) => (m.y >= COBBLES ? 'ground' : m.s > MAX_STEPS ? 'away' : null),
-  // A FULL BOX IS OUT OF THE COLUMN: only a box that can still take mail ever stands in the letter's way
+  // A FULL BOX IS OUT OF THE COLUMN: its lid never springs, and nothing touches it
   clears: true,
 };
 /* ---------- Beat City: the half-pipe, the rally on the beat, the bass kick ---------- */
@@ -847,7 +863,7 @@ const stepFree = (f: Field, n: number, m: Mail, open: boolean[]): End | null => 
   if (m.tapped || !f.held) {
     for (let i = 0; i < HOLES; i++) {
       if (f.clears && !open[i]) continue;
-      const q = f.mouth(n, m.s, i, m);
+      const q = f.mouth(n, m.s, i, m, open);
       if (!q.live) continue;
       const t = touch(q, px, py, m.x, m.y);
       if (!t) continue;
@@ -855,7 +871,7 @@ const stepFree = (f: Field, n: number, m: Mail, open: boolean[]): End | null => 
       // one that has had its letter is shut: whatever touches it is turned away
       if (!open[i]) return { kind: 'miss', where: 'shut' };
       if (t.kind !== 'in') return { kind: 'miss', where: 'hull' };
-      return { kind: 'in', hole: i, perfect: Math.abs(t.off) < f.perfect, lucky: false };
+      return { kind: 'in', hole: i, perfect: f.sharp ? f.sharp(n, m, open) : Math.abs(t.off) < f.perfect, lucky: false };
     }
   }
   const lost = f.lost(n, m);

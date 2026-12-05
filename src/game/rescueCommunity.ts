@@ -191,9 +191,9 @@ export const cardOf = (t: Pick<Replayed, 'score' | 'lost'>, world: string): Card
     return { title: 'Weed Gardener', joke: `The jellyfish took ${n === 1 ? 'one letter' : `${n} letters`} into the weed.` };
   }
   if (world === 'steam') {
-    // the machine has its own ways of losing a letter: a lid that was down (or a rim), the cobbles between the boxes
-    if (kind === 'hull') return { title: 'Lid Rattler', joke: `${letters(n)} bounced off a lid that was down.` };
-    if (kind === 'ground') return { title: 'Cobble Sweeper', joke: `${letters(n)} fell between the boxes, onto the cobbles.` };
+    // the machine has its own ways of losing a letter: a rim (or a box's side, snapped a hair late), and the cobbles under every shut lid
+    if (kind === 'hull') return { title: 'Rim Rattler', joke: `${letters(n)} clanged off a rim.` };
+    if (kind === 'ground') return { title: 'Cobble Sweeper', joke: `${letters(n)} fell past every lid, onto the cobbles.` };
     return { title: 'Lost in the Works', joke: `The machine kept ${n === 1 ? 'one letter' : `${n} letters`}.` };
   }
   if (world === 'beat') {

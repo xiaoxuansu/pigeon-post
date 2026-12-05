@@ -1,7 +1,7 @@
 // Pigeon Post, the rescue game, playable: the pigeon throws by itself; one tap rescues the letter in the air.
 // Ten letters a level, five pigeonholes that shut as they fill, one level per map. All rules live in
 // ../game/rescue.ts and time is counted in whole steps there; this page only decides how fast steps are shown.
-import { ARM, BEAT_STEPS, BELT_LOW, BELT_UP, BOX, BOX_GAPE, BRAKE_HOLD, BRAZIER, BUILT, COBBLES, DRAIN, FIELDS, LEDGE, LOOSE, SPEAKERS, TABLE, bumpsOf, firedBy, looseAt, rallyAt, FILE, FISH, GRATE, MACHINE_RUN, PISTON, boxAt, brakeOn, machineClock, GOLD_PERFECTS, GROUND, HOLES, LETTERS, MAGNET, RACK, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, TAUGHT, VH, VW, WORLDS, emptyScore, fishAt, flight, gustAt, hatchAngle, hatchNear, holeTop, magnetAt, mailOf, morayAt, mouthOf, ringAt, ringHalf, ringRate, shutterAt, slotOf, stageOf, startOf, step, tally, tap, throwFor, tideAt } from '../game/rescue';
+import { ARM, BEAT_STEPS, BELT_LOW, BELT_UP, BOX, BOX_GAPE, BRAZIER, BUILT, COBBLES, DRAIN, FIELDS, LEDGE, LOOSE, SPEAKERS, TABLE, bumpsOf, firedBy, looseAt, rallyAt, FILE, FISH, GRATE, MACHINE_RUN, PISTON, SNAP, blinkOf, boxAt, lidsUp, GOLD_PERFECTS, GROUND, HOLES, LETTERS, MAGNET, RACK, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, TAUGHT, VH, VW, WORLDS, emptyScore, endsOf, fishAt, flight, gustAt, hatchAngle, hatchNear, holeTop, magnetAt, mailOf, morayAt, mouthOf, ringAt, ringHalf, ringRate, shutterAt, slotOf, stageOf, startOf, step, tally, tap, throwFor, tideAt } from '../game/rescue';
 import type { End, Field, Fish, Launch, Mail, Miss, Mouth, Score, World, WorldId } from '../game/rescue';
 import { PAL, R, hash, unitContext } from './art/base';
 import type { Ctx } from './art/base';
@@ -121,7 +121,8 @@ const SFX = {
     if (id === 'earth') { hiss(0.16, 0.2, 2600); tone(540, 0.14, 'triangle', 0.14, 360); }
     else if (id === 'sea' || id === 'atlantis') { tone(300, 0.08, 'sine', 0.14, 500); tone(700, 0.22, 'sine', 0.12, 500, 0.06); }
     else if (id === 'moon') { hiss(0.25, 0.22, 800); tone(120, 0.22, 'sawtooth', 0.1, 80); }
-    else if (id === 'steam') { hiss(0.34, 0.26, 1800); tone(180, 0.09, 'square', 0.14, -90); tone(96, 0.16, 'triangle', 0.14, -30, 0.05); }
+    // the shutter: one dry click, and the spring under it
+    else if (id === 'steam') { tone(2300, 0.03, 'square', 0.16, -1500); hiss(0.05, 0.3, 5200); tone(150, 0.07, 'triangle', 0.14, -50, 0.02); }
     // the bass kick
     else if (id === 'beat') { tone(58, 0.24, 'sine', 0.3, -24); tone(116, 0.07, 'triangle', 0.14, -60); hiss(0.04, 0.12, 500); }
     else { tone(90, 0.3, 'sawtooth', 0.09, 60); tone(660, 0.3, 'sine', 0.08, -300); }
@@ -143,7 +144,9 @@ const SFX = {
   gulp: () => { tone(420, 0.1, 'sine', 0.16, -260, 0.22); tone(140, 0.16, 'sine', 0.18, 160, 0.32); },
   // the grouper takes it at once: a snap, a swallow, and a small burp after
   chomp: () => { tone(520, 0.07, 'square', 0.12, -380); tone(150, 0.18, 'sine', 0.2, 130, 0.08); tone(210, 0.12, 'sine', 0.12, -90, 0.55); buzz([14, 40, 22]); },
-  // a shutter swings to, on the beat of the street drum
+  // Steam City: the lid of a shut box ticks as the letter slides past it
+  tick: () => { tone(1500, 0.025, 'square', 0.05, -500); },
+  // a shutter swings to, on the beat of the street drum (and Steam City's lids drop)
   clack: () => { tone(170, 0.07, 'square', 0.07, -70); tone(86, 0.16, 'sine', 0.16, -20); },
   // the tenth letter: two drum strokes and a call
   last: () => { tone(98, 0.16, 'sine', 0.22, -30); tone(98, 0.16, 'sine', 0.22, -30, 0.14); tone(note(12), 0.12, 'triangle', 0.12, 0, 0.28); tone(note(19), 0.3, 'triangle', 0.13, 0, 0.38); },
@@ -239,6 +242,8 @@ let doorShut: boolean[] = [];
 let doorAt: number[] = [];
 let reopenAt: number[] = [];
 let knockAt: number[] = [];
+let passAt: number[] = []; // Steam City: when the letter last slid past each shut box
+let dueNow = -1; // Steam City, the lesson: the box whose mouth the falling letter is about to reach (-1 = none, or not shown)
 let trail: { x: number; y: number; tapped: boolean }[] = [];
 let bits: Bit[] = [];
 let word = { text: '', sub: '', x: 0, y: 0, t0: -9, col: '#fff', big: false, pop: true, life: 0.9 };
@@ -386,6 +391,7 @@ const begin = (day: number, menu: boolean, map: WorldId | null = null) => {
   doorAt = open.map(() => -9);
   reopenAt = open.map(() => -1);
   knockAt = open.map(() => -9);
+  passAt = open.map(() => -9);
   mail = null;
   n = 0;
   ix = 0;
@@ -489,9 +495,13 @@ const doTap = () => {
   shake = 3;
   const cols = world.id === 'earth' ? ['#fff6e0', PAL.red, GOLD] : wet() ? ['#dff6ff', '#bfeef2', '#ffffff'] : world.id === 'moon' ? ['#ffffff', '#ffd27a', '#ff8a3c'] : ['#9fe8ff', '#ffffff', '#5fb8ff'];
   if (world.id === 'steam') {
-    // the brake is the machine's: steam bursts from the lever and the stack, and the letter is left alone
-    burst(LEVER.x, LEVER.y - 14, 18, ['#ffffff', '#e6e6ea', '#bfc2cc'], 150, -120, 0.6);
-    burst(courier.x + 12, courier.y - 2, 10, ['#ffffff', '#e6e6ea'], 90, -140, 0.6);
+    // THE SNAP: every lid that still takes mail springs at once, a puff at each and a flash over the hall; the letter is left alone
+    flash = Math.max(flash, 0.14);
+    for (let i = 0; i < HOLES; i++) {
+      if (!open[i]) continue;
+      const q = boxAt(n, m.s + 1, i);
+      burst(q.x, q.y - 6, 5, ['#ffffff', '#fff3c4', '#bfc2cc'], 80, -90, 0.3);
+    }
   } else if (world.id === 'beat') {
     // the speaker that has it fires: its cone thumps, and the sleeve leaves the table
     const k = firedBy(n, m);
@@ -628,8 +638,7 @@ const resolve = (e: End) => {
     trace = { pts, t0: time, ok: e.kind === 'in' };
   } else if (!m.tapped) trace = null;
   ringFrom = ringShown = ringAt(n, m.s);
-  // (Steam City: the machine's own clock, which the brake had stopped; it runs on from there)
-  fieldFrom = { n, s: world.id === 'steam' ? machineClock(n, m.s, m.t0) : m.s };
+  fieldFrom = { n, s: m.s };
   courierFrom = { ...courier };
   fishFrom = { ...fishShown };
   const missWord = () => {
@@ -1280,7 +1289,7 @@ const advance = (dt: number) => {
   else rate = slow ? 0.45 : brisk;
   // the Star Ring: the swing round the wheel is the show; even a lost one is seen to land, only a little faster
   if (world.id === 'orbit' && m0.tapped) rate = m0.grip > 0 ? 0.3 : doomed ? 1.5 : slow ? 0.45 : brisk;
-  // Steam City: a brake pulled too early is watched to its end (the machine lurching on under the letter is the lesson), only a little faster
+  // Steam City: a snap that missed is watched to its end (the lids dropping before the mouth, or the rim), only a little faster
   if (world.id === 'steam' && m0.tapped && doomed) rate = Math.min(rate, 1.6);
   if (rate < 0.5 && m0.grip === 0) {
     slowLeft -= dt;
@@ -1292,6 +1301,7 @@ const advance = (dt: number) => {
     const m = mail;
     const before = m.bounces;
     const clung = m.grip;
+    const yWas = m.y;
     const e = step(world, n, m, open);
     if (m.grip > 0 && clung === 0) {
       // it has caught the rail between hatches: a beat of suspense while the ring turns on under it
@@ -1318,12 +1328,21 @@ const advance = (dt: number) => {
       if (ahead.end.kind === 'in') tense = true;
       feel('flinch');
     }
-    if (world.id === 'steam' && !e && m.tapped && (BRAKE_HOLD[n] ?? 0) > 0 && m.s === m.t0 + (BRAKE_HOLD[n] ?? 0) + 1) {
-      // the boiler cannot hold it any longer: the machine lurches on and every lid drops
-      SFX.shut();
-      shake = 3;
-      burst(LEVER.x, LEVER.y - 10, 8, ['#ffffff', '#bfc2cc'], 80, -60, 0.4);
-      shout('IT RUNS!', LEVER.x, LEVER.y - 40, '#ffffff', false, 'THE BRAKE LET GO', 0.8);
+    if (world.id === 'steam' && !e) {
+      const taking = open.filter((o) => o).length;
+      // the blink is over: every lid drops with one clack
+      if (m.tapped && m.s === m.t0 + blinkOf(n, taking) + 1) SFX.clack();
+      // IN FRONT OF A SHUT BOX: the letter slides past its mouth, and that lid ticks (a chance just went by)
+      if (!lidsUp(n, m.s, m.t0, taking)) {
+        for (let i = 0; i < HOLES; i++) {
+          if (!open[i]) continue;
+          const q = boxAt(n, m.s, i);
+          if (yWas < q.y && m.y >= q.y && Math.abs(m.x - q.x) <= (i === 4 ? q.gape / 2 + 3 : q.shell / 2)) {
+            passAt[i] = time;
+            SFX.tick();
+          }
+        }
+      }
     }
     if (world.id === 'beat' && !e && firedBy(n, m) < 0) {
       // ON THE BEAT: the sleeve has just reached a speaker (the rules' own steps)
@@ -1468,7 +1487,18 @@ const drawMail = (m: Mail) => {
   c.scale(k, k);
   c.translate(-x, -y);
   if (world.id === 'steam') {
-    // GREY BOX: a plain letter with a dark edge, in front of everything; the brake does not touch it, so it is never drawn large
+    // GREY BOX: a plain letter with a dark edge, IN FRONT of the whole machine (the snap does not touch it, so it is
+    // never drawn large). The depth is shown: its shadow lies on whatever box it is sliding past.
+    mouthsNow().forEach((q, i) => {
+      const tall = i === 4 ? GRATE.deep : BODY;
+      if (x + 12 < q.x - q.shell / 2 || x - 4 > q.x + q.shell / 2 || y + 11 < q.y - 4 || y - 1 > q.y + tall) return;
+      c.save();
+      c.beginPath();
+      c.rect(q.x - q.shell / 2, q.y - 4, q.shell, tall + 4);
+      c.clip();
+      R(c, x - 4, y - 1, 16, 12, 'rgba(0,0,0,0.55)');
+      c.restore();
+    });
     R(c, x - 8, y - 6, 16, 12, '#0f0d13');
     R(c, x - 7, y - 5, 14, 10, '#fff6e0');
     R(c, x - 7, y - 5, 14, 1.5, '#ffffff');
@@ -1831,8 +1861,8 @@ const mouthsNow = (): Mouth[] => {
   const out: Mouth[] = [];
   const done = gapFull - gapLeft;
   for (let i = 0; i < HOLES; i++) {
-    // (the step a tap lands on is held for a beat: the brake is shown already on in it, as it will be from the next step)
-    if (mail) out.push(f.mouth(n, mail.tapped && mail.s === mail.t0 ? mail.s + 1 : mail.s, i, mail));
+    // (the step a tap lands on is held for a beat: the lids are shown already up in it, as they will be from the next step)
+    if (mail) out.push(f.mouth(n, mail.tapped && mail.s === mail.t0 ? mail.s + 1 : mail.s, i, mail, open));
     else out.push((GLIDE[world.id] ?? straight)(f.mouth(fieldFrom.n, fieldFrom.s + done, i), f.mouth(n, -gapLeft, i), ease(Math.min(1, done / Math.max(1, gapFull)))));
   }
   return out;
@@ -1841,17 +1871,36 @@ const mouthsNow = (): Mouth[] => {
 type FieldSays = { shut: string; hull: string; ground: string; away: string; full: string };
 const FIELD_SAYS: Partial<Record<WorldId, FieldSays>> = {
   atlantis: { shut: 'THAT ONE WAS FED', hull: 'ON THE SHELL', ground: 'ON THE SAND', away: 'INTO THE WEED', full: 'ALL FED!' },
-  // (hull and ground are said more exactly by steamPlace: the lid was down, the brake let go, the rim, the piston, between the boxes)
-  steam: { shut: 'THAT BOX WAS FULL', hull: 'THE LID WAS DOWN', ground: 'BETWEEN THE BOXES', away: 'LOST IN THE WORKS', full: 'ALL FIVE FULL!' },
+  // (said more exactly by steamPlace: the lid was down, the lid had dropped, the rim, the piston, the cobbles)
+  steam: { shut: 'THAT BOX WAS FULL', hull: 'ON THE RIM', ground: 'ON THE COBBLES', away: 'LOST IN THE WORKS', full: 'ALL FIVE FULL!' },
   // (said more exactly by beatLoss: the drain, a spent tap, the loose record, a rim, off the table)
   beat: { shut: 'THAT ONE WAS FULL', hull: 'ON THE RIM', ground: 'DOWN THE DRAIN', away: 'OFF THE TABLE', full: 'FULL BAND!' },
 };
-/** Steam City: where and why a letter was lost, in the place's own words */
-const steamPlace = (m: Mail, where: Miss): string => {
-  if (where === 'ground') return m.tapped ? 'BETWEEN THE BOXES' : 'ON THE COBBLES';
+/**
+ * Steam City's hindsight: was the snap too early or too late? Every tap step of this throw is looked up (the rules
+ * keep the table), and the delivering one nearest to the snap decides. Where one sooner and one later are as near,
+ * the snap fell between two boxes, and the one still ahead is the one that was missed: TOO EARLY.
+ */
+const snapHindsight = (): string => {
+  const at = taps[ix];
+  if (at === undefined || at < 0) return 'TAP TO SAVE IT';
+  const ends = endsOf(world, n, launchNow, open).ends;
+  for (let d = 1; d <= ends.length; d++) {
+    const later = ends[at + d]?.kind === 'in';
+    const sooner = !later && ends[at - d]?.kind === 'in';
+    if (!sooner && !later) continue;
+    const hair = d <= 12;
+    if (later) return hair ? 'A HAIR EARLY' : 'TOO EARLY';
+    return hair ? 'A HAIR LATE' : 'TOO LATE';
+  }
+  return '';
+};
+/** Steam City: where and why a letter was lost, in the place's own words (`tip` is the hindsight) */
+const steamPlace = (m: Mail, where: Miss, tip: string): string => {
   if (!m.tapped) return 'THE LID WAS DOWN';
-  if (!brakeOn(n, m.s, m.t0)) return 'THE BRAKE LET GO';
-  return m.knock === 3 && boxAt(n, machineClock(n, m.s, m.t0), 3).gape <= 0 ? 'THE PISTON WAS DOWN' : 'ON THE RIM';
+  // on the cobbles after a snap: the blink was over before the next mouth (too early), or there was no mouth left below (too late)
+  if (where === 'ground') return tip.endsWith('EARLY') ? 'THE LID HAD DROPPED' : 'ON THE COBBLES';
+  return m.knock === 3 && boxAt(n, m.s, 3).gape <= 0 ? 'THE PISTON WAS DOWN' : 'ON THE RIM';
 };
 /** the floor a lost letter ends on: the cobbles in Steam City, the drain in Beat City, the ground line everywhere else */
 const floorY = (): number => (world.id === 'steam' ? COBBLES : world.id === 'beat' ? DRAIN.y + 6 : GROUND);
@@ -1867,7 +1916,7 @@ const fieldLoss = (m: Mail, where: Miss) => {
     return;
   }
   const says = FIELD_SAYS[world.id] ?? PLAIN_SAYS;
-  const tip = phase === 'attract' ? '' : hindsight();
+  const tip = phase === 'attract' ? '' : world.id === 'steam' ? snapHindsight() : hindsight();
   let text = says.away;
   let sub = m.tapped ? tip : 'NO TAP';
   if (where === 'shut') {
@@ -1876,9 +1925,9 @@ const fieldLoss = (m: Mail, where: Miss) => {
     openFlash = time; // the ones that still take mail are pointed out
     if (m.knock >= 0 && m.knock < HOLES) knockAt[m.knock] = time;
   } else if (where === 'hull' || where === 'ground') {
-    const place = world.id === 'steam' ? steamPlace(m, where) : where === 'hull' ? says.hull : says.ground;
+    const place = world.id === 'steam' ? steamPlace(m, where, tip) : where === 'hull' ? says.hull : says.ground;
     text = tip && tip !== 'TAP TO SAVE IT' ? tip : place;
-    sub = text === place ? (world.id === 'steam' && !m.tapped ? 'NO BRAKE' : '') : place;
+    sub = text === place ? (world.id === 'steam' && !m.tapped ? 'NO SNAP' : '') : place;
     if (where === 'hull' && m.knock >= 0 && m.knock < HOLES) knockAt[m.knock] = time;
   }
   if (where === 'ground') {
@@ -1900,24 +1949,32 @@ const fieldLoss = (m: Mail, where: Miss) => {
 };
 
 /* ---------- STEAM CITY: the grey box (plain shapes over a flat dark ground; nothing is painted yet) ---------- */
-// Everything here is drawn from the rules' own numbers (boxAt, brakeOn, machineClock), so what is seen is what is
-// judged: a RUNNING box is dim with its lid down; a BRAKED box is bright with its lid sprung up and a pale bar on
-// its lip exactly as wide as the hopper; a FULL box is dark, and the letter falls past it.
+// Everything here is drawn from the rules' own numbers (boxAt, lidsUp, blinkOf), so what is seen is what is judged:
+// a box whose LID IS DOWN is dim, and its brass lid is exactly as wide as the hopper under it (the mouth is always
+// in sight); the letter slides past it IN FRONT, its shadow on the box, and the lid ticks. A SNAPPED box is bright,
+// its lid stood up at the back and a pale bar on its lip exactly as wide as the hopper. A FULL box is dark and sealed.
 
 const IRON = { edge: '#0f0d13', dark: '#2a2730', mid: '#45414c', light: '#6b6672', run: '#77727c', lit: '#e9e2d0', full: '#2b2830', brass: '#b98a3e', brassLight: '#e8b658' };
-/** the brake lever, with the gauge of how long the boiler can hold it: in the open band, clear of the columns the letters fall down */
-const LEVER = { x: 122, y: 384 };
+/** the boiler's gauge of the blink: in the open band, clear of the columns the letters fall down */
+const GAUGE = { x: 122, y: 384, w: 54 };
 /** the deck the train runs on (the pigeon's feet are 22 above it) */
 const VIADUCT = 152;
 /** how tall a box is drawn below its lip */
 const BODY = 22;
-/** the machine as it stands on screen: its own clock (stopped while the brake is on), and how much of the hold is left (1 = all of it) */
-const machineShown = (): { clock: number; on: boolean; k: number; left: number } => {
+/**
+ * The machine as it stands on screen: its clock (it never stops), whether the lids are up, how long the blink is
+ * for the letter in hand or in the air with the boxes that still take mail (`blink`, steps), and how much of it is
+ * left (1 = all of it).
+ */
+const machineShown = (): { clock: number; up: boolean; k: number; blink: number; quick: boolean; taking: number; left: number } => {
+  const taking = open.filter((o) => o).length;
+  const at = Math.min(n, LETTERS - 1);
+  const blink = blinkOf(at, taking);
+  const quick = taking > SNAP.few && blink < blinkOf(at, 0);
   const m = mail;
-  if (!m) return { clock: fieldFrom.s + (gapFull - gapLeft), on: false, k: fieldFrom.n, left: 1 };
-  const hold = BRAKE_HOLD[n] ?? 0;
-  const on = brakeOn(n, m.tapped && m.s === m.t0 ? m.s + 1 : m.s, m.t0);
-  return { clock: machineClock(n, m.s, m.t0), on, k: n, left: !m.tapped || hold === 0 ? 1 : on ? 1 - (m.s - m.t0) / hold : 0 };
+  if (!m) return { clock: fieldFrom.s + (gapFull - gapLeft), up: false, k: fieldFrom.n, blink, quick, taking, left: 1 };
+  const up = lidsUp(n, m.tapped && m.s === m.t0 ? m.s + 1 : m.s, m.t0, taking);
+  return { clock: m.s, up, k: n, blink, quick, taking, left: !m.tapped ? 1 : up ? 1 - (m.s - m.t0) / blink : 0 };
 };
 const bar = (x0: number, y0: number, x1: number, y1: number, col: string, wide: number) => {
   c.strokeStyle = col;
@@ -1961,37 +2018,58 @@ const drawTrain = () => {
   }
   c.globalAlpha = 1;
 };
-/** GREY BOX: one mailbox on its mover. `lit`: the gold lesson is pointing at it. */
-const steamBox = (q: Mouth, i: number, lit: boolean, hurry: boolean) => {
+/** GREY BOX: the lid of a hopper `gape` wide whose middle is at x and whose lip is at y: down (and ticking as the letter slides past), or stood up at the back */
+const steamLid = (x: number, y: number, gape: number, up: boolean, dark: boolean, i: number) => {
+  const g = gape / 2;
+  if (up) {
+    const fresh = time - tapClock < 0.1;
+    R(c, x + g - 1, y - 21, 7, 22, IRON.edge);
+    R(c, x + g, y - 20, 5, 20, fresh ? '#ffffff' : IRON.brassLight);
+    R(c, x + g, y - 20, 5, 2, '#ffffff');
+    return;
+  }
+  const tick = time - (passAt[i] ?? -9);
+  const lift = tick < 0.18 ? 2 + Math.round(Math.sin(tick * 90)) : 0;
+  R(c, x - g - 1, y - 4 - lift, gape + 2, 6, IRON.edge);
+  R(c, x - g, y - 3 - lift, gape, 4, dark ? IRON.dark : tick < 0.18 ? '#ffffff' : IRON.brass);
+  if (!dark) R(c, x - g, y - 3 - lift, gape, 1.5, IRON.brassLight);
+  if (!dark) R(c, x - 2, y - 6 - lift, 4, 3, IRON.brass);
+};
+/** GREY BOX: one mailbox on its mover. `lit`: a snap now would deliver into it (the lesson); `due`: the letter's column is about to reach its mouth (the lesson). */
+const steamBox = (q: Mouth, i: number, lit: boolean, due: boolean, hurry: boolean) => {
   const full = !!doorShut[i];
-  const up = !full && q.gape > 0;
+  const up = !full && q.live;
   const jolt = time - (knockAt[i] ?? -9) < 0.25 ? Math.sin((time - (knockAt[i] ?? 0)) * 70) * 2 : 0;
   const x0 = q.x - q.shell / 2 + jolt;
   const y0 = q.y;
+  const passed = time - (passAt[i] ?? -9) < 0.18;
   c.globalAlpha = full ? 0.6 : 1;
   R(c, x0 - 1, y0 - 1, q.shell + 2, BODY + 2, IRON.edge);
-  R(c, x0, y0, q.shell, BODY, full ? IRON.full : up ? IRON.lit : IRON.run);
+  R(c, x0, y0, q.shell, BODY, full ? IRON.full : up ? IRON.lit : passed ? '#9a95a0' : IRON.run);
   R(c, x0 + 8, y0 + 11, q.shell - 16, 3, full ? IRON.edge : up ? '#8f8674' : IRON.dark);
-  if (up) {
+  if (up && q.gape > 0) {
     const g = q.gape / 2;
     // the hopper: dark inside, and the pale bar on its lip is exactly what takes mail
     R(c, q.x - g + jolt, y0, q.gape, 7, '#0a090d');
     R(c, q.x - g + jolt, y0 - 2, q.gape, 2.5, hurry ? PAL.redLight : time - tapClock < 0.25 ? '#ffffff' : '#fff3c4');
     R(c, q.x - g + jolt, y0 - 2, 1.5, 4, '#ffffff');
     R(c, q.x + g - 1.5 + jolt, y0 - 2, 1.5, 4, '#ffffff');
-    // the lid, sprung up at the back
-    R(c, x0 + q.shell - 2, y0 - 16, 5, 17, IRON.edge);
-    R(c, x0 + q.shell - 1, y0 - 15, 3, 15, IRON.brassLight);
-  } else {
-    // the lid is down
-    R(c, x0 - 2, y0 - 3, q.shell + 4, 5, IRON.edge);
-    R(c, x0 - 1, y0 - 2, q.shell + 2, 3, full ? IRON.dark : IRON.brass);
-    if (full) {
-      disc(Math.round(q.x), Math.round(y0 + 12), 4, PAL.red);
-      disc(Math.round(q.x), Math.round(y0 + 12), 2, IRON.full);
-    }
+  }
+  // (the piston's box, down in its cylinder, springs its lid like the others, and its hopper is still out of reach)
+  steamLid(q.x + jolt, y0, BOX_GAPE[Math.min(n, LETTERS - 1)] ?? 28, up, full, i);
+  if (full) {
+    disc(Math.round(q.x), Math.round(y0 + 12), 4, PAL.red);
+    disc(Math.round(q.x), Math.round(y0 + 12), 2, IRON.full);
   }
   c.globalAlpha = 1;
+  if (up && time - tapClock < 0.1) {
+    // the snap is seen: for a few frames every sprung box is framed in white
+    R(c, x0 - 3, y0 - 3, q.shell + 6, 2, '#ffffff');
+    R(c, x0 - 3, y0 + BODY + 1, q.shell + 6, 2, '#ffffff');
+    R(c, x0 - 3, y0 - 3, 2, BODY + 6, '#ffffff');
+    R(c, x0 + q.shell + 1, y0 - 3, 2, BODY + 6, '#ffffff');
+  }
+  if (due && !full) ring(q.x, y0 + 8, 27 + Math.sin(time * 10) * 2, lit ? '#ffffff' : GOLD, lit ? 3 : 2);
   if (lit && !full) {
     const col = Math.floor(time * 12) % 2 ? '#ffffff' : GOLD;
     R(c, x0 - 5, y0 - 8, q.shell + 10, 2.5, col);
@@ -2001,11 +2079,11 @@ const steamBox = (q: Mouth, i: number, lit: boolean, hurry: boolean) => {
   }
   if (time - (knockAt[i] ?? -9) < 0.3) ring(q.x, y0 + 8, 25, PAL.redLight, 2.5);
 };
-/** GREY BOX: the whole machine. Two belts, the gear arm, the piston, the pit and its grate, five boxes, the brake lever and its gauge. */
+/** GREY BOX: the whole machine. Two belts, the gear arm, the piston, the pit and its grate, five boxes, the gauge of the blink. */
 const drawMachine = (list: Mouth[], lit: number) => {
   const sh = machineShown();
   const spin = sh.clock * STEP * (MACHINE_RUN[sh.k] ?? 1);
-  const hurry = sh.on && sh.left < 0.22 && Math.floor(time * 18) % 2 === 0;
+  const hurry = sh.up && sh.left < 0.3 && Math.floor(time * 18) % 2 === 0;
   const b0 = list[0];
   const b1 = list[1];
   const b2 = list[2];
@@ -2055,7 +2133,7 @@ const drawMachine = (list: Mouth[], lit: number) => {
   R(c, PISTON.x - 3, b3.y + BODY + 3, 6, Math.max(0, cyl - b3.y - BODY - 3), IRON.light);
   R(c, PISTON.x - 22, b3.y + BODY, 44, 4, IRON.edge);
   R(c, PISTON.x - 21, b3.y + BODY + 1, 42, 2, IRON.light);
-  // (a box whose lip is below the sleeve's rim takes nothing: its lid stays down even under the brake)
+  // (a box whose lip is below the sleeve's rim takes nothing, even with its lid sprung)
   for (const dx of [-25, 22]) R(c, PISTON.x + dx, PISTON.clear + 2, 3, cyl - PISTON.clear - 2, IRON.dark);
   R(c, PISTON.x - 28, PISTON.clear, 8, 3, IRON.light);
   R(c, PISTON.x + 20, PISTON.clear, 8, 3, IRON.light);
@@ -2063,7 +2141,7 @@ const drawMachine = (list: Mouth[], lit: number) => {
   const px0 = GRATE.mid - GRATE.reach - 22;
   const px1 = GRATE.mid + GRATE.reach + 22;
   const pitFull = !!doorShut[4];
-  const pitUp = !pitFull && b4.gape > 0;
+  const pitUp = !pitFull && b4.live;
   R(c, px0 - 3, GRATE.y, 3, COBBLES - GRATE.y, IRON.dark);
   R(c, px1, GRATE.y, 3, COBBLES - GRATE.y, IRON.dark);
   c.globalAlpha = pitFull ? 0.6 : 1;
@@ -2087,13 +2165,14 @@ const drawMachine = (list: Mouth[], lit: number) => {
     R(c, hx, GRATE.y - 3, hole, 2.5, hurry ? PAL.redLight : time - tapClock < 0.25 ? '#ffffff' : '#fff3c4');
     R(c, hx, GRATE.y - 3, 1.5, 4, '#ffffff');
     R(c, hx + hole - 1.5, GRATE.y - 3, 1.5, 4, '#ffffff');
-    R(c, hx + hole - 1, GRATE.y - 15, 5, 15, IRON.edge);
-    R(c, hx + hole, GRATE.y - 14, 3, 13, IRON.brassLight);
-  } else {
-    // the hole's own lid is down
-    R(c, hx - 1, GRATE.y - 3, hole + 2, 5, IRON.edge);
-    R(c, hx, GRATE.y - 2, hole, 3, IRON.brass);
   }
+  // (the hole's own lid: down over it and ticking as a letter slides past, or stood up beside it)
+  if (!pitFull) steamLid(hx + hole / 2, GRATE.y, hole, pitUp, false, 4);
+  if (pitUp && time - tapClock < 0.1) {
+    R(c, hx - 3, GRATE.y - 5, hole + 6, 2, '#ffffff');
+    R(c, hx - 3, GRATE.y + GRATE.deep + 2, hole + 6, 2, '#ffffff');
+  }
+  if (dueNow === 4 && !pitFull) ring(hx + hole / 2, GRATE.y + 4, 24 + Math.sin(time * 10) * 2, lit === 4 ? '#ffffff' : GOLD, lit === 4 ? 3 : 2);
   if (lit === 4 && !pitFull) {
     const col = Math.floor(time * 12) % 2 ? '#ffffff' : GOLD;
     R(c, hx - 4, GRATE.y - 8, hole + 8, 2.5, col);
@@ -2101,39 +2180,64 @@ const drawMachine = (list: Mouth[], lit: number) => {
   }
   if (time - (knockAt[4] ?? -9) < 0.3) ring(b4.x, GRATE.y + 4, 22, PAL.redLight, 2.5);
   // the four boxes that ride a mover
-  steamBox(b0, 0, lit === 0, hurry);
-  steamBox(b1, 1, lit === 1, hurry);
-  steamBox(b2, 2, lit === 2, hurry);
-  steamBox(b3, 3, lit === 3, hurry);
-  // THE BRAKE LEVER: back while the machine runs, thrown forward and red while the brake is on
-  const a = sh.on ? 0.8 : -0.8;
-  const tx = LEVER.x + Math.sin(a) * 28;
-  const ty = LEVER.y - Math.cos(a) * 28;
-  R(c, LEVER.x - 16, LEVER.y - 1, 32, 8, IRON.edge);
-  R(c, LEVER.x - 15, LEVER.y, 30, 6, IRON.mid);
-  bar(LEVER.x, LEVER.y + 2, tx, ty, IRON.edge, 8);
-  bar(LEVER.x, LEVER.y + 2, tx, ty, sh.on ? PAL.red : IRON.light, 4);
-  disc(Math.round(tx), Math.round(ty), 6, IRON.edge);
-  disc(Math.round(tx), Math.round(ty), 4, sh.on ? PAL.redLight : IRON.lit);
-  if (sh.on) {
-    for (let q = 0; q < 3; q++) {
-      const u = (time * 1.6 + q / 3) % 1;
-      c.globalAlpha = 0.5 * (1 - u);
-      disc(Math.round(LEVER.x - 10 + q * 10), Math.round(LEVER.y - 6 - u * 30), 3 + Math.round(u * 3), '#e6e6ea');
-    }
-    c.globalAlpha = 1;
+  steamBox(b0, 0, lit === 0, dueNow === 0, hurry);
+  steamBox(b1, 1, lit === 1, dueNow === 1, hurry);
+  steamBox(b2, 2, lit === 2, dueNow === 2, hurry);
+  steamBox(b3, 3, lit === 3, dueNow === 3, hurry);
+  // THE GAUGE OF THE BLINK: how long the lids will stay up for a snap made now. The boiler has four or five lids to
+  // spring: a QUICK blink; three or fewer: a SLOW one. It moves the moment a box fills, and drains during the blink.
+  // This states a rule of the place and forecasts nothing, so it stays for all ten letters.
+  const gx = GAUGE.x - GAUGE.w / 2;
+  const longest = SNAP.slow[0] ?? 54;
+  const whole = Math.round((GAUGE.w * sh.blink) / longest);
+  text7(c, 'BLINK', GAUGE.x, GAUGE.y - 26, IRON.light, 2, 'center');
+  // five lamps: one for every lid the boiler still has to spring
+  for (let i = 0; i < HOLES; i++) {
+    const lamp = i < sh.taking;
+    // (the fourth and fifth stand apart: with either of them lit the blink is the quick one)
+    const lx = gx + 1 + i * 10 + (i > SNAP.few - 1 ? 4 : 0);
+    R(c, lx, GAUGE.y - 11, 8, 6, IRON.edge);
+    R(c, lx + 1, GAUGE.y - 10, 6, 4, !lamp ? IRON.dark : sh.quick ? PAL.redLight : IRON.brassLight);
   }
-  // the gauge: how long the boiler can still hold the brake. Full and still through the lesson; from letter 5 it drains while the brake is on.
-  R(c, LEVER.x - 28, LEVER.y + 11, 56, 10, IRON.edge);
-  R(c, LEVER.x - 27, LEVER.y + 12, 54, 8, IRON.dark);
-  R(c, LEVER.x - 27, LEVER.y + 12, Math.round(54 * Math.max(0, Math.min(1, sh.left))), 8, sh.left < 0.22 ? PAL.redLight : sh.on ? '#fff3c4' : IRON.light);
-  text7(c, 'BRAKE', LEVER.x, LEVER.y + 26, sh.on ? '#ffffff' : IRON.light, 2, 'center');
+  R(c, gx + 1 + SNAP.few * 10 + 1, GAUGE.y - 12, 1, 8, IRON.light);
+  R(c, gx - 1, GAUGE.y - 1, GAUGE.w + 2, 11, IRON.edge);
+  R(c, gx, GAUGE.y, GAUGE.w, 9, IRON.dark);
+  R(c, gx, GAUGE.y, whole, 9, IRON.mid);
+  R(c, gx, GAUGE.y, Math.round(whole * Math.max(0, Math.min(1, sh.left))), 9, sh.up ? '#ffffff' : sh.quick ? PAL.redLight : '#fff3c4');
+  R(c, gx + whole - 1, GAUGE.y - 2, 2, 13, '#ffffff');
+  const moved = time - gaugeAt < 0.9 && Math.floor(time * 10) % 2 === 0;
+  text7(c, sh.quick ? 'QUICK' : 'SLOW', GAUGE.x, GAUGE.y + 15, moved ? '#ffffff' : sh.quick ? PAL.redLight : '#fff3c4', 2, 'center');
+  text7(c, `${(sh.blink * STEP).toFixed(2)} S`, GAUGE.x, GAUGE.y + 32, IRON.light, 1, 'center');
+  if (sh.blink !== gaugeWas) {
+    if (gaugeWas > 0) gaugeAt = time;
+    gaugeWas = sh.blink;
+  }
+};
+let gaugeWas = 0; // the blink the gauge last showed (steps), and when it last moved
+let gaugeAt = -9;
+/** Steam City: the boxes (still taking mail) whose hoppers the untouched letter's column will cross from here on, in the order it reaches them */
+const snapAhead = (from: Mail): number[] => {
+  const out: number[] = [];
+  const f = field();
+  if (!f) return out;
+  const g: Mail = { ...from };
+  while (g.y < COBBLES && g.s < from.s + 900) {
+    const yWas = g.y;
+    f.move(n, g);
+    g.s++;
+    for (let i = 0; i < HOLES; i++) {
+      if (!open[i]) continue;
+      const q = boxAt(n, g.s, i);
+      if (q.gape > 0 && yWas < q.y && g.y >= q.y && Math.abs(g.x - q.x) <= q.gape / 2) out.push(i);
+    }
+  }
+  return out;
 };
 /**
- * THE LESSON OF THE BRAKE (letters 1 and 2 only, with the gold line down the letter's column): the box that will be
- * under the letter if the brake is pulled NOW, shown as it would stand: its hopper's lip in gold, where it is.
+ * THE LESSON OF THE SNAP (letters 1 and 2 only, with the gold line down the letter's column): the box a snap made
+ * NOW would deliver into, its hopper's lip in gold where it stands, and an arrow over it.
  */
-const drawBrakeLesson = (m: Mail, hole: number) => {
+const drawSnapLesson = (m: Mail, hole: number) => {
   if (m.tapped) return;
   const q = boxAt(n, m.s, hole);
   const g = BOX_GAPE[n] ?? 28;
@@ -3308,13 +3412,16 @@ const draw = () => {
   const fireLesson = world.id === 'beat' && !!m && !m.tapped;
   const showLit = taught && direct ? litNow : -1;
   goldNow = showLit;
+  // STEAM CITY, the lesson: the box whose mouth the letter's column reaches next is ringed
+  dueNow = world.id === 'steam' && taught && m && !m.tapped ? (snapAhead(m)[0] ?? -1) : -1;
   if (world.id === 'orbit') drawRing(showLit);
   else if (field()) drawField(showLit);
   else drawTower(showLit);
   drawFish();
 
   if (grey && m) {
-    dots(grey.pts, k.path, 3, 0.6);
+    // (Steam City, the lesson: this is the column the letter falls down, in gold)
+    dots(grey.pts, world.id === 'steam' ? GOLD : k.path, 3, world.id === 'steam' ? 0.75 : 0.6);
     const gx = Math.max(12, Math.min(VW - 12, grey.x));
     const gy = Math.max(60, Math.min(world.id === 'orbit' ? VH - 20 : floorY() - 2, grey.y));
     if (grey.end.kind === 'miss' && grey.end.where === 'eaten') fishGhost(grey.s);
@@ -3349,7 +3456,7 @@ const draw = () => {
         ring(gold.x, gold.y, 7 + Math.sin(time * 16) * 1.5, '#ffffff', 2);
         ring(gold.x, gold.y, 3, GOLD, 2);
       }
-      if (gold.end.kind === 'in' && world.id === 'steam') drawBrakeLesson(m, gold.end.hole);
+      if (gold.end.kind === 'in' && world.id === 'steam') drawSnapLesson(m, gold.end.hole);
       else if (gold.end.kind === 'in' && world.id !== 'beat') drawLead(m, gold.end.hole, gold);
     } else if (m.tapped) dots(gold.pts, '#ffffff', 3, 0.5);
     else if (canHelp) dots(gold.pts, GOLD, 2, 0.35);
@@ -3672,6 +3779,7 @@ Object.assign(window, {
       first: firstDay >= 0 && playDay === firstDay, warming: warming(), warmedUp: warmedUp(), warmDone, feed: inFeed(), standalone: STANDALONE, storeKind: store.kind, acts: cardActs(), labels: cardActs().map((a, i) => actLabel(a, i === 0)), grip: mail ? mail.grip : 0, iris: irisShown, half: ringHalf(n), caption: time - caption.t0 < 1.7 ? caption.text : '', notice: time - notice.t0 < 1.5 ? notice.text : '', sub: time - word.t0 < word.life ? word.sub : '',
       taps: taps.slice(), tense, slowLeft, slowUsed, endStep, trace: trace ? { ok: trace.ok, age: time - trace.t0, points: trace.pts.length / 2 } : null, why, gapLeft, gapFull, cardAt, doneAt, stage: stageOf(Math.min(n, LETTERS - 1)), mouths: mouthShown.map((m) => +(m[1] - m[0]).toFixed(1)), openFlash: time - openFlash < 0.55,
       beat: world.id === 'beat' && mail ? { has: holderNow(), fired: firedBy(n, mail), bumps: bumpsOf(n, mail), launch: launchNow.vx, count: launchNow.vy } : null,
+      snap: world.id === 'steam' ? { ...machineShown(), due: dueNow, ahead: mail && !mail.tapped ? snapAhead(mail) : [], passed: passAt.map((t) => +(time - t).toFixed(2)) } : null,
       trial: trial ?? '', mouths5: mouthsNow().map((q) => ({ x: +q.x.toFixed(1), y: q.y, live: q.live, gape: q.gape })),
       ring: ringShown, x: mail ? mail.x : -1, y: mail ? mail.y : -1, lit5: doorShut.map((d) => (d ? 1 : 0)).join(''), fullFor: time - fullAt,
       fish: world.id === 'sea' ? fishAt(n, mail ? mail.s : 0) : null, fishShown, ate: time - ateAt < 0.9, shutter: world.id === 'earth' ? shutterAt(n, mail ? mail.s : 0, open) : null, mag: mail ? mail.mag : -1,
