@@ -163,6 +163,12 @@ export const STAMPS: Record<WorldId, Stamp> = {
     note: 'MADE UP: A SORTING HALL THAT IS ONE GREAT MACHINE.',
     claim: 'fiction',
   },
+  beat: {
+    name: 'ON THE BEAT', place: 'BEAT CITY',
+    story: 'A DEMO RECORD FOR A BAND THAT IS NOT FAMOUS YET.',
+    note: 'MADE UP: A YARD WHERE THE SPEAKERS PASS THE POST.',
+    claim: 'fiction',
+  },
 };
 /** a stamp is earned with the map's first postmark (four letters in) */
 export const stampEarned = (s: { postmarks: number }): boolean => s.postmarks >= 1;

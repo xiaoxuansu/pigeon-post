@@ -1,7 +1,7 @@
 // Pigeon Post, the rescue game, playable: the pigeon throws by itself; one tap rescues the letter in the air.
 // Ten letters a level, five pigeonholes that shut as they fill, one level per map. All rules live in
 // ../game/rescue.ts and time is counted in whole steps there; this page only decides how fast steps are shown.
-import { ARM, BELT_LOW, BELT_UP, BOX, BOX_GAPE, BRAKE_HOLD, BRAZIER, BUILT, COBBLES, FIELDS, FILE, FISH, GRATE, MACHINE_RUN, PISTON, boxAt, brakeOn, machineClock, GOLD_PERFECTS, GROUND, HOLES, LETTERS, MAGNET, RACK, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, TAUGHT, VH, VW, WORLDS, emptyScore, fishAt, flight, gustAt, hatchAngle, hatchNear, holeTop, magnetAt, mailOf, morayAt, mouthOf, ringAt, ringHalf, ringRate, shutterAt, slotOf, stageOf, startOf, step, tally, tap, throwFor, tideAt } from '../game/rescue';
+import { ARM, BEAT_STEPS, BELT_LOW, BELT_UP, BOX, BOX_GAPE, BRAKE_HOLD, BRAZIER, BUILT, COBBLES, DRAIN, FIELDS, LEDGE, LOOSE, SPEAKERS, TABLE, bumpsOf, firedBy, looseAt, rallyAt, FILE, FISH, GRATE, MACHINE_RUN, PISTON, boxAt, brakeOn, machineClock, GOLD_PERFECTS, GROUND, HOLES, LETTERS, MAGNET, RACK, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, TAUGHT, VH, VW, WORLDS, emptyScore, fishAt, flight, gustAt, hatchAngle, hatchNear, holeTop, magnetAt, mailOf, morayAt, mouthOf, ringAt, ringHalf, ringRate, shutterAt, slotOf, stageOf, startOf, step, tally, tap, throwFor, tideAt } from '../game/rescue';
 import type { End, Field, Fish, Launch, Mail, Miss, Mouth, Score, World, WorldId } from '../game/rescue';
 import { PAL, R, hash, unitContext } from './art/base';
 import type { Ctx } from './art/base';
@@ -56,6 +56,8 @@ const SKIN: Record<WorldId, Skin> = {
   atlantis: { sky: ['#1c6f86', '#19667c', '#175c72', '#145268', '#12495e', '#103f54', '#0e364a', '#0c2d40'], ground: '#9fb09a', top: '#c9d6b8', wood: '#5f7f88', woodDark: '#2a4650', streak: '#bfeef2', path: '#d5e6ee' },
   // a flat dark ground for the grey box: nothing is painted yet
   steam: { sky: ['#17151c', '#18161d', '#19171e', '#1a181f', '#1b1920', '#1c1a21', '#1d1b22', '#1e1c23'], ground: '#3a3438', top: '#57504f', wood: '#8a6a3a', woodDark: '#4a3a24', streak: '#f1e6cf', path: '#f1e6cf' },
+  // the same for Beat City: a flat night yard
+  beat: { sky: ['#12121c', '#13131d', '#14141e', '#15151f', '#161620', '#171721', '#181822', '#191923'], ground: '#2c2c3a', top: '#4a4a5e', wood: '#6a5a8a', woodDark: '#3a3050', streak: '#fff1b8', path: '#fff1b8' },
 };
 const DARK = 'rgba(20,16,28,0.8)';
 const GOLD = PAL.gold;
@@ -120,6 +122,8 @@ const SFX = {
     else if (id === 'sea' || id === 'atlantis') { tone(300, 0.08, 'sine', 0.14, 500); tone(700, 0.22, 'sine', 0.12, 500, 0.06); }
     else if (id === 'moon') { hiss(0.25, 0.22, 800); tone(120, 0.22, 'sawtooth', 0.1, 80); }
     else if (id === 'steam') { hiss(0.34, 0.26, 1800); tone(180, 0.09, 'square', 0.14, -90); tone(96, 0.16, 'triangle', 0.14, -30, 0.05); }
+    // the bass kick
+    else if (id === 'beat') { tone(58, 0.24, 'sine', 0.3, -24); tone(116, 0.07, 'triangle', 0.14, -60); hiss(0.04, 0.12, 500); }
     else { tone(90, 0.3, 'sawtooth', 0.09, 60); tone(660, 0.3, 'sine', 0.08, -300); }
     buzz(12);
   },
@@ -472,6 +476,14 @@ const doTap = () => {
   tappedEver = true;
   tapClock = time;
   if (phase === 'attract') phase = 'play';
+  if (world.id === 'beat' && firedBy(n, m) < 0) {
+    // BEAT CITY: a kick before any speaker has the sleeve moves nothing, and the one tap is spent: a dull thud and a word
+    SFX.no();
+    shake = 2;
+    feel('flinch');
+    shout('TOO SOON', Math.max(70, m.x + 30), m.y - 30, '#ffffff', false, 'NO SPEAKER HAS IT YET');
+    return;
+  }
   SFX.tap(world.id);
   freeze = 0.07;
   shake = 3;
@@ -480,6 +492,14 @@ const doTap = () => {
     // the brake is the machine's: steam bursts from the lever and the stack, and the letter is left alone
     burst(LEVER.x, LEVER.y - 14, 18, ['#ffffff', '#e6e6ea', '#bfc2cc'], 150, -120, 0.6);
     burst(courier.x + 12, courier.y - 2, 10, ['#ffffff', '#e6e6ea'], 90, -140, 0.6);
+  } else if (world.id === 'beat') {
+    // the speaker that has it fires: its cone thumps, and the sleeve leaves the table
+    const k = firedBy(n, m);
+    const sp = SPEAKERS[k];
+    conePulse[k] = time;
+    shake = 4;
+    if (sp) burst(sp.x, sp.y, 12, [SPEAKER_COL[k] ?? '#ffffff', '#ffffff'], 150, 0, 0.4);
+    burst(m.x, m.y, 10, ['#ffffff', SPEAKER_COL[k] ?? '#ffffff'], 110, 0, 0.4);
   } else burst(m.x, m.y, 14, cols, 130, wet() ? -80 : 80, 0.45);
   // the word stands beside the path, behind the letter: the rescue itself is the big thing on screen now
   shout(world.tapWord, m.x - 64, m.y + 30, '#ffffff');
@@ -785,6 +805,7 @@ const resolve = (e: End) => {
     nWas = n;
     n = slotOf(ix, t.flushed);
     if (world.id === 'orbit' && ringHalf(n) < ringHalf(nWas)) notice = { text: 'THE HATCHES NARROW', t0: time };
+    if (world.id === 'beat' && looseAt(n, 0) && !looseAt(nWas, 0)) notice = { text: 'A LOOSE RECORD ROLLS', t0: time };
     if (world.id === 'moon' && stageOf(n) !== stageOf(nWas)) notice = { text: stageOf(n) > stageOf(nWas) ? 'THE RINGS NARROW' : 'THE RINGS OPEN WIDE', t0: time };
     gapLeft = gapFull = wait;
     throwFor(world, n, open, seed); // worked out during the pause, so the throw itself costs nothing
@@ -891,12 +912,16 @@ const SHEET = { x: 10, y: 58, w: VW - 20, h: 574 };
 const ALBUM_CLOSE: Box = { x: SHEET.x + SHEET.w - 82, y: SHEET.y + 8, w: 72, h: 30 };
 /** a trial map (one with no day of its own yet) has a strip of its own above the four mounts, with its PLAY; the mounts then stand lower */
 /** (two or more trial maps stand side by side as small mounts: the place, then TRIAL and its PLAY) */
-const TRIAL_ROWS = Math.ceil(TRIALS.length / 2);
+/** (three stand three abreast in the same row, narrower, so the four mounts and the story under them keep their place) */
+const TRIAL_COLS = TRIALS.length > 2 ? 3 : 2;
+const TRIAL_W = TRIAL_COLS === 3 ? 104 : 158;
+const TRIAL_ROWS = Math.ceil(TRIALS.length / TRIAL_COLS);
 const TRIAL_H = TRIALS.length > 1 ? 46 : 32;
-const trialBox = (i: number): Box => (TRIALS.length > 1 ? { x: SHEET.x + 8 + (i % 2) * 162, y: SHEET.y + 78 + Math.floor(i / 2) * (TRIAL_H + 4), w: 158, h: TRIAL_H } : { x: SHEET.x + 8, y: SHEET.y + 78, w: SHEET.w - 16, h: TRIAL_H });
+const trialBox = (i: number): Box => (TRIALS.length > 1 ? { x: SHEET.x + 8 + (i % TRIAL_COLS) * (TRIAL_W + 4), y: SHEET.y + 78 + Math.floor(i / TRIAL_COLS) * (TRIAL_H + 4), w: TRIAL_W, h: TRIAL_H } : { x: SHEET.x + 8, y: SHEET.y + 78, w: SHEET.w - 16, h: TRIAL_H });
 const trialPlay = (i: number): Box => {
   const b = trialBox(i);
-  return TRIALS.length > 1 ? { x: b.x + b.w - 6 - 80, y: b.y + 20, w: 80, h: 23 } : { x: b.x + b.w - 86, y: b.y + 2, w: 84, h: 28 };
+  const w = TRIAL_COLS === 3 ? 62 : 80;
+  return TRIALS.length > 1 ? { x: b.x + b.w - 5 - w, y: b.y + 20, w, h: 23 } : { x: b.x + b.w - 86, y: b.y + 2, w: 84, h: 28 };
 };
 const GRID_TOP = SHEET.y + 80 + TRIAL_ROWS * (TRIAL_H + 4);
 const mountBox = (i: number): Box => ({ x: SHEET.x + 8 + (i % 2) * 162, y: GRID_TOP + Math.floor(i / 2) * 192, w: 158, h: 188 });
@@ -1300,6 +1325,11 @@ const advance = (dt: number) => {
       burst(LEVER.x, LEVER.y - 10, 8, ['#ffffff', '#bfc2cc'], 80, -60, 0.4);
       shout('IT RUNS!', LEVER.x, LEVER.y - 40, '#ffffff', false, 'THE BRAKE LET GO', 0.8);
     }
+    if (world.id === 'beat' && !e && firedBy(n, m) < 0) {
+      // ON THE BEAT: the sleeve has just reached a speaker (the rules' own steps)
+      const [b1, b2] = bumpsOf(n, m);
+      if (m.s === b1 || m.s === b2) bump(rallyAt(n, m, m.s).has);
+    }
     if (m.s % 3 === 0) trail.push({ x: m.x, y: m.y, tapped: m.tapped });
     if (world.id === 'earth' && !e && shutterAt(n, m.s, open).at >= 0 && shutterAt(n, m.s - 1, open).at < 0) SFX.clack();
     if (e) resolve(e);
@@ -1424,7 +1454,15 @@ const drawMail = (m: Mail) => {
     c.setLineDash([]);
   }
   // THE RESCUE IS THE BIG THING ON SCREEN: once tapped, the letter and what carries it are drawn large about the letter itself
-  const k = m.tapped && world.id !== 'steam' ? rescueScale() : 1;
+  // (Beat City: only a FIRED sleeve is in the air; a spent tap leaves it on the table, life size)
+  const fired = world.id === 'beat' && firedBy(n, m) >= 0;
+  const k = world.id === 'beat' ? (fired ? rescueScale() * 0.8 : 1) : m.tapped && world.id !== 'steam' ? rescueScale() : 1;
+  if (fired) {
+    // its shadow stays on the table, on the rules' own path: the sleeve is seen to fly over the speakers
+    c.globalAlpha = 0.4;
+    R(c, x - 4, y + 5, 14, 12, '#000000');
+    c.globalAlpha = 1;
+  }
   c.save();
   c.translate(x, y);
   c.scale(k, k);
@@ -1435,6 +1473,8 @@ const drawMail = (m: Mail) => {
     R(c, x - 7, y - 5, 14, 10, '#fff6e0');
     R(c, x - 7, y - 5, 14, 1.5, '#ffffff');
     R(c, x - 2, y - 1.5, 4, 3, PAL.red);
+  } else if (world.id === 'beat') {
+    drawSleeve(m);
   } else if (world.id === 'earth') {
     if (m.tapped) paintUmbrella(x, y);
     paintLetter(c, x, y, m.tapped ? Math.sin(time * 3) * 0.2 : t * 12);
@@ -1803,6 +1843,8 @@ const FIELD_SAYS: Partial<Record<WorldId, FieldSays>> = {
   atlantis: { shut: 'THAT ONE WAS FED', hull: 'ON THE SHELL', ground: 'ON THE SAND', away: 'INTO THE WEED', full: 'ALL FED!' },
   // (hull and ground are said more exactly by steamPlace: the lid was down, the brake let go, the rim, the piston, between the boxes)
   steam: { shut: 'THAT BOX WAS FULL', hull: 'THE LID WAS DOWN', ground: 'BETWEEN THE BOXES', away: 'LOST IN THE WORKS', full: 'ALL FIVE FULL!' },
+  // (said more exactly by beatLoss: the drain, a spent tap, the loose record, a rim, off the table)
+  beat: { shut: 'THAT ONE WAS FULL', hull: 'ON THE RIM', ground: 'DOWN THE DRAIN', away: 'OFF THE TABLE', full: 'FULL BAND!' },
 };
 /** Steam City: where and why a letter was lost, in the place's own words */
 const steamPlace = (m: Mail, where: Miss): string => {
@@ -1811,8 +1853,8 @@ const steamPlace = (m: Mail, where: Miss): string => {
   if (!brakeOn(n, m.s, m.t0)) return 'THE BRAKE LET GO';
   return m.knock === 3 && boxAt(n, machineClock(n, m.s, m.t0), 3).gape <= 0 ? 'THE PISTON WAS DOWN' : 'ON THE RIM';
 };
-/** the floor a lost letter ends on: the cobbles in Steam City, the ground line everywhere else */
-const floorY = (): number => (world.id === 'steam' ? COBBLES : GROUND);
+/** the floor a lost letter ends on: the cobbles in Steam City, the drain in Beat City, the ground line everywhere else */
+const floorY = (): number => (world.id === 'steam' ? COBBLES : world.id === 'beat' ? DRAIN.y + 6 : GROUND);
 const PLAIN_SAYS: FieldSays = { shut: 'THAT ONE WAS SHUT', hull: 'ON THE RIM', ground: 'ON THE GROUND', away: 'GONE', full: 'ALL FIVE!' };
 /**
  * A letter is lost on a map of free targets: one line says why. Where the tap itself was the fault the big word is
@@ -1820,6 +1862,10 @@ const PLAIN_SAYS: FieldSays = { shut: 'THAT ONE WAS SHUT', hull: 'ON THE RIM', g
  * letter is gone) and the line under it is where it ended.
  */
 const fieldLoss = (m: Mail, where: Miss) => {
+  if (world.id === 'beat') {
+    beatLoss(m, where);
+    return;
+  }
   const says = FIELD_SAYS[world.id] ?? PLAIN_SAYS;
   const tip = phase === 'attract' ? '' : hindsight();
   let text = says.away;
@@ -2236,6 +2282,258 @@ const greyMouth = (q: Mouth, i: number, isOpen: boolean, lit: boolean) => {
   if (time - (knockAt[i] ?? -9) < 0.3) ring(0, q.deep * 0.3, sh + 4, PAL.redLight, 2.5);
   c.restore();
 };
+/* ---------- BEAT CITY: the grey box (plain shapes over a flat dark ground; nothing is painted yet) ---------- */
+// Everything here is drawn from the rules' own numbers (SPEAKERS, rallyAt, bumpsOf, firedBy, looseAt, instrumentAt),
+// so what is seen is what is judged. THE FIRE DIRECTION OF EACH SPEAKER IS ALWAYS ON SCREEN: a wedge on the speaker
+// in the speaker's own colour; the speaker that has the sleeve burns, and the sleeve takes its colour. THE BEAT IS
+// ALWAYS ON SCREEN (the game is played with the sound off): a bar of lamps under the slip, one lamp a beat, with a
+// cursor that sweeps from lamp to lamp; every bump pulses its cone and plays one quiet note of a pentatonic scale.
+
+const YARD = { floor: '#12121c', table: '#1a1a28', edge: '#3a3a52', dim: '#2b2b3d', mid: '#4c4c66', lit: '#ece8f4', full: '#262630', ink: '#0b0b12' };
+/** the three speakers' own colours: top, left, right (the wedge, the sleeve while that speaker has it, its lamp on the beat bar) */
+const SPEAKER_COL = ['#5fe0ff', '#ff6fc0', '#ffd84a'];
+const INSTRUMENT_NAMES = ['BOOM', 'CYMBAL', 'SNARE', 'PAD', 'KICK'];
+/** the beat bar: a row of lamps under the slip, clear of the table and of the cover's panel */
+const BEAT_BAR = { x: 44, y: 76, w: 272 };
+/** when each speaker's cone last pulsed (a bump, or its shot) */
+const conePulse = [-9, -9, -9];
+/** one bump of the rally: the cone pulses, and one quiet note (top, left, right: three notes of a pentatonic scale) */
+const bump = (k: number) => {
+  if (k < 0) return;
+  conePulse[k] = time;
+  tone(note([7, 0, 4][k] ?? 0), 0.16, 'triangle', 0.06);
+  tone(72, 0.07, 'sine', 0.07, -20);
+};
+/** the speaker that has the sleeve right now (-1: none yet, or it has been fired) */
+const holderNow = (): number => {
+  const m = mail;
+  if (!m || firedBy(n, m) >= 0) return -1;
+  return rallyAt(n, m, m.s).has;
+};
+/** GREY BOX: the yard. A flat dark ground, the table, the groove the loose record rolls in, the half-pipe and the drain. */
+const drawYard = () => {
+  R(c, -10, -10, VW + 20, VH + 20, YARD.floor);
+  R(c, TABLE.x0 - 2, TABLE.y0 - 2, TABLE.x1 - TABLE.x0 + 4, TABLE.y1 - TABLE.y0 + 4, YARD.edge);
+  R(c, TABLE.x0, TABLE.y0, TABLE.x1 - TABLE.x0, TABLE.y1 - TABLE.y0, YARD.table);
+  // the giant record the table stands on: its groove is the loose record's road
+  ring(LOOSE.x, LOOSE.y, LOOSE.orbit, 'rgba(255,255,255,0.045)', LOOSE.r * 2 + 2);
+  ring(LOOSE.x, LOOSE.y, LOOSE.orbit + LOOSE.r + 1, 'rgba(255,255,255,0.07)', 1);
+  ring(LOOSE.x, LOOSE.y, LOOSE.orbit - LOOSE.r - 1, 'rgba(255,255,255,0.07)', 1);
+  // the half-pipe: a curved wall at the left and the ledge the pigeon rolls along
+  const deck = LEDGE.y + 23;
+  c.fillStyle = YARD.dim;
+  c.beginPath();
+  c.moveTo(TABLE.x0, deck - 86);
+  c.quadraticCurveTo(TABLE.x0 + 6, deck, TABLE.x0 + 70, deck);
+  c.lineTo(TABLE.x0, deck);
+  c.closePath();
+  c.fill();
+  R(c, TABLE.x0, deck, 160, 6, YARD.mid);
+  R(c, TABLE.x0, deck, 160, 1.5, '#7a7a96');
+  R(c, TABLE.x0, deck + 6, 160, 2, YARD.ink);
+  // the drain between the two boards at the foot of the table (the boards are rails: they never move)
+  R(c, DRAIN.x - 15, DRAIN.y - 8, 30, TABLE.y1 - DRAIN.y + 8, YARD.ink);
+  bar(96, 560, DRAIN.x - 18, DRAIN.y - 6, YARD.mid, 7);
+  bar(264, 560, DRAIN.x + 18, DRAIN.y - 6, YARD.mid, 7);
+  text7(c, 'DRAIN', DRAIN.x, DRAIN.y + 6, '#5a5a74', 1, 'center');
+};
+/** GREY BOX: the skateboard under the pigeon (he rolls to a new place on the ledge for every letter) */
+const drawBoard = () => {
+  const x = courier.x - 8;
+  const y = courier.y + 19;
+  R(c, x - 15, y, 30, 3, YARD.ink);
+  R(c, x - 14, y, 28, 2, '#c8a45a');
+  disc(Math.round(x - 9), Math.round(y + 4), 2, '#d9dde4');
+  disc(Math.round(x + 9), Math.round(y + 4), 2, '#d9dde4');
+};
+/** GREY BOX: one instrument. Open = bright, with a dark slot and a pale bar on its lip exactly as wide as the part that takes mail; full = dark. */
+const beatBox = (q: Mouth, i: number, isOpen: boolean, lit: boolean) => {
+  const sh = q.shell / 2;
+  const g = q.gape / 2;
+  const since = time - (doorAt[i] ?? -9);
+  const jolt = time - (knockAt[i] ?? -9) < 0.25 ? Math.sin((time - (knockAt[i] ?? 0)) * 70) * 2 : 0;
+  const deep = 22;
+  c.save();
+  c.translate(q.x + jolt, q.y);
+  c.rotate(SIDE_TURN[q.side]);
+  R(c, -sh - 1, -1, q.shell + 2, deep + 2, YARD.ink);
+  if (isOpen) {
+    R(c, -sh, 0, q.shell, deep, YARD.lit);
+    R(c, -sh, deep - 5, q.shell, 5, '#bdb8cc');
+    R(c, -g, 0, q.gape, 7, YARD.ink);
+    R(c, -g, -2.5, q.gape, 2.5, since < 0.5 ? '#ffffff' : '#fff3c4');
+    R(c, -g, -2.5, 1.5, 4.5, '#ffffff');
+    R(c, g - 1.5, -2.5, 1.5, 4.5, '#ffffff');
+    if (time - openFlash < 0.55 && Math.floor((time - openFlash) * 9) % 2 === 0) {
+      // a sleeve has just met a full one: these are the ones that still take mail
+      R(c, -sh - 4, -6, q.shell + 8, 2.5, '#ffffff');
+      R(c, -sh - 4, -6, 2.5, deep + 10, '#ffffff');
+      R(c, sh + 1.5, -6, 2.5, deep + 10, '#ffffff');
+    }
+  } else {
+    R(c, -sh, 0, q.shell, deep, YARD.full);
+    R(c, -sh, 0, q.shell, 2, '#3a3a48');
+    disc(0, Math.round(deep / 2), 4, PAL.red);
+    disc(0, Math.round(deep / 2), 2, YARD.full);
+  }
+  if (lit && isOpen) ring(0, deep / 2, sh + 7 + Math.sin(time * 16) * 1.5, Math.floor(time * 12) % 2 ? '#ffffff' : GOLD, 2.5);
+  if (time - (knockAt[i] ?? -9) < 0.3) ring(0, deep / 2, sh + 5, PAL.redLight, 2.5);
+  c.restore();
+  // its name, behind it (away from the side it is entered from)
+  const nx = q.side === 'left' ? 1 : q.side === 'right' ? -1 : 0;
+  const ny = q.side === 'above' ? 1 : q.side === 'below' ? -1 : 0;
+  const name = INSTRUMENT_NAMES[i] ?? '';
+  const lx = nx ? Math.min(VW - 4 - width7(name, 1) / 2, q.x + nx * (deep + 6 + width7(name, 1) / 2)) : q.x;
+  const ly = ny ? q.y + ny * (deep + (ny > 0 ? 5 : 12)) : q.y - 3;
+  text7(c, name, lx, ly, isOpen ? '#b9b4cc' : '#55556a', 1, 'center');
+};
+/** GREY BOX: one speaker, with THE WEDGE THAT SAYS WHICH WAY IT FIRES. `has`: it has the sleeve (its wedge burns). */
+const drawSpeaker = (k: number, has: boolean) => {
+  const sp = SPEAKERS[k];
+  if (!sp) return;
+  const col = SPEAKER_COL[k] ?? '#ffffff';
+  const pulse = Math.max(0, 1 - (time - (conePulse[k] ?? -9)) / 0.2);
+  const r = 16 + Math.round(pulse * 3);
+  // the wedge first, so the cone sits on its root
+  const reach = has ? 30 + Math.sin(time * 18) * 2 : 24;
+  const wide = has ? 9 : 7.5;
+  const bx = sp.x + sp.fx * 13;
+  const by = sp.y + sp.fy * 13;
+  const tx = sp.x + sp.fx * (16 + reach);
+  const ty = sp.y + sp.fy * (16 + reach);
+  const wedge = (grow: number, fill: string) => {
+    c.fillStyle = fill;
+    c.beginPath();
+    c.moveTo(bx - sp.fy * (wide + grow), by + sp.fx * (wide + grow));
+    c.lineTo(tx + sp.fx * grow * 1.6, ty + sp.fy * grow * 1.6);
+    c.lineTo(bx + sp.fy * (wide + grow), by - sp.fx * (wide + grow));
+    c.closePath();
+    c.fill();
+  };
+  wedge(2, YARD.ink);
+  c.globalAlpha = has ? 1 : 0.85;
+  wedge(0, col);
+  c.globalAlpha = 1;
+  disc(Math.round(sp.x), Math.round(sp.y), r + 2, YARD.ink);
+  disc(Math.round(sp.x), Math.round(sp.y), r, has ? '#5a5a78' : '#3c3c52');
+  ring(sp.x, sp.y, r - 4, has || pulse > 0 ? col : '#6a6a86', has ? 2.5 : 1.5);
+  disc(Math.round(sp.x), Math.round(sp.y), 5 + Math.round(pulse * 2), has ? col : '#1c1c28');
+  if (pulse > 0) ring(sp.x, sp.y, r + 4 + (1 - pulse) * 10, col, 2);
+};
+/** GREY BOX: the beat bar. One lamp a beat from the first bump to the drain (a small one before them for the count-in); the cursor sweeps on from lamp to lamp. */
+const drawBeatBar = () => {
+  const m = mail;
+  const { x, y, w } = BEAT_BAR;
+  R(c, x - 10, y - 9, w + 20, 18, YARD.ink);
+  R(c, x - 9, y - 8, w + 18, 16, '#1e1e2c');
+  const slot = w / 5;
+  const lamps = 5;
+  const [b1, b2, end] = bumpsOf(n, m ?? launchNow);
+  const beat = BEAT_STEPS[n] ?? 96;
+  const at = (s: number): number => x + slot / 2 + ((s - b1) / beat) * slot;
+  const now = m ? (firedBy(n, m) >= 0 ? m.t0 : m.s) : -1;
+  R(c, x, y - 0.5, w, 1, '#34344a');
+  // the count-in: a small lamp half a beat (or a beat) before the first bump
+  disc(Math.round(Math.max(x, at(0))), y, 2, now >= 0 ? '#8a8aa6' : '#34344a');
+  for (let k = 0; k < lamps; k++) {
+    const s = b1 + k * beat;
+    if (s > end) break;
+    const lx = Math.round(at(s));
+    const passed = now >= s;
+    const speaker = s === b1 || s === b2;
+    const has = rallyAt(n, m ?? launchNow, s).has;
+    const fresh = m && passed && m.s - s < 14 && firedBy(n, m) < 0;
+    disc(lx, y, speaker ? 6 : 4, YARD.ink);
+    disc(lx, y, speaker ? 5 : 3, s >= end ? (passed ? PAL.redLight : '#4a2a34') : passed ? (fresh ? '#ffffff' : (SPEAKER_COL[has] ?? '#ffffff')) : '#34344a');
+    if (speaker && !passed) ring(lx, y, 5, '#55556e', 1);
+  }
+  if (now >= 0) {
+    // the cursor: where in the bar the letter is; white and still once the kick has fallen
+    const cx = Math.max(x, Math.min(x + w, at(now)));
+    R(c, cx - 1, y - 7, 2, 14, '#ffffff');
+  }
+};
+/** GREY BOX: the table's furniture, each piece where the rules have it: the five instruments, the three speakers, the loose record, the beat bar */
+const drawTable = (list: Mouth[], lit: number) => {
+  list.forEach((q, i) => beatBox(q, i, !doorShut[i], lit === i));
+  const has = holderNow();
+  for (let k = 0; k < SPEAKERS.length; k++) drawSpeaker(k, k === has);
+  // the loose record: where the rules have it while a letter flies; in the pause it rolls in to where the next letter will find it
+  const loose = mail ? looseAt(n, mail.s) : looseAt(n, -gapLeft);
+  if (loose) {
+    c.globalAlpha = mail ? 1 : ease(Math.min(1, 1 - gapLeft / Math.max(1, gapFull)));
+    disc(Math.round(loose.x), Math.round(loose.y), LOOSE.r + 1, '#ffffff');
+    disc(Math.round(loose.x), Math.round(loose.y), LOOSE.r, YARD.ink);
+    ring(loose.x, loose.y, LOOSE.r - 4, '#3a3a52', 1);
+    disc(Math.round(loose.x), Math.round(loose.y), 3, PAL.redLight);
+    // it turns as it rolls: one mark on its edge
+    const a = time * 9;
+    R(c, loose.x + Math.cos(a) * (LOOSE.r - 3) - 1, loose.y + Math.sin(a) * (LOOSE.r - 3) - 1, 2, 2, '#ffffff');
+    c.globalAlpha = 1;
+  }
+  drawBeatBar();
+};
+/** GREY BOX: the record sleeve. On the table it wears the colour of the speaker that has it, with a small arrow the way a kick would send it; fired, it is in the air (large, over its shadow). */
+const drawSleeve = (m: Mail) => {
+  const { x, y } = m;
+  const by = firedBy(n, m);
+  const has = by >= 0 ? by : rallyAt(n, m, m.s).has;
+  const col = has >= 0 ? (SPEAKER_COL[has] ?? '#ffffff') : '#8a8aa0';
+  const sp = SPEAKERS[has];
+  if (by < 0 && sp && !m.tapped) {
+    // direction only, never where it would land: the same arrow as the wedge on the speaker, riding on the sleeve
+    const ax = x + sp.fx * 12;
+    const ay = y + sp.fy * 12;
+    c.fillStyle = YARD.ink;
+    c.beginPath();
+    c.moveTo(ax - sp.fy * 8, ay + sp.fx * 8);
+    c.lineTo(ax + sp.fx * 13.5, ay + sp.fy * 13.5);
+    c.lineTo(ax + sp.fy * 8, ay - sp.fx * 8);
+    c.closePath();
+    c.fill();
+    c.fillStyle = col;
+    c.beginPath();
+    c.moveTo(ax - sp.fy * 6, ay + sp.fx * 6);
+    c.lineTo(ax + sp.fx * 11, ay + sp.fy * 11);
+    c.lineTo(ax + sp.fy * 6, ay - sp.fx * 6);
+    c.closePath();
+    c.fill();
+  }
+  R(c, x - 8, y - 8, 16, 16, YARD.ink);
+  R(c, x - 7, y - 7, 14, 14, col);
+  R(c, x - 5.5, y - 5.5, 11, 11, '#f4ead2');
+  disc(Math.round(x), Math.round(y), 4, '#1a1a22');
+  disc(Math.round(x), Math.round(y), 1, col);
+};
+/** Beat City: why a sleeve was lost, in the place's own words */
+const beatLoss = (m: Mail, where: Miss) => {
+  const by = firedBy(n, m);
+  const tip = phase === 'attract' || !m.tapped ? '' : hindsight();
+  let text = 'DOWN THE DRAIN';
+  let sub = m.tapped ? 'TAPPED TOO SOON' : 'NO TAP';
+  if (by >= 0) {
+    const place = where === 'eaten' ? 'THE LOOSE RECORD' : where === 'shut' ? 'THAT ONE WAS FULL' : where === 'hull' ? 'ON THE RIM' : 'OFF THE TABLE';
+    text = tip || place;
+    sub = tip ? place : where === 'eaten' ? 'KNOCKED IT AWAY' : '';
+  }
+  if (where === 'shut') openFlash = time; // the ones that still take mail are pointed out
+  if ((where === 'shut' || where === 'hull') && m.knock >= 0 && m.knock < HOLES) knockAt[m.knock] = time;
+  if (where === 'ground') {
+    gag = { kind: 'poof', x: DRAIN.x, y: DRAIN.y, t0: time };
+    SFX.poof();
+  } else if (where === 'over') {
+    gag = { kind: 'bye', x: Math.max(20, Math.min(VW - 20, m.x)), y: Math.max(110, Math.min(VH - 40, m.y)), t0: time };
+    SFX.bye();
+  } else {
+    gag = { kind: 'drop', x: m.x, y: m.y, t0: time };
+    SFX.shut();
+    shake = 4;
+    burst(m.x, m.y, 8, ['#ffffff', skin().top], 90, 0, 0.4);
+  }
+  why = { text, sub };
+  shout(text, Math.max(84, Math.min(VW - 84, m.x)), Math.max(120, Math.min(VH - 110, m.y - 40)), '#ffffff', false, sub, 1.35);
+};
+
 /** the five free targets, each where the rules have it; a filled one is shut */
 const drawField = (lit: number) => {
   const list = mouthsNow();
@@ -2252,6 +2550,10 @@ const drawField = (lit: number) => {
   }
   if (world.id === 'steam') {
     drawMachine(list, lit);
+    return;
+  }
+  if (world.id === 'beat') {
+    drawTable(list, lit);
     return;
   }
   list.forEach((q, i) => greyMouth(q, i, !doorShut[i], lit === i));
@@ -2453,6 +2755,10 @@ const drawBack = () => {
     drawHall();
     return;
   }
+  if (world.id === 'beat') {
+    drawYard();
+    return;
+  }
   // a map with no painted scene yet: plain bands, ground and a perch
   k.sky.forEach((col, i) => R(c, -10, (i * VH) / k.sky.length - 10, VW + 20, VH + 20, col));
   R(c, -10, GROUND, VW + 20, VH - GROUND + 10, k.ground);
@@ -2541,7 +2847,7 @@ const drawCourier = () => {
   }
   paintPigeon(c, { x, y: y - hop, facing, squash, lean, phase: 0, moving: false, grounded: !floating && hop < 1, mounted: false, charging: windup, kite: false, climbing: false, charge: windup ? 1 - gapLeft / 34 : 0, release: rel, vy: 0 });
   c.restore();
-  if (world.id !== 'earth' && world.id !== 'steam') {
+  if (world.id !== 'earth' && world.id !== 'steam' && world.id !== 'beat') {
     c.globalAlpha = 0.28;
     disc(x + 1, y - 21 - hop, 9, '#dff6ff');
     c.globalAlpha = 0.8;
@@ -2866,7 +3172,11 @@ const drawAlbum = () => {
       R(c, b.x, b.y, 2.5, b.h, PAL.red);
       R(c, b.x + b.w - 2.5, b.y, 2.5, b.h, PAL.red);
     }
-    if (TRIALS.length > 1) {
+    if (TRIAL_COLS === 3) {
+      // three abreast: the place by its first word, and TRIAL small beside its PLAY
+      text7(c, STAMPS[tr].place.replace(' CITY', ''), b.x + 6, b.y + 5, PAL.red, 2);
+      text7(c, 'TRIAL', b.x + 6, b.y + 29, '#7d6e58', 1);
+    } else if (TRIALS.length > 1) {
       text7(c, STAMPS[tr].place, b.x + 8, b.y + 5, PAL.red, 2);
       text7(c, 'TRIAL', b.x + 8, b.y + 26, '#7d6e58', 2);
     } else {
@@ -2993,6 +3303,9 @@ const draw = () => {
   // on the Star Ring the lesson is the plain rule (an open hatch ON your line): the gold does not come on for a tap
   // that would only be saved by the rail's grip, so that stays a stroke of luck and is never taught as the way in
   const direct = !!gold && gold.end.kind === 'in' && !(world.id === 'orbit' && gold.end.lucky && !m?.tapped);
+  // BEAT CITY: until a speaker has the sleeve a kick fires nothing, so there is nothing to show yet
+  const armed = world.id !== 'beat' || !m || m.tapped || rallyAt(n, m, m.s).has >= 0;
+  const fireLesson = world.id === 'beat' && !!m && !m.tapped;
   const showLit = taught && direct ? litNow : -1;
   goldNow = showLit;
   if (world.id === 'orbit') drawRing(showLit);
@@ -3009,9 +3322,26 @@ const draw = () => {
   }
   // AFTER LETTER 2 NOTHING IS FORECAST: once a later letter is tapped only its trail is drawn behind it, and the
   // path it flew is read afterwards (drawTrace). The approach keeps its doubt.
-  if (gold && m && taught) {
+  if (gold && m && taught && armed) {
     const good = direct;
-    if (good) {
+    if (fireLesson) {
+      // THE LESSON OF BEAT CITY: where the speaker that has the sleeve would send it if the kick fell now, straight from the sleeve
+      const line = (col: string, wide: number) => {
+        c.strokeStyle = col;
+        c.lineWidth = wide;
+        c.beginPath();
+        c.moveTo(m.x, m.y);
+        c.lineTo(gold.x, gold.y);
+        c.stroke();
+      };
+      c.globalAlpha = good ? 0.7 : 0.3;
+      line('#14101c', 4.5);
+      c.globalAlpha = good ? 1 : 0.5;
+      c.setLineDash([6, 4]);
+      line(good && Math.floor(time * 10) % 2 ? '#ffffff' : GOLD, good ? 2.5 : 1.5);
+      c.setLineDash([]);
+      c.globalAlpha = 1;
+    } else if (good) {
       dots(gold.pts, '#14101c', 5, 0.55);
       dots(gold.pts, GOLD, 3.5, 1);
       if (world.id === 'orbit') {
@@ -3020,7 +3350,7 @@ const draw = () => {
         ring(gold.x, gold.y, 3, GOLD, 2);
       }
       if (gold.end.kind === 'in' && world.id === 'steam') drawBrakeLesson(m, gold.end.hole);
-      else if (gold.end.kind === 'in') drawLead(m, gold.end.hole, gold);
+      else if (gold.end.kind === 'in' && world.id !== 'beat') drawLead(m, gold.end.hole, gold);
     } else if (m.tapped) dots(gold.pts, '#ffffff', 3, 0.5);
     else if (canHelp) dots(gold.pts, GOLD, 2, 0.35);
     if (!good && (m.tapped || canHelp) && gold.end.kind === 'miss' && gold.end.where === 'shut') {
@@ -3038,6 +3368,7 @@ const draw = () => {
     if (q) R(c, q.x - 1, q.y - 1, 2, 2, q.tapped ? '#ffffff' : 'rgba(255,246,220,0.55)');
   }
   if (world.id === 'steam') drawTrain();
+  if (world.id === 'beat') drawBoard();
   if (world.id === 'atlantis') {
     drawBell();
     // the jellyfish, having let go, drifts up and away from where it was tapped
@@ -3340,6 +3671,7 @@ Object.assign(window, {
       sight: sightNow ? sightNow.end : null, day: playDay, today: today.day, seed, next: today.nextWorld, profile, sheet, album: album.open ? album.pick : '', marks10: replayed ? replayed.marks.join(',') : '', savedWhy, gust: gustAt(n, mail ? mail.s : 0), tide: tideAt(n, mail ? mail.s : 0), moray: morayAt(n, mail ? mail.s : 0).at, magnet: magnetAt(n, mail ? mail.s : 0, open), time,
       first: firstDay >= 0 && playDay === firstDay, warming: warming(), warmedUp: warmedUp(), warmDone, feed: inFeed(), standalone: STANDALONE, storeKind: store.kind, acts: cardActs(), labels: cardActs().map((a, i) => actLabel(a, i === 0)), grip: mail ? mail.grip : 0, iris: irisShown, half: ringHalf(n), caption: time - caption.t0 < 1.7 ? caption.text : '', notice: time - notice.t0 < 1.5 ? notice.text : '', sub: time - word.t0 < word.life ? word.sub : '',
       taps: taps.slice(), tense, slowLeft, slowUsed, endStep, trace: trace ? { ok: trace.ok, age: time - trace.t0, points: trace.pts.length / 2 } : null, why, gapLeft, gapFull, cardAt, doneAt, stage: stageOf(Math.min(n, LETTERS - 1)), mouths: mouthShown.map((m) => +(m[1] - m[0]).toFixed(1)), openFlash: time - openFlash < 0.55,
+      beat: world.id === 'beat' && mail ? { has: holderNow(), fired: firedBy(n, mail), bumps: bumpsOf(n, mail), launch: launchNow.vx, count: launchNow.vy } : null,
       trial: trial ?? '', mouths5: mouthsNow().map((q) => ({ x: +q.x.toFixed(1), y: q.y, live: q.live, gape: q.gape })),
       ring: ringShown, x: mail ? mail.x : -1, y: mail ? mail.y : -1, lit5: doorShut.map((d) => (d ? 1 : 0)).join(''), fullFor: time - fullAt,
       fish: world.id === 'sea' ? fishAt(n, mail ? mail.s : 0) : null, fishShown, ate: time - ateAt < 0.9, shutter: world.id === 'earth' ? shutterAt(n, mail ? mail.s : 0, open) : null, mag: mail ? mail.mag : -1,

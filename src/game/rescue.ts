@@ -11,9 +11,12 @@
 //   Steam     the whole scene is one machine that never stands still, and a running mailbox has its lid down; the
 //             letter falls plumb down one column of it, untouched by the tap: the tap pulls the BRAKE, the machine
 //             stops where it stands and the lids spring open (from letter 5 the boiler holds it only so long)
+//   Beat      a yard seen from above: three speakers pass the record sleeve between themselves ON THE BEAT (every
+//             slide takes a whole number of beats); the tap is the bass kick, and the speaker that last had the
+//             sleeve fires it straight off in that speaker's OWN FIXED DIRECTION, into one of five instruments
 // THREE KINDS OF TARGET: a rack of five holes in a tower (RACK, mouthOf), the Star Ring's turning ring of
 // hatches (RING), and FREE TARGETS (Field): five mouths anywhere on the stage, each a function of (letter,
-// step), each entered from a stated side. Atlantis is the first map on free targets, Steam City the second; see
+// step), each entered from a stated side. Atlantis is the first map on free targets, Steam City the second, Beat City the third; see
 // "free targets" below for what a new map on them has to provide.
 // Rules only; no browser here. Time is counted in whole steps everywhere: the page and the
 // referee run the same steps, and slow motion is only a matter of how fast steps are shown.
@@ -23,7 +26,7 @@ export const VW = 360;
 export const VH = 640;
 export const GROUND = 520;
 
-export type WorldId = 'earth' | 'sea' | 'moon' | 'orbit' | 'atlantis' | 'steam';
+export type WorldId = 'earth' | 'sea' | 'moon' | 'orbit' | 'atlantis' | 'steam' | 'beat';
 export type Launch = { vx: number; vy: number };
 export type World = {
   id: WorldId;
@@ -97,11 +100,24 @@ export const WORLDS: Record<WorldId, World> = {
     spares: [{ vx: 400, vy: -330 }, { vx: 310, vy: -120 }, { vx: 168, vy: -120 }, { vx: 144, vy: -120 }, { vx: -60, vy: -90 }, { vx: -80, vy: -90 }, { vx: 360, vy: -330 }, { vx: 270, vy: -120 }],
     gap: [52, 38],
   },
+  beat: {
+    id: 'beat', name: 'BEAT CITY', age: 'THE YARD 1989', tapWord: 'BLAST!', how: 'TAP: THE SPEAKER FIRES', force: 'EACH SPEAKER FIRES ITS OWN WAY.',
+    kick: { vx: 0, vy: 0 },
+    // A THROW HERE IS NOT A SPEED BUT A RALLY (see "Beat City" below, and `rally`): vx names the two speakers
+    // (3 x the first + the second; top 0, left 1, right 2) and vy the count-in in half beats. As written: top-left,
+    // top-right, the same two again (the lesson), top-right with the loose record rolling (the one new thing of
+    // letter 5), top-left (the breather), then the rallies that start on a side speaker: right-top, left-top,
+    // left-right, left-top. Right-left is a spare: the pigeon plays it when the snare is what is left.
+    throws: [{ vx: 1, vy: 1 }, { vx: 2, vy: 1 }, { vx: 1, vy: 1 }, { vx: 2, vy: 1 }, { vx: 2, vy: 1 }, { vx: 1, vy: 1 }, { vx: 6, vy: 1 }, { vx: 3, vy: 1 }, { vx: 5, vy: 1 }, { vx: 3, vy: 1 }],
+    // the six rallies: whatever is still open, one of them passes it
+    spares: [{ vx: 1, vy: 1 }, { vx: 2, vy: 1 }, { vx: 7, vy: 1 }, { vx: 5, vy: 1 }, { vx: 6, vy: 1 }, { vx: 3, vy: 1 }],
+    gap: [52, 38],
+  },
 };
 /** the ladder of places, easiest first: the calendar goes round these (see worldOfDay in ./rescueRecord) */
 export const ORDER: WorldId[] = ['earth', 'sea', 'moon', 'orbit'];
 /** every map that can be played, easiest first. One that is here and not in ORDER has no day of its own yet: it is practice only. */
-export const BUILT: WorldId[] = ['earth', 'sea', 'atlantis', 'steam', 'moon', 'orbit'];
+export const BUILT: WorldId[] = ['earth', 'sea', 'atlantis', 'steam', 'beat', 'moon', 'orbit'];
 
 /* ---------- the post tower ---------- */
 
@@ -125,13 +141,14 @@ const MOUTHS: Record<WorldId, [number, number][]> = {
   // not used: Atlantis has free targets (see FIELDS)
   atlantis: [[0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING]],
   steam: [[0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING]],
+  beat: [[0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING]],
 };
 /**
  * OWNER'S RULE: later letters may have narrower holes. The share of its full height a mouth still has on letter n:
  * three stages of a level (letters 1-3, 4-6, 7-10). Only the Moon's docking rings do it (the Star Ring's hatches
  * have their own iris, ringHalf); the page draws the rings exactly this wide, and says when they narrow.
  */
-const TIGHTEN: Record<WorldId, [number, number, number]> = { earth: [1, 1, 1], sea: [1, 1, 1], moon: [1, 0.66, 0.66], orbit: [1, 1, 1], atlantis: [1, 1, 1], steam: [1, 1, 1] };
+const TIGHTEN: Record<WorldId, [number, number, number]> = { earth: [1, 1, 1], sea: [1, 1, 1], moon: [1, 0.66, 0.66], orbit: [1, 1, 1], atlantis: [1, 1, 1], steam: [1, 1, 1], beat: [1, 1, 1] };
 /** the letters flown under the gold line: the map's own lesson, the same every day */
 export const TAUGHT = 2;
 /**
@@ -147,7 +164,7 @@ export const TAUGHT = 2;
  * until its throws are retuned for it.
  */
 export const LESSON = 4;
-const REPEATS: Record<WorldId, boolean> = { earth: false, sea: true, atlantis: true, steam: true, moon: false, orbit: false };
+const REPEATS: Record<WorldId, boolean> = { earth: false, sea: true, atlantis: true, steam: true, beat: true, moon: false, orbit: false };
 /** how many letters at the start of this map's level are its lesson: fixed every day, and free of its hazards */
 export const lessonOf = (id: WorldId): number => (REPEATS[id] ? LESSON : TAUGHT);
 /** the stage of the level letter n is in. The sixth letter of the level is the breather (see slotOf): it finds everything wide open again. */
@@ -336,6 +353,11 @@ export type Field = {
    * mover) and nothing can touch it until all five reopen. Without it a full mouth turns away whatever touches it.
    */
   clears?: boolean;
+  /**
+   * The throws a day may draw for letter n, where a throw is not a speed that can be scaled (Beat City: a rally).
+   * dailyThrow draws from these by the day's seed and keeps one only if it passes the same tests as a scaled throw.
+   */
+  days?: (n: number) => Launch[];
 };
 /** how mail meets a mouth: `in` through the gape, `rim` on the lip beside it, `side` into the body from beside it; `off` is how far from the middle */
 export type Touch = { kind: 'in' | 'rim' | 'side'; off: number };
@@ -510,8 +532,169 @@ const STEAM: Field = {
   // A FULL BOX IS OUT OF THE COLUMN: only a box that can still take mail ever stands in the letter's way
   clears: true,
 };
+/* ---------- Beat City: the half-pipe, the rally on the beat, the bass kick ---------- */
+
+/** the yard is a table seen from above: nothing falls on it. A fired sleeve that leaves it is lost. */
+export const TABLE = { x0: 6, x1: 354, y0: 100, y1: 624 };
+/** the courier's hand: he rolls to and fro along the ledge of the half-pipe, a different place for every letter */
+export const LEDGE = { x: 112, sway: 30, y: 214 };
+/** a speaker: where it stands, and THE ONE WAY IT FIRES (a unit vector). That way never changes. */
+export type Speaker = { x: number; y: number; fx: number; fy: number };
+/** top (fires up and a little right), left (fires down and left), right (fires right and a little up) */
+export const SPEAKERS: Speaker[] = [
+  { x: 180, y: 334, fx: 5 / 13, fy: -12 / 13 },
+  { x: 93, y: 389, fx: -0.6, fy: 0.8 },
+  { x: 266, y: 389, fx: 0.8, fy: -0.6 },
+];
+/** the drain between the two boards at the foot of the table: where a sleeve nobody fired ends */
+export const DRAIN = { x: 180, y: 606 };
+/** how fast a fired sleeve flies (units a second), straight: it is in the air, over the speakers */
+export const BLAST = 420;
+/**
+ * The five instruments, pigeonholes 1 to 5: the middle of each lip, the side it is entered from and its widest
+ * mouth. The top speaker's line finds the boombox and the cymbal, the right speaker's the snare and the drum pad
+ * (and, from low on the table, the cymbal), the left speaker's the kick drum.
+ */
+export const INSTRUMENTS: { name: string; x: number; y: number; side: Side; gape: number }[] = [
+  { name: 'boombox', x: 213, y: 200, side: 'below', gape: 40 },
+  { name: 'cymbal', x: 300, y: 216, side: 'below', gape: 46 },
+  { name: 'snare', x: 300, y: 330, side: 'left', gape: 38 },
+  { name: 'drum pad', x: 304, y: 424, side: 'left', gape: 46 },
+  { name: 'kick drum', x: 75, y: 474, side: 'above', gape: 58 },
+];
+/** an instrument's shell is its mouth and `rim` more; its body reaches `deep` behind the lip */
+export const INSTRUMENT = { rim: 10, deep: 14 };
+/** THE TEMPO: whole steps in a beat for letter n (96 = 75 beats a minute, 72 = 100). Always even: the count-in is half a beat. */
+export const BEAT_STEPS = [96, 96, 96, 96, 88, 92, 84, 80, 76, 72];
+/** the share of its widest mouth each instrument takes mail on, for letter n */
+export const BEAT_GAPE = [1, 1, 1, 1, 0.92, 1, 0.92, 1, 0.88, 0.86];
+/** the beats a slide takes: between the top speaker and a side one, between the two side ones, from a speaker down to the drain */
+export const SLIDE = { short: 1, long: 2, drain: 2 };
+/**
+ * THE HAZARD, from the fifth letter: a loose record rolls round the groove of the giant record the table stands on
+ * and knocks away a FIRED sleeve that meets it (a sleeve still on the table slides under it). `rev` is the steps one
+ * round takes for letter n (0 = it lies still, out of play: the lesson and the breather), `phase` where it is at the throw.
+ * Chosen by search (2026-12-04, scratchpad beat-build/climb.py and sweep.py, scored by the check's own thumbs) so that
+ * every set of open instruments keeps at least 0.28 s of delivering taps, and so that the record crosses the line of
+ * the FIRST chance of a letter: firing at the first moment an instrument comes into line is what it punishes, and a
+ * thumb that does only that delivers no more than it does in Chang'an (tools/rescue-check.mjs, section 9).
+ */
+export const LOOSE = { x: 180, y: 404, orbit: 108, r: 11, rev: [0, 0, 0, 0, 420, 0, 420, 380, 420, 400], phase: [0, 0, 0, 0, 4.053, 0, 4.341, 0.626, 0.995, 1.57] };
+export const looseAt = (n: number, s: number): { x: number; y: number } | null => {
+  const rev = LOOSE.rev[n] ?? 0;
+  if (!rev) return null;
+  const a = (LOOSE.phase[n] ?? 0) + (TAU * s) / rev;
+  return { x: LOOSE.x + LOOSE.orbit * Math.cos(a), y: LOOSE.y + LOOSE.orbit * Math.sin(a) };
+};
+/** instrument i for letter n: they stand still; only their mouths narrow through the level */
+export const instrumentAt = (n: number, i: number): Mouth => {
+  const t = INSTRUMENTS[i] ?? { x: 0, y: 0, side: 'above', gape: 0 };
+  const gape = t.gape * (BEAT_GAPE[n] ?? 0.78);
+  // (`live` is written first on purpose. These mouths have fractional widths where the scallops' and the mailboxes' are
+  // whole numbers; written in the same order as theirs they would share one hidden layout with them, and the engine
+  // would re-specialise the other two maps' flights for it: measured 2026-12-04, Steam City's ran four times slower.)
+  return { live: true, x: t.x, y: t.y, side: t.side, shell: gape + INSTRUMENT.rim, gape, deep: INSTRUMENT.deep };
+};
+/**
+ * A THROW IN BEAT CITY IS A RALLY, written in a Launch's two numbers: the pigeon slides the sleeve onto speaker
+ * `first`, which passes it to speaker `second`, which sends it down the drain. `count` is the count-in: how many
+ * half beats the first slide takes (1 as the level is written; a day may make it 2).
+ */
+export const rally = (first: number, second: number, count = 1): Launch => ({ vx: first * 3 + second, vy: count });
+/** one slide of a rally: from a to b, beginning at step `s0` and `len` steps long; `has` is the speaker that last had the sleeve (-1 = none yet) */
+export type Slide = { ax: number; ay: number; bx: number; by: number; s0: number; len: number; has: number };
+const slides = new Map<number, Slide[]>();
+/**
+ * The three slides of rally l for letter n: every one of them a whole number of half beats, so every bump is on the
+ * beat. (Worked out once for each letter and rally and remembered: every step of every flight asks.)
+ */
+export const slidesOf = (n: number, l: Launch): Slide[] => {
+  const whole = Number.isInteger(n) && Number.isInteger(l.vx) && Number.isInteger(l.vy) && n >= 0 && l.vx >= 0 && l.vx < 16 && l.vy >= 0 && l.vy < 8;
+  const key = (n * 16 + l.vx) * 8 + l.vy;
+  const had = whole ? slides.get(key) : undefined;
+  if (had) return had;
+  const beat = BEAT_STEPS[n] ?? 72;
+  const first = Math.max(0, Math.min(2, Math.floor(l.vx / 3)));
+  const second = Math.max(0, Math.min(2, Math.round(l.vx) % 3));
+  const a = SPEAKERS[first] ?? { x: 0, y: 0 };
+  const b = SPEAKERS[second] ?? { x: 0, y: 0 };
+  const hx = LEDGE.x + LEDGE.sway * Math.sin(n * 1.9);
+  const t0 = (Math.max(1, Math.round(l.vy)) * beat) / 2;
+  const mid = (first === 0 || second === 0 ? SLIDE.short : SLIDE.long) * beat;
+  const out = [
+    { ax: hx, ay: LEDGE.y, bx: a.x, by: a.y, s0: 0, len: t0, has: -1 },
+    { ax: a.x, ay: a.y, bx: b.x, by: b.y, s0: t0, len: mid, has: first },
+    { ax: b.x, ay: b.y, bx: DRAIN.x, by: DRAIN.y, s0: t0 + mid, len: SLIDE.drain * beat, has: second },
+  ];
+  if (whole) slides.set(key, out);
+  return out;
+};
+/** the step at which each bump of rally l falls (the two speakers), and the step it reaches the drain */
+export const bumpsOf = (n: number, l: Launch): [number, number, number] => {
+  const g = slidesOf(n, l);
+  return [g[1]?.s0 ?? 0, g[2]?.s0 ?? 0, (g[2]?.s0 ?? 0) + (g[2]?.len ?? 0)];
+};
+/** the slide the sleeve is on at step s (the last one still, once it has reached the drain) */
+const slideAt = (g: Slide[], s: number): Slide | undefined => {
+  for (const q of g) if (s < q.s0 + q.len) return q;
+  return g[g.length - 1];
+};
+/** where the sleeve of rally l is at step s while nobody has fired it, and the speaker that last had it (-1 = none yet) */
+export const rallyAt = (n: number, l: Launch, s: number): { x: number; y: number; has: number } => {
+  const q = slideAt(slidesOf(n, l), s);
+  if (!q) return { x: DRAIN.x, y: DRAIN.y, has: -1 };
+  if (s >= q.s0 + q.len) return { x: DRAIN.x, y: DRAIN.y, has: q.has };
+  const f = Math.max(0, s - q.s0) / q.len;
+  return { x: q.ax + (q.bx - q.ax) * f, y: q.ay + (q.by - q.ay) * f, has: q.has };
+};
+/** the speaker that fired this sleeve, or -1 while nobody has (not tapped, or tapped before any speaker had it: that tap is spent) */
+export const firedBy = (n: number, m: Mail): number => (m.tapped ? (slideAt(slidesOf(n, m), m.t0)?.has ?? -1) : -1);
+const RALLIES: Launch[] = [rally(0, 1), rally(0, 2), rally(2, 1), rally(1, 2), rally(2, 0), rally(1, 0)];
+/** what a day may draw: any of the six rallies, with the count-in as written or a whole beat. THE TEMPO IS NEVER A DAY'S TO CHANGE. */
+const BEAT_DAYS: Launch[] = [...RALLIES, ...RALLIES.map((l) => ({ vx: l.vx, vy: 2 }))];
+/** one step of a sleeve: fired, it flies straight in its speaker's own direction from where it was; on the table it is a closed form of the step, nothing summed up */
+const sleeveMove = (n: number, m: Mail): void => {
+  const sp = SPEAKERS[firedBy(n, m)];
+  if (sp) {
+    m.x += sp.fx * BLAST * STEP;
+    m.y += sp.fy * BLAST * STEP;
+    return;
+  }
+  const s = m.s + 1;
+  const q = slideAt(slidesOf(n, m), s);
+  if (!q || s >= q.s0 + q.len) {
+    m.x = DRAIN.x;
+    m.y = DRAIN.y;
+    return;
+  }
+  const f = Math.max(0, s - q.s0) / q.len;
+  m.x = q.ax + (q.bx - q.ax) * f;
+  m.y = q.ay + (q.by - q.ay) * f;
+};
+/** how a sleeve no instrument has stopped is lost: down the drain if nobody fired it; fired, to the loose record or off the table */
+const sleeveLost = (n: number, m: Mail): Miss | null => {
+  if (firedBy(n, m) < 0) {
+    const last = slidesOf(n, m)[2];
+    return !last || m.s >= last.s0 + last.len ? 'ground' : null;
+  }
+  const h = looseAt(n, m.s);
+  if (h && (m.x - h.x) ** 2 + (m.y - h.y) ** 2 <= LOOSE.r * LOOSE.r) return 'eaten';
+  return m.x < TABLE.x0 || m.x > TABLE.x1 || m.y < TABLE.y0 || m.y > TABLE.y1 ? 'over' : null;
+};
+const BEAT: Field = {
+  start: (n) => ({ x: LEDGE.x + LEDGE.sway * Math.sin(n * 1.9), y: LEDGE.y }),
+  mouth: (n, _s, i) => instrumentAt(n, i),
+  // the kick is the speaker's business (tap() has noted the step in m.t0; the mail's vx and vy stay the rally's two numbers)
+  tap: () => undefined,
+  move: sleeveMove,
+  // only a tapped sleeve can meet an instrument; one on the table slides clear of them all
+  held: true,
+  perfect: 1.6,
+  lost: sleeveLost,
+  days: () => BEAT_DAYS,
+};
 /** the maps on free targets */
-export const FIELDS: Partial<Record<WorldId, Field>> = { atlantis: ATLANTIS, steam: STEAM };
+export const FIELDS: Partial<Record<WorldId, Field>> = { atlantis: ATLANTIS, steam: STEAM, beat: BEAT };
 
 /* ---------- one letter ---------- */
 
@@ -567,8 +750,8 @@ const MAX_STEPS = 780;
  * LUCKY is rarer: a letter that has been knocked back once is tumbling, and goes in only if it comes back to the
  * very middle of an open mouth (within `second` of its half-height); anything else is its second knock.
  */
-export const PERFECT_SHARE: Record<WorldId, number> = { earth: 0.14, sea: 0.12, moon: 0.1, orbit: 0, atlantis: 0, steam: 0 };
-export const SECOND_SHARE: Record<WorldId, number> = { earth: 0.6, sea: 0.35, moon: 0.5, orbit: 0, atlantis: 0, steam: 0 };
+export const PERFECT_SHARE: Record<WorldId, number> = { earth: 0.14, sea: 0.12, moon: 0.1, orbit: 0, atlantis: 0, steam: 0, beat: 0 };
+export const SECOND_SHARE: Record<WorldId, number> = { earth: 0.6, sea: 0.35, moon: 0.5, orbit: 0, atlantis: 0, steam: 0, beat: 0 };
 
 /** a shut door, a shelf edge, the moray: the mail is knocked back once; a second knock and it drops */
 const knockBack = (m: Mail, hole: number): End | null => {
@@ -775,14 +958,61 @@ export type Offer = { untapped: End; steps: number; first: number; last: number;
 /** and at least this many of them in one unbroken stretch (0.15 s) */
 export const FAIR_RUN = 18;
 
-/** Every tap step of one throw: how many deliver (from REACT on), the first and last that do, and how many reach each hole. */
+const maskOf = (open: boolean[]): number => open.reduce((a, b, i) => a + (b ? 1 << i : 0), 0);
+/** every ending there is, once: the tables below hold a great many, and equal ones are one object */
+const endings = new Map<string, End>();
+const oneEnd = (e: End): End => {
+  const key = e.kind === 'in' ? `i${e.hole}${e.perfect ? 'p' : ''}${e.lucky ? 'l' : ''}` : e.where;
+  const had = endings.get(key);
+  if (had) return had;
+  endings.set(key, e);
+  return e;
+};
+export type Ends = { untapped: End; steps: number; ends: End[] };
+const flown = new Map<string, Ends>();
+/**
+ * One throw flown with every tap step at once: `ends[t]` is how it ends with the tap at step t (t below `steps`, the
+ * length of the untapped flight; a later tap never happens). The untapped letter is flown ONCE, and at each step a copy
+ * of it is tapped and flown on: a step depends on nothing but (letter, mail, open), so this is flight() for every t
+ * without flying the same beginning again each time. Remembered by (map, letter, throw, open set): the fairness test,
+ * the day's throw and the check all ask for the same throws again and again, and the answer can only be the same.
+ * Nobody may change what it returns.
+ */
+export const endsOf = (w: World, n: number, l: Launch, open: boolean[]): Ends => {
+  const key = `${w.id}/${n}/${l.vx}/${l.vy}/${maskOf(open)}`;
+  const had = flown.get(key);
+  if (had) return had;
+  const u = mailOf(w.id, n, l);
+  const ends: End[] = [];
+  for (;;) {
+    const m = { ...u };
+    tap(w, m);
+    let e = step(w, n, m, open);
+    while (!e) e = step(w, n, m, open);
+    ends.push(oneEnd(e));
+    const none = step(w, n, u, open);
+    if (!none) continue;
+    const out = { untapped: oneEnd(none), steps: u.s, ends };
+    flown.set(key, out);
+    return out;
+  }
+};
+const offers = new Map<string, Offer>();
+/**
+ * Every tap step of one throw: how many deliver (from REACT on), the first and last that do, and how many reach each hole.
+ * Remembered by (map, letter, throw, open set): it is asked again and again for the same throw (the level's own under
+ * every day's seed, each spare), and it can only ever be the same answer.
+ */
 export const offerOf = (w: World, n: number, l: Launch, open: boolean[]): Offer => {
-  const none = flight(w, n, l, -1, open);
-  const o: Offer = { untapped: none.end, steps: none.steps, first: -1, last: -1, fair: 0, run: 0, perHole: Array.from({ length: HOLES }, () => 0) };
+  const key = `${w.id}/${n}/${l.vx}/${l.vy}/${maskOf(open)}`;
+  const had = offers.get(key);
+  if (had) return had;
+  const all = endsOf(w, n, l, open);
+  const o: Offer = { untapped: all.untapped, steps: all.steps, first: -1, last: -1, fair: 0, run: 0, perHole: Array.from({ length: HOLES }, () => 0) };
   let run = 0;
-  for (let t = 0; t < none.steps; t++) {
-    const e = flight(w, n, l, t, open).end;
-    if (e.kind !== 'in') {
+  for (let t = 0; t < all.steps; t++) {
+    const e = all.ends[t];
+    if (!e || e.kind !== 'in') {
       run = 0;
       continue;
     }
@@ -794,11 +1024,11 @@ export const offerOf = (w: World, n: number, l: Launch, open: boolean[]): Offer 
       o.perHole[e.hole] = (o.perHole[e.hole] ?? 0) + 1;
     }
   }
+  offers.set(key, o);
   return o;
 };
 
 export const isFair = (o: Offer): boolean => o.untapped.kind === 'miss' && o.fair >= FAIR && o.run >= FAIR_RUN;
-const maskOf = (open: boolean[]): number => open.reduce((a, b, i) => a + (b ? 1 << i : 0), 0);
 const chosen = new Map<string, { launch: Launch; offer: Offer }>();
 
 /* ---------- today's ten letters: drawn from a seed, the same for everybody who holds that seed ---------- */
@@ -841,9 +1071,11 @@ export const dailyThrow = (w: World, n: number, seed: number): Launch => {
   const base = level.fair;
   const gentle = n < LETTERS / 2 || n === BREATHER;
   const r = rngOf(seed * 7919 + n * 104729 + w.id.length * 1299709 + w.id.charCodeAt(0));
+  // where a throw is not a speed (see Field.days) the day draws from the map's own list of throws instead of scaling one
+  const pool = FIELDS[w.id]?.days?.(n);
   let out = own;
   for (let k = 0; k < DAILY.tries; k++) {
-    const l = { vx: Math.round(own.vx * (1 + DAILY.spread * (r() * 2 - 1))), vy: Math.round(own.vy * (1 + DAILY.spread * (r() * 2 - 1))) };
+    const l = pool ? (pool[Math.floor(r() * pool.length)] ?? own) : { vx: Math.round(own.vx * (1 + DAILY.spread * (r() * 2 - 1))), vy: Math.round(own.vy * (1 + DAILY.spread * (r() * 2 - 1))) };
     if (l.vx === own.vx && l.vy === own.vy) continue;
     const o = offerOf(w, n, l, ALL_OPEN);
     if (!isFair(o)) continue;

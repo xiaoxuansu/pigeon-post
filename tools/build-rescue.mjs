@@ -3,7 +3,7 @@
 // The picture fits the window (no scroll) and a touch anywhere on the page counts.
 //   node tools/build-rescue.mjs <out.html> [--maps]
 // --maps adds a row of map buttons above the game, for testing: the four maps of the calendar in their order (0 to 3), then the
-// trial maps that have no day of their own yet (4: Atlantis, 5: Steam City). The page reads the number (ALL_MAPS in src/proto/rescue.ts). Without it the page is the one a
+// trial maps that have no day of their own yet (4: Atlantis, 5: Steam City, 6: Beat City). The page reads the number (ALL_MAPS in src/proto/rescue.ts). Without it the page is the one a
 // player gets: nothing but the game. The Reddit post's page is made from this same template, never with
 // --maps, by tools/sync-devvit-client.mjs.
 import { execFileSync } from 'node:child_process';
@@ -22,7 +22,7 @@ if (!out) {
 const js = execFileSync(join(ROOT, 'node_modules/.bin/esbuild'), ['src/proto/rescue.ts', '--bundle', '--format=iife', '--minify', '--target=es2020'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
 // the row of map buttons is a testing aid: only with --maps, and never in the Reddit post
 const mapRow = maps ? `
-  <div class="maps" id="r-maps" aria-label="Maps (for testing)"><button type="button" data-map="0">1 Chang'an</button><button type="button" data-map="1">2 Lagoon</button><button type="button" data-map="2">3 Moon</button><button type="button" data-map="3">4 Ring</button><button type="button" data-map="4">Atlantis</button><button type="button" data-map="5">Steam</button></div>` : '';
+  <div class="maps" id="r-maps" aria-label="Maps (for testing)"><button type="button" data-map="0">1 Chang'an</button><button type="button" data-map="1">2 Lagoon</button><button type="button" data-map="2">3 Moon</button><button type="button" data-map="3">4 Ring</button><button type="button" data-map="4">Atlantis</button><button type="button" data-map="5">Steam</button><button type="button" data-map="6">Beat</button></div>` : '';
 // this page stands by itself (a test build); the Reddit post's page has this mark taken off
 const standalone = ' data-standalone';
 const html = `<title>Pigeon Post Rescue</title>
@@ -95,8 +95,9 @@ button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px }
 #r-sheet input { display: block; width: 100%; min-width: 0; height: 36px; font: 16px var(--mono); padding: 0 8px; border: 1px solid #a8987a; border-radius: 8px; background: #fffaf0; color: #2b2030; user-select: text; -webkit-user-select: text }
 #r-sheet .sh-btn.wide { width: 100%; margin-top: 10px; background: #c8371b; color: #fff3c4; border-color: #8f2414 }
 #r-sheet .sh-pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #fffaf0; border: 1px solid #d9ccae; border-radius: 6px; padding: 9px; margin: 0; font: 14px/1.5 system-ui, sans-serif; user-select: text; -webkit-user-select: text }
-.maps { display: flex; gap: 4px; width: 100%; max-width: 360px; padding: 0 4px; flex: none; position: relative }
-.maps button { flex: 1; height: 30px; padding: 0 4px; font: 600 11px ui-monospace, Menlo, monospace; letter-spacing: 0.03em; text-transform: uppercase; color: #cfd3da; background: #1c2026; border: 1px solid #313842; border-radius: 7px; cursor: pointer }
+.maps { display: flex; gap: 3px; width: 100%; max-width: 360px; padding: 0 4px; flex: none; position: relative }
+/* seven buttons in 360: each as wide as its word needs, and free to shrink */
+.maps button { flex: 1 1 auto; min-width: 0; height: 30px; padding: 0 2px; font: 600 10px ui-monospace, Menlo, monospace; letter-spacing: 0; text-transform: uppercase; color: #cfd3da; background: #1c2026; border: 1px solid #313842; border-radius: 7px; cursor: pointer }
 .maps button.sel { background: #c8371b; border-color: #f2c14e; color: #ffe2a8 }
 </style>
 <div class="wrap"${standalone}>

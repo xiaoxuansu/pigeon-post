@@ -196,6 +196,14 @@ export const cardOf = (t: Pick<Replayed, 'score' | 'lost'>, world: string): Card
     if (kind === 'ground') return { title: 'Cobble Sweeper', joke: `${letters(n)} fell between the boxes, onto the cobbles.` };
     return { title: 'Lost in the Works', joke: `The machine kept ${n === 1 ? 'one letter' : `${n} letters`}.` };
   }
+  if (world === 'beat') {
+    // the yard has its own ways of losing a record: down the drain, off the table, the loose record, a rim, a full instrument
+    if (kind === 'ground') return { title: 'Drain Collector', joke: `${letters(n)} slid down the drain between the boards.` };
+    if (kind === 'over') return { title: 'Off the Table', joke: `${letters(n)} fired clean off the table.` };
+    if (kind === 'eaten') return { title: 'Record Scratcher', joke: `The loose record knocked ${n === 1 ? 'one letter' : `${n} letters`} away.` };
+    if (kind === 'hull') return { title: 'Rim Shot', joke: `${letters(n)} hit the rim of an instrument.` };
+    return { title: 'Encore Nobody Asked For', joke: `${letters(n)} fired into an instrument that was already full.` };
+  }
   if (kind === 'eaten') return { title: 'Certified Fish Feeder', joke: n === 1 ? 'One letter went to feed the grouper.' : `The grouper ate ${n} letters and is asking for seconds.` };
   if (kind === 'shut') return { title: 'Professional Wrong Address', joke: `${letters(n)} knocked on a pigeonhole that was already shut.` };
   if (kind === 'hull') return { title: 'Hull Decorator', joke: `${letters(n)} ${n === 1 ? 'is' : 'are'} now stuck to the outside of the station.` };

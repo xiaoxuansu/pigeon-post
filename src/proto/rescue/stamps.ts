@@ -19,6 +19,7 @@ const FRAME: Record<WorldId, [string, string]> = {
   orbit: ['#3c3590', '#a98cf0'],
   atlantis: ['#1d6f7a', '#9ff8e4'],
   steam: ['#7a4a22', '#e8b658'],
+  beat: ['#3a2a6a', '#ff5fb8'],
 };
 /**
  * The part of each 360 x 640 scene its stamp shows: the post tower, from its roof down (the same shape as the
@@ -33,6 +34,7 @@ const CROPS: Record<WorldId, Crop> = {
   orbit: { x: 148, y: 176, w: 176, h: 231 }, // the whole wheel
   atlantis: { x: 60, y: 330, w: 190, h: 249 }, // the sea bed the scallops swim over
   steam: { x: 170, y: 60, w: 190, h: 249 }, // the upper belt, the gears and the arm
+  beat: { x: 60, y: 270, w: 240, h: 314 }, // the three speakers and the turning record
 };
 
 /** what paints a place: the scene's own back layer and its five windows, or nothing where a map has no painting yet */
