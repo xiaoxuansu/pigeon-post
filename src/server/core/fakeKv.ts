@@ -119,6 +119,13 @@ export const fakeKv = (): FakeKv => {
       const at = sorted(key).findIndex((m) => m.member === member);
       return Promise.resolve(at < 0 ? undefined : at);
     },
+    zRem: (key, members) => {
+      count('zRem');
+      const z = zsets.get(key);
+      let n = 0;
+      for (const m of members) if (z?.delete(m)) n++;
+      return Promise.resolve(n);
+    },
     zRange: (key, start, stop, options) => {
       count('zRange');
       const all = sorted(key);

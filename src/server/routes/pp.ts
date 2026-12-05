@@ -6,9 +6,12 @@
 //   POST /line         body: { day, says }: the line on the caller's letter
 //   POST /comment      body: { day }: the caller's row as a comment in their own name (only from its button)
 //   POST /flair        no body: the caller's best stamp as their user flair here (only from its key in the album)
+//   GET  /lost         the Lost Letter Office for the caller: letters saved, strangers' postmarks, one letter to save
+//   POST /lost/seen    no body: the caller has been shown their new postmarks
+//   POST /rescue       body: { id, tap }: one try at a lost letter; the server flies it once from the filed state
 import { Hono } from 'hono';
 import type { Context } from 'hono';
-import { BODY_MAX, boardFor, postComment, saveRound, todayFor, wearFlair, writeLine } from '../core/pp';
+import { BODY_MAX, boardFor, lostNow, postComment, rescueLetter, saveRound, seeStrangers, todayFor, wearFlair, writeLine } from '../core/pp';
 import type { Deps } from '../core/pp';
 
 /** the body as JSON, read only when it is small: `big` when it is not, `bad` when it is not JSON */
@@ -58,6 +61,23 @@ export const ppRoutes = (deps: Deps): Hono => {
 
   pp.post('/flair', async (c) => {
     const a = await wearFlair(deps);
+    return c.json(a.body, a.status);
+  });
+
+  pp.get('/lost', async (c) => {
+    const a = await lostNow(deps);
+    return c.json(a.body, a.status);
+  });
+
+  pp.post('/lost/seen', async (c) => {
+    const a = await seeStrangers(deps);
+    return c.json(a.body, a.status);
+  });
+
+  pp.post('/rescue', async (c) => {
+    const body = await bodyOf(c);
+    if (body.kind !== 'ok') return c.json({ state: 'closed', why: 'not a rescue', left: 0, saved: 0, next: null }, body.kind === 'big' ? 413 : 400);
+    const a = await rescueLetter(deps, body.value);
     return c.json(a.body, a.status);
   });
 

@@ -10,8 +10,8 @@ import { BUILT, LETTERS, WORLDS, emptyScore } from '../../game/rescue';
 import type { Miss, WorldId } from '../../game/rescue';
 import { DAY_MS, RULES, SAYS_MAX, START, boardScore, dayOf, pack, rank, seedOf, unpack, worldOfDay } from '../../game/rescueRecord';
 import type { DayRound, Mark, Replayed } from '../../game/rescueRecord';
-import { OFFICE_MOST, calendarOf, flyAs, officeOf, questionOf, replayAs, shareCard, weekOf } from '../../game/rescueCommunity';
-import type { Frozen, Office } from '../../game/rescueCommunity';
+import { GUARDIAN_AT, LOST_MAPS, LOST_MOST, LOST_OFFICE, LOST_TRIES, NO_LOST, OFFICE_MOST, calendarOf, flyAs, lostLegal, lostOf, officeOf, questionOf, replayAs, saveFlight, shareCard, weekOf } from '../../game/rescueCommunity';
+import type { Frozen, LostLetter, LostOffer, LostWire, Office, RescueWire, Stranger } from '../../game/rescueCommunity';
 import { better, isRecord, isWorld, markOf, streakOf } from '../../proto/rescue/store';
 import type { BoardWire, CommentWire, DayMark, FlairWire, LineWire, MapMark, Presence, Profile, RoundWire, RowWire, TodayWire, TopLine, Week } from '../../proto/rescue/store';
 import type { Kv } from './kv';
@@ -30,6 +30,8 @@ export type Deps = {
   commentAs: (parentId: string, text: string) => Promise<void>;
   /** sets the text user flair of `username` in this subreddit (done by the app's account); throws when Reddit refuses */
   flairAs: (username: string, text: string) => Promise<void>;
+  /** the Lost Letter Office on or off; left out, it is the shared switch LOST_OFFICE (the tests turn it off here) */
+  lostOffice?: boolean;
 };
 
 /* ---------- keys ---------- */
@@ -72,6 +74,21 @@ export const KEYS = {
   /** the flair text the player last asked to wear */
   flair: (u: string) => `pp:u:${u}:flair`,
   limit: (what: string, u: string, bucket: number) => `pp:rl:${what}:${u}:${bucket}`,
+  /* the Lost Letter Office (RESCUE MY LETTER) */
+  /** hash: ticket -> a lost letter of the day as it stood when it was thrown, and its owner */
+  lost: (d: number) => `pp:lost:${d}`,
+  /** sorted set: the tickets still waiting, by when they were filed or last tried (the longest untouched first) */
+  lostOpen: (d: number) => `pp:lost:${d}:open`,
+  /** hash: player -> 1, once their first round of the day has been looked through for lost letters */
+  lostBy: (d: number) => `pp:lost:${d}:by`,
+  /** hash: ticket -> the rescuer, set once (hSetNX): the first verified save closes the letter */
+  lostSaved: (d: number) => `pp:lost:${d}:saved`,
+  /** hash: "ticket:rescuer" -> tries used */
+  lostTries: (d: number) => `pp:lost:${d}:try`,
+  /** hash: "day:letter" -> who delivered that letter of the player's, and whether they have been shown it */
+  strangers: (u: string) => `pp:u:${u}:strangers`,
+  /** hash: saved -> letters the player has saved for others */
+  honours: (u: string) => `pp:u:${u}:honours`,
 };
 
 /* ---------- limits ---------- */
@@ -87,6 +104,9 @@ export const LIMITS = {
   line: [60, 6],
   comment: [60, 3],
   flair: [60, 3],
+  lost: [60, 30],
+  rescue: [10, 6],
+  rescueDay: [86400, 90],
 } satisfies Record<string, [number, number]>;
 
 /**
@@ -337,7 +357,7 @@ export const todayFor = async (deps: Deps): Promise<TodayWire> => {
   const postDay = postRaw === undefined ? -1 : Math.min(day, int(postRaw));
   const u = me ? me.id : null;
   const cal = f ?? calendarOf(day);
-  const [profile, crowd, yesterday, office, postOffice, week] = await Promise.all([
+  const [profile, crowd, yesterday, office, postOffice, week, lost] = await Promise.all([
     me ? profileOf(kv, me.id, day) : Promise.resolve<Profile>({ streak: 0, longest: 0, days: {}, maps: {} }),
     crowdOf(kv, day, u),
     topLine(kv, day - 1),
@@ -345,6 +365,7 @@ export const todayFor = async (deps: Deps): Promise<TodayWire> => {
     // an archive post shows its own day as it ended, not today's bar
     postDay >= 0 && postDay < day ? officeOn(kv, postDay, u) : Promise.resolve(null),
     weekOn(kv, day),
+    me && lostOn(deps) ? lostFor(kv, me, day) : Promise.resolve(null),
   ]);
   return {
     day,
@@ -362,6 +383,8 @@ export const todayFor = async (deps: Deps): Promise<TodayWire> => {
     postOffice,
     question: questionOf(cal.world),
     week,
+    // the Lost Letter Office: not sent at all while it is switched off (the page then shows nothing of it)
+    ...(lost ? { lost } : {}),
   };
 };
 
@@ -464,8 +487,15 @@ export const saveRound = async (deps: Deps, raw: unknown): Promise<Answer<RoundW
     await kv.hSet(KEYS.days(me.id), { [`${d}`]: JSON.stringify(better(mark, had ?? undefined)) });
     gained = await deliverTo(kv, d, me.id, mark.delivered);
   }
+  // THE LOST LETTER OFFICE: the lost letters of a player's FIRST round of the day on today's map are filed (from the
+  // stored row, never from anything sent), and the answer carries one letter of somebody else's to save
+  let offer: LostOffer | null = null;
+  if (lostOn(deps) && d === today) {
+    if (first) await fileLost(kv, d, f, me.id, now);
+    offer = await offerFor(kv, me, today);
+  }
   const [profile, crowd, office] = await Promise.all([profileOf(kv, me.id, today), crowdOf(kv, d, me.id), officeOn(kv, d, me.id)]);
-  return { status: 200, body: { ok: true, why: '', newBest, firstStamp, profile, counted, crowd, office: { ...office, gained } } };
+  return { status: 200, body: { ok: true, why: '', newBest, firstStamp, profile, counted, crowd, office: { ...office, gained }, ...(lostOn(deps) && d === today ? { offer } : {}) } };
 };
 
 /** The line on the player's letter of a day. `raw` is `{ day, says }`. An empty line takes it off. */
@@ -562,6 +592,9 @@ export const flairOf = (profile: Profile): string => {
   return best ? `${FLAIRS[best.id]}${best.mark.gold ? ' · Gold Seal' : ''}` : '';
 };
 
+/** the flair table's entry for a LETTER GUARDIAN: worn after the stamp's own flair */
+export const GUARDIAN_FLAIR = 'Letter Guardian';
+
 /**
  * Sets the caller's user flair in this subreddit from their best stamp. OPT-IN ONLY: the one caller is the key
  * WEAR IT IN THE COMMENTS in the album; no round, visit or timer ever calls it, because it replaces whatever
@@ -574,7 +607,9 @@ export const wearFlair = async (deps: Deps): Promise<Answer<FlairWire>> => {
   const me = await deps.player();
   if (!me) return { status: 401, body: { ok: false, why: 'sign in to wear a flair', text: '' } };
   if (!(await allow(kv, 'flair', me.id, now))) return { status: 429, body: { ok: false, why: 'wait a moment', text: '' } };
-  const text = flairOf(await profileOf(kv, me.id, dayOf(now)));
+  const stamp = flairOf(await profileOf(kv, me.id, dayOf(now)));
+  // a LETTER GUARDIAN (three letters saved for others) wears that beside the stamp
+  const text = stamp && lostOn(deps) && int(await kv.hGet(KEYS.honours(me.id), 'saved')) >= GUARDIAN_AT ? `${stamp} · ${GUARDIAN_FLAIR}` : stamp;
   if (!text) return { status: 400, body: { ok: false, why: 'earn a stamp first', text: '' } };
   try {
     await deps.flairAs(me.name, text);
@@ -584,4 +619,187 @@ export const wearFlair = async (deps: Deps): Promise<Answer<FlairWire>> => {
   }
   await kv.set(KEYS.flair(me.id), text);
   return { status: 200, body: { ok: true, why: '', text } };
+};
+
+/* ---------- THE LOST LETTER OFFICE: RESCUE MY LETTER ---------- */
+// A letter lost in a player's first round of the day waits here for somebody else to deliver it: one throw, one
+// tap, the same throw and the same open pigeonholes its owner had. Everything is behind lostOn(); a save changes
+// the owner's album (a postmark) and the rescuer's count, and NOTHING else: no score, no board row, no post office.
+
+const lostOn = (deps: Deps): boolean => deps.lostOffice ?? LOST_OFFICE;
+const MISS_KINDS: Miss[] = ['ground', 'over', 'away', 'shut', 'eaten', 'hull'];
+/** a filed letter: the state the SERVER froze from the owner's stored round, under which rules, and whose it is */
+type Filed = LostLetter & { v: number; world: WorldId; seed: number; owner: string };
+const filedOf = (raw: unknown): Filed | null => {
+  if (!isRecord(raw) || typeof raw.owner !== 'string' || typeof raw.world !== 'string' || !knownWorld(raw.world)) return null;
+  const v = whole(raw.v);
+  const seed = whole(raw.seed);
+  const n = whole(raw.n);
+  const mask = whole(raw.mask);
+  const tap = whole(raw.tap);
+  const how = MISS_KINDS.find((k) => k === raw.how);
+  if (v === null || seed === null || n === null || mask === null || tap === null || !how) return null;
+  const l: LostLetter = { n, mask, fresh: raw.fresh === true, tap, how };
+  return lostLegal(l) ? { ...l, v, world: raw.world, seed, owner: raw.owner } : null;
+};
+/** a filed letter can still be played: these rules, a map that takes part, and the day still frozen as it was filed */
+const stillGood = (e: Filed | null, f: Frozen | null): e is Filed => !!e && !!f && e.v === RULES && LOST_MAPS.includes(e.world) && e.world === f.world && e.seed === f.seed;
+
+/**
+ * Files the lost letters of the player's row of day `d`: called once, for their first round of that day. What is
+ * filed is read back from the STORE (the round the referee accepted and the outcome written beside it) and flown
+ * again here; no client number reaches it. At most LOST_MOST letters, the latest ones.
+ */
+const fileLost = async (kv: Kv, d: number, f: Frozen, u: string, now: number): Promise<number> => {
+  if (!LOST_MAPS.includes(f.world)) return 0;
+  // one filing per player per day, whatever else arrives at the same moment
+  if ((await kv.hSetNX(KEYS.lostBy(d), u, '1')) !== 1) return 0;
+  const [packed, out] = await Promise.all([kv.hGet(KEYS.rounds(d), u), kv.hGet(KEYS.outs(d), u)]);
+  const round = unpack(json(packed));
+  const t = outOf(json(out));
+  if (!round || !t || round.day !== d) return 0;
+  const lost = lostOf(round, f.world, f.seed, t).slice(-LOST_MOST);
+  for (const l of lost) {
+    const id = `${d}.${await kv.hIncrBy(KEYS.totals(d), 'lostSeq', 1)}`;
+    const filed: Filed = { ...l, v: RULES, world: f.world, seed: f.seed, owner: u };
+    await kv.hSet(KEYS.lost(d), { [id]: JSON.stringify(filed) });
+    await kv.zAdd(KEYS.lostOpen(d), { member: id, score: now });
+  }
+  return lost.length;
+};
+
+/** how many waiting tickets one offer looks through */
+const OFFER_LOOK = 40;
+/**
+ * ONE lost letter of somebody else's for this player to save, or null. Only for a player who has a row today.
+ * Today's letters first (the longest untouched first), then yesterday's that nobody saved. Never the caller's own,
+ * never one already saved, never one the caller has used their tries on. A ticket that can no longer be played
+ * (other rules, the day frozen otherwise, saved) is taken off the waiting list quietly.
+ */
+const offerFor = async (kv: Kv, me: Player, today: number): Promise<LostOffer | null> => {
+  if ((await kv.hGet(KEYS.rounds(today), me.id)) === undefined) return null;
+  for (const d of [today, today - 1]) {
+    if (d < 0) continue;
+    const f = await frozenDay(kv, d);
+    const ids = (await kv.zRange(KEYS.lostOpen(d), 0, OFFER_LOOK - 1, { by: 'rank' })).map((m) => m.member);
+    if (!ids.length) continue;
+    const [raws, saved, tries] = await Promise.all([kv.hMGet(KEYS.lost(d), ids), kv.hMGet(KEYS.lostSaved(d), ids), kv.hMGet(KEYS.lostTries(d), ids.map((id) => `${id}:${me.id}`))]);
+    const stale: string[] = [];
+    let pick: { id: string; e: Filed; used: number } | null = null;
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i] ?? '';
+      const e = filedOf(json(raws[i]));
+      if (!stillGood(e, f) || saved[i]) {
+        stale.push(id);
+        continue;
+      }
+      const used = int(tries[i]);
+      if (!pick && e.owner !== me.id && used < LOST_TRIES) pick = { id, e, used };
+    }
+    if (stale.length) await kv.zRem(KEYS.lostOpen(d), stale);
+    if (!pick) continue;
+    const who = (await kv.hGet(KEYS.names, pick.e.owner)) ?? 'a courier';
+    const { n, mask, fresh, tap, how, world, seed } = pick.e;
+    return { id: pick.id, day: d, world, seed, n, mask, fresh, tap, how, who, left: LOST_TRIES - pick.used, sample: false };
+  }
+  return null;
+};
+
+const strangerOf = (key: string, raw: unknown): (Stranger & { seen: boolean }) | null => {
+  const [dRaw, nRaw] = key.split(':');
+  const day = Number(dRaw);
+  const n = Number(nRaw);
+  if (!isRecord(raw) || typeof raw.by !== 'string' || typeof raw.world !== 'string' || !knownWorld(raw.world) || !Number.isInteger(day) || !Number.isInteger(n)) return null;
+  return { day, n, world: raw.world, by: raw.by, sample: false, seen: raw.seen === true };
+};
+/** the player's side of the office: letters they saved, the postmarks strangers left on theirs (newest first), and one letter to save */
+export const lostFor = async (kv: Kv, me: Player, today: number): Promise<LostWire> => {
+  const [saved, raw, offer] = await Promise.all([kv.hGet(KEYS.honours(me.id), 'saved'), kv.hGetAll(KEYS.strangers(me.id)), offerFor(kv, me, today)]);
+  const all: (Stranger & { seen: boolean })[] = [];
+  for (const [k, v] of Object.entries(raw)) {
+    const s = strangerOf(k, json(v));
+    if (s) all.push(s);
+  }
+  all.sort((a, b) => b.day - a.day || b.n - a.n);
+  const plain = (s: Stranger & { seen: boolean }): Stranger => ({ day: s.day, n: s.n, world: s.world, by: s.by, sample: false });
+  return { saved: int(saved), strangers: all.slice(0, 40).map(plain), news: all.filter((s) => !s.seen).slice(0, 5).map(plain), offer };
+};
+
+/** GET /lost: the office as it stands for the caller (nothing at all when it is switched off or nobody is signed in) */
+export const lostNow = async (deps: Deps): Promise<Answer<LostWire>> => {
+  const me = await deps.player();
+  if (!me || !lostOn(deps)) return { status: 200, body: NO_LOST };
+  if (!(await allow(deps.kv, 'lost', me.id, deps.now()))) return { status: 429, body: NO_LOST };
+  return { status: 200, body: await lostFor(deps.kv, me, dayOf(deps.now())) };
+};
+
+/** POST /lost/seen: the owner has been shown their new postmarks; they stay in the album and are not announced again */
+export const seeStrangers = async (deps: Deps): Promise<Answer<{ ok: boolean }>> => {
+  const me = await deps.player();
+  if (!me || !lostOn(deps)) return { status: 200, body: { ok: false } };
+  if (!(await allow(deps.kv, 'lost', me.id, deps.now()))) return { status: 429, body: { ok: false } };
+  const raw = await deps.kv.hGetAll(KEYS.strangers(me.id));
+  const seen: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const s = strangerOf(k, json(v));
+    if (s && !s.seen) seen[k] = JSON.stringify({ world: s.world, by: s.by, seen: true });
+  }
+  if (Object.keys(seen).length) await deps.kv.hSet(KEYS.strangers(me.id), seen);
+  return { status: 200, body: { ok: true } };
+};
+
+const TICKET = /^(\d{1,6})\.(\d{1,9})$/;
+/**
+ * POST /rescue, body `{ id, tap }`: ONE TRY at a lost letter. The ticket names a letter the server filed; the
+ * only thing believed from the caller is the tap step, and the letter is flown once from the filed state with it
+ * (saveFlight: the owner's throw, the owner's open pigeonholes). The first try that delivers claims the letter
+ * with hSetNX, so of two saves at the same moment exactly one is kept. A save writes the owner's postmark and the
+ * rescuer's count; it never touches the owner's round, outcome, board score or post office count.
+ */
+export const rescueLetter = async (deps: Deps, raw: unknown): Promise<Answer<RescueWire>> => {
+  const kv = deps.kv;
+  const now = deps.now();
+  const none = (state: RescueWire['state'], why: string): RescueWire => ({ state, why, left: 0, saved: 0, next: null });
+  const me = await deps.player();
+  if (!me) return { status: 401, body: none('closed', 'sign in first') };
+  if (!lostOn(deps)) return { status: 200, body: none('closed', '') };
+  if (!(await allow(kv, 'rescue', me.id, now)) || !(await allow(kv, 'rescueDay', me.id, now))) return { status: 429, body: none('closed', 'too fast, wait') };
+  const m = isRecord(raw) && typeof raw.id === 'string' ? TICKET.exec(raw.id) : null;
+  const tap = isRecord(raw) ? whole(raw.tap) : null;
+  if (!m || !isRecord(raw) || typeof raw.id !== 'string' || tap === null || tap < -1 || tap > 2000) return { status: 400, body: none('closed', 'not a rescue') };
+  const id = raw.id;
+  const d = Number(m[1]);
+  const today = dayOf(now);
+  const [mine, had] = await Promise.all([kv.hGet(KEYS.rounds(today), me.id), kv.hGet(KEYS.honours(me.id), 'saved')]);
+  const count = int(had);
+  const closed = async (state: RescueWire['state'], why = ''): Promise<Answer<RescueWire>> => ({ status: 200, body: { state, why, left: 0, saved: count, next: await offerFor(kv, me, today) } });
+  // only today's letters and yesterday's are on offer, and only to somebody who has played today
+  if ((d !== today && d !== today - 1) || mine === undefined) return { status: 200, body: { ...none('closed', ''), saved: count } };
+  const [e, f] = await Promise.all([kv.hGet(KEYS.lost(d), id).then((x) => filedOf(json(x))), frozenDay(kv, d)]);
+  // other rules, or the day frozen otherwise than when it was filed: the offer closes quietly
+  if (!stillGood(e, f)) {
+    await kv.zRem(KEYS.lostOpen(d), [id]);
+    return closed('closed');
+  }
+  if (e.owner === me.id) return { status: 400, body: { ...none('closed', 'that letter is your own'), saved: count } };
+  if ((await kv.hGet(KEYS.lostSaved(d), id)) !== undefined) return closed('taken');
+  const used = await kv.hIncrBy(KEYS.lostTries(d), `${id}:${me.id}`, 1);
+  if (used > LOST_TRIES) return closed('spent');
+  // THE REFEREE OF A RESCUE: one flight, from the filed state, with the tap that was sent
+  if (saveFlight(e.world, e.seed, e, tap).kind !== 'in') {
+    const left = LOST_TRIES - used;
+    // a letter just tried goes to the back of the waiting list, so the next rescuer is shown another first
+    if ((await kv.hGet(KEYS.lostSaved(d), id)) === undefined) await kv.zAdd(KEYS.lostOpen(d), { member: id, score: now });
+    return { status: 200, body: { state: 'missed', why: '', left, saved: count, next: left > 0 ? null : await offerFor(kv, me, today) } };
+  }
+  // the claim: set only if nobody has it yet
+  if ((await kv.hSetNX(KEYS.lostSaved(d), id, me.id)) !== 1) return closed('taken');
+  await kv.zRem(KEYS.lostOpen(d), [id]);
+  await kv.hSet(KEYS.names, { [me.id]: me.name });
+  const [saved] = await Promise.all([
+    kv.hIncrBy(KEYS.honours(me.id), 'saved', 1),
+    kv.hSet(KEYS.strangers(e.owner), { [`${d}:${e.n}`]: JSON.stringify({ world: e.world, by: me.name, seen: false }) }),
+    kv.hIncrBy(KEYS.totals(d), 'saved', 1),
+  ]);
+  return { status: 200, body: { state: 'saved', why: '', left: 0, saved, next: await offerFor(kv, me, today) } };
 };

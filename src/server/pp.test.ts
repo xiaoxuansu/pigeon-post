@@ -25,6 +25,7 @@ const { fakeKv } = await import('./core/fakeKv');
 const { BODY_MAX, BOARD_ROWS, FLAIRS, KEYS, LIMITS, cleanLine, flairOf } = await import('./core/pp');
 const { LOCK_SECONDS, ensureDailyPost, titleOf } = await import('./core/daily');
 const { ppRoutes } = await import('./routes/pp');
+const { GUARDIAN_AT, LOST_MAPS, LOST_MOST, LOST_OFFICE, LOST_TRIES, guardianLine, lostOf, offerLines, saveFlight, strangerLines } = await import('../game/rescueCommunity');
 type DayRound = import('../game/rescueRecord').DayRound;
 type Player = import('./core/pp').Player;
 type BoardWire = import('../proto/rescue/store').BoardWire;
@@ -33,6 +34,9 @@ type TodayWire = import('../proto/rescue/store').TodayWire;
 type LineWire = import('../proto/rescue/store').LineWire;
 type CommentWire = import('../proto/rescue/store').CommentWire;
 type FlairWire = import('../proto/rescue/store').FlairWire;
+type LostWire = import('../game/rescueCommunity').LostWire;
+type LostOffer = import('../game/rescueCommunity').LostOffer;
+type RescueWire = import('../game/rescueCommunity').RescueWire;
 
 /* ---------- a post office on a desk ---------- */
 
@@ -42,15 +46,16 @@ const CAT: Player = { id: 't2_cat', name: 'cat' };
 /** noon on day `d` of the route */
 const noon = (d: number): number => START + d * DAY_MS + DAY_MS / 2;
 
-const office = (day = 5) => {
+const office = (day = 5, lostOffice?: boolean) => {
   const kv = fakeKv();
   const state: { now: number; who: Player | null; postId: string | undefined; refuse: boolean } = { now: noon(day), who: ANN, postId: 't3_today', refuse: false };
   const comments: { postId: string; text: string; as: string }[] = [];
   const flairs: { name: string; text: string }[] = [];
-  const app = ppRoutes({
+  /** `fixed`: the routes as one player sees them, whoever `state.who` is (for two players calling at the same moment) */
+  const routes = (fixed?: Player) => ppRoutes({
     kv,
     now: () => state.now,
-    player: () => Promise.resolve(state.who),
+    player: () => Promise.resolve(fixed ?? state.who),
     postId: () => state.postId,
     commentAs: (postId, text) => {
       if (state.refuse) return Promise.reject(new Error('refused'));
@@ -62,7 +67,15 @@ const office = (day = 5) => {
       flairs.push({ name, text });
       return Promise.resolve();
     },
+    ...(lostOffice === undefined ? {} : { lostOffice }),
   });
+  const app = routes();
+  /** a POST as `who`, on routes of their own */
+  const postAs = async <T>(who: Player, path: string, raw: string): Promise<{ status: number; body: T }> => {
+    const res = await routes(who).request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: raw });
+    const body: T = await res.json();
+    return { status: res.status, body };
+  };
   /** a new 20-second window, so the rate limit is not what a test is about unless it says so */
   const wait = (seconds = 21) => {
     state.now += seconds * 1000;
@@ -82,7 +95,7 @@ const office = (day = 5) => {
     wait();
     return post<RoundWire>('/round', pack(round));
   };
-  return { kv, state, comments, flairs, wait, get, post, send };
+  return { kv, state, comments, flairs, wait, get, post, send, postAs };
 };
 
 /** a legal round of a day played by scripted thumb k (0 is the sharpest); they differ in score */
@@ -1000,4 +1013,331 @@ await test('flair: the best stamp is a gold seal first, then postmarks, then poi
   assert.equal(flairOf({ streak: 0, longest: 0, days: {}, maps: { earth: mark(2, 2000), moon: mark(1, 2600) } }), FLAIRS.earth);
   assert.equal(flairOf({ streak: 0, longest: 0, days: {}, maps: { earth: mark(2, 2000), sea: mark(2, 2000) } }), FLAIRS.sea);
   assert.equal(flairOf({ streak: 0, longest: 0, days: {}, maps: { earth: mark(3, 6000), orbit: mark(3, 5000, true) } }), `${FLAIRS.orbit} · Gold Seal`);
+});
+
+/* ---------- the Lost Letter Office: RESCUE MY LETTER ---------- */
+
+type Office1 = ReturnType<typeof office>;
+/** what the office holds for a day, as the server filed it */
+const filedOn = async (o: Office1, day: number): Promise<{ id: string; n: number; mask: number; fresh: boolean; tap: number; owner: string; v: number; world: string; seed: number }[]> =>
+  Object.entries(await o.kv.hGetAll(KEYS.lost(day))).map(([id, raw]) => ({ id, ...JSON.parse(raw) })).sort((a, b) => a.n - b.n);
+/** a tap step that delivers this lost letter (the test looks for one the way a rescuer's eye would: by flying it) */
+const goodTap = (l: LostOffer): number => {
+  for (let t = 30; t < 700; t++) if (saveFlight(l.world, l.seed, l, t).kind === 'in') return t;
+  assert.fail(`letter ${l.n + 1} of day ${l.day} can be saved by some tap`);
+};
+/** a tap step that does not */
+const badTap = (l: LostOffer): number => {
+  for (let t = 30; t < 700; t++) if (saveFlight(l.world, l.seed, l, t).kind !== 'in') return t;
+  return -1;
+};
+const lostNow = async (o: Office1, who: Player): Promise<LostWire> => {
+  o.state.who = who;
+  return (await o.get<LostWire>('/lost')).body;
+};
+const tryAs = async (o: Office1, who: Player, id: string, tap: number) => {
+  o.state.who = who;
+  o.wait(11);
+  return o.post<RescueWire>('/rescue', JSON.stringify({ id, tap }));
+};
+
+await test('lost letters: the switch is on, and only the four maps of the calendar take part', () => {
+  assert.equal(LOST_OFFICE, true);
+  assert.deepEqual([...LOST_MAPS].sort(), ['earth', 'moon', 'orbit', 'sea']);
+  assert.equal(LOST_MOST, 3);
+  assert.equal(LOST_TRIES, 3);
+});
+
+await test('lost letters: the words name the owner, the letter and the place; a sample says it is one', () => {
+  const o = { who: 'ann', n: 6, sample: false };
+  assert.deepEqual(offerLines({ ...o, world: 'earth' }), ['u/ann', "LOST LETTER 7 IN CHANG'AN"]);
+  assert.deepEqual(offerLines({ ...o, world: 'moon' }), ['u/ann', 'LOST LETTER 7 ON THE MOON']);
+  assert.deepEqual(offerLines({ ...o, world: 'orbit', sample: true }), ['SAMPLE · u/ann', 'LOST LETTER 7 AT THE STAR RING']);
+  assert.deepEqual(strangerLines({ day: 5, n: 8, world: 'sea', by: 'bob', sample: false }), ['u/bob', 'DELIVERED YOUR LETTER 9']);
+  assert.equal(guardianLine(0), '');
+  assert.equal(guardianLine(1), 'SAVED 1 OF 3 FOR GUARDIAN');
+  assert.equal(guardianLine(GUARDIAN_AT), 'LETTER GUARDIAN · 3 SAVED');
+});
+
+await test('lost letters: the FIRST round of the day files its latest three lost letters, taken from the stored round', async () => {
+  const o = office(5);
+  // Ann loses all ten; what she sends carries extra numbers that claim an easy letter: nothing reads them
+  o.state.who = ANN;
+  const sent = [RULES, 5, worldOfDay(5), Array.from({ length: 10 }, () => -1), '', { n: 0, mask: 1, fresh: true, tap: 99 }];
+  const first = await o.post<RoundWire>('/round', JSON.stringify(sent));
+  assert.equal(first.body.ok, true);
+  const filed = await filedOn(o, 5);
+  assert.deepEqual(filed.map((f) => f.n), [7, 8, 9], 'the latest three of ten lost letters');
+  for (const f of filed) {
+    assert.equal(f.owner, ANN.id);
+    assert.equal(f.mask, 31, 'every pigeonhole was still open');
+    assert.equal(f.fresh, false);
+    assert.equal(f.tap, -1, 'she never tapped');
+    assert.equal(f.v, RULES);
+    assert.equal(f.world, worldOfDay(5));
+    assert.equal(f.seed, seedOf(5));
+  }
+  // exactly what flying the STORED round again gives
+  const stored = JSON.parse((await o.kv.hGet(KEYS.rounds(5), ANN.id)) ?? '[]');
+  const again = lostOf({ v: stored[0], day: stored[1], world: stored[2], taps: stored[3], says: '' }, worldOfDay(5), seedOf(5), replay(untapped(5))).slice(-LOST_MOST);
+  assert.deepEqual(filed.map((f) => [f.n, f.mask, f.fresh, f.tap]), again.map((l) => [l.n, l.mask, l.fresh, l.tap]));
+  // a second round the same day (a better one, with other losses) files nothing more
+  const better = await o.send(ANN, sample(5, 4));
+  assert.equal(better.body.ok, true);
+  assert.equal((await filedOn(o, 5)).length, 3);
+  assert.equal(await o.kv.zCard(KEYS.lostOpen(5)), 3);
+});
+
+await test('lost letters: a round with pigeonholes shut files the tower as it stood, and its own failed tap', async () => {
+  for (const day of [4, 5, 6, 7]) {
+    for (let k = 0; k < THUMBS.length; k++) {
+      const o = office(day);
+      const round = sample(day, k);
+      const t = replay(round);
+      await o.send(ANN, round);
+      const filed = await filedOn(o, day);
+      const lost = t.marks.flatMap((m, n) => (m === 'miss' ? [n] : []));
+      assert.ok(filed.length <= LOST_MOST);
+      assert.ok(filed.length <= lost.length);
+      for (const f of filed) {
+        assert.ok(lost.includes(f.n), 'only letters the referee marked lost');
+        assert.equal(f.tap, Math.max(-1, round.taps[f.n] ?? -1), "the owner's own tap step");
+        // the filed state is the one the owner flew: with their own tap it is lost again, the same way
+        const e = saveFlight(worldOfDay(day), seedOf(day), f, f.tap);
+        assert.equal(e.kind, 'miss');
+        assert.equal(e.kind === 'miss' ? e.where : '', t.lost[f.n]);
+      }
+    }
+  }
+});
+
+await test('lost letters: a round on an earlier day, and practice after the first round, file nothing', async () => {
+  const o = office(5);
+  await o.send(ANN, untapped(4));
+  assert.equal((await filedOn(o, 4)).length, 0, 'an archive round is not in the office');
+  assert.equal((await filedOn(o, 5)).length, 0);
+  await o.send(ANN, sample(5, 0));
+  const had = (await filedOn(o, 5)).length;
+  await o.send(ANN, untapped(5));
+  assert.equal((await filedOn(o, 5)).length, had, 'a later round of the same day adds nothing');
+});
+
+await test('lost letters: the offer is one letter of somebody else, never your own, and only once you have played today', async () => {
+  const o = office(5);
+  const mine = await o.send(ANN, untapped(5));
+  assert.equal(mine.body.offer, null, 'nobody else has lost a letter: nothing is offered');
+  assert.equal((await lostNow(o, ANN)).offer, null);
+  assert.equal((await lostNow(o, BOB)).offer, null, 'Bob has not played today yet');
+  const bobs = await o.send(BOB, untapped(5));
+  const offer = bobs.body.offer;
+  assert.ok(offer, 'after his own round Bob is offered a letter');
+  assert.equal(offer.who, 'ann');
+  assert.equal(offer.day, 5);
+  assert.equal(offer.left, LOST_TRIES);
+  assert.equal(offer.sample, false);
+  assert.ok(!offer.id.includes('t2_'), 'the ticket carries no user id');
+  // every ticket Ann is ever offered is Bob's, and the other way round
+  const all = await filedOn(o, 5);
+  const owner = new Map(all.map((f) => [f.id, f.owner]));
+  o.state.who = ANN;
+  const today = await o.get<TodayWire>('/today');
+  assert.ok(today.body.lost?.offer);
+  assert.equal(owner.get(today.body.lost.offer.id), BOB.id);
+  assert.equal(today.body.lost.offer.who, 'bob');
+  assert.equal(owner.get((await lostNow(o, BOB)).offer?.id ?? ''), ANN.id);
+  // Ann cannot save her own letter even by naming its ticket
+  const own = all.find((f) => f.owner === ANN.id);
+  assert.ok(own);
+  const r = await tryAs(o, ANN, own.id, 100);
+  assert.equal(r.status, 400);
+  assert.equal(r.body.state, 'closed');
+  assert.equal(await o.kv.hGet(KEYS.lostSaved(5), own.id), undefined);
+  // signed out: nothing
+  o.state.who = null;
+  assert.equal((await o.get<LostWire>('/lost')).body.offer, null);
+  assert.equal((await o.post<RescueWire>('/rescue', JSON.stringify({ id: own.id, tap: 100 }))).status, 401);
+});
+
+await test('lost letters: a true save is verified by one flight and marks the owner; a false one is refused; three tries a letter', async () => {
+  const o = office(5);
+  await o.send(ANN, untapped(5));
+  const offer = (await o.send(BOB, untapped(5))).body.offer;
+  assert.ok(offer);
+  const good = goodTap(offer);
+  const bad = badTap(offer);
+  // what the owner has before anybody touches her letter
+  const before = { round: await o.kv.hGet(KEYS.rounds(5), ANN.id), out: await o.kv.hGet(KEYS.outs(5), ANN.id), board: await o.kv.zRange(KEYS.board(5), 0, -1, { by: 'rank' }), office: await o.kv.hGet(KEYS.totals(5), 'office'), gpo: await o.kv.hGetAll(KEYS.office(5)), days: await o.kv.hGetAll(KEYS.days(ANN.id)), maps: await o.kv.hGetAll(KEYS.maps(ANN.id)) };
+  o.state.who = ANN;
+  const boardBefore = (await o.get<BoardWire>('/board/5')).body;
+  // Bob: three taps that do not deliver, then no more tries, not even with a tap that would
+  for (const left of [2, 1, 0]) {
+    const r = await tryAs(o, BOB, offer.id, bad);
+    assert.equal(r.body.state, 'missed');
+    assert.equal(r.body.left, left);
+    assert.equal(r.body.saved, 0);
+  }
+  const spent = await tryAs(o, BOB, offer.id, good);
+  assert.equal(spent.body.state, 'spent');
+  assert.equal(await o.kv.hGet(KEYS.lostSaved(5), offer.id), undefined, 'a fourth try saves nothing');
+  assert.notEqual((await lostNow(o, BOB)).offer?.id, offer.id, 'and that letter is not offered to him again');
+  // a claim that is not a tap step at all
+  for (const body of ['{"id":"' + offer.id + '","tap":1.5}', '{"id":"5.x","tap":3}', '{"id":"' + offer.id + '"}', '{"id":"' + offer.id + '","tap":100,"n":0,"mask":1}'.replace('100', '99999')]) {
+    o.state.who = CAT;
+    o.wait(11);
+    assert.equal((await o.post<RescueWire>('/rescue', body)).status, 400, body);
+  }
+  // Cat has not played today: the office is not open to her yet
+  const early = await tryAs(o, CAT, offer.id, good);
+  assert.equal(early.body.state, 'closed');
+  assert.equal(await o.kv.hGet(KEYS.lostSaved(5), offer.id), undefined);
+  await o.send(CAT, sample(5, 0));
+  // Cat: a tap that delivers, sent with numbers that claim another letter: only the ticket and the tap are read
+  o.state.who = CAT;
+  o.wait(11);
+  const saved = await o.post<RescueWire>('/rescue', JSON.stringify({ id: offer.id, tap: good, n: 0, mask: 1, fresh: true, world: 'earth', seed: 1 }));
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.state, 'saved');
+  assert.equal(saved.body.saved, 1);
+  assert.equal(await o.kv.hGet(KEYS.lostSaved(5), offer.id), CAT.id);
+  // a second save of the same letter is not one
+  await o.send(BOB, sample(5, 1));
+  const DEE: Player = { id: 't2_dee', name: 'dee' };
+  await o.send(DEE, sample(5, 2));
+  assert.equal((await tryAs(o, DEE, offer.id, good)).body.state, 'taken');
+  assert.equal(await o.kv.hGet(KEYS.honours(DEE.id), 'saved'), undefined);
+  // THE OWNER: her round, outcome, board score, post office letters, calendar and album are exactly as they were
+  assert.equal(await o.kv.hGet(KEYS.rounds(5), ANN.id), before.round);
+  assert.equal(await o.kv.hGet(KEYS.outs(5), ANN.id), before.out);
+  const boardNow = await o.kv.zRange(KEYS.board(5), 0, -1, { by: 'rank' });
+  assert.deepEqual(boardNow.find((m) => m.member === ANN.id), before.board.find((m) => m.member === ANN.id));
+  assert.equal((await o.kv.hGetAll(KEYS.office(5)))[ANN.id], before.gpo[ANN.id]);
+  assert.deepEqual(await o.kv.hGetAll(KEYS.days(ANN.id)), before.days);
+  assert.deepEqual(await o.kv.hGetAll(KEYS.maps(ANN.id)), before.maps);
+  o.state.who = ANN;
+  const boardAfter = (await o.get<BoardWire>('/board/5')).body;
+  assert.deepEqual(boardAfter.rows.find((r) => r.mine), boardBefore.rows.find((r) => r.mine));
+  // and she is told, once: the postmark with the rescuer's name, new until she has seen it, kept afterwards
+  const told = (await o.get<TodayWire>('/today')).body.lost;
+  assert.ok(told);
+  assert.deepEqual(told.news, [{ day: 5, n: offer.n, world: offer.world, by: 'cat', sample: false }]);
+  assert.deepEqual(told.strangers, told.news);
+  assert.equal(told.saved, 0);
+  assert.equal((await o.post<{ ok: boolean }>('/lost/seen', '{}')).body.ok, true);
+  const later = (await o.get<TodayWire>('/today')).body.lost;
+  assert.deepEqual(later?.news, []);
+  assert.equal(later?.strangers.length, 1);
+  assert.equal((await lostNow(o, CAT)).saved, 1);
+});
+
+await test('lost letters: of two saves at the same moment exactly one is kept', async () => {
+  for (let run = 0; run < 5; run++) {
+    const o = office(5);
+    await o.send(ANN, untapped(5));
+    const offer = (await o.send(BOB, sample(5, 0))).body.offer;
+    assert.ok(offer);
+    await o.send(CAT, sample(5, 1));
+    const good = goodTap(offer);
+    o.wait(11);
+    const body = JSON.stringify({ id: offer.id, tap: good });
+    const [b, c] = await Promise.all([o.postAs<RescueWire>(BOB, '/rescue', body), o.postAs<RescueWire>(CAT, '/rescue', body)]);
+    assert.deepEqual([b.body.state, c.body.state].sort(), ['saved', 'taken']);
+    const winner = b.body.state === 'saved' ? BOB : CAT;
+    const loser = winner === BOB ? CAT : BOB;
+    assert.equal(await o.kv.hGet(KEYS.lostSaved(5), offer.id), winner.id);
+    assert.equal(await o.kv.hGet(KEYS.honours(winner.id), 'saved'), '1');
+    assert.equal(await o.kv.hGet(KEYS.honours(loser.id), 'saved'), undefined);
+    const mark = JSON.parse((await o.kv.hGet(KEYS.strangers(ANN.id), `5:${offer.n}`)) ?? '{}');
+    assert.equal(mark.by, winner.name, 'the postmark names the one whose save was kept');
+  }
+});
+
+await test("lost letters: the first player of a day is offered yesterday's unsaved letters; other rules or another frozen day close an offer quietly", async () => {
+  const o = office(5);
+  await o.send(ANN, untapped(5));
+  o.state.now = noon(6);
+  const offer = (await o.send(BOB, sample(6, 0))).body.offer;
+  assert.ok(offer, "nobody else has played day 6: yesterday's letters are offered");
+  assert.equal(offer.day, 5);
+  assert.equal(offer.world, worldOfDay(5));
+  assert.equal(offer.who, 'ann');
+  // a ticket filed under other rules
+  const raw = JSON.parse((await o.kv.hGet(KEYS.lost(5), offer.id)) ?? '{}');
+  await o.kv.hSet(KEYS.lost(5), { [offer.id]: JSON.stringify({ ...raw, v: RULES + 1 }) });
+  const closed = await tryAs(o, BOB, offer.id, goodTap(offer));
+  assert.equal(closed.status, 200);
+  assert.equal(closed.body.state, 'closed');
+  assert.equal(await o.kv.hGet(KEYS.lostSaved(5), offer.id), undefined);
+  assert.equal(await o.kv.zRank(KEYS.lostOpen(5), offer.id), undefined, 'it is off the waiting list');
+  // a ticket whose day is frozen with another seed than it was filed with
+  const next = closed.body.next;
+  assert.ok(next);
+  assert.notEqual(next.id, offer.id);
+  const raw2 = JSON.parse((await o.kv.hGet(KEYS.lost(5), next.id)) ?? '{}');
+  await o.kv.hSet(KEYS.lost(5), { [next.id]: JSON.stringify({ ...raw2, seed: raw2.seed + 1 }) });
+  assert.notEqual((await lostNow(o, BOB)).offer?.id, next.id, 'it is not offered');
+  assert.equal((await tryAs(o, BOB, next.id, goodTap(next))).body.state, 'closed');
+  // the day before yesterday is never on offer
+  o.state.now = noon(7);
+  await o.send(CAT, sample(7, 0));
+  assert.equal((await lostNow(o, CAT)).offer, null);
+  const last = (await filedOn(o, 5)).find((f) => f.v === RULES && f.seed === seedOf(5));
+  assert.ok(last);
+  assert.equal((await tryAs(o, CAT, last.id, 100)).body.state, 'closed');
+});
+
+await test('lost letters: three letters saved make a LETTER GUARDIAN, worn beside the stamp only when asked', async () => {
+  const o = office(5);
+  await o.send(ANN, untapped(5));
+  const best = ranked(5)[0];
+  assert.ok(best);
+  let offer = (await o.send(BOB, best)).body.offer;
+  for (let k = 0; k < GUARDIAN_AT; k++) {
+    assert.ok(offer, `letter ${k + 1} to save`);
+    const r = await tryAs(o, BOB, offer.id, goodTap(offer));
+    assert.equal(r.body.state, 'saved');
+    assert.equal(r.body.saved, k + 1);
+    offer = r.body.next;
+  }
+  assert.equal(offer, null, 'all three of Ann\'s letters are delivered');
+  assert.equal(o.flairs.length, 0, 'saving sets no flair by itself');
+  o.state.who = BOB;
+  const worn = await o.post<FlairWire>('/flair', '{}');
+  assert.equal(worn.body.ok, true);
+  assert.match(worn.body.text, / · Letter Guardian$/);
+  o.state.who = ANN;
+  assert.equal((await o.get<TodayWire>('/today')).body.lost?.news.length, 3);
+});
+
+await test('lost letters: tries are rate limited per player', async () => {
+  const o = office(5);
+  await o.send(ANN, untapped(5));
+  const offer = (await o.send(BOB, untapped(5))).body.offer;
+  assert.ok(offer);
+  o.state.who = BOB;
+  o.wait(11);
+  const seen: number[] = [];
+  for (let i = 0; i < LIMITS.rescue[1] + 2; i++) seen.push((await o.post<RescueWire>('/rescue', JSON.stringify({ id: offer.id, tap: -1 }))).status);
+  assert.deepEqual(seen.slice(0, LIMITS.rescue[1]), Array.from({ length: LIMITS.rescue[1] }, () => 200));
+  assert.deepEqual(seen.slice(LIMITS.rescue[1]), [429, 429]);
+});
+
+await test('lost letters: switched off, nothing is filed, offered, saved or said', async () => {
+  const o = office(5, false);
+  const a = await o.send(ANN, untapped(5));
+  const b = await o.send(BOB, untapped(5));
+  assert.equal(a.body.ok, true);
+  assert.equal('offer' in a.body, false);
+  assert.equal('offer' in b.body, false);
+  assert.deepEqual(o.kv.keys().filter((k) => k.includes('lost') || k.includes('strangers') || k.includes('honours')), []);
+  o.state.who = BOB;
+  const today = await o.get<TodayWire>('/today');
+  assert.equal('lost' in today.body, false);
+  assert.deepEqual((await o.get<LostWire>('/lost')).body, { saved: 0, strangers: [], news: [], offer: null });
+  const r = await o.post<RescueWire>('/rescue', JSON.stringify({ id: '5.1', tap: 100 }));
+  assert.equal(r.body.state, 'closed');
+  assert.equal((await o.post<{ ok: boolean }>('/lost/seen', '{}')).body.ok, false);
+  // and with the switch on, the same two rounds do file
+  const on = office(5, true);
+  await on.send(ANN, untapped(5));
+  assert.equal((await filedOn(on, 5)).length, 3);
 });

@@ -19,5 +19,6 @@ export type Kv = {
   zAdd(key: string, ...members: ZMember[]): Promise<unknown>;
   zCard(key: string): Promise<number>;
   zRank(key: string, member: string): Promise<number | undefined>;
+  zRem(key: string, members: string[]): Promise<number>;
   zRange(key: string, start: number, stop: number, options?: { reverse?: boolean; by: 'score' | 'lex' | 'rank' }): Promise<ZMember[]>;
 };

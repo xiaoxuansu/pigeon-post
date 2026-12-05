@@ -5,8 +5,9 @@
 //   3. the share card: a title and one line chosen from HOW the round was lost (never from when the taps came)
 //   4. the daily postcard question of each map
 //   5. the week a day belongs to
+//   6. the Lost Letter Office (RESCUE MY LETTER): what a lost letter is, how it is found in a round, how a save is flown
 import { HOLES, LETTERS, WORLDS, emptyScore, flight, slotOf, tally, throwFor } from './rescue';
-import type { Miss, WorldId } from './rescue';
+import type { End, Miss, WorldId } from './rescue';
 import { DAY_MS, RULES, STAMPS, START, dateOf, rankName, replay, seedOf, squares, stampEarned, worldOfDay } from './rescueRecord';
 import type { DayRound, Mark, Replayed } from './rescueRecord';
 
@@ -271,3 +272,111 @@ export const questionComment = (world: string): string =>
 
 /** The week a day of the route belongs to, Monday to Sunday (UTC), counted from 1970: it does not move if START or the map order does. */
 export const weekOf = (day: number): number => Math.floor((Math.floor(START / DAY_MS) + day + 3) / 7);
+
+/* ---------- 6. the Lost Letter Office: RESCUE MY LETTER ---------- */
+
+/**
+ * THE ONE SWITCH. False: no letter is filed, offered or saved, the routes answer "closed", and the page shows nothing
+ * of it (no strip, no slip, no postmark, no title). The code stays where it is.
+ */
+export const LOST_OFFICE = true;
+/** the maps whose lost letters go to the office: the four of the calendar. A trial map never does. */
+export const LOST_MAPS: WorldId[] = ['earth', 'sea', 'moon', 'orbit'];
+/** a player's first round of a day files at most this many of its lost letters (the latest ones) */
+export const LOST_MOST = 3;
+/** a rescuer may tap at one lost letter this many times */
+export const LOST_TRIES = 3;
+/** letters saved for others that make a LETTER GUARDIAN */
+export const GUARDIAN_AT = 3;
+export const GUARDIAN = 'LETTER GUARDIAN';
+/** the co-operative postmark on the owner's album */
+export const STRANGER_MARK = 'DELIVERED BY A STRANGER';
+
+/**
+ * One lost letter as it stood when it was thrown: `n` is the letter of the ROUND (0 to 9), `mask` the pigeonholes
+ * open at that moment (bit i = pigeonhole i), `fresh` whether the tower had just reopened (then the letter flown is the
+ * level's roomy one: slotOf), `tap` the owner's own tap step (-1 = never tapped) and `how` it was lost.
+ */
+export type LostLetter = { n: number; mask: number; fresh: boolean; tap: number; how: Miss };
+export const lostMask = (open: boolean[]): number => open.reduce((a, b, i) => a + (b ? 1 << i : 0), 0);
+export const lostOpen = (mask: number): boolean[] => Array.from({ length: HOLES }, (_, i) => (mask & (1 << i)) !== 0);
+
+/**
+ * The lost letters of a round, in the order they were thrown, each with the tower as it stood. The round is flown
+ * again exactly as the referee flies it (flyAs: the same loop, the same functions), and what comes out is held to
+ * the referee's stored outcome `t`: if the two disagree about which letters were lost (other rules, another map),
+ * nothing is returned at all. A letter no tap could have delivered is left out: nobody can save it.
+ */
+export const lostOf = (r: DayRound, world: WorldId, seed: number, t: Pick<Replayed, 'legal' | 'marks'>): LostLetter[] => {
+  if (!t.legal || r.v !== RULES || r.world !== world || r.taps.length !== LETTERS || t.marks.length !== LETTERS) return [];
+  const w = WORLDS[world];
+  let open = Array.from({ length: HOLES }, () => true);
+  const score = emptyScore();
+  let combo = 0;
+  let fresh = false;
+  const out: LostLetter[] = [];
+  for (let n = 0; n < LETTERS; n++) {
+    const at = r.taps[n] ?? -1;
+    const k = slotOf(n, fresh);
+    const plan = throwFor(w, k, open, seed);
+    const e = flight(w, k, plan.launch, at, open).end;
+    if ((e.kind === 'miss') !== (t.marks[n] === 'miss')) return [];
+    if (e.kind === 'miss' && plan.offer.last >= 0) out.push({ n, mask: lostMask(open), fresh, tap: at >= 0 ? at : -1, how: e.where });
+    const next = tally(score, combo, open, e);
+    combo = next.combo;
+    open = next.open;
+    fresh = next.flushed;
+  }
+  return out;
+};
+
+/** the throw of a lost letter: the very one its owner was given (same map, seed, letter of the level and open pigeonholes) */
+export const lostThrow = (world: WorldId, seed: number, l: Pick<LostLetter, 'n' | 'mask' | 'fresh'>) => {
+  const k = slotOf(l.n, l.fresh);
+  const open = lostOpen(l.mask);
+  return { k, open, plan: throwFor(WORLDS[world], k, open, seed) };
+};
+/** ONE FLIGHT: the lost letter thrown again as it was, tapped at `tap`. This is all a save is judged by, on the server and on the page. */
+export const saveFlight = (world: WorldId, seed: number, l: Pick<LostLetter, 'n' | 'mask' | 'fresh'>, tap: number): End => {
+  const th = lostThrow(world, seed, l);
+  return flight(WORLDS[world], th.k, th.plan.launch, tap, th.open).end;
+};
+/** true when the numbers of a lost letter are ones the rules could have made */
+export const lostLegal = (l: LostLetter): boolean =>
+  Number.isInteger(l.n) && l.n >= 0 && l.n < LETTERS && Number.isInteger(l.mask) && l.mask > 0 && l.mask < 1 << HOLES && Number.isInteger(l.tap) && l.tap >= -1 && l.tap <= 2000;
+
+/** an offer as it travels to a rescuer: everything the page needs to throw the same letter, and the owner's failed tap (never a tap that delivered) */
+export type LostOffer = LostLetter & {
+  /** an opaque ticket: the day and a serial number, never a user id */
+  id: string;
+  day: number;
+  world: WorldId;
+  seed: number;
+  /** the owner's user name */
+  who: string;
+  /** tries the caller still has on this letter */
+  left: number;
+  /** true only for the scripted office of the browser's own store */
+  sample: boolean;
+};
+/** a letter of the caller's that somebody else delivered: the co-operative postmark */
+export type Stranger = { day: number; n: number; world: WorldId; by: string; sample: boolean };
+/** what the office tells a player: their count of letters saved for others, their postmarks (`news`: not shown to them yet), and one letter to save */
+export type LostWire = { saved: number; strangers: Stranger[]; news: Stranger[]; offer: LostOffer | null };
+/**
+ * The answer to one try. 'saved': the letter is delivered, in the caller's name. 'missed': not this time (`left` tries
+ * remain). 'taken': somebody saved it first. 'spent': no tries left. 'closed': the letter is not on offer (other rules,
+ * another day, the caller's own, the office switched off). `next` is another letter to save, when there is one.
+ */
+export type RescueWire = { state: 'saved' | 'missed' | 'taken' | 'spent' | 'closed'; why: string; left: number; saved: number; next: LostOffer | null };
+export const NO_LOST: LostWire = { saved: 0, strangers: [], news: [], offer: null };
+
+/** where a letter was lost, with its own little word: "IN CHANG'AN", "IN THE LAGOON", "ON THE MOON", "AT THE STAR RING" */
+export const lostPlace = (world: WorldId): string => `${world === 'moon' ? 'ON' : world === 'orbit' ? 'AT' : 'IN'} ${STAMPS[world].place}`;
+/** the offer in two rows: who, and what they lost where */
+export const offerLines = (o: Pick<LostOffer, 'who' | 'n' | 'world' | 'sample'>): [string, string] => [`${o.sample ? 'SAMPLE · ' : ''}u/${o.who}`, `LOST LETTER ${o.n + 1} ${lostPlace(o.world)}`];
+/** the owner's slip: who delivered which letter */
+export const strangerLines = (s: Stranger): [string, string] => [`${s.sample ? 'SAMPLE · ' : ''}u/${s.by}`, `DELIVERED YOUR LETTER ${s.n + 1}`];
+/** how far the caller is from LETTER GUARDIAN, or that they are one */
+export const guardianLine = (saved: number): string =>
+  saved >= GUARDIAN_AT ? `${GUARDIAN} · ${saved} SAVED` : saved > 0 ? `SAVED ${saved} OF ${GUARDIAN_AT} FOR GUARDIAN` : '';

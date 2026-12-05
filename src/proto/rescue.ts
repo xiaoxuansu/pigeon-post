@@ -16,12 +16,12 @@ import type { Pose, Scene } from './scenes/types';
 import { ORDER } from '../game/rescue';
 import { RULES, STAMPS, dateOf, daysUntil, lastDayOf, rankName, replay, seedOf, stampEarned, worldOfDay } from '../game/rescueRecord';
 import type { DayRound, Mark, Replayed } from '../game/rescueRecord';
-import { cardOf, flyAs, officeFill, officeLines, questionOf, shareCard } from '../game/rescueCommunity';
+import { GUARDIAN_AT, LOST_OFFICE, STRANGER_MARK, cardOf, flyAs, guardianLine, lostThrow, offerLines, officeFill, officeLines, questionOf, shareCard, strangerLines } from '../game/rescueCommunity';
 import { boardSheet, shareSheet } from './rescue/sheets';
 import { STAMP, paintStamp, wrap7 } from './rescue/stamps';
 import type { Painter } from './rescue/stamps';
 import { lastVisit, localStore, noteVisit } from './rescue/store';
-import type { Office, OfficeAfter, Profile, Store, Today, Visit } from './rescue/store';
+import type { LostOffer, LostWire, Office, OfficeAfter, Profile, RescueWire, Store, Stranger, Today, Visit } from './rescue/store';
 
 // the painted place behind the play: a post tower of the place, its ground, its far layers, and the courier in its dress
 const SCENES: Partial<Record<WorldId, Scene>> = { earth: changanScene, sea: lagoonScene, moon: moonScene };
@@ -180,7 +180,14 @@ const SFX = {
 
 // `?day=3` pins the calendar to Day 3 for trying things out; without it the day comes from the clock
 const askedDay = Number(new URL(document.URL).searchParams.get('day') ?? '');
-const store: Store = localStore(Number.isInteger(askedDay) && askedDay >= 1 ? askedDay - 1 : null);
+/**
+ * THE LOST LETTER OFFICE (RESCUE MY LETTER) is behind one switch, LOST_OFFICE (src/game/rescueCommunity.ts): with it
+ * off this page asks for nothing of it and shows nothing of it. (The standalone test build can also be opened with
+ * `?lost=0` to see the page as it is with the switch off.) Off Reddit, in the standalone build only, the browser's
+ * store plays a small SCRIPTED office, every letter of it marked as a sample.
+ */
+const LOST_ON = LOST_OFFICE && !(STANDALONE && new URL(document.URL).searchParams.get('lost') === '0');
+const store: Store = localStore(Number.isInteger(askedDay) && askedDay >= 1 ? askedDay - 1 : null, STANDALONE && LOST_ON);
 let today: Today = { day: 0, world: 'earth', nextWorld: 'sea', opensNext: 0 };
 let profile: Profile = { streak: 0, longest: 0, days: {}, maps: {} };
 /** the day whose ten letters are in play: today's, or an earlier day's from the album */
@@ -200,6 +207,36 @@ let lastSeen: Visit | null = null;
 let firstEver = false;
 /** the warm-up has been played well once (7 in): from then on the card leads to today's map */
 let warmSkill = false;
+
+/* ---------- THE LOST LETTER OFFICE: what the store last told, and the one-letter rescue in play ---------- */
+
+/** the ONE letter of somebody else's on offer (null: nothing is offered and nothing is said) */
+let lostOffer: LostOffer | null = null;
+/** tickets the player said NOT NOW to in this visit: not offered again */
+const declined = new Set<string>();
+/** letters the player has saved for others */
+let lostSaved = 0;
+/** the co-operative postmarks on the player's own letters; `news` are the ones not shown to them yet */
+let strangers: Stranger[] = [];
+let news: Stranger[] = [];
+let newsTold = false;
+/**
+ * A RESCUE in play: one letter of somebody else's, thrown as it was thrown to them. `state`: 'fly' while it can be
+ * tapped, 'asking' while the store checks a try, then how it ended. `ghost`: the owner's failed path from their tap
+ * on (grey), flown here by the same step code from their stored tap step.
+ */
+type Rescue = { o: LostOffer; left: number; state: 'fly' | 'asking' | 'saved' | 'missed' | 'taken' | 'closed'; ghost: number[]; ghostTap: { x: number; y: number } | null; ghostEnd: { x: number; y: number }; next: LostOffer | null; tries: number };
+let save: Rescue | null = null;
+const takeOffer = (o: LostOffer | null | undefined) => {
+  lostOffer = LOST_ON && o && !declined.has(o.id) && o.left > 0 ? o : null;
+};
+const takeLost = (w: LostWire | undefined) => {
+  if (!LOST_ON || !w) return;
+  lostSaved = w.saved;
+  strangers = w.strangers;
+  news = w.news;
+  takeOffer(w.offer);
+};
 
 /* ---------- state ---------- */
 
@@ -452,7 +489,7 @@ const throwNext = () => {
   owed = 0;
   thrownAt = time;
   SFX.throwIt();
-  if (ix === LETTERS - 1 && phase === 'play') {
+  if (ix === LETTERS - 1 && phase === 'play' && !save) {
     // the tenth letter is announced: everything the place has is out for it
     SFX.last();
     shout('LAST LETTER!', VW / 2 - 30, 132, GOLD, true);
@@ -705,6 +742,11 @@ const resolve = (e: End) => {
       }
     }
   };
+  if (save) {
+    // A RESCUE: one letter, nothing tallied. The store judges the try; the page only shows it.
+    resolveSave(save, m, e, missWord);
+    return;
+  }
   if (phase === 'attract') {
     // nothing counts until the player has tapped once: the letter misses for all to see, then flies again
     missWord();
@@ -797,6 +839,8 @@ const resolve = (e: End) => {
     if (!trial) void store.saveRound(round).then((sv) => {
       profile = sv.profile;
       savedWhy = sv.ok ? '' : sv.why;
+      // the Lost Letter Office: after a round of today the store may offer one letter of somebody else's to save
+      if (sv.offer !== undefined && lastRound === round && round.day === today.day) takeOffer(sv.offer);
       // (a round on an earlier day changes no post office: whatever the store answers for it is not shown)
       if (!sv.office || lastRound !== round || round.day !== today.day) return;
       // the round was kept on its own day: the post office as it now stands, on the card and from now on the cover
@@ -819,6 +863,200 @@ const resolve = (e: End) => {
     gapLeft = gapFull = wait;
     throwFor(world, n, open, seed); // worked out during the pause, so the throw itself costs nothing
   }
+};
+
+/* ---------- THE RESCUE OF ONE LOST LETTER (the Lost Letter Office) ---------- */
+
+/** the owner's failed flight from their tap on, flown by the same step code as every letter (their tap step is all that travelled) */
+const ghostOf = (o: LostOffer): Pick<Rescue, 'ghost' | 'ghostTap' | 'ghostEnd'> => {
+  const th = lostThrow(o.world, o.seed, o);
+  const w = WORLDS[o.world];
+  const g = mailOf(o.world, th.k, th.plan.launch);
+  const ghost: number[] = [];
+  let ghostTap: { x: number; y: number } | null = null;
+  for (;;) {
+    if (!g.tapped && o.tap >= 0 && g.s >= o.tap) {
+      ghostTap = { x: g.x, y: g.y };
+      tap(w, g);
+      ghost.push(g.x, g.y);
+    }
+    const e = step(w, th.k, g, th.open);
+    if (g.tapped && (g.s % 4 === 0 || e)) ghost.push(g.x, g.y);
+    if (e) return { ghost, ghostTap, ghostEnd: { x: g.x, y: g.y } };
+  }
+};
+/**
+ * ONE LETTER, as its owner had it: the same map and seed, the same letter of the level, the same pigeonholes open,
+ * so throwFor gives the very same throw. The round's own loop flies it (throwNext, doTap, advance, the trace and the
+ * loss words); only the tally is left out, and a letter that is watched without a tap costs no try.
+ */
+const startSave = (o: LostOffer) => {
+  SFX.pick();
+  begin(o.day, false);
+  const th = lostThrow(o.world, o.seed, o);
+  firstDay = -1;
+  trial = null;
+  world = WORLDS[o.world];
+  seed = o.seed;
+  open = th.open.slice();
+  doorShut = open.map((isOpen) => !isOpen);
+  n = th.k;
+  nWas = n;
+  ix = o.n;
+  courier = { ...startOf(world.id, n) };
+  courierFrom = { ...courier };
+  ringFrom = ringShown = ringAt(n, 0);
+  irisShown = ringHalf(n);
+  fieldFrom = { n, s: -84 };
+  mouthShown = open.map((_, i) => mouthOf(world.id, i, n));
+  lastSeen = null;
+  lostOffer = null;
+  save = { o, left: o.left, state: 'fly', ...ghostOf(o), next: null, tries: 0 };
+  gapLeft = gapFull = 96;
+};
+/** the rescue is over (or put down): back to today's cover, with the next letter on offer if the store named one */
+const endSave = (another: boolean) => {
+  const sv = save;
+  save = null;
+  const next = sv ? sv.next : null;
+  if (another && next) {
+    startSave(next);
+    return;
+  }
+  SFX.pick();
+  begin(today.day, true);
+  takeOffer(next);
+};
+const tries = (k: number): string => `${k} ${k === 1 ? 'TRY' : 'TRIES'} LEFT`;
+/** the store's word on a try */
+const answerSave = (sv: Rescue, r: RescueWire) => {
+  if (save !== sv) return;
+  sv.next = r.next && !declined.has(r.next.id) ? r.next : null;
+  if (r.state === 'saved') lostSaved = Math.max(lostSaved + 1, r.saved);
+  if (r.state === 'missed' && r.left > 0) {
+    // NOT THIS TIME: said plainly, with what is left, and the same letter is thrown again
+    sv.left = r.left;
+    sv.state = 'fly';
+    doorShut = open.map((isOpen) => !isOpen);
+    banner = { text: 'NOT THIS TIME', sub: tries(r.left), t0: time };
+    gapLeft = gapFull = 132;
+    return;
+  }
+  sv.left = 0;
+  sv.state = r.state === 'spent' ? 'missed' : r.state;
+  phase = 'done';
+  doneAt = time;
+  cardAt = time + (r.state === 'saved' ? 1.0 : 0.9);
+  if (r.state === 'saved') {
+    SFX.fanfare();
+    banner = { text: 'SAVED!', sub: '', t0: time };
+  }
+};
+/** a rescue letter has ended: untapped it cost nothing and flies again; tapped it is one try, and the store judges it */
+const resolveSave = (sv: Rescue, m: Mail, e: End, missWord: () => void) => {
+  const at = taps[ix];
+  if (!m.tapped || at === undefined) {
+    missWord();
+    taps = [];
+    gapLeft = gapFull = 78;
+    return;
+  }
+  sv.tries++;
+  if (e.kind === 'in') {
+    doorShut[e.hole] = true;
+    doorAt[e.hole] = time;
+    const p = mouthAt(e.hole);
+    burst(p.x + 4, p.y, e.perfect ? 34 : 22, [GOLD, PAL.paper, PAL.red, '#ffffff'], e.perfect ? 240 : 180, 420, 0.9);
+    shake = e.perfect ? 7 : 4;
+    flash = e.perfect ? 0.3 : 0.14;
+    freeze = 0.08;
+    SFX.inHole(1, e.perfect);
+    shout(e.perfect ? 'PERFECT!' : e.lucky ? 'LUCKY!' : 'IN!', p.x - 50, p.y - 44, e.perfect || e.lucky ? GOLD : '#ffffff', e.perfect);
+    feel('dance');
+  } else {
+    SFX.miss();
+    missWord();
+    feel('flinch');
+  }
+  taps = [];
+  sv.state = 'asking';
+  gapLeft = gapFull = 1000000; // nothing is thrown until the store has answered
+  const ask = store.rescue;
+  if (!ask) {
+    answerSave(sv, { state: 'closed', why: '', left: 0, saved: lostSaved, next: null });
+    return;
+  }
+  void ask(sv.o.id, at).then((r) => answerSave(sv, r));
+};
+
+/** the offer as rows of type no wider than `wide` */
+const offerRows = (o: LostOffer, wide: number, ask: boolean): string[] => {
+  const plain = wrap7(offerLines(o).join(' '), wide).slice(0, 3);
+  const asked = wrap7(`${offerLines(o).join(' ')}. SAVE IT?`, wide);
+  // the question is asked in words only where it costs no row: the key beside it says SAVE IT anyway
+  return ask && asked.length <= plain.length ? asked : plain;
+};
+/** ON THE COVER, for a player who has played today: the offer stands in the band under the ground, never on the play field */
+const coverStrip = (): { o: LostOffer; rows: string[]; box: Box; yes: Box; no: Box } | null => {
+  const o = lostOffer;
+  if (!LOST_ON || !o || save || phase !== 'attract' || inFeed() || trial || playDay !== today.day || coverSlip()) return null;
+  const rows = offerRows(o, VW - 32, false);
+  const y = GROUND + 5;
+  const ky = y + 6 + rows.length * 16;
+  return { o, rows, box: { x: 8, y, w: VW - 16, h: 77 }, yes: { x: 14, y: ky, w: 204, h: 77 - 6 - rows.length * 16 - 4 }, no: { x: 224, y: ky, w: 122, h: 77 - 6 - rows.length * 16 - 4 } };
+};
+/** ON THE COVER, the owner's slip: somebody delivered a letter of theirs. Shown until THANKS (or the first throw of a round). */
+const coverSlip = (): { s: Stranger; rows: [string, string]; more: number; box: Box; ok: Box; thanks: string } | null => {
+  const s = news[0];
+  if (!LOST_ON || !s || save || phase !== 'attract' || inFeed()) return null;
+  const y = GROUND + 5;
+  const rows = strangerLines(s);
+  // the key stands at the end of the shorter of the two rows, and is a short OK where THANKS would touch the words
+  const at = width7(rows[0], 2) <= width7(rows[1], 2) ? 0 : 1;
+  const room = VW - 16 - 20 - 8 - width7(rows[at], 2);
+  const thanks = room >= 96 ? 'THANKS' : 'OK';
+  const w = thanks === 'OK' ? 48 : 96;
+  return { s, rows, more: news.length - 1, box: { x: 8, y, w: VW - 16, h: 77 }, ok: { x: VW - 14 - w, y: y + (at === 0 ? 23 : 45), w, h: at === 0 ? 23 : 26 }, thanks };
+};
+/** ON THE POSTCARD, after the player's own round today: the same offer as a strip of the card */
+const cardOffer = (): LostOffer | null => (LOST_ON && !save && phase === 'done' && !trial && playDay === today.day ? lostOffer : null);
+const decline = () => {
+  if (lostOffer) declined.add(lostOffer.id);
+  lostOffer = null;
+  SFX.pick();
+};
+/** the card that ends a rescue: what happened, said plainly, and the way on */
+type SaveCard = { title: string; rows: { text: string; col: string }[]; mark: boolean; keys: string[]; y: number; h: number };
+const saveCard = (sv: Rescue): SaveCard => {
+  const wide = CARD.w - 24;
+  const who = `u/${sv.o.who}`;
+  const rows: { text: string; col: string }[] = [];
+  const add = (text: string, col: string) => wrap7(text, wide).forEach((row) => rows.push({ text: row, col }));
+  let title = 'NOT THIS TIME';
+  if (sv.state === 'saved') {
+    title = 'SAVED!';
+    add(`${who} WILL SEE YOUR POSTMARK`, PAL.line);
+    if (sv.o.sample) add('SAMPLE OFFICE: A SCRIPTED PLAYER, NOBODY IS TOLD', '#7d6e58');
+    add(guardianLine(lostSaved), lostSaved >= GUARDIAN_AT ? PAL.goldDark : '#7d6e58');
+  } else if (sv.state === 'taken') {
+    title = 'ALREADY SAVED';
+    add(`SOMEBODY DELIVERED ${who}'S LETTER FIRST`, PAL.line);
+  } else if (sv.state === 'closed') {
+    title = 'OFFICE CLOSED';
+    add('THIS LETTER IS NOT WAITING ANY MORE', PAL.line);
+  } else {
+    add('NO TRIES LEFT ON THIS LETTER', PAL.line);
+    add(`${who}'S LETTER ${sv.o.n + 1} WAITS FOR SOMEBODY ELSE`, '#7d6e58');
+  }
+  const keys = sv.next ? ['SAVE ANOTHER', 'BACK TO TODAY'] : ['BACK TO TODAY'];
+  const mark = sv.state === 'saved';
+  const h = 16 + 34 + (mark ? 64 : 0) + rows.length * 17 + 10 + keys.length * 40 + 8;
+  return { title, rows, mark, keys, y: Math.round((VH - h) / 2), h };
+};
+const saveKey = (p: SaveCard, i: number): Box => ({ x: CARD.x + 12, y: p.y + p.h - 8 - (p.keys.length - i) * 40, w: CARD.w - 24, h: 34 });
+const saveCardNow = (sv: Rescue) => {
+  const p = saveCard(sv);
+  return { ...p, boxes: p.keys.map((_, i) => saveKey(p, i)) };
 };
 
 /* ---------- touch: anywhere on the page counts ---------- */
@@ -848,6 +1086,8 @@ const actLabel = (a: Act, main: boolean): string => {
 type CardPlan = {
   y: number; h: number; title: string[]; titleScale: number; address: number; squares: number; joke: string[]; jokeY: number; marks: number; stats: number; goal: number;
   office: { y: number; yours: string; next: string[]; crossed: string } | null; stamp: number; story: string[]; acts: number; foot: number;
+  /** the Lost Letter Office's strip: one letter of somebody else's to save (null: nothing is offered) */
+  offer: { y: number; rows: string[]; h: number } | null;
 };
 const CARD_TOP = 56;
 const cardPlan = (): CardPlan => {
@@ -862,7 +1102,9 @@ const cardPlan = (): CardPlan => {
     titleScale = 2;
     title = wrap7(name, wide, 2);
   }
-  const joke = wrap7(card.joke.toUpperCase(), wide).slice(0, 3);
+  const jokeAll = wrap7(card.joke.toUpperCase(), wide).slice(0, 3);
+  const offered = cardOffer();
+  const offerText = offered ? offerRows(offered, wide, true) : [];
   const L = officeAfter ? officeRows(officeAfter.world, officeAfter.o, officeAfter.o.gained) : null;
   // when this round carried the post office over a goal, that is said in place of the next goal
   const next = L ? (L.crossed ? [] : wrap7(L.next, wide).slice(0, 2)) : [];
@@ -870,8 +1112,9 @@ const cardPlan = (): CardPlan => {
   // the stamp's story is told once, when the stamp is new; after that one line says it is in the album
   const told = trial ? ['TRIAL MAP: NOT KEPT YET'] : earned && !hadStamp ? wrap7(STAMPS[world.id].story, wide).slice(0, 3) : [earned || hadStamp ? 'IN YOUR ALBUM' : '4 LETTERS IN EARNS IT'];
   /** the rows in order, each standing under the one before; `full` keeps the whole story, else it is one line pointing to MAPS (a sentence is never cut) */
-  const lay = (full: boolean): CardPlan => {
+  const lay = (full: boolean, joked = true, goal2 = true): CardPlan => {
     const story = full ? told : ['ITS STORY IS IN MAPS'];
+    const joke = joked ? jokeAll : [];
     let y = 15 + title.length * (titleScale * 7 + 3) + 5;
     const address = y;
     y += 108;
@@ -887,20 +1130,34 @@ const cardPlan = (): CardPlan => {
     y += 21;
     let office: CardPlan['office'] = null;
     if (L) {
-      office = { y: y + 6, yours: L.yours || L.count || L.title, next, crossed: L.crossed };
-      y += 6 + 17 + 12 + Math.max(1, next.length) * 16 + 3;
+      // (with no room for it the next goal is left out whole: a sentence is never cut)
+      const rows = goal2 ? next : [];
+      office = { y: y + 6, yours: L.yours || L.count || L.title, next: rows, crossed: L.crossed };
+      y += 6 + 17 + 12 + Math.max(1, rows.length) * 16 + 3;
     }
     const stamp = y + 6;
     y += 6 + 17 + story.length * 16 + 5;
+    // RESCUE MY LETTER: one lost letter of somebody else's, with its own two keys, above the card's buttons
+    let offer: CardPlan['offer'] = null;
+    if (offerText.length) {
+      const oh = 5 + offerText.length * 16 + 26 + 4;
+      offer = { y: y + 2, rows: offerText, h: oh };
+      y += 2 + oh + 4;
+    }
     const acts = y;
     y += 72;
     const foot = y + 2;
     y += 38;
     const h = y + 5;
-    return { y: Math.max(CARD_TOP, Math.round((CARD_TOP + VH - 4 - h) / 2)), h, title, titleScale, address, squares, joke, jokeY, marks, stats, goal, office, stamp, story, acts, foot };
+    return { y: Math.max(CARD_TOP, Math.round((CARD_TOP + VH - 4 - h) / 2)), h, title, titleScale, address, squares, joke, jokeY, marks, stats, goal, office, stamp, story, acts, foot, offer };
   };
-  const whole = lay(true);
-  return whole.h <= VH - 4 - CARD_TOP ? whole : lay(false);
+  // the card never grows past the picture: first the stamp's story gives way (it is in MAPS), then, only when a letter
+  // is on offer, the one line about the squares and then the words of the next goal (its bar stays)
+  const room = VH - 4 - CARD_TOP;
+  for (const plan of [lay(true), lay(false)]) if (plan.h <= room) return plan;
+  if (!offerText.length) return lay(false);
+  const lean = lay(false, false);
+  return lean.h <= room ? lean : lay(false, false, false);
 };
 const cardBox = (): Box => {
   const p = cardPlan();
@@ -912,6 +1169,13 @@ const actBox = (i: number, y0?: number): Box => {
   const top = (y0 ?? p.y) + p.acts;
   const w = (CARD.w - 20 - 12) / 3;
   return i === 0 ? { x: CARD.x + 10, y: top, w: CARD.w - 20, h: 36 } : { x: CARD.x + 10 + (i - 1) * (w + 6), y: top + 40, w, h: 30 };
+};
+/** the two keys of the postcard's offer strip: SAVE IT and NOT NOW */
+const offerKeys = (y0?: number): { yes: Box; no: Box } | null => {
+  const p = cardPlan();
+  if (!p.offer) return null;
+  const y = (y0 ?? p.y) + p.offer.y + 5 + p.offer.rows.length * 16;
+  return { yes: { x: CARD.x + 14, y, w: 180, h: 26 }, no: { x: CARD.x + 200, y, w: CARD.w - 214, h: 26 } };
 };
 /** on the cover: MAPS, one tap away, large in the corner; and in an earlier day, the way to today's map beside it (the rest of the cover is for the rescue) */
 const COVER_MAPS: Box = { x: 8, y: 604, w: 112, h: 32 };
@@ -1107,6 +1371,23 @@ const press = (clientX: number, clientY: number) => {
     pressAlbum(x, y);
     return;
   }
+  if (phase === 'done' && save) {
+    // the card that ends a rescue: its keys, or a touch anywhere off it (the first key)
+    if (time < cardAt + 0.45) return;
+    const p = saveCard(save);
+    let hit = -1;
+    p.keys.forEach((_, i) => {
+      if (inside(saveKey(p, i), x, y)) hit = i;
+    });
+    if (hit < 0 && inside({ x: CARD.x, y: p.y, w: CARD.w, h: p.h }, x, y) && clientX >= 0) return;
+    endSave(p.keys[Math.max(0, hit)] === 'SAVE ANOTHER');
+    return;
+  }
+  if (save) {
+    // a rescue in flight: every touch is the one tap (while the store is checking a try there is nothing to tap)
+    if (save.state === 'fly') doTap();
+    return;
+  }
   if (phase === 'done') {
     if (time < cardAt) {
       // the dance is not a lock: a touch brings the card now
@@ -1114,6 +1395,19 @@ const press = (clientX: number, clientY: number) => {
       return;
     }
     if (time < cardAt + 0.45) return;
+    const ok = offerKeys();
+    const offered = cardOffer();
+    if (ok && offered && clientX >= 0) {
+      // the Lost Letter Office's strip: one touch accepts, one declines
+      if (inside(ok.yes, x, y)) {
+        startSave(offered);
+        return;
+      }
+      if (inside(ok.no, x, y)) {
+        decline();
+        return;
+      }
+    }
     const acts = cardActs();
     let act: Act | '' = '';
     acts.forEach((label, i) => {
@@ -1127,6 +1421,23 @@ const press = (clientX: number, clientY: number) => {
     else if (act === 'TODAY') { SFX.pick(); begin(today.day, true); } // the first delivery is done: on to today's map
     else if (act === 'AGAIN') begin(playDay, false, trial);
     return;
+  }
+  if (phase === 'attract' && !mail?.tapped && clientX >= 0) {
+    // the Lost Letter Office on the cover: the owner's slip (THANKS), or one letter on offer (SAVE IT / NOT NOW)
+    const sl = coverSlip();
+    if (sl && inside(sl.box, x, y)) {
+      if (inside(sl.ok, x, y)) {
+        news = [];
+        SFX.pick();
+      }
+      return;
+    }
+    const st = coverStrip();
+    if (st && inside(st.box, x, y)) {
+      if (inside(st.yes, x, y)) startSave(st.o);
+      else if (inside(st.no, x, y)) decline();
+      return;
+    }
   }
   if (phase === 'attract' && !mail?.tapped && inside(COVER_MAPS, x, y)) {
     openAlbum(world.id);
@@ -1162,6 +1473,7 @@ window.addEventListener('keydown', (e) => {
 });
 /** opens a map from outside a round: a map of the calendar on its latest day (or its next one, if its turn has not come); a trial map on today's letters */
 const openMap = (id: WorldId) => {
+  save = null; // (a rescue in play is put down)
   const d = lastDayOf(id, today.day);
   if (!ORDER.includes(id)) begin(today.day, true, id);
   else begin(d >= 0 ? d : today.day + daysUntil(id, today.day), true);
@@ -3229,6 +3541,16 @@ const drawCard = () => {
   const fresh = earned && !hadStamp;
   text7(c, `${fresh ? 'NEW STAMP' : 'STAMP'} · ${st.name}`, mid, sy, earned || hadStamp ? PAL.goldDark : '#a8987a', 2, 'center');
   p.story.forEach((row, i) => text7(c, row, mid, sy + 17 + i * 16, fresh ? PAL.line : '#7d6e58', 2, 'center'));
+  const ok = t > 0.45 ? offerKeys(y0) : null;
+  if (p.offer && ok) {
+    // RESCUE MY LETTER: one lost letter of somebody else's, on the card itself, with its own two keys
+    const oy = y0 + p.offer.y;
+    R(c, left - 4, oy, right - left + 8, p.offer.h, '#e6edf2');
+    R(c, left - 4, oy, 3, p.offer.h, PAL.blue);
+    p.offer.rows.forEach((row, i) => text7(c, row, mid, oy + 5 + i * 16, PAL.line, 2, 'center'));
+    button(ok.yes, 'SAVE IT', true);
+    button(ok.no, 'NOT NOW', false);
+  }
   if (t > 0.45) {
     cardActs().forEach((act, i) => button(actBox(i, y0), actLabel(act, i === 0), i === 0));
     const fy = y0 + p.foot;
@@ -3244,6 +3566,39 @@ const drawCard = () => {
       text7(c, `TOMORROW: ${WORLDS[today.nextWorld].name}`, mid, fy + 17, '#7d6e58', 2, 'center');
     }
   }
+};
+
+/** the co-operative postmark, drawn: a blue double ring with a bar, as a postmark is red */
+const strangerMark = (cx: number, cy: number, r: number) => {
+  disc(cx, cy, r, PAL.blue);
+  disc(cx, cy, Math.round(r * 0.74), PAL.paper);
+  disc(cx, cy, Math.round(r * 0.5), PAL.blue);
+  R(c, cx - r * 0.66, cy - r * 0.12, r * 1.32, r * 0.24, PAL.paper);
+};
+/** THE END OF A RESCUE, said plainly: SAVED! and who will see the postmark, or NOT THIS TIME; then the way on. */
+const drawSaveCard = (sv: Rescue) => {
+  const t = time - cardAt;
+  if (t < 0) return;
+  c.globalAlpha = Math.min(0.55, t * 2);
+  R(c, 0, 0, VW, VH, '#14101c');
+  c.globalAlpha = 1;
+  const p = saveCard(sv);
+  const y0 = p.y + Math.max(0, 1 - t / 0.22) * 40;
+  const mid = VW / 2;
+  R(c, CARD.x, y0, CARD.w, p.h, PAL.paper);
+  R(c, CARD.x, y0, CARD.w, 4, sv.state === 'saved' ? PAL.blue : PAL.red);
+  R(c, CARD.x, y0 + p.h - 4, CARD.w, 4, sv.state === 'saved' ? PAL.blue : PAL.red);
+  text7(c, p.title, mid, y0 + 16, sv.state === 'saved' ? PAL.red : PAL.line, width7(p.title, 4) <= CARD.w - 24 ? 4 : 3, 'center');
+  let y = y0 + 16 + 34;
+  if (p.mark) {
+    // the postmark the owner will find on their letter
+    const k = Math.min(1, Math.max(0, (t - 0.3) / 0.16));
+    if (k > 0) strangerMark(mid, y + 20, Math.round(18 + (1 - k) * 10));
+    text7(c, STRANGER_MARK, mid, y + 44, PAL.blue, 2, 'center');
+    y += 64;
+  }
+  p.rows.forEach((row, i) => text7(c, row.text, mid, y + i * 17, row.col, 2, 'center'));
+  if (t > 0.45) p.keys.forEach((label, i) => button({ ...saveKey(p, i), y: saveKey(p, i).y - p.y + y0 }, label, i === 0));
 };
 
 /** MAPS: every map with its stamp on an aged sheet, each with its own PLAY, the marks earned on it, and the story of the one picked. One tap from the cover or the postcard. */
@@ -3263,7 +3618,10 @@ const drawAlbum = () => {
   text7(c, `${got} OF ${ORDER.length} STAMPS`, SHEET.x + 96, SHEET.y + 16, PAL.red, 2);
   // said plainly: which round counts
   text7(c, "TODAY'S MAP: FOR THE BOARD", SHEET.x + 12, SHEET.y + 42, PAL.line, 2);
-  text7(c, 'THE OTHERS: FOR PRACTICE', SHEET.x + 12, SHEET.y + 59, '#7d6e58', 2);
+  // (a player who has saved letters for others reads their count, or their title LETTER GUARDIAN, in turn with it)
+  const guard = LOST_ON ? guardianLine(lostSaved) : '';
+  if (guard && Math.floor(time / 2.8) % 2 === 0) text7(c, guard, SHEET.x + 12, SHEET.y + 59, lostSaved >= GUARDIAN_AT ? PAL.goldDark : PAL.blue, 2);
+  else text7(c, 'THE OTHERS: FOR PRACTICE', SHEET.x + 12, SHEET.y + 59, '#7d6e58', 2);
   TRIALS.forEach((tr, i) => {
     // a map that has no day of its own yet: one strip (or, with two of them, a small mount each), with its own PLAY
     const on = album.pick === tr;
@@ -3309,6 +3667,8 @@ const drawAlbum = () => {
     text7(c, STAMPS[id].place, cx, b.y + 6, now ? PAL.red : PAL.line, 2, 'center');
     paintStamp(c, id, painterOf(id), cx - STAMP.w / 2, b.y + 23, earned, picked ? '#f6ecd4' : '#dfcda4');
     // the three postmarks and the gold seal earned here, small
+    // DELIVERED BY A STRANGER: the co-operative postmark, on the map where a stranger delivered one of the player's letters
+    if (LOST_ON && strangers.some((x) => x.world === id)) strangerMark(b.x + 16, b.y + 36, 10);
     for (let q = 0; q < 3; q++) postmark(cx - 36 + q * 22, b.y + 128, (mark?.postmarks ?? 0) > q, 8);
     disc(cx + 30, b.y + 128, 8, mark?.gold ? GOLD : '#d9ccae');
     disc(cx + 30, b.y + 128, 4, mark?.gold ? '#fff3c4' : '#dfcda4');
@@ -3329,7 +3689,19 @@ const drawAlbum = () => {
   for (const row of wrap7(!ORDER.includes(id) ? 'A TRIAL MAP: PRACTICE ONLY FOR NOW.' : earned ? st.story : 'DELIVER 4 LETTERS HERE TO EARN ITS STORY.', SHEET.w - 24)) rows.push({ text: row, col: PAL.line });
   // (the flair key takes the foot of the sheet when it is there: then the note about the place gives way, whole)
   if (!wearing) for (const row of wrap7(st.note, SHEET.w - 24)) rows.push({ text: row, col: '#7d6e58' });
-  rows.slice(0, wearing ? most - 2 : most).forEach((row, i) => text7(c, row.text, SHEET.x + 12, y + i * 17, row.col, 2));
+  // the co-operative postmarks kept on this map, with the rescuer's name: said in turn with the map's own story
+  const kept = LOST_ON ? strangers.filter((x) => x.world === id) : [];
+  const turn = Math.floor(time / 3.2) % (kept.length + 1);
+  const mark = turn > 0 ? kept[turn - 1] : undefined;
+  if (mark) {
+    rows.length = 0;
+    rows.push({ text: STRANGER_MARK, col: PAL.blue });
+    for (const row of wrap7(`${mark.sample ? 'SAMPLE · ' : ''}u/${mark.by} · LETTER ${mark.n + 1} · DAY ${mark.day + 1}`, SHEET.w - 24)) rows.push({ text: row, col: PAL.line });
+  }
+  // (where the flair key leaves one row, the postmark's rows are read one after the other)
+  const fit = Math.max(1, wearing ? most - 2 : most);
+  const from = mark && rows.length > fit ? Math.floor(time / 1.6) % (rows.length - fit + 1) : 0;
+  rows.slice(from, from + fit).forEach((row, i) => text7(c, row.text, SHEET.x + 12, y + i * 17, row.col, 2));
   // on Reddit, and only when asked: the best stamp as a flair beside the player's name in the comments
   if (wearing) button(ALBUM_WEAR, wear.state === 'worn' ? `WORN: ${wear.text}` : wear.state === 'asking' ? 'ASKING...' : 'WEAR IT IN THE COMMENTS', wear.state === 'idle');
 };
@@ -3393,7 +3765,8 @@ const draw = () => {
 
   // what a tap RIGHT NOW would do (gold, and the pigeonhole it would enter lit), beside where the letter goes untouched (grey, red cross)
   const m = mail;
-  const taught = n < TAUGHT;
+  // (a RESCUE is never a taught letter: no gold preview, whichever letter of the level it is)
+  const taught = n < TAUGHT && !save;
   // STEAM CITY: where the letter ends untouched depends on where the running machine WILL be, so that grey line is a
   // forecast of the machine: it belongs to the lesson (letters 1 and 2) and is not drawn after it
   const grey = m && !m.tapped && (world.id !== 'steam' || taught) ? foresee(m, false) : null;
@@ -3468,6 +3841,21 @@ const draw = () => {
       fishGhost(gold.s);
       cross(gold.x, gold.y, 5);
     }
+  }
+  if (save && phase === 'play' && save.o.tap >= 0) {
+    // THE OWNER'S FAILED PATH, in grey: where their letter went from their tap (a failure, so it gives nothing away)
+    const sv = save;
+    dots(sv.ghost, '#14101c', 4.5, 0.4);
+    dots(sv.ghost, '#c3c7d0', 2.5, 0.85);
+    if (sv.ghostTap) {
+      ring(sv.ghostTap.x, sv.ghostTap.y, 8, '#14101c', 4);
+      ring(sv.ghostTap.x, sv.ghostTap.y, 8, '#c3c7d0', 2);
+      text7Edged(c, 'THEIR TAP', Math.max(44, Math.min(VW - 44, sv.ghostTap.x)), Math.min(GROUND - 18, sv.ghostTap.y + 14), '#c3c7d0', DARK, 2, 'center');
+    }
+    const ex = Math.max(8, Math.min(VW - 8, sv.ghostEnd.x));
+    const ey = Math.max(62, Math.min(GROUND - 4, sv.ghostEnd.y));
+    disc(Math.round(ex), Math.round(ey), 6, '#14101c');
+    disc(Math.round(ex), Math.round(ey), 4, '#c3c7d0');
   }
   drawTrace();
   for (let i = 0; i < trail.length; i += 2) {
@@ -3547,7 +3935,7 @@ const draw = () => {
     R(c, 0, 0, VW, VH, '#fff6d8');
     c.globalAlpha = 1;
   }
-  if (phase === 'play' && ix === LETTERS - 1) {
+  if (phase === 'play' && ix === LETTERS - 1 && !save) {
     // THE LAST LETTER: the whole picture is framed in beating gold while it is in the hand and in the air
     const beat = 0.55 + 0.45 * Math.sin(time * 9);
     c.globalAlpha = 0.35 + 0.5 * beat;
@@ -3571,7 +3959,7 @@ const draw = () => {
       // the summit's own words: too long for one row with the points beside them
       text7Edged(c, banner.text, VW / 2, by + 6 - (pop - 4) * 2, Math.floor(bt * 10) % 2 ? '#ffffff' : '#9fe8ff', DARK, 3, 'center');
       text7(c, `${banner.sub} · EVERY LIGHT ON`, VW / 2, by + 36, GOLD, 2, 'center');
-    } else if (banner.text === 'LOCKED') {
+    } else if (banner.text === 'LOCKED' || (save && banner.sub)) {
       text7(c, banner.text, VW / 2, by + 7, '#ffffff', 3, 'center');
       text7(c, banner.sub, VW / 2, by + 35, GOLD, 2, 'center');
     } else if (!banner.sub) {
@@ -3592,7 +3980,8 @@ const draw = () => {
   text7(c, noticing ? notice.text : world.name, 14, 11, noticing ? (nt < 0.6 && Math.floor(nt * 10) % 2 ? PAL.redLight : PAL.red) : PAL.line, 2);
   // on the cover the slip says which day this is; in play it carries the one score
   const warm = firstDay >= 0 && playDay === firstDay;
-  if (phase === 'attract') text7(c, trial ? 'TRIAL MAP' : warm ? 'FIRST DELIVERY' : playDay === today.day ? `TODAY · DAY ${playDay + 1}` : `DAY ${playDay + 1}`, VW - 12, 11, PAL.red, 2, 'right');
+  if (save) text7(c, 'RESCUE', VW - 12, 11, PAL.red, 2, 'right');
+  else if (phase === 'attract') text7(c, trial ? 'TRIAL MAP' : warm ? 'FIRST DELIVERY' : playDay === today.day ? `TODAY · DAY ${playDay + 1}` : `DAY ${playDay + 1}`, VW - 12, 11, PAL.red, 2, 'right');
   else text7(c, String(score.points), VW - 12, 11, PAL.line, 2, 'right');
   // the second row of the cover's slip: an earlier day says that it is from the archive, and a return to a place
   // says how the last visit went; a first look gets the ten pips
@@ -3600,7 +3989,8 @@ const draw = () => {
   if (phase === 'attract' && !warm && playDay !== today.day) notes.push('FROM THE ARCHIVE');
   if (phase === 'attract' && trial) notes.push('PRACTICE ONLY');
   if (phase === 'attract' && lastSeen) notes.push(`${lastSeen.day < 0 ? 'BEST' : 'LAST TIME'} ${lastSeen.delivered} IN`);
-  const slipNote = notes[Math.floor(time / 2.4) % Math.max(1, notes.length)] ?? '';
+  // a rescue: which letter it is and the tries left, in place of the ten pips
+  const slipNote = save ? `LETTER ${save.o.n + 1} · ${save.state === 'asking' ? 'CHECKING' : save.state === 'fly' ? tries(save.left).replace(' LEFT', '') : save.state === 'saved' ? 'SAVED' : 'NOT SAVED'}` : (notes[Math.floor(time / 2.4) % Math.max(1, notes.length)] ?? '');
   if (slipNote) text7(c, slipNote, 14, 32, '#7d6e58', 2);
   for (let i = 0; i < LETTERS && !slipNote; i++) {
     const x = 14 + i * 19;
@@ -3649,12 +4039,40 @@ const draw = () => {
     }
   } else if (phase === 'attract') {
     R(c, 0, GROUND + 2, VW, VH - GROUND - 2, 'rgba(20,16,28,0.86)');
-    text7(c, world.how, VW / 2, GROUND + 7, GOLD, 2, 'center');
-    text7(c, world.force, VW / 2, GROUND + 24, '#ffffff', 2, 'center');
-    const lead = canHelp ? (showLit >= 0 ? 'TAP NOW!' : 'WAIT FOR GOLD') : 'TOO LATE';
-    text7(c, lead, VW / 2, GROUND + 41, showLit >= 0 && canHelp ? (Math.floor(time * 8) % 2 ? '#ffffff' : GOLD) : '#b8b0c0', 2, 'center');
-    // THE POST OFFICE: one bar that turns through its rows (the count, the shared goal, the player's share, yesterday)
-    if (off) drawMeter(GROUND + 60, meterLabel(meterRows(off, true)), off.o);
+    const slipNow = coverSlip();
+    const stripNow = coverStrip();
+    if (slipNow) {
+      // THE OWNER'S SLIP: somebody delivered one of their lost letters. In the band under the ground, off the play field.
+      const b = slipNow.box;
+      R(c, b.x, b.y, b.w, b.h, PAL.paper);
+      R(c, b.x, b.y, b.w, 3, PAL.blue);
+      R(c, b.x, b.y + b.h - 3, b.w, 3, PAL.blue);
+      text7(c, STRANGER_MARK, b.x + 10, b.y + 9, PAL.blue, 2);
+      text7(c, slipNow.rows[0], b.x + 10, b.y + 30, PAL.line, 2);
+      text7(c, slipNow.rows[1], b.x + 10, b.y + 49, PAL.red, 2);
+      if (slipNow.more > 0) text7(c, `+${slipNow.more} MORE`, b.x + b.w - 10, b.y + 9, '#7d6e58', 2, 'right');
+      button(slipNow.ok, slipNow.thanks, true);
+      if (!newsTold) {
+        // shown once: it stays in the album, and is not announced again on the next visit
+        newsTold = true;
+        void store.sawStrangers?.();
+      }
+    } else if (stripNow) {
+      // ONE LOST LETTER OF SOMEBODY ELSE'S: who lost which letter where, one key to save it and one to decline
+      const b = stripNow.box;
+      R(c, b.x, b.y, b.w, b.h, PAL.paper);
+      R(c, b.x, b.y, 3, b.h, PAL.blue);
+      stripNow.rows.forEach((row, i) => text7(c, row, b.x + 10, b.y + 5 + i * 16, PAL.line, 2));
+      button(stripNow.yes, 'SAVE IT', true);
+      button(stripNow.no, 'NOT NOW', false);
+    } else {
+      text7(c, world.how, VW / 2, GROUND + 7, GOLD, 2, 'center');
+      text7(c, world.force, VW / 2, GROUND + 24, '#ffffff', 2, 'center');
+      const lead = canHelp ? (showLit >= 0 ? 'TAP NOW!' : 'WAIT FOR GOLD') : 'TOO LATE';
+      text7(c, lead, VW / 2, GROUND + 41, showLit >= 0 && canHelp ? (Math.floor(time * 8) % 2 ? '#ffffff' : GOLD) : '#b8b0c0', 2, 'center');
+      // THE POST OFFICE: one bar that turns through its rows (the count, the shared goal, the player's share, yesterday)
+      if (off) drawMeter(GROUND + 60, meterLabel(meterRows(off, true)), off.o);
+    }
     // MAPS, large, one tap away; beside it the streak and what comes next, or (on an earlier day) the way to today's map
     button(COVER_MAPS, 'MAPS', false, 3);
     if (archived()) button(COVER_TODAY, `TODAY: ${short(WORLDS[today.world].name)}`, true);
@@ -3668,7 +4086,18 @@ const draw = () => {
     const good = showLit >= 0;
     text7Edged(c, good ? 'TAP!' : 'WAIT', VW / 2, GROUND + 30, good ? GOLD : '#d8d0e0', DARK, good ? 4 : 3, 'center');
   }
-  if (phase === 'done') drawCard();
+  if (save && phase === 'play' && !(bt >= 0 && bt < 1.5 && banner.text)) {
+    // A RESCUE, said under the ground (off the play field): whose letter this is, and what the grey line is
+    const rows = [...wrap7(`${save.o.sample ? 'SAMPLE: ' : ''}SAVE u/${save.o.who}'S LETTER`, VW - 20).slice(0, 2), save.o.tap >= 0 ? 'GREY: WHERE THEIR TAP SENT IT' : 'THEY NEVER TAPPED IT · ONE TAP'];
+    const top = VH - 6 - rows.length * 17;
+    R(c, 0, top - 5, VW, VH - top + 5, 'rgba(20,16,28,0.86)');
+    R(c, 0, top - 5, VW, 2, PAL.blue);
+    rows.forEach((row, i) => text7(c, row, VW / 2, top + i * 17, i === rows.length - 1 ? '#c3c7d0' : '#ffffff', 2, 'center'));
+  }
+  if (phase === 'done') {
+    if (save) drawSaveCard(save);
+    else drawCard();
+  }
   drawAlbum();
 };
 
@@ -3747,6 +4176,7 @@ const frame = (now: number) => {
  * own place: the warm-up belongs to the opened post.
  */
 const openVisit = (feed: boolean) => {
+  save = null;
   freshVisit = Object.keys(profile.maps).length === 0 && Object.keys(profile.days).length === 0;
   const old = today.postDay;
   firstDay = old === undefined && freshVisit && !feed ? lastDayOf('earth', today.day) : -1;
@@ -3759,6 +4189,7 @@ void Promise.all([store.today(), store.profile()]).then(([td, pf]) => {
   profile = pf;
   officeToday = td.office ?? null;
   officePost = td.postOffice ?? null;
+  takeLost(td.lost);
   if (inFeed()) canvas.setAttribute('aria-label', 'Pigeon Post: tap to play');
   openVisit(inFeed());
   last = performance.now();
@@ -3785,6 +4216,15 @@ Object.assign(window, {
       fish: world.id === 'sea' ? fishAt(n, mail ? mail.s : 0) : null, fishShown, ate: time - ateAt < 0.9, shutter: world.id === 'earth' ? shutterAt(n, mail ? mail.s : 0, open) : null, mag: mail ? mail.mag : -1,
     }),
     tapNow: doTap,
+    /** the Lost Letter Office, for the checks */
+    lost: () => ({
+      on: LOST_ON, offer: lostOffer, saved: lostSaved, strangers, news, declined: [...declined],
+      strip: coverStrip(), slip: coverSlip(), cardOffer: cardOffer(), cardKeys: phase === 'done' && !save ? offerKeys() : null, cardRows: phase === 'done' && !save ? (cardPlan().offer?.rows ?? []) : [],
+      save: save ? { id: save.o.id, who: save.o.who, n: save.o.n, left: save.left, state: save.state, tries: save.tries, ghost: save.ghost.length / 2, ghostTap: save.ghostTap, ownerTap: save.o.tap, next: save.next ? save.next.id : '' } : null,
+      card: save && phase === 'done' ? saveCardNow(save) : null,
+      guard: guardianLine(lostSaved),
+    }),
+    startSave: () => (lostOffer ? startSave(lostOffer) : undefined),
     /** a test aid: the latest day of map i, or its next day if its turn has not come yet */
     world: (i: number) => openMap(ALL_MAPS[i] ?? 'earth'),
     day: (d: number) => begin(d, true),

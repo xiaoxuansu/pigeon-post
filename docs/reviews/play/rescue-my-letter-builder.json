@@ -1,0 +1,92 @@
+{
+ "built": [
+  {
+   "what": "1. LOSING: the server files lost letters from the stored round",
+   "change": "/Users/xiaoxuansu/second-guess/src/game/rescueCommunity.ts gains section 6 (LOST_OFFICE switch, LOST_MAPS = the four calendar maps, LOST_MOST 3, LOST_TRIES 3, GUARDIAN_AT 3, lostOf, lostThrow, saveFlight, wire types, the words). /Users/xiaoxuansu/second-guess/src/server/core/pp.ts: saveRound calls fileLost only for a player's FIRST round of today; fileLost reads the round and the referee's outcome back from Redis, flies it again with lostOf (same loop as flyAs: flight, throwFor, tally, slotOf) and stores, per lost letter: rules version, world, seed, letter number, open-pigeonhole mask, the reopened flag, the owner's tap step (-1 = none), how it was lost, the owner id. Latest three only; one filing per player per day (hSetNX pp:lost:{d}:by). A letter no tap can deliver is not filed. Tickets are opaque ('day.serial'), never a user id. src/game/rescue.ts and rescueRecord.ts are untouched; RULES is still 6.",
+   "proof": "Unit tests (src/server/pp.test.ts): ten lost letters file exactly letters 8, 9, 10 with mask 31 and tap -1 although the body carried extra fake numbers; a second, better round the same day files nothing more; an archive-day round files nothing; over days 4-7 x five scripted thumbs every filed letter is one the referee marked lost, carries the owner's own tap step, and flown again with that tap is lost the same way. Mock run on the real routes: 'filed by the server [[7,31,true,-1],[8,31,false,125],[9,31,false,-1]]' (the first one with the reopened flag, played as slot 5)."
+  },
+  {
+   "what": "2. OFFERING: one letter of somebody else, never one's own, yesterday's as fallback",
+   "change": "offerFor / lostFor in core/pp.ts; the offer travels in GET /api/pp/today (field lost), in the POST /api/pp/round answer (field offer) and in each rescue answer (next); GET /api/pp/lost also serves it. Only for a player with a row today; today's waiting letters first (longest untouched first; a letter just tried goes to the back), then yesterday's unsaved; never the caller's own, never a saved one, never one the caller has used three tries on. Nobody else's letter waiting = null, and the page shows and says nothing.",
+   "proof": "Tests: Ann alone gets offer null; Bob before playing gets null; after his round he gets Ann's letter (who 'ann', left 3, no 't2_' in the ticket); every ticket Ann is offered is Bob's and the reverse; signed out = null. Day 6 first player is offered a day-5 letter (day 5, that day's world). Mock run at 390x700: a rescuer on a Moon day was offered and saved the owner's day-5 Lagoon letter."
+  },
+  {
+   "what": "3. THE RESCUE: one-letter mode on the page, grey ghost path, no gold preview, 3 tries, server verifies with one flight",
+   "change": "/Users/xiaoxuansu/second-guess/src/proto/rescue.ts: startSave sets map, seed, letter of the level (slotOf with the reopened flag) and the open pigeonholes from the offer, then the normal loop runs (throwNext, doTap, advance, trace, loss words); resolve() branches to resolveSave before any tally. The owner's failed path is flown on the client by mailOf/tap/step from the stored tap step and drawn in grey from THEIR TAP to a grey end mark (an owner who never tapped: 'THEY NEVER TAPPED IT'). taught is forced false in a rescue, so no gold preview, lit pigeonhole or TAP!/WAIT. An untapped throw costs no try (my decision: it is watched like the cover); each tapped throw is one POST /api/pp/rescue {id, tap}. Server rescueLetter: ticket + tap step are the only things read; tries counted with hIncrBy (4th = 'spent'); one saveFlight from the filed state.",
+   "proof": "Tests: three non-delivering taps answer missed with left 2, 1, 0; a fourth try with a delivering tap answers 'spent' and saves nothing; a delivering tap sent with fake n/mask/world/seed is judged from the filed state and saved; non-integer tap, bad ticket, missing tap = 400. By real touch (headless Chrome, port 9499): 'rescue started ... world sea slot 8 open 10100 doors 10100', 'gold preview -1', a deliberate miss gave 'NOT THIS TIME' + '2 TRIES LEFT' with the normal loss words (THAT ONE WAS FULL / A HAIR LATE), a watched throw left tries unchanged, an aimed touch gave state saved. Screenshots: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/rescue-my-letter/shots/a-390x700-d6-2-rescue-flying.png, /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/rescue-my-letter/shots/sheet-b360-1.png, /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/rescue-my-letter/shots/sheet-b936.png."
+  },
+  {
+   "what": "4. SAVED: first verified save closes the letter; owner's postmark and slip; rescuer's count and LETTER GUARDIAN",
+   "change": "Claim by hSetNX on pp:lost:{d}:saved. A save writes pp:u:{owner}:strangers 'day:letter' -> {world, by, seen:false}, hIncrBy pp:u:{rescuer}:honours saved, and a day counter pp:tot:{d}.saved; nothing else. POST /api/pp/lost/seen marks the owner's postmarks as shown. Page: the cover slip DELIVERED BY A STRANGER / u/NAME / DELIVERED YOUR LETTER n with THANKS (OK when the name is long), acknowledged once shown on the opened cover (not on the feed card); album: a blue postmark on that map's mount and the rows DELIVERED BY A STRANGER + 'u/NAME · LETTER n · DAY d' in turn with the story; rescuer: 'SAVED 1 OF 3 FOR GUARDIAN' / 'LETTER GUARDIAN · n SAVED' on the end card and in the album header. Flair: wearFlair appends ' · Letter Guardian' to the stamp flair at 3 saves (GUARDIAN_FLAIR), still only from the opt-in key.",
+   "proof": "Tests: owner's /today lost.news = [{day 5, n, world, by 'cat'}], empty after /lost/seen while strangers keeps it; three saves give saved 1, 2, 3 and POST /flair text matching ' · Letter Guardian'; saving alone sets no flair. Owner unchanged: round, stored outcome, board score, post office letters, days and maps hashes and the /board row are deep-equal before and after. Mock runs at 936x684, 390x700 and 360x640 printed 'OWNER UNCHANGED: round true outcome true board score true office letters true office total (since the rescue began) true days true maps true', the slip rows ['u/leo_rescuer','DELIVERED YOUR LETTER 8'], 'next visit: slip null | kept in album [...]'. Screenshots: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/rescue-my-letter/shots/sheet-b360-2.png, /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/rescue-my-letter/shots/b-936x684-d11-6-album-rescuer.png."
+  },
+  {
+   "what": "5. GUARDS and the one switch",
+   "change": "LIMITS gains lost [60 s, 30], rescue [10 s, 6], rescueDay [86400 s, 90]. Own letter = 400 'that letter is your own'. A ticket filed under other rules, or whose world/seed differ from the day's frozen ones, answers 'closed' with status 200 and is taken off the waiting list; only today's and yesterday's tickets are accepted; a caller with no row today gets 'closed'. The switch is LOST_OFFICE in src/game/rescueCommunity.ts, read by server (lostOn; Deps.lostOffice lets tests and the desk mock turn it off) and page (LOST_ON; the standalone build also honours ?lost=0). Off: nothing filed, no lost field in /today, no offer in /round, routes answer empty/closed, page draws nothing of it. Kv type and fakeKv gain zRem (it exists in @devvit/redis typings; tsc accepts the real client).",
+   "proof": "Tests: two saves sent at the same moment through two route instances, five runs: states always ['saved','taken'], the postmark names the winner, the loser's count stays unset. Mutation check: replacing hSetNX by hSet fails that test; removing the own-letter guard and the tries cap fails two others (restored, 46 pass). Rate limit test: 6 answers 200 then 429, 429. Flag-off test: no key containing lost/strangers/honours exists, 'lost' absent from /today, 'offer' absent from /round, /rescue = closed. Page: '?lost=0: on false offer null slip null strip null strangers 0'; with the mock's server switch off the Reddit build printed 'offer null slip null strip null strangers 0 guard \"\"' (shot b-360x640-d10-11-off inside sheet-b360-2.png)."
+  },
+  {
+   "what": "6. THE PAGE: offer strip on card and cover, outcome said plainly, sample office off Reddit",
+   "change": "src/proto/rescue.ts: the card plan gains an offer block above the buttons ('u/NAME LOST LETTER 7 IN THE LAGOON. SAVE IT?' + SAVE IT / NOT NOW); to keep the card inside the picture the stamp story, then the joke line, then the next-goal words give way whole. Cover (player who has played today): the strip sits in the band under the ground in place of the three instruction rows and the post office bar; MAPS and the streak stay. End card: SAVED! / DELIVERED BY A STRANGER / u/NAME WILL SEE YOUR POSTMARK, or NOT THIS TIME / NO TRIES LEFT ON THIS LETTER, or ALREADY SAVED, or OFFICE CLOSED; keys SAVE ANOTHER / BACK TO TODAY. Slip row during a rescue: RESCUE, 'LETTER 9 · 2 TRIES'; a foot strip names the owner and explains the grey line. Place words: IN CHANG'AN, IN THE LAGOON, ON THE MOON, AT THE STAR RING. font7 gains '_' so user names print. /Users/xiaoxuansu/second-guess/src/proto/rescue/store.ts: Store gains optional lost / rescue / sawStrangers; the Reddit store calls the routes; the browser store, only when the page is the standalone build, plays a scripted office built from the sample thumbs' own lost letters (marked SAMPLE on every strip, slip, album row and end card: 'SAMPLE OFFICE: A SCRIPTED PLAYER, NOBODY IS TOLD'), verifies with the same saveFlight, and on the next page load a sample player has delivered the player's latest lost letter. Test hook __rescue.lost().",
+   "proof": "Standalone page with real touch at 390x700 (days 6 and 8) and 360x640 (days 5 and 6), and the built Reddit client against the real routes over the fake store at 936x684 (days 5, 9, 11), 390x700 (days 6, 7, 12), 360x640 (days 8, 10) on all four calendar maps: errors [] in every run, 'no scroll true', card bottom at most 636 of 640. Screenshots looked at: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/rescue-my-letter/shots/a-390x700-d6-1-card-offer.png, a-390x700-d6-3-not-this-time.png, a-390x700-d6-4-saved.png, a-390x700-d6-7-cover-strip.png, a-390x700-d6-11-album-a.png, sheet-a360.png, b-936x684-d9-1-card-offer.png (same folder). Drivers: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/rescue-my-letter/a.mjs, b.mjs, flow.mjs, mock.mjs."
+  }
+ ],
+ "skipped": [
+  {
+   "what": "src/proto/rescue/sheets.ts",
+   "why": "Not needed: every part of the rescue is drawn on the canvas (strip, slip, end card, album rows). The file is unchanged."
+  },
+  {
+   "what": "The page never calls GET /api/pp/lost",
+   "why": "Offers already arrive with /today, the /round answer and each /rescue answer. The route and store.lost() exist and are tested, but no page code uses them yet."
+  },
+  {
+   "what": "Farming guards the judges suggested beyond rate limits",
+   "why": "Not built: one save per rescuer per identical (letter, mask), a daily cap on saves, counting distinct owners for Guardian. What exists: 3 tries per letter, 6 tries per 10 s, 90 per day, no self-rescue. Reward is cosmetic."
+  },
+  {
+   "what": "Owner opt-in before their name is shown (judge 2's ASK FOR HELP)",
+   "why": "The task asked for automatic filing. An owner's user name is shown to other players without the owner asking; it is the same name the board already shows."
+  },
+  {
+   "what": "Returning to the player's own result card after a rescue",
+   "why": "The one-letter mode reuses the round's state, so the card is gone; BACK TO TODAY leads to today's cover (where the next offer stands)."
+  },
+  {
+   "what": "'Fewest tries first' ordering",
+   "why": "Replaced by a simpler rule with the same aim: longest untouched first, and a letter just tried goes to the back of the list."
+  },
+  {
+   "what": "Feed card",
+   "why": "Nothing of the office is shown there; the owner's slip appears on the opened cover and is only acknowledged there."
+  },
+  {
+   "what": "Expiry of the new Redis keys",
+   "why": "None set, like the other per-day keys. New keys: pp:lost:{d}, pp:lost:{d}:open, :by, :saved, :try, pp:u:{u}:strangers, pp:u:{u}:honours; fields lostSeq and saved in pp:tot:{d}."
+  },
+  {
+   "what": "STATUS.md, README.md, docs/design/SERVER-RESCUE.md",
+   "why": "Not edited. To record: routes GET /api/pp/lost, POST /api/pp/lost/seen, POST /api/pp/rescue; the keys above; limits lost / rescue / rescueDay; the switch LOST_OFFICE; standalone ?lost=0; Kv.zRem."
+  },
+  {
+   "what": "A build with the constant LOST_OFFICE itself set to false",
+   "why": "Not built. Off was proven through the two things that read it: Deps.lostOffice=false on the server (unit test and mock) and ?lost=0 on the standalone page."
+  }
+ ],
+ "unproven": [
+  "Nothing ran on Reddit: no upload, no playtest, no two real accounts. Version 0.0.9 on r/pigeon_post_dev does not contain any of this. The judges' kill rule (working in a real post with two accounts by the evening of 6 Dec PT, else ship with LOST_OFFICE = false) is still open.",
+  "Devvit's real Redis: zRem and hSetNX compile against the installed typings, but the first-save-wins claim was only raced on the in-memory fake store, not under two real simultaneous requests.",
+  "Flair text 'X Courier · Letter Guardian' on real Reddit (length, permission) is untested; the flair route itself was already unverified there.",
+  "No human has played a rescue. Mine to judge and unconfirmed: an untapped throw costs no try (the letter can be watched as often as wished), three tries, the 96-step pause before the first throw, and whether the cover strip may replace the instruction rows and the post office bar while an offer stands.",
+  "A rescue cannot be made cheat-proof: the page holds the whole state, so a script can find a delivering tap offline, and a modified client can simply not send failed tries. The server only caps tries that are sent and rate-limits them.",
+  "The gold preview being off was observed (gold -1) only on rescues of letters 3 and later; no run happened to rescue a letter 1 or 2. The code forces it off for every rescue (taught = n < TAUGHT && !save).",
+  "Driver noise: in three runs the touch meant to miss delivered (a screenshot delayed it), so those runs show a first-try save instead of NOT THIS TIME; the other runs show the miss, the banner and the later save.",
+  "If the day rolls over or the letter is taken mid-rescue the page may show its own IN! burst and then the card OFFICE CLOSED or ALREADY SAVED; seen only as code paths, not on screen (only the 'taken' answer is unit-tested).",
+  "A filed letter stays as filed when the owner later improves their row; the postmark is keyed by day and letter of the first round. Not shown to the owner as such anywhere.",
+  "Each round of today now costs roughly eight more Redis calls (filing, offer lookup over up to 40 tickets); not measured on Reddit.",
+  "All wording is mine and unreviewed: SAVE IT / NOT NOW, THEIR TAP, GREY: WHERE THEIR TAP SENT IT, THEY NEVER TAPPED IT · ONE TAP, ALREADY SAVED, OFFICE CLOSED, SAVED 1 OF 3 FOR GUARDIAN, AT THE STAR RING, SAMPLE OFFICE: A SCRIPTED PLAYER, NOBODY IS TOLD.",
+  "Sound was not heard (headless, muted). Album rows for a stranger's postmark alternate with the story on a timer; with the flair key present only one row fits and the rows are read one after the other.",
+  "git diff --stat counts 490 changed lines in src/proto/rescue.ts against HEAD; that includes earlier builders' uncommitted work, not only mine. Nothing was committed or pushed."
+ ],
+ "checks": "Run with node 24 after the last edit:\n- npm run test:unit: 46 tests, 46 pass, 0 fail (34 existing + 12 new 'lost letters' tests).\n- npm run test:types (tsc --build): exit 0.\n- npm run lint: 0 errors, 20 warnings (the same 20 as before, none in new code).\n- npm run build: 'Build complete'; dist/server/index.cjs contains /lost/seen.\n- node tools/run-ts.mjs tools/rescue-check.mjs: ends 'all fair; ladder holds; referee agrees'; its whole output is byte-identical to the run taken before any edit (diff of /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/rescue-my-letter/check-before.txt and check-after.txt is empty). No section was added to the check.\n- node tools/build-rescue.mjs <scratch>/out/rescue.html --maps: 355 KB.\n- Played by script with real touch, headless Chrome on port 9499 (--mute-audio, own profile, killed afterwards; the mock on 9498 killed too): standalone page 390x700 and 360x640 on Chang'an, Lagoon and Star Ring; built Reddit client against the real routes over the fake store at 936x684, 390x700 and 360x640 on all four calendar maps with two accounts (owner loses, rescuer saves, owner returns). errors [] and no scroll in every run; the referee agreed with every full round.\n\nFiles changed: /Users/xiaoxuansu/second-guess/src/game/rescueCommunity.ts, /Users/xiaoxuansu/second-guess/src/server/core/pp.ts, /Users/xiaoxuansu/second-guess/src/server/routes/pp.ts, /Users/xiaoxuansu/second-guess/src/server/core/kv.ts, /Users/xiaoxuansu/second-guess/src/server/core/fakeKv.ts, /Users/xiaoxuansu/second-guess/src/server/pp.test.ts, /Users/xiaoxuansu/second-guess/src/proto/rescue/store.ts, /Users/xiaoxuansu/second-guess/src/proto/rescue.ts, /Users/xiaoxuansu/second-guess/src/proto/art/font7.ts (one glyph, '_'). Untouched: src/game/rescue.ts, src/game/rescueRecord.ts (RULES 6), src/proto/rescue/sheets.ts, .env.local (never read). No devvit upload, playtest or publish; nothing committed or pushed. One slip: a temporary copy of pp.ts was placed in /tmp for the mutation check and removed straight after.\n\nScratch: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/rescue-my-letter (drivers a.mjs, b.mjs, flow.mjs, mock.mjs; 141 files in shots/)."
+}

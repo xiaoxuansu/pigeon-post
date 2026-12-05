@@ -10,13 +10,13 @@
 // so the page still plays. See docs/design/SERVER-RESCUE.md.
 import { LETTERS, WORLDS } from '../../game/rescue';
 import type { WorldId } from '../../game/rescue';
-import { DAY_MS, RULES, SAYS_MAX, START, dayOf, pack, rank, replay, unpack, worldOfDay } from '../../game/rescueRecord';
+import { DAY_MS, RULES, SAYS_MAX, START, dayOf, pack, rank, replay, seedOf, unpack, worldOfDay } from '../../game/rescueRecord';
 import type { DayRound, Replayed } from '../../game/rescueRecord';
 import { THUMBS, playSample } from '../../game/rescueSamples';
-import { officeOf, questionOf } from '../../game/rescueCommunity';
-import type { Office, Question } from '../../game/rescueCommunity';
+import { LOST_MAPS, LOST_MOST, LOST_OFFICE, LOST_TRIES, NO_LOST, lostOf, lostThrow, officeOf, questionOf, saveFlight } from '../../game/rescueCommunity';
+import type { LostOffer, LostWire, Office, Question, RescueWire, Stranger } from '../../game/rescueCommunity';
 
-export type { Office, Question } from '../../game/rescueCommunity';
+export type { LostOffer, LostWire, Office, Question, RescueWire, Stranger } from '../../game/rescueCommunity';
 /** the post office after a round: `gained` is what this round added to the day's letters (0 for practice that was not a new best) */
 export type OfficeAfter = Office & { gained: number };
 /** the week so far (Monday to Sunday, UTC): the same guarded letters as the day's post office, and the people who brought them */
@@ -46,6 +46,8 @@ export type Today = {
   question?: Question;
   /** on Reddit: this week's letters and couriers so far */
   week?: Week;
+  /** the Lost Letter Office as the visit opens: letters saved, strangers' postmarks, one letter to save. Not set: the office is off. */
+  lost?: LostWire;
 };
 /** the best round of one day, as the referee scored it */
 export type DayMark = { points: number; delivered: number; postmarks: number; gold: boolean };
@@ -68,6 +70,8 @@ export type Saved = {
   profile: Profile;
   /** the day's post office after this round, and what the round added to it; not set when the round was not kept */
   office?: OfficeAfter;
+  /** the Lost Letter Office, after a round of today: one letter of somebody else's to save, or null (not set: the office is off) */
+  offer?: LostOffer | null;
 };
 export type Posted = 'posted' | 'copied' | 'failed';
 /**
@@ -104,6 +108,12 @@ export type Store = {
    * subreddit from their best stamp. Answers the flair's text, or '' when it was not set (the game says nothing then).
    */
   wear?: () => Promise<string>;
+  /** THE LOST LETTER OFFICE (not set: there is none here). The office as it stands for the player right now. */
+  lost?: () => Promise<LostWire>;
+  /** one try at a lost letter: the ticket and the tap step. The store flies it once from the filed state before it believes it. */
+  rescue?: (id: string, tap: number) => Promise<RescueWire>;
+  /** the player has been shown the new postmarks strangers left on their letters */
+  sawStrangers?: () => Promise<void>;
 };
 
 /* ---------- what the server sends (src/server/core/pp.ts answers with these, the Reddit store reads them) ---------- */
@@ -127,6 +137,8 @@ export type TodayWire = {
   postOffice: Office | null;
   question: Question;
   week: Week;
+  /** the Lost Letter Office for the caller; not sent while it is switched off or nobody is signed in */
+  lost?: LostWire;
 };
 /** One row of a day's board. Taps are never sent for anybody but the caller: a board cannot be copied. */
 export type RowWire = { id: string; who: string; mine: boolean; says: string; taps: number[]; t: Replayed };
@@ -135,14 +147,16 @@ export type RoundWire = Saved & {
   /** true when this round became the player's row on the day's board (their first, or better than the one there) */
   counted: boolean;
   crowd: Presence;
-  // `office` (from Saved) is set on every round that was kept
+  // `office` (from Saved) is set on every round that was kept; `offer` on a round of today while the Lost Letter Office is on
 };
 export type LineWire = { ok: boolean; why: string; says: string };
 export type CommentWire = { state: 'posted' | 'already' | 'failed'; why: string };
 /** the answer to POST /flair: `text` is the flair that was set ('' when it was not) */
 export type FlairWire = { ok: boolean; why: string; text: string };
 
-type Kept = { days: Record<string, DayMark>; maps: Partial<Record<WorldId, MapMark>>; rounds: Record<string, unknown>; lines: Record<string, string> };
+/** the scripted office of this browser: tickets saved, tries used on each, postmarks already shown */
+type KeptOffice = { saved: string[]; tries: Record<string, number>; seen: string[] };
+type Kept = { days: Record<string, DayMark>; maps: Partial<Record<WorldId, MapMark>>; rounds: Record<string, unknown>; lines: Record<string, string>; office: KeptOffice };
 const KEY = 'pigeon-post.rescue.store.v1';
 export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -158,7 +172,7 @@ export const markOf = (v: unknown): DayMark | null => {
 };
 
 const read = (): Kept => {
-  const kept: Kept = { days: {}, maps: {}, rounds: {}, lines: {} };
+  const kept: Kept = { days: {}, maps: {}, rounds: {}, lines: {}, office: { saved: [], tries: {}, seen: [] } };
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}');
     if (!isRecord(raw)) return kept;
@@ -174,6 +188,12 @@ const read = (): Kept => {
     }
     if (isRecord(raw.rounds)) for (const [k, v] of Object.entries(raw.rounds)) if (Array.isArray(v)) kept.rounds[k] = v;
     if (isRecord(raw.lines)) for (const [k, v] of Object.entries(raw.lines)) if (typeof v === 'string') kept.lines[k] = v.slice(0, SAYS_MAX);
+    if (isRecord(raw.office)) {
+      const o = raw.office;
+      if (Array.isArray(o.saved)) for (const v of o.saved) if (typeof v === 'string') kept.office.saved.push(v);
+      if (Array.isArray(o.seen)) for (const v of o.seen) if (typeof v === 'string') kept.office.seen.push(v);
+      if (isRecord(o.tries)) for (const [k, v] of Object.entries(o.tries)) if (typeof v === 'number') kept.office.tries[k] = v;
+    }
   } catch {
     // no storage here (or it is full of something else): nothing is remembered, and nothing breaks
   }
@@ -211,8 +231,13 @@ const toClipboard = async (text: string): Promise<Posted> => {
   }
 };
 
-/** The store of this browser. `forceDay` (from 0) pins the calendar for trying things out; without it the day comes from the clock. */
-const browserStore = (forceDay: number | null): Store => {
+/**
+ * The store of this browser. `forceDay` (from 0) pins the calendar for trying things out; without it the day comes from the clock.
+ * `sampleOffice`: a small SCRIPTED Lost Letter Office, so the rescue can be played with nobody else here. Its lost
+ * letters are the sample players' own (flown under the rules, like their rounds), every one is marked `sample: true`,
+ * and the page asks for it only in the standalone test build.
+ */
+const browserStore = (forceDay: number | null, sampleOffice = false): Store => {
   const kept = read();
   const write = () => {
     try {
@@ -247,13 +272,73 @@ const browserStore = (forceDay: number | null): Store => {
     samples.set(day, out);
     return out;
   };
+  /* ---------- the scripted Lost Letter Office (see `sampleOffice`) ---------- */
+  const officeOn = sampleOffice && LOST_OFFICE;
+  /** the sample players' lost letters of a day, each as a ticket */
+  const sampleLost = (day: number): LostOffer[] => {
+    const world = worldOfDay(day);
+    if (day < 0 || !LOST_MAPS.includes(world)) return [];
+    return samplesOn(day).flatMap((e, k) =>
+      lostOf(e.round, world, seedOf(day), e.t).slice(-LOST_MOST).map((l) => ({ ...l, id: `sample.${day}.${k}.${l.n}`, day, world, seed: seedOf(day), who: e.who, left: LOST_TRIES - (kept.office.tries[`sample.${day}.${k}.${l.n}`] ?? 0), sample: true })),
+    );
+  };
+  const offerNow = (): LostOffer | null => {
+    if (!officeOn || !mineOn(dayNow())) return null;
+    for (const day of [dayNow(), dayNow() - 1]) {
+      const o = sampleLost(day).find((l) => l.left > 0 && !kept.office.saved.includes(l.id));
+      if (o) return o;
+    }
+    return null;
+  };
+  /**
+   * The scripted stranger: a sample player delivers the latest lost letter of the player's own round of today and of
+   * yesterday, as the rounds stood WHEN THE PAGE OPENED (so it is found on the next visit, as it would be with people).
+   * Only a letter some tap really delivers, found by flying it.
+   */
+  const strangersAtOpen: Stranger[] = [];
+  if (officeOn) {
+    for (const day of [dayNow(), dayNow() - 1]) {
+      const mine = mineOn(day);
+      const world = worldOfDay(day);
+      if (!mine || !LOST_MAPS.includes(world)) continue;
+      const l = lostOf(mine.round, world, seedOf(day), mine.t).pop();
+      if (!l) continue;
+      const th = lostThrow(world, seedOf(day), l);
+      if (th.plan.offer.last >= 0 && saveFlight(world, seedOf(day), l, th.plan.offer.last).kind === 'in') strangersAtOpen.push({ day, n: l.n, world, by: THUMBS[0]?.who ?? 'Heron', sample: true });
+    }
+  }
+  const lostNow = (): LostWire => (officeOn ? { saved: kept.office.saved.length, strangers: strangersAtOpen, news: strangersAtOpen.filter((x) => !kept.office.seen.includes(`${x.day}:${x.n}`)), offer: offerNow() } : NO_LOST);
   return {
     kind: 'local',
     today: () => {
       const day = dayNow();
       const opensNext = forceDay === null ? START + (day + 1) * DAY_MS : (Math.floor(Date.now() / DAY_MS) + 1) * DAY_MS;
-      return Promise.resolve({ day, world: worldOfDay(day), nextWorld: worldOfDay(day + 1), opensNext, office: officeNow(), question: questionOf(worldOfDay(day)) });
+      return Promise.resolve({ day, world: worldOfDay(day), nextWorld: worldOfDay(day + 1), opensNext, office: officeNow(), question: questionOf(worldOfDay(day)), ...(officeOn ? { lost: lostNow() } : {}) });
     },
+    ...(officeOn
+      ? {
+          lost: () => Promise.resolve(lostNow()),
+          rescue: (id: string, tap: number) => {
+            const all = [...sampleLost(dayNow()), ...sampleLost(dayNow() - 1)];
+            const o = all.find((l) => l.id === id);
+            const done = (state: RescueWire['state'], left = 0): Promise<RescueWire> => Promise.resolve({ state, why: '', left, saved: kept.office.saved.length, next: state === 'missed' && left > 0 ? null : offerNow() });
+            if (!o || !mineOn(dayNow())) return done('closed');
+            if (kept.office.saved.includes(id)) return done('taken');
+            if (o.left <= 0) return done('spent');
+            kept.office.tries[id] = LOST_TRIES - o.left + 1;
+            // the same one flight the server flies
+            const hit = Number.isInteger(tap) && saveFlight(o.world, o.seed, o, tap).kind === 'in';
+            if (hit) kept.office.saved.push(id);
+            write();
+            return done(hit ? 'saved' : 'missed', o.left - 1);
+          },
+          sawStrangers: () => {
+            for (const x of strangersAtOpen) if (!kept.office.seen.includes(`${x.day}:${x.n}`)) kept.office.seen.push(`${x.day}:${x.n}`);
+            write();
+            return Promise.resolve();
+          },
+        }
+      : {}),
     profile: () => Promise.resolve(profileNow()),
     saveRound: (round) => {
       const t = round.v === RULES ? replay(round) : null;
@@ -272,7 +357,7 @@ const browserStore = (forceDay: number | null): Store => {
       if (round.day === dayNow()) kept.days[key] = better(mark, kept.days[key]);
       write();
       const saved: Saved = { ok: true, why: '', newBest, firstStamp, profile: profileNow() };
-      return Promise.resolve(round.day === dayNow() ? { ...saved, office: { ...officeNow(), gained: Math.max(0, mark.delivered - had) } } : saved);
+      return Promise.resolve(round.day === dayNow() ? { ...saved, office: { ...officeNow(), gained: Math.max(0, mark.delivered - had) }, ...(officeOn ? { offer: offerNow() } : {}) } : saved);
     },
     writeLine: (day, says) => {
       kept.lines[`${day}`] = says.trim().slice(0, SAYS_MAX);
@@ -367,6 +452,7 @@ export const redditStore = (): Store => {
         ...(td.postOffice ? { postOffice: td.postOffice } : {}),
         ...(td.question ? { question: td.question } : {}),
         ...(td.week ? { week: td.week } : {}),
+        ...(td.lost && LOST_OFFICE ? { lost: td.lost } : {}),
         ...(td.postDay >= 0 && td.postDay < td.day ? { postDay: td.postDay } : {}),
       };
     },
@@ -384,7 +470,7 @@ export const redditStore = (): Store => {
         profile = r.data.profile;
         crowds.set(round.day, r.data.crowd);
         unkept.delete(round.day);
-        return { ok: true, why: '', newBest: r.data.newBest, firstStamp: r.data.firstStamp, profile, ...(r.data.office ? { office: r.data.office } : {}) };
+        return { ok: true, why: '', newBest: r.data.newBest, firstStamp: r.data.firstStamp, profile, ...(r.data.office ? { office: r.data.office } : {}), ...(r.data.offer !== undefined && LOST_OFFICE ? { offer: r.data.offer } : {}) };
       }
       // not kept by the server: the round still shows as the player's own in this visit, and the card says why
       const t = replay(round);
@@ -433,6 +519,23 @@ export const redditStore = (): Store => {
       const r = await ask<FlairWire>('/flair', '{}');
       return r.data && r.data.ok ? r.data.text : '';
     },
+    // the Lost Letter Office: the server's own (a preview with no server has none, and says nothing)
+    lost: async () => {
+      const f = await local();
+      if (f || !LOST_OFFICE) return NO_LOST;
+      await saving;
+      const r = await ask<LostWire>('/lost');
+      return r.data && r.status === 200 ? r.data : NO_LOST;
+    },
+    rescue: async (id, tap) => {
+      const f = await local();
+      const r = f || !LOST_OFFICE ? null : await ask<RescueWire>('/rescue', JSON.stringify({ id, tap }));
+      return r && r.data ? r.data : { state: 'closed', why: r && r.status === 0 ? 'no connection' : '', left: 0, saved: 0, next: null };
+    },
+    sawStrangers: async () => {
+      const f = await local();
+      if (!f && LOST_OFFICE) await ask<{ ok: boolean }>('/lost/seen', '{}');
+    },
   };
 };
 
@@ -444,7 +547,7 @@ export const serveFromReddit = (): void => {
   onReddit = true;
 };
 /** The page's store: the post's server inside a Reddit post, this browser anywhere else. `forceDay` is only for the browser's store. */
-export const openStore = (forceDay: number | null): Store => (onReddit ? redditStore() : browserStore(forceDay));
+export const openStore = (forceDay: number | null, sampleOffice = false): Store => (onReddit ? redditStore() : browserStore(forceDay, sampleOffice));
 /** The name the page calls today; the same as `openStore`. */
 export const localStore = openStore;
 
