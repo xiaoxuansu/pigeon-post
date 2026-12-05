@@ -63,3 +63,7 @@ scene_lagoon.png and courier_lagoon_poses.png (Venice) are superseded for map 02
 - `scene_beat.png` = `refs/candidates/rescue_beat_b1.png`, prompt `refs/prompts/rescue_beat.txt`. Beat City, the present: the playfield of a music pinball machine built from a street at night. The courier rides a skateboard on a half-pipe at the top left; three speaker bumpers and a turning record in the middle; five instruments as targets (boombox, cymbal, snare, drum pad, kick drum low at the left); skateboard flippers at the bottom.
 - Owner's reason for the new composition: "the art made different ages but not different levels" (docs/design/PIGEON_POST_SPACES.md). The first candidates (`*_a1`, `*_a2`: a clock tower and a block of flats with five stacked windows) are rejected. Owner approved the second set and asked for Beat City and Steam City first; the choice between the two versions of each is the assistant's and can be swapped (`rescue_steam_b1`, `rescue_beat_b2`).
 - The Wormhole Post Office has candidates `rescue_wormhole_b1/b2` (three linked mouths, a small black hole, five doors of different ages on drifting fragments); not locked yet.
+
+## scene_wormhole.png (locked 2026-12-05)
+
+- `scene_wormhole.png` = `refs/candidates/rescue_wormhole_c1.png`, prompt `refs/prompts/rescue_wormhole.txt`. The Wormhole Post Office, map 07 (Sunday): the owner asked for alien elements and a stronger sense of the future, then chose this one (the left of the two alien versions). `rescue_wormhole_b1/b2` and `c2` are rejected.
