@@ -44,8 +44,8 @@ const K = {
   seal: '#c8371b',
 };
 
-/** The figure is laid out on a 47-unit model and painted this much larger; no mark comes out thinner than a unit. */
-const S = 1.15;
+/** The figure is laid out on a 47-unit model and painted at this scale, so that he stands as tall as the couriers of the other places (about 34 units; the page then draws every courier half as large again). */
+const S = 0.72;
 const OX = 50;
 const OY = 80;
 const SW = 106;
