@@ -1,7 +1,7 @@
 // Pigeon Post, the rescue game, playable: the pigeon throws by itself; one tap rescues the letter in the air.
 // Ten letters a level, five pigeonholes that shut as they fill, one level per map. All rules live in
 // ../game/rescue.ts and time is counted in whole steps there; this page only decides how fast steps are shown.
-import { BRAZIER, BUILT, FIELDS, FILE, FISH, GOLD_PERFECTS, GROUND, HOLES, LETTERS, MAGNET, RACK, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, TAUGHT, VH, VW, WORLDS, emptyScore, fishAt, flight, gustAt, hatchAngle, hatchNear, holeTop, magnetAt, mailOf, morayAt, mouthOf, ringAt, ringHalf, ringRate, shutterAt, slotOf, stageOf, startOf, step, tally, tap, throwFor, tideAt } from '../game/rescue';
+import { ARM, BELT_LOW, BELT_UP, BOX, BOX_GAPE, BRAKE_HOLD, BRAZIER, BUILT, COBBLES, FIELDS, FILE, FISH, GRATE, MACHINE_RUN, PISTON, boxAt, brakeOn, machineClock, GOLD_PERFECTS, GROUND, HOLES, LETTERS, MAGNET, RACK, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, TAUGHT, VH, VW, WORLDS, emptyScore, fishAt, flight, gustAt, hatchAngle, hatchNear, holeTop, magnetAt, mailOf, morayAt, mouthOf, ringAt, ringHalf, ringRate, shutterAt, slotOf, stageOf, startOf, step, tally, tap, throwFor, tideAt } from '../game/rescue';
 import type { End, Field, Fish, Launch, Mail, Miss, Mouth, Score, World, WorldId } from '../game/rescue';
 import { PAL, R, hash, unitContext } from './art/base';
 import type { Ctx } from './art/base';
@@ -54,6 +54,8 @@ const SKIN: Record<WorldId, Skin> = {
   moon: { sky: ['#07080f', '#090a13', '#0b0d17', '#0d0f1a', '#0f111d', '#111420', '#131623', '#151926'], ground: '#8d9099', top: '#c4c7ce', wood: '#7c7f88', woodDark: '#4a4d56', streak: '#9fb0d0', path: '#c9d2e4' },
   orbit: { sky: ['#05060c', '#06070f', '#080912', '#0a0b16', '#0b0d19', '#0d0f1d', '#0e1120', '#101324'], ground: '#101324', top: '#2a3350', wood: '#8a8fa0', woodDark: '#4a4f62', streak: '#9fb0d0', path: '#c9d2e4' },
   atlantis: { sky: ['#1c6f86', '#19667c', '#175c72', '#145268', '#12495e', '#103f54', '#0e364a', '#0c2d40'], ground: '#9fb09a', top: '#c9d6b8', wood: '#5f7f88', woodDark: '#2a4650', streak: '#bfeef2', path: '#d5e6ee' },
+  // a flat dark ground for the grey box: nothing is painted yet
+  steam: { sky: ['#17151c', '#18161d', '#19171e', '#1a181f', '#1b1920', '#1c1a21', '#1d1b22', '#1e1c23'], ground: '#3a3438', top: '#57504f', wood: '#8a6a3a', woodDark: '#4a3a24', streak: '#f1e6cf', path: '#f1e6cf' },
 };
 const DARK = 'rgba(20,16,28,0.8)';
 const GOLD = PAL.gold;
@@ -117,6 +119,7 @@ const SFX = {
     if (id === 'earth') { hiss(0.16, 0.2, 2600); tone(540, 0.14, 'triangle', 0.14, 360); }
     else if (id === 'sea' || id === 'atlantis') { tone(300, 0.08, 'sine', 0.14, 500); tone(700, 0.22, 'sine', 0.12, 500, 0.06); }
     else if (id === 'moon') { hiss(0.25, 0.22, 800); tone(120, 0.22, 'sawtooth', 0.1, 80); }
+    else if (id === 'steam') { hiss(0.34, 0.26, 1800); tone(180, 0.09, 'square', 0.14, -90); tone(96, 0.16, 'triangle', 0.14, -30, 0.05); }
     else { tone(90, 0.3, 'sawtooth', 0.09, 60); tone(660, 0.3, 'sine', 0.08, -300); }
     buzz(12);
   },
@@ -473,7 +476,11 @@ const doTap = () => {
   freeze = 0.07;
   shake = 3;
   const cols = world.id === 'earth' ? ['#fff6e0', PAL.red, GOLD] : wet() ? ['#dff6ff', '#bfeef2', '#ffffff'] : world.id === 'moon' ? ['#ffffff', '#ffd27a', '#ff8a3c'] : ['#9fe8ff', '#ffffff', '#5fb8ff'];
-  burst(m.x, m.y, 14, cols, 130, wet() ? -80 : 80, 0.45);
+  if (world.id === 'steam') {
+    // the brake is the machine's: steam bursts from the lever and the stack, and the letter is left alone
+    burst(LEVER.x, LEVER.y - 14, 18, ['#ffffff', '#e6e6ea', '#bfc2cc'], 150, -120, 0.6);
+    burst(courier.x + 12, courier.y - 2, 10, ['#ffffff', '#e6e6ea'], 90, -140, 0.6);
+  } else burst(m.x, m.y, 14, cols, 130, wet() ? -80 : 80, 0.45);
   // the word stands beside the path, behind the letter: the rescue itself is the big thing on screen now
   shout(world.tapWord, m.x - 64, m.y + 30, '#ffffff');
 };
@@ -601,7 +608,8 @@ const resolve = (e: End) => {
     trace = { pts, t0: time, ok: e.kind === 'in' };
   } else if (!m.tapped) trace = null;
   ringFrom = ringShown = ringAt(n, m.s);
-  fieldFrom = { n, s: m.s };
+  // (Steam City: the machine's own clock, which the brake had stopped; it runs on from there)
+  fieldFrom = { n, s: world.id === 'steam' ? machineClock(n, m.s, m.t0) : m.s };
   courierFrom = { ...courier };
   fishFrom = { ...fishShown };
   const missWord = () => {
@@ -882,9 +890,15 @@ const COVER_TODAY: Box = { x: 128, y: 604, w: 224, h: 32 };
 const SHEET = { x: 10, y: 58, w: VW - 20, h: 574 };
 const ALBUM_CLOSE: Box = { x: SHEET.x + SHEET.w - 82, y: SHEET.y + 8, w: 72, h: 30 };
 /** a trial map (one with no day of its own yet) has a strip of its own above the four mounts, with its PLAY; the mounts then stand lower */
-const TRIAL_BOX: Box = { x: SHEET.x + 8, y: SHEET.y + 78, w: SHEET.w - 16, h: 32 };
-const TRIAL_PLAY: Box = { x: SHEET.x + SHEET.w - 8 - 86, y: SHEET.y + 80, w: 84, h: 28 };
-const GRID_TOP = SHEET.y + 80 + (TRIALS.length ? 36 : 0);
+/** (two or more trial maps stand side by side as small mounts: the place, then TRIAL and its PLAY) */
+const TRIAL_ROWS = Math.ceil(TRIALS.length / 2);
+const TRIAL_H = TRIALS.length > 1 ? 46 : 32;
+const trialBox = (i: number): Box => (TRIALS.length > 1 ? { x: SHEET.x + 8 + (i % 2) * 162, y: SHEET.y + 78 + Math.floor(i / 2) * (TRIAL_H + 4), w: 158, h: TRIAL_H } : { x: SHEET.x + 8, y: SHEET.y + 78, w: SHEET.w - 16, h: TRIAL_H });
+const trialPlay = (i: number): Box => {
+  const b = trialBox(i);
+  return TRIALS.length > 1 ? { x: b.x + b.w - 6 - 80, y: b.y + 20, w: 80, h: 23 } : { x: b.x + b.w - 86, y: b.y + 2, w: 84, h: 28 };
+};
+const GRID_TOP = SHEET.y + 80 + TRIAL_ROWS * (TRIAL_H + 4);
 const mountBox = (i: number): Box => ({ x: SHEET.x + 8 + (i % 2) * 162, y: GRID_TOP + Math.floor(i / 2) * 192, w: 158, h: 188 });
 const mountPlay = (i: number): Box => ({ x: mountBox(i).x + 8, y: mountBox(i).y + 154, w: 142, h: 28 });
 /** in the album, on Reddit: the one opt-in key that asks for a user flair from the best stamp */
@@ -1018,9 +1032,10 @@ const pressAlbum = (x: number, y: number) => {
     pressWear();
     return;
   }
-  const tr = TRIALS[0];
-  if (tr && inside(TRIAL_BOX, x, y)) {
-    if (inside(TRIAL_PLAY, x, y)) {
+  for (let i = 0; i < TRIALS.length; i++) {
+    const tr = TRIALS[i];
+    if (!tr || !inside(trialBox(i), x, y)) continue;
+    if (inside(trialPlay(i), x, y)) {
       // a trial map: today's letters, for practice only
       SFX.pick();
       album.open = false;
@@ -1240,6 +1255,8 @@ const advance = (dt: number) => {
   else rate = slow ? 0.45 : brisk;
   // the Star Ring: the swing round the wheel is the show; even a lost one is seen to land, only a little faster
   if (world.id === 'orbit' && m0.tapped) rate = m0.grip > 0 ? 0.3 : doomed ? 1.5 : slow ? 0.45 : brisk;
+  // Steam City: a brake pulled too early is watched to its end (the machine lurching on under the letter is the lesson), only a little faster
+  if (world.id === 'steam' && m0.tapped && doomed) rate = Math.min(rate, 1.6);
   if (rate < 0.5 && m0.grip === 0) {
     slowLeft -= dt;
     slowUsed += dt;
@@ -1275,6 +1292,13 @@ const advance = (dt: number) => {
       // off a knock and still going in: the rarest thing in the game, and it gets its slow moment
       if (ahead.end.kind === 'in') tense = true;
       feel('flinch');
+    }
+    if (world.id === 'steam' && !e && m.tapped && (BRAKE_HOLD[n] ?? 0) > 0 && m.s === m.t0 + (BRAKE_HOLD[n] ?? 0) + 1) {
+      // the boiler cannot hold it any longer: the machine lurches on and every lid drops
+      SFX.shut();
+      shake = 3;
+      burst(LEVER.x, LEVER.y - 10, 8, ['#ffffff', '#bfc2cc'], 80, -60, 0.4);
+      shout('IT RUNS!', LEVER.x, LEVER.y - 40, '#ffffff', false, 'THE BRAKE LET GO', 0.8);
     }
     if (m.s % 3 === 0) trail.push({ x: m.x, y: m.y, tapped: m.tapped });
     if (world.id === 'earth' && !e && shutterAt(n, m.s, open).at >= 0 && shutterAt(n, m.s - 1, open).at < 0) SFX.clack();
@@ -1400,12 +1424,18 @@ const drawMail = (m: Mail) => {
     c.setLineDash([]);
   }
   // THE RESCUE IS THE BIG THING ON SCREEN: once tapped, the letter and what carries it are drawn large about the letter itself
-  const k = m.tapped ? rescueScale() : 1;
+  const k = m.tapped && world.id !== 'steam' ? rescueScale() : 1;
   c.save();
   c.translate(x, y);
   c.scale(k, k);
   c.translate(-x, -y);
-  if (world.id === 'earth') {
+  if (world.id === 'steam') {
+    // GREY BOX: a plain letter with a dark edge, in front of everything; the brake does not touch it, so it is never drawn large
+    R(c, x - 8, y - 6, 16, 12, '#0f0d13');
+    R(c, x - 7, y - 5, 14, 10, '#fff6e0');
+    R(c, x - 7, y - 5, 14, 1.5, '#ffffff');
+    R(c, x - 2, y - 1.5, 4, 3, PAL.red);
+  } else if (world.id === 'earth') {
     if (m.tapped) paintUmbrella(x, y);
     paintLetter(c, x, y, m.tapped ? Math.sin(time * 3) * 0.2 : t * 12);
   } else if (world.id === 'atlantis') {
@@ -1761,7 +1791,8 @@ const mouthsNow = (): Mouth[] => {
   const out: Mouth[] = [];
   const done = gapFull - gapLeft;
   for (let i = 0; i < HOLES; i++) {
-    if (mail) out.push(f.mouth(n, mail.s, i));
+    // (the step a tap lands on is held for a beat: the brake is shown already on in it, as it will be from the next step)
+    if (mail) out.push(f.mouth(n, mail.tapped && mail.s === mail.t0 ? mail.s + 1 : mail.s, i, mail));
     else out.push((GLIDE[world.id] ?? straight)(f.mouth(fieldFrom.n, fieldFrom.s + done, i), f.mouth(n, -gapLeft, i), ease(Math.min(1, done / Math.max(1, gapFull)))));
   }
   return out;
@@ -1770,7 +1801,18 @@ const mouthsNow = (): Mouth[] => {
 type FieldSays = { shut: string; hull: string; ground: string; away: string; full: string };
 const FIELD_SAYS: Partial<Record<WorldId, FieldSays>> = {
   atlantis: { shut: 'THAT ONE WAS FED', hull: 'ON THE SHELL', ground: 'ON THE SAND', away: 'INTO THE WEED', full: 'ALL FED!' },
+  // (hull and ground are said more exactly by steamPlace: the lid was down, the brake let go, the rim, the piston, between the boxes)
+  steam: { shut: 'THAT BOX WAS FULL', hull: 'THE LID WAS DOWN', ground: 'BETWEEN THE BOXES', away: 'LOST IN THE WORKS', full: 'ALL FIVE FULL!' },
 };
+/** Steam City: where and why a letter was lost, in the place's own words */
+const steamPlace = (m: Mail, where: Miss): string => {
+  if (where === 'ground') return m.tapped ? 'BETWEEN THE BOXES' : 'ON THE COBBLES';
+  if (!m.tapped) return 'THE LID WAS DOWN';
+  if (!brakeOn(n, m.s, m.t0)) return 'THE BRAKE LET GO';
+  return m.knock === 3 && boxAt(n, machineClock(n, m.s, m.t0), 3).gape <= 0 ? 'THE PISTON WAS DOWN' : 'ON THE RIM';
+};
+/** the floor a lost letter ends on: the cobbles in Steam City, the ground line everywhere else */
+const floorY = (): number => (world.id === 'steam' ? COBBLES : GROUND);
 const PLAIN_SAYS: FieldSays = { shut: 'THAT ONE WAS SHUT', hull: 'ON THE RIM', ground: 'ON THE GROUND', away: 'GONE', full: 'ALL FIVE!' };
 /**
  * A letter is lost on a map of free targets: one line says why. Where the tap itself was the fault the big word is
@@ -1788,14 +1830,15 @@ const fieldLoss = (m: Mail, where: Miss) => {
     openFlash = time; // the ones that still take mail are pointed out
     if (m.knock >= 0 && m.knock < HOLES) knockAt[m.knock] = time;
   } else if (where === 'hull' || where === 'ground') {
-    const place = where === 'hull' ? says.hull : says.ground;
+    const place = world.id === 'steam' ? steamPlace(m, where) : where === 'hull' ? says.hull : says.ground;
     text = tip && tip !== 'TAP TO SAVE IT' ? tip : place;
-    sub = text === place ? '' : place;
+    sub = text === place ? (world.id === 'steam' && !m.tapped ? 'NO BRAKE' : '') : place;
+    if (where === 'hull' && m.knock >= 0 && m.knock < HOLES) knockAt[m.knock] = time;
   }
   if (where === 'ground') {
-    gag = { kind: 'poof', x: m.x, y: GROUND, t0: time };
+    gag = { kind: 'poof', x: m.x, y: floorY(), t0: time };
     SFX.poof();
-    burst(m.x, GROUND, 14, [skin().top, '#ffffff', skin().ground], 80, wet() ? -30 : 60, 0.9);
+    burst(m.x, floorY(), 14, [skin().top, '#ffffff', skin().ground], 80, wet() ? -30 : 60, 0.9);
   } else if (where === 'shut' || where === 'hull') {
     gag = { kind: 'drop', x: m.x, y: m.y, t0: time };
     SFX.shut();
@@ -1809,6 +1852,251 @@ const fieldLoss = (m: Mail, where: Miss) => {
   const low = where === 'ground';
   shout(text, Math.max(60, Math.min(VW - 60, m.x)), low ? GROUND - 56 : m.y - 44, '#ffffff', false, sub, 1.35);
 };
+
+/* ---------- STEAM CITY: the grey box (plain shapes over a flat dark ground; nothing is painted yet) ---------- */
+// Everything here is drawn from the rules' own numbers (boxAt, brakeOn, machineClock), so what is seen is what is
+// judged: a RUNNING box is dim with its lid down; a BRAKED box is bright with its lid sprung up and a pale bar on
+// its lip exactly as wide as the hopper; a FULL box is dark, and the letter falls past it.
+
+const IRON = { edge: '#0f0d13', dark: '#2a2730', mid: '#45414c', light: '#6b6672', run: '#77727c', lit: '#e9e2d0', full: '#2b2830', brass: '#b98a3e', brassLight: '#e8b658' };
+/** the brake lever, with the gauge of how long the boiler can hold it: in the open band, clear of the columns the letters fall down */
+const LEVER = { x: 122, y: 384 };
+/** the deck the train runs on (the pigeon's feet are 22 above it) */
+const VIADUCT = 152;
+/** how tall a box is drawn below its lip */
+const BODY = 22;
+/** the machine as it stands on screen: its own clock (stopped while the brake is on), and how much of the hold is left (1 = all of it) */
+const machineShown = (): { clock: number; on: boolean; k: number; left: number } => {
+  const m = mail;
+  if (!m) return { clock: fieldFrom.s + (gapFull - gapLeft), on: false, k: fieldFrom.n, left: 1 };
+  const hold = BRAKE_HOLD[n] ?? 0;
+  const on = brakeOn(n, m.tapped && m.s === m.t0 ? m.s + 1 : m.s, m.t0);
+  return { clock: machineClock(n, m.s, m.t0), on, k: n, left: !m.tapped || hold === 0 ? 1 : on ? 1 - (m.s - m.t0) / hold : 0 };
+};
+const bar = (x0: number, y0: number, x1: number, y1: number, col: string, wide: number) => {
+  c.strokeStyle = col;
+  c.lineWidth = wide;
+  c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(x0, y0);
+  c.lineTo(x1, y1);
+  c.stroke();
+  c.lineCap = 'butt';
+};
+/** GREY BOX: the hall. A flat dark ground, the cobbles, and the viaduct the train runs on. */
+const drawHall = () => {
+  R(c, -10, -10, VW + 20, VH + 20, '#17151c');
+  R(c, -10, COBBLES, VW + 20, VH - COBBLES + 10, '#2c2930');
+  R(c, -10, COBBLES, VW + 20, 2, '#4a4650');
+  for (let i = 0; i < 18; i++) R(c, hash(i, 8) * VW, COBBLES + 8 + hash(i, 9) * 30, 5, 1.5, 'rgba(255,255,255,0.06)');
+  R(c, -10, VIADUCT, 224, 5, IRON.mid);
+  R(c, -10, VIADUCT, 224, 1.5, IRON.light);
+  R(c, -10, VIADUCT + 5, 224, 2, IRON.dark);
+  for (const x of [4, 208]) R(c, x, VIADUCT + 7, 4, COBBLES - VIADUCT - 7, IRON.dark);
+};
+/** GREY BOX: the train under the pigeon. It stands at a different place on the viaduct for every letter (the rules' startOf). */
+const drawTrain = () => {
+  const x = courier.x - 8;
+  const top = courier.y + 18;
+  R(c, x - 27, top - 1, 62, 17, IRON.edge);
+  R(c, x - 26, top, 60, 15, IRON.light);
+  R(c, x - 26, top, 60, 2, '#8d8894');
+  R(c, x + 15, top - 13, 9, 14, IRON.edge);
+  R(c, x + 16, top - 12, 7, 12, IRON.light);
+  R(c, x + 34, top + 5, 5, 7, IRON.mid);
+  for (const dx of [-16, 2, 20]) {
+    disc(Math.round(x + dx), Math.round(top + 17), 5, IRON.edge);
+    disc(Math.round(x + dx), Math.round(top + 17), 3, IRON.mid);
+  }
+  for (let q = 0; q < 3; q++) {
+    const u = (time * 0.8 + q / 3) % 1;
+    c.globalAlpha = 0.45 * (1 - u);
+    disc(Math.round(x + 19 + u * 7), Math.round(top - 17 - u * 26), 3 + Math.round(u * 3), '#bfc2cc');
+  }
+  c.globalAlpha = 1;
+};
+/** GREY BOX: one mailbox on its mover. `lit`: the gold lesson is pointing at it. */
+const steamBox = (q: Mouth, i: number, lit: boolean, hurry: boolean) => {
+  const full = !!doorShut[i];
+  const up = !full && q.gape > 0;
+  const jolt = time - (knockAt[i] ?? -9) < 0.25 ? Math.sin((time - (knockAt[i] ?? 0)) * 70) * 2 : 0;
+  const x0 = q.x - q.shell / 2 + jolt;
+  const y0 = q.y;
+  c.globalAlpha = full ? 0.6 : 1;
+  R(c, x0 - 1, y0 - 1, q.shell + 2, BODY + 2, IRON.edge);
+  R(c, x0, y0, q.shell, BODY, full ? IRON.full : up ? IRON.lit : IRON.run);
+  R(c, x0 + 8, y0 + 11, q.shell - 16, 3, full ? IRON.edge : up ? '#8f8674' : IRON.dark);
+  if (up) {
+    const g = q.gape / 2;
+    // the hopper: dark inside, and the pale bar on its lip is exactly what takes mail
+    R(c, q.x - g + jolt, y0, q.gape, 7, '#0a090d');
+    R(c, q.x - g + jolt, y0 - 2, q.gape, 2.5, hurry ? PAL.redLight : time - tapClock < 0.25 ? '#ffffff' : '#fff3c4');
+    R(c, q.x - g + jolt, y0 - 2, 1.5, 4, '#ffffff');
+    R(c, q.x + g - 1.5 + jolt, y0 - 2, 1.5, 4, '#ffffff');
+    // the lid, sprung up at the back
+    R(c, x0 + q.shell - 2, y0 - 16, 5, 17, IRON.edge);
+    R(c, x0 + q.shell - 1, y0 - 15, 3, 15, IRON.brassLight);
+  } else {
+    // the lid is down
+    R(c, x0 - 2, y0 - 3, q.shell + 4, 5, IRON.edge);
+    R(c, x0 - 1, y0 - 2, q.shell + 2, 3, full ? IRON.dark : IRON.brass);
+    if (full) {
+      disc(Math.round(q.x), Math.round(y0 + 12), 4, PAL.red);
+      disc(Math.round(q.x), Math.round(y0 + 12), 2, IRON.full);
+    }
+  }
+  c.globalAlpha = 1;
+  if (lit && !full) {
+    const col = Math.floor(time * 12) % 2 ? '#ffffff' : GOLD;
+    R(c, x0 - 5, y0 - 8, q.shell + 10, 2.5, col);
+    R(c, x0 - 5, y0 + BODY + 4, q.shell + 10, 2.5, col);
+    R(c, x0 - 5, y0 - 8, 2.5, BODY + 14, col);
+    R(c, x0 + q.shell + 2.5, y0 - 8, 2.5, BODY + 14, col);
+  }
+  if (time - (knockAt[i] ?? -9) < 0.3) ring(q.x, y0 + 8, 25, PAL.redLight, 2.5);
+};
+/** GREY BOX: the whole machine. Two belts, the gear arm, the piston, the pit and its grate, five boxes, the brake lever and its gauge. */
+const drawMachine = (list: Mouth[], lit: number) => {
+  const sh = machineShown();
+  const spin = sh.clock * STEP * (MACHINE_RUN[sh.k] ?? 1);
+  const hurry = sh.on && sh.left < 0.22 && Math.floor(time * 18) % 2 === 0;
+  const b0 = list[0];
+  const b1 = list[1];
+  const b2 = list[2];
+  const b3 = list[3];
+  const b4 = list[4];
+  if (!b0 || !b1 || !b2 || !b3 || !b4) return;
+  // the two belts: a bed with a roller at its end, and treads that travel with the box
+  const belt = (b: { y: number; mid: number; reach: number }, q: Mouth) => {
+    const y = b.y + BODY;
+    const x0 = b.mid - b.reach - 24;
+    const x1 = VW + 6;
+    R(c, x0, y, x1 - x0, 8, IRON.edge);
+    R(c, x0, y + 1, x1 - x0, 6, IRON.mid);
+    const span = 12;
+    const off = (((q.x - b.mid) % span) + span) % span;
+    for (let x = x0 + off; x < x1; x += span) R(c, x, y + 1, 3, 6, IRON.light);
+    disc(Math.round(x0 + 2), Math.round(y + 4), 6, IRON.edge);
+    disc(Math.round(x0 + 2), Math.round(y + 4), 4, IRON.light);
+    disc(Math.round(x0 + 2 + Math.cos(spin * 5) * 2), Math.round(y + 4 + Math.sin(spin * 5) * 2), 1, IRON.edge);
+  };
+  // the gears: a big one that only shows the machine turning, and the small one the arm hangs from
+  const gear = (gx: number, gy: number, r: number, turn: number) => {
+    ring(gx, gy, r, IRON.edge, 7);
+    ring(gx, gy, r, IRON.mid, 4);
+    for (let k = 0; k < 4; k++) {
+      const a = turn + (k * Math.PI) / 4;
+      bar(gx - Math.cos(a) * r, gy - Math.sin(a) * r, gx + Math.cos(a) * r, gy + Math.sin(a) * r, IRON.mid, 2);
+    }
+    for (let k = 0; k < 8; k++) {
+      const a = turn + (k * Math.PI) / 4 + 0.2;
+      R(c, gx + Math.cos(a) * (r + 3) - 2, gy + Math.sin(a) * (r + 3) - 2, 4, 4, IRON.mid);
+    }
+    disc(Math.round(gx), Math.round(gy), 4, IRON.light);
+  };
+  gear(233, 190, 30, spin * 1.3);
+  gear(ARM.px, ARM.py, 14, -spin * 2.8);
+  belt(BELT_UP, b0);
+  belt(BELT_LOW, b2);
+  // the arm, from the small gear to its box
+  bar(ARM.px, ARM.py, b1.x + 10, b1.y + 6, IRON.edge, 9);
+  bar(ARM.px, ARM.py, b1.x + 10, b1.y + 6, IRON.light, 5);
+  // the piston: a cylinder on the cobbles, the rod, the plate the box stands on, and the sleeve it sinks into
+  const cyl = PISTON.bottom + BODY + 6;
+  R(c, PISTON.x - 16, cyl, 32, COBBLES - cyl, IRON.edge);
+  R(c, PISTON.x - 15, cyl + 1, 30, COBBLES - cyl - 1, IRON.mid);
+  R(c, PISTON.x - 15, cyl + 1, 30, 2, IRON.light);
+  R(c, PISTON.x - 3, b3.y + BODY + 3, 6, Math.max(0, cyl - b3.y - BODY - 3), IRON.light);
+  R(c, PISTON.x - 22, b3.y + BODY, 44, 4, IRON.edge);
+  R(c, PISTON.x - 21, b3.y + BODY + 1, 42, 2, IRON.light);
+  // (a box whose lip is below the sleeve's rim takes nothing: its lid stays down even under the brake)
+  for (const dx of [-25, 22]) R(c, PISTON.x + dx, PISTON.clear + 2, 3, cyl - PISTON.clear - 2, IRON.dark);
+  R(c, PISTON.x - 28, PISTON.clear, 8, 3, IRON.light);
+  R(c, PISTON.x + 20, PISTON.clear, 8, 3, IRON.light);
+  // the pit: its walls, the box in it, and the grate that slides over it with one hole
+  const px0 = GRATE.mid - GRATE.reach - 22;
+  const px1 = GRATE.mid + GRATE.reach + 22;
+  const pitFull = !!doorShut[4];
+  const pitUp = !pitFull && b4.gape > 0;
+  R(c, px0 - 3, GRATE.y, 3, COBBLES - GRATE.y, IRON.dark);
+  R(c, px1, GRATE.y, 3, COBBLES - GRATE.y, IRON.dark);
+  c.globalAlpha = pitFull ? 0.6 : 1;
+  R(c, GRATE.mid - 19, GRATE.y + 30, 38, 34, IRON.edge);
+  R(c, GRATE.mid - 18, GRATE.y + 31, 36, 32, pitFull ? IRON.full : pitUp ? IRON.lit : IRON.run);
+  R(c, GRATE.mid - 10, GRATE.y + 42, 20, 3, pitFull ? IRON.edge : pitUp ? '#8f8674' : IRON.dark);
+  if (pitFull) {
+    disc(Math.round(GRATE.mid), Math.round(GRATE.y + 52), 4, PAL.red);
+    disc(Math.round(GRATE.mid), Math.round(GRATE.y + 52), 2, IRON.full);
+  }
+  c.globalAlpha = 1;
+  R(c, px0, GRATE.y - 1, px1 - px0, GRATE.deep + 2, IRON.edge);
+  R(c, px0, GRATE.y, px1 - px0, GRATE.deep, IRON.mid);
+  for (let x = px0 + 3; x < px1 - 2; x += 7) R(c, x, GRATE.y, 2, GRATE.deep, IRON.dark);
+  const hole = BOX_GAPE[Math.min(sh.k, LETTERS - 1)] ?? 28;
+  const jolt4 = time - (knockAt[4] ?? -9) < 0.25 ? Math.sin((time - (knockAt[4] ?? 0)) * 70) * 2 : 0;
+  const hx = Math.max(px0, b4.x - hole / 2) + jolt4;
+  if (pitFull) R(c, hx, GRATE.y, hole, GRATE.deep, IRON.full);
+  else if (pitUp) {
+    R(c, hx, GRATE.y - 1, hole, GRATE.deep + 2, '#0a090d');
+    R(c, hx, GRATE.y - 3, hole, 2.5, hurry ? PAL.redLight : time - tapClock < 0.25 ? '#ffffff' : '#fff3c4');
+    R(c, hx, GRATE.y - 3, 1.5, 4, '#ffffff');
+    R(c, hx + hole - 1.5, GRATE.y - 3, 1.5, 4, '#ffffff');
+    R(c, hx + hole - 1, GRATE.y - 15, 5, 15, IRON.edge);
+    R(c, hx + hole, GRATE.y - 14, 3, 13, IRON.brassLight);
+  } else {
+    // the hole's own lid is down
+    R(c, hx - 1, GRATE.y - 3, hole + 2, 5, IRON.edge);
+    R(c, hx, GRATE.y - 2, hole, 3, IRON.brass);
+  }
+  if (lit === 4 && !pitFull) {
+    const col = Math.floor(time * 12) % 2 ? '#ffffff' : GOLD;
+    R(c, hx - 4, GRATE.y - 8, hole + 8, 2.5, col);
+    R(c, hx - 4, GRATE.y + GRATE.deep + 4, hole + 8, 2.5, col);
+  }
+  if (time - (knockAt[4] ?? -9) < 0.3) ring(b4.x, GRATE.y + 4, 22, PAL.redLight, 2.5);
+  // the four boxes that ride a mover
+  steamBox(b0, 0, lit === 0, hurry);
+  steamBox(b1, 1, lit === 1, hurry);
+  steamBox(b2, 2, lit === 2, hurry);
+  steamBox(b3, 3, lit === 3, hurry);
+  // THE BRAKE LEVER: back while the machine runs, thrown forward and red while the brake is on
+  const a = sh.on ? 0.8 : -0.8;
+  const tx = LEVER.x + Math.sin(a) * 28;
+  const ty = LEVER.y - Math.cos(a) * 28;
+  R(c, LEVER.x - 16, LEVER.y - 1, 32, 8, IRON.edge);
+  R(c, LEVER.x - 15, LEVER.y, 30, 6, IRON.mid);
+  bar(LEVER.x, LEVER.y + 2, tx, ty, IRON.edge, 8);
+  bar(LEVER.x, LEVER.y + 2, tx, ty, sh.on ? PAL.red : IRON.light, 4);
+  disc(Math.round(tx), Math.round(ty), 6, IRON.edge);
+  disc(Math.round(tx), Math.round(ty), 4, sh.on ? PAL.redLight : IRON.lit);
+  if (sh.on) {
+    for (let q = 0; q < 3; q++) {
+      const u = (time * 1.6 + q / 3) % 1;
+      c.globalAlpha = 0.5 * (1 - u);
+      disc(Math.round(LEVER.x - 10 + q * 10), Math.round(LEVER.y - 6 - u * 30), 3 + Math.round(u * 3), '#e6e6ea');
+    }
+    c.globalAlpha = 1;
+  }
+  // the gauge: how long the boiler can still hold the brake. Full and still through the lesson; from letter 5 it drains while the brake is on.
+  R(c, LEVER.x - 28, LEVER.y + 11, 56, 10, IRON.edge);
+  R(c, LEVER.x - 27, LEVER.y + 12, 54, 8, IRON.dark);
+  R(c, LEVER.x - 27, LEVER.y + 12, Math.round(54 * Math.max(0, Math.min(1, sh.left))), 8, sh.left < 0.22 ? PAL.redLight : sh.on ? '#fff3c4' : IRON.light);
+  text7(c, 'BRAKE', LEVER.x, LEVER.y + 26, sh.on ? '#ffffff' : IRON.light, 2, 'center');
+};
+/**
+ * THE LESSON OF THE BRAKE (letters 1 and 2 only, with the gold line down the letter's column): the box that will be
+ * under the letter if the brake is pulled NOW, shown as it would stand: its hopper's lip in gold, where it is.
+ */
+const drawBrakeLesson = (m: Mail, hole: number) => {
+  if (m.tapped) return;
+  const q = boxAt(n, m.s, hole);
+  const g = BOX_GAPE[n] ?? 28;
+  const beat = Math.floor(time * 10) % 2 === 0;
+  R(c, q.x - g / 2 - 1, q.y - 6, g + 2, 7, '#14101c');
+  R(c, q.x - g / 2, q.y - 5, g, 5, beat ? '#ffffff' : GOLD);
+  for (let k = 0; k < 4; k++) R(c, q.x - k - 0.75, q.y - 12 - k * 2, 2 * k + 1.5, 2, GOLD);
+};
+
 
 /** GREY BOX: the bottle the letter travels in */
 const greyBottle = (x: number, y: number) => {
@@ -1961,6 +2249,10 @@ const drawField = (lit: number) => {
       for (let q = 0; q < 3; q++) R(c, x - 3 + q, 505 + q, 1.5, 1.5, '#dff6ff');
     }
     c.globalAlpha = 1;
+  }
+  if (world.id === 'steam') {
+    drawMachine(list, lit);
+    return;
   }
   list.forEach((q, i) => greyMouth(q, i, !doorShut[i], lit === i));
 };
@@ -2157,6 +2449,10 @@ const drawBack = () => {
     coverTower();
     return;
   }
+  if (world.id === 'steam') {
+    drawHall();
+    return;
+  }
   // a map with no painted scene yet: plain bands, ground and a perch
   k.sky.forEach((col, i) => R(c, -10, (i * VH) / k.sky.length - 10, VW + 20, VH + 20, col));
   R(c, -10, GROUND, VW + 20, VH - GROUND + 10, k.ground);
@@ -2245,7 +2541,7 @@ const drawCourier = () => {
   }
   paintPigeon(c, { x, y: y - hop, facing, squash, lean, phase: 0, moving: false, grounded: !floating && hop < 1, mounted: false, charging: windup, kite: false, climbing: false, charge: windup ? 1 - gapLeft / 34 : 0, release: rel, vy: 0 });
   c.restore();
-  if (world.id !== 'earth') {
+  if (world.id !== 'earth' && world.id !== 'steam') {
     c.globalAlpha = 0.28;
     disc(x + 1, y - 21 - hop, 9, '#dff6ff');
     c.globalAlpha = 0.8;
@@ -2558,21 +2854,27 @@ const drawAlbum = () => {
   // said plainly: which round counts
   text7(c, "TODAY'S MAP: FOR THE BOARD", SHEET.x + 12, SHEET.y + 42, PAL.line, 2);
   text7(c, 'THE OTHERS: FOR PRACTICE', SHEET.x + 12, SHEET.y + 59, '#7d6e58', 2);
-  const tr = TRIALS[0];
-  if (tr) {
-    // a map that has no day of its own yet: one strip, with its own PLAY
+  TRIALS.forEach((tr, i) => {
+    // a map that has no day of its own yet: one strip (or, with two of them, a small mount each), with its own PLAY
     const on = album.pick === tr;
-    R(c, TRIAL_BOX.x, TRIAL_BOX.y, TRIAL_BOX.w, TRIAL_BOX.h, on ? '#f6ecd4' : '#dfcda4');
+    const b = trialBox(i);
+    const play = trialPlay(i);
+    R(c, b.x, b.y, b.w, b.h, on ? '#f6ecd4' : '#dfcda4');
     if (on) {
-      R(c, TRIAL_BOX.x, TRIAL_BOX.y, TRIAL_BOX.w, 2.5, PAL.red);
-      R(c, TRIAL_BOX.x, TRIAL_BOX.y + TRIAL_BOX.h - 2.5, TRIAL_BOX.w, 2.5, PAL.red);
-      R(c, TRIAL_BOX.x, TRIAL_BOX.y, 2.5, TRIAL_BOX.h, PAL.red);
-      R(c, TRIAL_BOX.x + TRIAL_BOX.w - 2.5, TRIAL_BOX.y, 2.5, TRIAL_BOX.h, PAL.red);
+      R(c, b.x, b.y, b.w, 2.5, PAL.red);
+      R(c, b.x, b.y + b.h - 2.5, b.w, 2.5, PAL.red);
+      R(c, b.x, b.y, 2.5, b.h, PAL.red);
+      R(c, b.x + b.w - 2.5, b.y, 2.5, b.h, PAL.red);
     }
-    text7(c, `NEW: ${STAMPS[tr].place}`, TRIAL_BOX.x + 8, TRIAL_BOX.y + 9, PAL.red, 2);
-    text7(c, 'TRIAL', TRIAL_PLAY.x - 8, TRIAL_BOX.y + 9, '#7d6e58', 2, 'right');
-    button(TRIAL_PLAY, 'PLAY', true);
-  }
+    if (TRIALS.length > 1) {
+      text7(c, STAMPS[tr].place, b.x + 8, b.y + 5, PAL.red, 2);
+      text7(c, 'TRIAL', b.x + 8, b.y + 26, '#7d6e58', 2);
+    } else {
+      text7(c, `NEW: ${STAMPS[tr].place}`, b.x + 8, b.y + 9, PAL.red, 2);
+      text7(c, 'TRIAL', play.x - 8, b.y + 9, '#7d6e58', 2, 'right');
+    }
+    button(play, 'PLAY', true);
+  });
   ORDER.forEach((id, i) => {
     const b = mountBox(i);
     const mark = profile.maps[id];
@@ -2677,7 +2979,10 @@ const draw = () => {
 
   // what a tap RIGHT NOW would do (gold, and the pigeonhole it would enter lit), beside where the letter goes untouched (grey, red cross)
   const m = mail;
-  const grey = m && !m.tapped ? foresee(m, false) : null;
+  const taught = n < TAUGHT;
+  // STEAM CITY: where the letter ends untouched depends on where the running machine WILL be, so that grey line is a
+  // forecast of the machine: it belongs to the lesson (letters 1 and 2) and is not drawn after it
+  const grey = m && !m.tapped && (world.id !== 'steam' || taught) ? foresee(m, false) : null;
   const gold = m ? foresee(m, !m.tapped) : null;
   sightNow = gold;
   const canHelp = !!m && !m.tapped && m.s <= lastSave;
@@ -2685,7 +2990,6 @@ const draw = () => {
   // OWNER'S RULE: the gold "a tap now goes here" line, the lit pigeonhole and the gold beat of the ring on the
   // letter are lessons, shown for letters 1 and 2 of a level only. From letter 3 the player reads the place
   // itself; the grey no-tap path, its red cross and every warning of the place stay for all ten.
-  const taught = n < TAUGHT;
   // on the Star Ring the lesson is the plain rule (an open hatch ON your line): the gold does not come on for a tap
   // that would only be saved by the rail's grip, so that stays a stroke of luck and is never taught as the way in
   const direct = !!gold && gold.end.kind === 'in' && !(world.id === 'orbit' && gold.end.lucky && !m?.tapped);
@@ -2699,7 +3003,7 @@ const draw = () => {
   if (grey && m) {
     dots(grey.pts, k.path, 3, 0.6);
     const gx = Math.max(12, Math.min(VW - 12, grey.x));
-    const gy = Math.max(60, Math.min(world.id === 'orbit' ? VH - 20 : GROUND - 2, grey.y));
+    const gy = Math.max(60, Math.min(world.id === 'orbit' ? VH - 20 : floorY() - 2, grey.y));
     if (grey.end.kind === 'miss' && grey.end.where === 'eaten') fishGhost(grey.s);
     cross(gx, gy - 4, 6 + Math.sin(time * 9));
   }
@@ -2715,7 +3019,8 @@ const draw = () => {
         ring(gold.x, gold.y, 7 + Math.sin(time * 16) * 1.5, '#ffffff', 2);
         ring(gold.x, gold.y, 3, GOLD, 2);
       }
-      if (gold.end.kind === 'in') drawLead(m, gold.end.hole, gold);
+      if (gold.end.kind === 'in' && world.id === 'steam') drawBrakeLesson(m, gold.end.hole);
+      else if (gold.end.kind === 'in') drawLead(m, gold.end.hole, gold);
     } else if (m.tapped) dots(gold.pts, '#ffffff', 3, 0.5);
     else if (canHelp) dots(gold.pts, GOLD, 2, 0.35);
     if (!good && (m.tapped || canHelp) && gold.end.kind === 'miss' && gold.end.where === 'shut') {
@@ -2732,6 +3037,7 @@ const draw = () => {
     const q = trail[i];
     if (q) R(c, q.x - 1, q.y - 1, 2, 2, q.tapped ? '#ffffff' : 'rgba(255,246,220,0.55)');
   }
+  if (world.id === 'steam') drawTrain();
   if (world.id === 'atlantis') {
     drawBell();
     // the jellyfish, having let go, drifts up and away from where it was tapped
@@ -3049,7 +3355,7 @@ Object.assign(window, {
     album: () => openAlbum(world.id),
     comment: commentNow,
     boardRows: async () => (await store.board(playDay)).map((e) => ({ who: e.who, sample: e.sample, mine: e.mine, points: e.t.score.points, perfect: e.t.score.perfect, tapSum: e.t.tapSum, marks: e.t.marks.join(','), says: e.round.says, legal: e.t.legal })),
-    boxes: () => ({ acts: cardActs().map((_, i) => actBox(i)), coverAlbum: COVER_MAPS, coverMaps: COVER_MAPS, coverToday: COVER_TODAY, mute: MUTE, albumClose: ALBUM_CLOSE, albumWear: ALBUM_WEAR, mounts: ORDER.map((_, i) => mountBox(i)), plays: ORDER.map((_, i) => mountPlay(i)), trial: TRIAL_BOX, trialPlay: TRIAL_PLAY, card: cardBox() }),
+    boxes: () => ({ acts: cardActs().map((_, i) => actBox(i)), coverAlbum: COVER_MAPS, coverMaps: COVER_MAPS, coverToday: COVER_TODAY, mute: MUTE, albumClose: ALBUM_CLOSE, albumWear: ALBUM_WEAR, mounts: ORDER.map((_, i) => mountBox(i)), plays: ORDER.map((_, i) => mountPlay(i)), trial: trialBox(0), trialPlay: trialPlay(0), trials: TRIALS.map((_, i) => trialBox(i)), trialPlays: TRIALS.map((_, i) => trialPlay(i)), card: cardBox() }),
     /** for the checks: what the page is saying right now (the canvas cannot be read as text) */
     says: () => {
       const off = officeNow();

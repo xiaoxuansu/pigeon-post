@@ -546,7 +546,7 @@ export const postComment = async (deps: Deps, raw: unknown): Promise<Answer<Comm
 /* ---------- flair: the best stamp beside the player's name in the comments, only when they ask ---------- */
 
 /** the flair of each map's stamp */
-export const FLAIRS: Record<WorldId, string> = { earth: 'Tang Courier', sea: 'Lagoon Courier', moon: 'Moon Courier', orbit: 'Star Ring Courier', atlantis: 'Atlantis Courier' };
+export const FLAIRS: Record<WorldId, string> = { earth: 'Tang Courier', sea: 'Lagoon Courier', moon: 'Moon Courier', orbit: 'Star Ring Courier', atlantis: 'Atlantis Courier', steam: 'Steam City Courier' };
 /**
  * The flair a record has earned: the map with the best stamp (a gold seal first, then postmarks, then points; a tie
  * goes to the map further up the ladder), or '' when no stamp is earned yet. A gold seal is named.

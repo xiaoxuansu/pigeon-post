@@ -1,0 +1,83 @@
+{
+ "built": [
+  {
+   "what": "Steam City playable as a grey box (world id 'steam', trial map, variant B \"BRAKE!\")",
+   "change": "Rules in /Users/xiaoxuansu/second-guess/src/game/rescue.ts (section \"Steam City\": TRAIN, AIR, COBBLES, BOX, BELT_UP, ARM, BELT_LOW, PISTON, GRATE, MACHINE_RUN, BOX_GAPE, BRAKE_HOLD, MACHINE_PHASE, brakeOn, machineClock, boxAt, the STEAM field). The pigeon rides the train (hand y 112, x 84 to 110, a different place per letter) and flings the letter; it loses its sideways speed and falls plumb. One tap pulls the brake: the machine's clock stops and every lid opens; the letter is not touched. Untapped, every lid stays down. Five boxes: upper belt (lip y 84, x 262 to 326), gear arm (x 234 to 287, y 266 to 303), lower belt (y 424, x 266 to 330), piston (x 180, lip 430 to 490, takes mail only above 450), pit under a sliding grate (y 487, x 42 to 90). Page in /Users/xiaoxuansu/second-guess/src/proto/rescue.ts (section \"STEAM CITY: the grey box\"): flat dark hall, cobbles, viaduct, train and pigeon, two belts with moving treads, two turning gears and the arm, piston with its sleeve, pit and grate, brake lever with a hold gauge. Running box = dim, brass lid down; braked = bright, lid sprung up, pale bar exactly the hopper's width; full = dark with a red mark.",
+   "proof": "Check ends \"all fair; ladder holds; referee agrees\" with Steam in sections 1 to 5 and its own section 8. Fair in 310 of 310 cases on the level (tightest 0.26 s, shortest unbroken 0.26 s, pigeon changes his throw in 86) and 2480 of 2480 under the first 8 days' seeds (tightest 0.25 s). Eight Steam rounds by real touch in headless Chrome (four at 390x700, four at 360x640): 10, 9, 10 and 4 delivered at each size, referee agreed on all, no page errors. Screenshots in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-build/shots/ and /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-build/shots360/."
+  },
+  {
+   "what": "The judges' changes",
+   "change": "Piston moved to where it is drawn (lip 430 to 490, clear 450). Arm swing limited to the dark band (x 234 to 287). Upper belt re-phased so its box crosses the column at speed: on letters 1 and 2 nothing delivers before 0.50 s and the one window lasts 0.45 and 0.43 s. Letter 5 is the bridge: hold 1.5 s, then 1.2 (breather), 0.85, 0.75, 0.65, 0.60. Only letters 5 (piston) and 7 (pit) offer one box; letter 9 is a right-column throw. A full box is out of the column: the letter falls past it. PERFECT band narrowed from 2 to 1.8 units. The brake takes the repo's tap convention (on from the step after the tap). Phases re-tuned by search (tuner: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-build/tune.ts).",
+   "proof": "Section 8: a tap in the first 0.10 s delivers in 0 of 1240 cases. First window per letter (opens + lasts, s): 0.50+0.45, 0.52+0.43, same, same, 0.78+0.18, 0.47+0.47, 1.67+0.32, 0.63+0.32, 0.46+0.33, 0.68+0.28. A thumb that brakes as soon as an open box is in line delivers 100 100 100 100 33 0 0 33 7 0 percent: the lesson's rule works for four letters, half-fails on the bridge, then only a late brake works. Flights lost after the brake let go: 0 on letters 1 to 4, 1474 to 4081 on each later letter. 39633 flights, 0 broke the rule; nothing ever touches a full box. PERFECT on 16% of a practised thumb's letters, gold seal in 4.8% of rounds. At 1.2 units the gold seal fell to 0.3% and failed the check, hence 1.8."
+  },
+  {
+   "what": "Two small additions to the free-target structure; RULES stays 6",
+   "change": "Mail has t0 (the step it was tapped at, set in tap()). Field.mouth takes the mail as an optional fourth argument, so a map can ask the machine's clock. Field has an optional flag `clears` (a full mouth is skipped). touch() treats a mouth with gape 0 as rim. Atlantis uses none of these.",
+   "proof": "Every line of the check for the other five maps is identical to the run taken before I started (/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-build/base-check.txt against check-final.txt). No stored round of another map can replay differently, so RULES was not bumped."
+  },
+  {
+   "what": "Lesson and no forecast after letter 2",
+   "change": "On letters 1 and 2 a gold dotted line runs down the column the letter will fall, and the box that would be under it if you brake now gets a gold lip and a blinking frame. Letters 3 and 4 repeat throws 1 and 2 with nothing drawn. On this map the grey no-tap line is also limited to letters 1 and 2, because where an untouched letter ends depends on where the running machine will be.",
+   "proof": "Screenshots steam-a-letter2-lead (gold column onto the lower belt's box, box 1 already full) and steam-a-braked-3 (letter 3, no line, falling past the full box 1 onto the arm's open box)."
+  },
+  {
+   "what": "Loss words",
+   "change": "TOO EARLY / TOO LATE / A HAIR EARLY or LATE as the big word when the tap was the fault, over the place: THE LID WAS DOWN (with NO BRAKE when untapped), THE BRAKE LET GO, ON THE RIM, THE PISTON WAS DOWN, BETWEEN THE BOXES, ON THE COBBLES. When the hold runs out in flight the lever shouts IT RUNS! and the lids drop. A braked letter that is lost plays at no more than 1.6x so the lurch is seen. Card titles: Lid Rattler, Cobble Sweeper.",
+   "proof": "Seen in the touch rounds: \"THE LID WAS DOWN | NO BRAKE\", \"IT RUNS! | THE BRAKE LET GO\", \"TOO EARLY | THE BRAKE LET GO\". The round with a deliberately early thumb scored 4: letters 1 to 4 in, 5 to 10 lost."
+  },
+  {
+   "what": "Wiring",
+   "change": "'steam' is in BUILT, not in ORDER. Rows added in MOUTHS, TIGHTEN, REPEATS (lesson repeat on), PERFECT_SHARE, SECOND_SHARE, STAMPS (FULL STEAM, claim 'fiction', no word about pneumatic post), SKIN, FRAME, CROPS, FLAIRS. MAPS now shows the two trial maps as two small mounts side by side, each with TRIAL and PLAY. The standalone build has a sixth button (\"4 Star Ring\" shortened to \"4 Ring\" so the row fits).",
+   "proof": "By touch: the Steam button opens it; from the card MAPS opens, the second mount picks Steam City and PLAY starts it; the first still starts Atlantis. At 360x640 nothing in MAPS is cut (screenshot album-steam-picked-360). One Atlantis round (10 of 10) and one Chang'an round (9 of 10) by touch at each size, referee agreed. 12 recorded rounds replayed by the check with 0 differences."
+  }
+ ],
+ "measured": "Letters delivered of ten, from the final check run (300 rounds each on the level and on three days' seeds, except the last row):\n\n| Thumb | Chang'an | Steam City | Moon |\n|---|---|---|---|\n| Random tapper | 4.34 | 2.98 | 2.81 |\n| Reactive (0.20 s, ±0.06) | 8.03 | 9.28 | 6.35 |\n| By eye ±0.06 s | 9.92 | 9.93 | 9.61 |\n| By eye ±0.10 s | 9.47 | 9.38 | 8.04 |\n| By eye ±0.15 s | 8.70 | 8.44 | 6.69 |\n| First day, by eye ±0.22 s | 7.81 | 7.28 | 5.53 |\n| Practised, shown every window (0.12 s, ±0.04; level only) | 9.3 | 10.0 | 9.9 |\n\n**Where it sits:** between Chang'an and the Moon for the random tapper and the ±0.10, ±0.15 and ±0.22 thumbs, which is what the check holds it to. It is much nearer Chang'an than the middle: the ±0.10 thumb clears the check's margin by only 0.04. A thumb that is shown every window finds it easier than Chang'an (9.28 and 10.0), as the designer warned; like Atlantis its rung is judged by eye. At ±0.06 it is level with Chang'an.\n\n**By letter** (by eye ±0.10 s, percent delivered): 100 100 100 99 94 99 88 87 87 84. Roomiest window with all open: 0.45 0.43 0.45 0.43 0.44 0.47 0.32 0.32 0.33 0.28 s.\n\n**Other numbers:**\n- A blind tap lands 2.7 of 10.\n- The same tap time on all ten letters delivers at most 4 (at 0.85 s). The fun judge asked for at most 2.\n- Late letters already sit at the fairness floor (tightest 0.25 to 0.26 s), so they cannot be made much harder. The knobs left are the lesson letters 3 and 4 (now 100 and 99%) and the breather.\n\n**By real touch in headless Chrome:** a thumb tapping 0.05 s after a brake would first deliver got 10 of 10 in about 31 s; one tapping 0.17 s late and skipping a letter got 9; one that brakes at 0.35 s on every letter from the fifth got 4. These are scripted thumbs. Nobody has played it by hand, and whether the column reads without the gold line is still unanswered.",
+ "skipped": [
+  {
+   "what": "\"THAT BOX WAS FULL\" as a loss",
+   "why": "It cannot happen. I took the fun judge's change: a full box is out of the column and the letter falls past it. Without that, letter 3 (the lesson repeat) is knocked away by the full box 1 crossing the column unless the player parks it out of the way first, which is a hidden condition. The word is in the table but never said."
+  },
+  {
+   "what": "The arm's box in a column fully its own",
+   "why": "Only partly. Its swing is now x 234 to 287 as two judges asked, so the level's right-column fling meets it only at the right end of its swing, and only for the train's left-hand places. The pigeon has a spare fling down the arm's own column (x about 245) for when the arm's box is the one left. Boxes 1, 2 and 3 still share the right column on most letters."
+  },
+  {
+   "what": "A choice of boxes on every late letter",
+   "why": "With all five open, only letter 9 offers two boxes (the upper belt, then the lower belt). On the other right-column letters the upper belt's box stands in the column when the letter arrives, so it is that box or nothing. Once it is full the same fling goes on down to the arm and the lower belt. Settings that offer two were rare in the search (0 of 6000 on three of four letters)."
+  },
+  {
+   "what": "The fun judge's target of at most 2 letters for a fixed tap time",
+   "why": "Measured 4 of 10 at 0.85 s (the check fails above 6). The letter always reaches the upper belt's box 0.95 s after the throw, so that box's window always ends there; only where it starts can vary."
+  },
+  {
+   "what": "Re-running the judges' own scripts (thumbsB.ts, checkB.ts)",
+   "why": "They are written against the prototype's own flight function. I put the same measures into the check's section 8 instead."
+  },
+  {
+   "what": "The locked picture as a dimmed backdrop",
+   "why": "The task asked for plain shapes over a flat dark ground, so the picture is not shown behind the grey box."
+  },
+  {
+   "what": "The lever where the picture draws it",
+   "why": "The picture's lever is at about (270, 556). The cover's dark panel hides everything below y 522 until the first tap, so the grey lever and its gauge stand at (122, 384), in the open band between the pit column and the piston column."
+  },
+  {
+   "what": "Tightening the map toward the middle of the rung",
+   "why": "Left for after the owner has played, as with Atlantis. It passes the check but sits close to Chang'an."
+  },
+  {
+   "what": "A real board, album or streak for Steam rounds",
+   "why": "Same as Atlantis: a trial round is refereed and shown, and nothing of it is kept. BOARD on a trial card opens today's board, which is another map's."
+  },
+  {
+   "what": "The courier's costume and the stamp picture",
+   "why": "The pigeon is the default one, and the stamp uses the placeholder for a map with no painting. Nothing under src/proto/scenes/ was touched."
+  },
+  {
+   "what": "Commit, upload, STATUS.md",
+   "why": "Nothing is committed or uploaded, as instructed. STATUS.md is not updated. Eight files are modified in the working tree."
+  }
+ ],
+ "forThePainter": "What the Steam City scene must provide. Positions are in the 360 x 640 stage; the rules' numbers are in /Users/xiaoxuansu/second-guess/src/game/rescue.ts (TRAIN, BELT_UP, ARM, BELT_LOW, PISTON, GRATE, BOX, COBBLES).\n\n**Erase from the locked picture, and fill behind**\n- The painted letter at about (185, 315): it reads as a second letter.\n- The steam puffs on the pipe top (65, 295) and on the copper tank: steam must mean the brake. The pipe-top puff also sits in the pit column.\n- All five boxes, the gear arm, the piston rod and the train: they are sprites now.\n\n**Keep clear of detail (the letter falls here, on a layer in front of everything)**\n- Right column: x 250 to 310, from y 46 down to the cobbles. The letter rises to y 46 before it comes down on the upper belt.\n- Arm column: x 225 to 265, y 100 to 600.\n- Piston column: x 150 to 195, y 100 to 450.\n- Pit column: x 45 to 85, y 100 to 487. It crosses the viaduct deck and the brass pipe, so the letter must be drawn over them.\n\n**Sprites (plain shapes today)**\n- Train with the pigeon on it: about 62 wide; his feet at y 130, wheels on a deck at y 152. It stands at x 84 to 110 (the hand) and slides between letters.\n- Mailbox, 36 wide, about 22 tall below its lip, with a HOPPER ON TOP (the drawn boxes have front slots). Three states: running (dim, lid down), braked (bright, lid sprung up at the back, a clearly dark mouth whose lit lip is exactly 27 to 30 wide, set by the rules per letter), full (dark, sealed, tipped back off its mover so it plainly is not in the way).\n- Lid: at least 6 units tall when up; all lids must snap in the same frame.\n\n**Movers**\n- Upper belt: box lip at y 84, travels x 262 to 326. Needs a tread strip that moves with the box and stops dead.\n- Gear arm: 109 long from the small gear at (320, 220); the box's lip runs from (234, 266) to (287, 303). Both gears as turning sprites that stop.\n- Lower belt: lip y 424, x 266 to 330.\n- Piston at x 180: lip pumped between y 430 and 490. The box takes mail only while its lip is above y 450, so paint a sleeve or cylinder rim at y 450 that the box visibly sinks into.\n- Pit: a sliding grate at y 487 with one hole, travelling x 42 to 90; the box sits in the recess under it. The grate is the one thing the picture does not have: small, in the pipe's brass.\n\n**Brake lever and gauge**\n- Large, and visible above y 520 or kept clear of the cover's panel (the grey box has them at 122, 384; the picture's lever at 270, 556 is tiny and hidden on the cover).\n- Two lever frames: back, and thrown (red).\n- The gauge shows the hold: full and still on letters 1 to 4, draining while the brake is on from letter 5, red in its last fifth.\n- Steam bursts from the lever and the stack on the brake; a clank and falling lids when it lets go.\n\n**Floor**\n- Cobbles at y 596. Below y 522 the cover's panel hides the scene until the first tap, so nothing a player must read on the cover may sit lower than that.\n\n**Text:** no word about pneumatic post anywhere; the stamp calls the hall made up.",
+ "checks": "All run on the final tree (the only edit after the check run was two comment lines in the check itself):\n\n- `node tools/run-ts.mjs tools/rescue-check.mjs --replay <12 recorded rounds>`: ends \"all fair; ladder holds; referee agrees\". Steam City is in sections 1 to 5 and has its own section 8; 12 rounds recorded from the page replayed with 0 differences. Output: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-build/check-final.txt\n- `npm run test:types`: clean.\n- `npm run lint`: 0 errors (20 warnings, the same count as before).\n- `npm run test:unit`: 34 of 34 pass.\n- `npm run build`: complete.\n- Standalone page built with `node tools/build-rescue.mjs <dir>/rescue.html --maps` and played by real touch in headless Chrome over CDP (port 9491, muted, own profile directory). Chrome is stopped. No page errors.\n\nRULES is still 6. Nothing committed, nothing uploaded, .env.local not read.\n\nTo play it tonight: open /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-build/out/rescue.html and press STEAM, or MAPS then PLAY on the Steam City mount.\n\nFiles changed (none committed):\n- /Users/xiaoxuansu/second-guess/src/game/rescue.ts\n- /Users/xiaoxuansu/second-guess/src/game/rescueRecord.ts\n- /Users/xiaoxuansu/second-guess/src/game/rescueCommunity.ts\n- /Users/xiaoxuansu/second-guess/src/proto/rescue.ts\n- /Users/xiaoxuansu/second-guess/src/proto/rescue/stamps.ts\n- /Users/xiaoxuansu/second-guess/src/server/core/pp.ts\n- /Users/xiaoxuansu/second-guess/tools/rescue-check.mjs\n- /Users/xiaoxuansu/second-guess/tools/build-rescue.mjs\n\nScratch (tuner, driver, screenshots, copies of the originals): /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-build/ (touch driver: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/steam-build/drive.mjs)."
+}

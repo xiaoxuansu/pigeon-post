@@ -8,10 +8,13 @@
 //             wheel's field swings it round with the turning ring of hatches while it draws it in
 //   Atlantis  a lantern jellyfish carries the bottle out over the sea bed; the tap makes it let go, and the
 //             bottle dives onto a file of five scallops swimming the other way: the drop must LEAD them
+//   Steam     the whole scene is one machine that never stands still, and a running mailbox has its lid down; the
+//             letter falls plumb down one column of it, untouched by the tap: the tap pulls the BRAKE, the machine
+//             stops where it stands and the lids spring open (from letter 5 the boiler holds it only so long)
 // THREE KINDS OF TARGET: a rack of five holes in a tower (RACK, mouthOf), the Star Ring's turning ring of
 // hatches (RING), and FREE TARGETS (Field): five mouths anywhere on the stage, each a function of (letter,
-// step), each entered from a stated side. Atlantis is the first map on free targets; see "free targets" below
-// for what a new map on them has to provide.
+// step), each entered from a stated side. Atlantis is the first map on free targets, Steam City the second; see
+// "free targets" below for what a new map on them has to provide.
 // Rules only; no browser here. Time is counted in whole steps everywhere: the page and the
 // referee run the same steps, and slow motion is only a matter of how fast steps are shown.
 
@@ -20,7 +23,7 @@ export const VW = 360;
 export const VH = 640;
 export const GROUND = 520;
 
-export type WorldId = 'earth' | 'sea' | 'moon' | 'orbit' | 'atlantis';
+export type WorldId = 'earth' | 'sea' | 'moon' | 'orbit' | 'atlantis' | 'steam';
 export type Launch = { vx: number; vy: number };
 export type World = {
   id: WorldId;
@@ -82,11 +85,23 @@ export const WORLDS: Record<WorldId, World> = {
     spares: [{ vx: 200, vy: 640 }, { vx: 380, vy: 640 }, { vx: 120, vy: 560 }],
     gap: [52, 38],
   },
+  steam: {
+    id: 'steam', name: 'STEAM CITY', age: 'AD 1850', tapWord: 'BRAKE!', how: 'TAP: PULL THE BRAKE', force: 'LIDS OPEN ONLY WHEN IT STOPS.',
+    kick: { vx: 0, vy: 0 },
+    // three flings from the train (see "Steam City" below): R goes up over the upper belt and comes down the right-hand
+    // column (the upper belt's box, the arm's box at the right end of its swing, the lower belt's box); M drops onto the
+    // piston; L into the pit. A fling loses its sideways speed, so `vx / AIR.k` is how far it carries. Letters 3 and 4
+    // are 1 and 2 again (the lesson); 5 and 7 are the two letters that offer one box only.
+    throws: [{ vx: 400, vy: -330 }, { vx: 400, vy: -330 }, { vx: 400, vy: -330 }, { vx: 400, vy: -330 }, { vx: 192, vy: -120 }, { vx: 400, vy: -330 }, { vx: -76, vy: -90 }, { vx: 400, vy: -330 }, { vx: 400, vy: -330 }, { vx: 400, vy: -330 }],
+    // the same three again, and A down the arm's own column: for whatever hand the train gives (x 84 to 110)
+    spares: [{ vx: 400, vy: -330 }, { vx: 310, vy: -120 }, { vx: 168, vy: -120 }, { vx: 144, vy: -120 }, { vx: -60, vy: -90 }, { vx: -80, vy: -90 }, { vx: 360, vy: -330 }, { vx: 270, vy: -120 }],
+    gap: [52, 38],
+  },
 };
 /** the ladder of places, easiest first: the calendar goes round these (see worldOfDay in ./rescueRecord) */
 export const ORDER: WorldId[] = ['earth', 'sea', 'moon', 'orbit'];
 /** every map that can be played, easiest first. One that is here and not in ORDER has no day of its own yet: it is practice only. */
-export const BUILT: WorldId[] = ['earth', 'sea', 'atlantis', 'moon', 'orbit'];
+export const BUILT: WorldId[] = ['earth', 'sea', 'atlantis', 'steam', 'moon', 'orbit'];
 
 /* ---------- the post tower ---------- */
 
@@ -109,13 +124,14 @@ const MOUTHS: Record<WorldId, [number, number][]> = {
   orbit: [[0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING]],
   // not used: Atlantis has free targets (see FIELDS)
   atlantis: [[0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING]],
+  steam: [[0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING], [0, OPENING]],
 };
 /**
  * OWNER'S RULE: later letters may have narrower holes. The share of its full height a mouth still has on letter n:
  * three stages of a level (letters 1-3, 4-6, 7-10). Only the Moon's docking rings do it (the Star Ring's hatches
  * have their own iris, ringHalf); the page draws the rings exactly this wide, and says when they narrow.
  */
-const TIGHTEN: Record<WorldId, [number, number, number]> = { earth: [1, 1, 1], sea: [1, 1, 1], moon: [1, 0.66, 0.66], orbit: [1, 1, 1], atlantis: [1, 1, 1] };
+const TIGHTEN: Record<WorldId, [number, number, number]> = { earth: [1, 1, 1], sea: [1, 1, 1], moon: [1, 0.66, 0.66], orbit: [1, 1, 1], atlantis: [1, 1, 1], steam: [1, 1, 1] };
 /** the letters flown under the gold line: the map's own lesson, the same every day */
 export const TAUGHT = 2;
 /**
@@ -131,7 +147,7 @@ export const TAUGHT = 2;
  * until its throws are retuned for it.
  */
 export const LESSON = 4;
-const REPEATS: Record<WorldId, boolean> = { earth: false, sea: true, atlantis: true, moon: false, orbit: false };
+const REPEATS: Record<WorldId, boolean> = { earth: false, sea: true, atlantis: true, steam: true, moon: false, orbit: false };
 /** how many letters at the start of this map's level are its lesson: fixed every day, and free of its hazards */
 export const lessonOf = (id: WorldId): number => (REPEATS[id] ? LESSON : TAUGHT);
 /** the stage of the level letter n is in. The sixth letter of the level is the breather (see slotOf): it finds everything wide open again. */
@@ -299,8 +315,12 @@ export type Mouth = { x: number; y: number; side: Side; shell: number; gape: num
 export type Field = {
   /** where the courier's hand is for letter n */
   start: (n: number) => { x: number; y: number };
-  /** mouth i (0 to HOLES - 1: an identity, never a place on screen) at step s of letter n */
-  mouth: (n: number, s: number, i: number) => Mouth;
+  /**
+   * mouth i (0 to HOLES - 1: an identity, never a place on screen) at step s of letter n. The mail is handed in for
+   * a map whose mouths answer to the tap (Steam City: the machine's clock stops at the step the brake was pulled,
+   * `m.t0`, and a lid is open only while it is on); without it the mouths are as they stand for a letter not yet tapped.
+   */
+  mouth: (n: number, s: number, i: number, m?: Mail) => Mouth;
   /** what the tap does to the mail, in place of the world's `kick` */
   tap: (m: Mail) => void;
   /** one step of the place's own physics: it changes the mail's speed and moves it (the step count is not its business) */
@@ -311,6 +331,11 @@ export type Field = {
   perfect: number;
   /** how a letter that no mouth has stopped is lost, or null while it is still under way */
   lost: (n: number, m: Mail) => Miss | null;
+  /**
+   * true where a mouth that has had its letter is taken out of the way (Steam City: a full box is tipped back off its
+   * mover) and nothing can touch it until all five reopen. Without it a full mouth turns away whatever touches it.
+   */
+  clears?: boolean;
 };
 /** how mail meets a mouth: `in` through the gape, `rim` on the lip beside it, `side` into the body from beside it; `off` is how far from the middle */
 export type Touch = { kind: 'in' | 'rim' | 'side'; off: number };
@@ -326,7 +351,8 @@ export const touch = (q: Mouth, px: number, py: number, x: number, y: number): T
   if (d0 >= 0) return { kind: 'side', off: a1 };
   const a0 = (px - q.x) * ny - (py - q.y) * nx;
   const off = a0 + ((a1 - a0) * -d0) / Math.max(1e-9, d1 - d0);
-  return { kind: Math.abs(off) > q.gape / 2 ? 'rim' : 'in', off };
+  // a mouth that gapes nothing (a lid that is down) takes nothing
+  return { kind: q.gape <= 0 || Math.abs(off) > q.gape / 2 ? 'rim' : 'in', off };
 };
 
 /* ---------- Atlantis: the diving bell, the lantern jellyfish, the file of scallops ---------- */
@@ -391,16 +417,110 @@ const ATLANTIS: Field = {
   perfect: 1.2,
   lost: (_n, m) => (m.y >= GROUND ? 'ground' : m.x >= WEED || m.s > MAX_STEPS ? 'away' : null),
 };
+
+/* ---------- Steam City: the train, the falling letter, the machine and its brake ---------- */
+
+/** the courier's hand, on the train on the viaduct: the train stands at a different place for every letter */
+export const TRAIN = { y: 112, x: [96, 104, 96, 104, 84, 88, 104, 100, 110, 92] };
+/** paper in air: it is slowed at `k` a second and falls at `sink` in the end, so a fling ends as a plumb fall. The tap does not touch it. */
+export const AIR = { k: 2, sink: 210 };
+/** the cobbles: a letter no box has stopped is lost on them */
+export const COBBLES = 596;
+/** a mailbox: `shell` wide, with a hopper on top; its body reaches `deep` below the lip */
+export const BOX = { shell: 36, deep: 16 };
+/** box 1 rides the upper belt (top right), lip at `y`, shuttling `reach` either side of `mid`; `period` is one cycle in seconds at the machine's own speed */
+export const BELT_UP = { y: 84, mid: 294, reach: 32, period: 3.0 };
+/** box 2 hangs on the gear arm: `len` long from the small gear at (px, py), swinging `swing` radians either side of `rest`; the box's lip is `lip` above the arm's end. It keeps to the open dark band (x 234 to 287). */
+export const ARM = { px: 320, py: 220, len: 109, rest: 2.176, swing: 0.3, lip: 21, period: 3.4 };
+/** box 3 rides the lower belt */
+export const BELT_LOW = { y: 424, mid: 298, reach: 32, period: 2.9 };
+/** box 4 stands on the piston at `x`: its lip is pumped between `top` (out) and `bottom` (down in the cylinder), and it takes mail only while the lip is above `clear` */
+export const PISTON = { x: 180, top: 430, bottom: 490, clear: 450, period: 1.4 };
+/** box 5 is in the pit under the viaduct's foot: a grate (`shell` wide) with one hole slides to and fro over it; the hole is the mouth */
+export const GRATE = { y: 487, mid: 66, reach: 24, period: 2.2, shell: 80, deep: 8 };
+/** how fast the machine runs for letter n (1 = the periods above) */
+export const MACHINE_RUN = [1, 1.08, 1, 1.08, 1.25, 1.12, 1.4, 1.5, 1.6, 1.68];
+/** how wide a hopper gapes for letter n */
+export const BOX_GAPE = [30, 30, 30, 30, 29, 30, 28, 28, 27, 27];
+/**
+ * How long the boiler holds the brake for letter n, in steps (0 = until the letter has landed). On the four letters
+ * of the lesson it holds for good, so a box can be stopped early and waited for. Letter 5 is the bridge (1.5 s: a
+ * brake pulled at the first chance runs out just as the letter arrives, one pulled a little later holds); after it
+ * the hold shortens letter by letter, and the brake has to be pulled in the last moments of the fall.
+ */
+export const BRAKE_HOLD = [0, 0, 0, 0, 180, 144, 102, 90, 78, 72];
+/**
+ * Where each mover stands when letter n is thrown, as a share of its cycle (boxes 1 to 5). Chosen by search
+ * (2026-12-04, scratchpad steam-build/tune.ts) so that every set of open boxes is fair, nothing delivers in the first
+ * tenth of a second, no window is open at the reaction time and shut right after, the upper belt's box crosses the
+ * letter's column at speed and at a different moment on every letter, and letters 3 and 4 are 1 and 2 again.
+ */
+export const MACHINE_PHASE: number[][] = [[0.4167, 0.3542, 0.2917, 0, 0.125], [0.3542, 0.375, 0.7292, 0, 0.5625], [0.4167, 0.3542, 0.2917, 0, 0.125], [0.3542, 0.375, 0.7292, 0, 0.5625], [0.5313, 0, 0.7083, 0.0833, 0.25], [0.4583, 0.7708, 0.0208, 0.6458, 0.4167], [0.4792, 0.875, 0.5833, 0.1458, 0.3333], [0.25, 0.4792, 0.6042, 0.9167, 0], [0.5625, 0.5, 0.7917, 0.7083, 0.4167], [0.2396, 0.5625, 0.375, 0.5625, 0.2292]];
+/** true while the brake is on at step s of a letter whose brake was pulled at step t0 (below zero: never): the machine stands and the lids are open */
+export const brakeOn = (n: number, s: number, t0: number): boolean => {
+  if (t0 < 0 || s <= t0) return false;
+  const hold = BRAKE_HOLD[n] ?? 0;
+  return hold === 0 || s <= t0 + hold;
+};
+/** the machine's own clock at step s: it stops at the step the brake was pulled and runs on when the hold is over */
+export const machineClock = (n: number, s: number, t0: number): number => {
+  if (t0 < 0 || s <= t0) return s;
+  const hold = BRAKE_HOLD[n] ?? 0;
+  return hold === 0 || s <= t0 + hold ? t0 : s - hold;
+};
+const machineWave = (n: number, c: number, i: number, period: number): number => Math.sin(TAU * ((c * STEP * (MACHINE_RUN[n] ?? 1)) / period + (MACHINE_PHASE[n]?.[i] ?? 0)));
+/**
+ * Box i at machine clock c of letter n, as it would stand WITH ITS LID OPEN. The piston's box gapes nothing while it
+ * is down in its cylinder. Always live: a box is solid wherever it is.
+ */
+export const boxAt = (n: number, c: number, i: number): Mouth => {
+  const gape = BOX_GAPE[n] ?? 28;
+  if (i === 0) return { x: BELT_UP.mid + BELT_UP.reach * machineWave(n, c, 0, BELT_UP.period), y: BELT_UP.y, side: 'above', shell: BOX.shell, gape, deep: BOX.deep, live: true };
+  if (i === 1) {
+    const a = ARM.rest + ARM.swing * machineWave(n, c, 1, ARM.period);
+    return { x: ARM.px + ARM.len * Math.cos(a), y: ARM.py + ARM.len * Math.sin(a) - ARM.lip, side: 'above', shell: BOX.shell, gape, deep: BOX.deep, live: true };
+  }
+  if (i === 2) return { x: BELT_LOW.mid + BELT_LOW.reach * machineWave(n, c, 2, BELT_LOW.period), y: BELT_LOW.y, side: 'above', shell: BOX.shell, gape, deep: BOX.deep, live: true };
+  if (i === 3) {
+    const y = (PISTON.top + PISTON.bottom) / 2 + ((PISTON.bottom - PISTON.top) / 2) * machineWave(n, c, 3, PISTON.period);
+    return { x: PISTON.x, y, side: 'above', shell: BOX.shell, gape: y <= PISTON.clear ? gape : 0, deep: BOX.deep, live: true };
+  }
+  return { x: GRATE.mid + GRATE.reach * machineWave(n, c, 4, GRATE.period), y: GRATE.y, side: 'above', shell: GRATE.shell, gape, deep: GRATE.deep, live: true };
+};
+const STEAM: Field = {
+  start: (n) => ({ x: TRAIN.x[n] ?? 96, y: TRAIN.y }),
+  // A RUNNING BOX HAS ITS LID DOWN: it gapes nothing, and mail that meets it is knocked away
+  mouth: (n, s, i, m) => {
+    const t0 = m ? m.t0 : -1;
+    const q = boxAt(n, machineClock(n, s, t0), i);
+    if (!brakeOn(n, s, t0)) q.gape = 0;
+    return q;
+  },
+  // the brake is the machine's business: the letter is not touched (tap() has noted the step in m.t0)
+  tap: () => undefined,
+  move: (_n, m) => {
+    m.vx += -AIR.k * m.vx * STEP;
+    m.vy += AIR.k * (AIR.sink - m.vy) * STEP;
+    m.x += m.vx * STEP;
+    m.y += m.vy * STEP;
+  },
+  held: false,
+  perfect: 1.8,
+  lost: (_n, m) => (m.y >= COBBLES ? 'ground' : m.s > MAX_STEPS ? 'away' : null),
+  // A FULL BOX IS OUT OF THE COLUMN: only a box that can still take mail ever stands in the letter's way
+  clears: true,
+};
 /** the maps on free targets */
-export const FIELDS: Partial<Record<WorldId, Field>> = { atlantis: ATLANTIS };
+export const FIELDS: Partial<Record<WorldId, Field>> = { atlantis: ATLANTIS, steam: STEAM };
 
 /* ---------- one letter ---------- */
 
 /**
  * `s` is whole steps since the throw. `knock` is the pigeonhole (or shelf) it last hit; `mag` the ring now pulling it;
- * `grip` the steps it has clung to the Star Ring's rail (0 = it is not on the rail).
+ * `grip` the steps it has clung to the Star Ring's rail (0 = it is not on the rail); `t0` the step it was tapped at
+ * (-1 = not yet): what a place needs whose tap acts on the place and not on the mail.
  */
-export type Mail = { x: number; y: number; vx: number; vy: number; tapped: boolean; s: number; bounces: number; knock: number; mag: number; grip: number };
+export type Mail = { x: number; y: number; vx: number; vy: number; tapped: boolean; s: number; bounces: number; knock: number; mag: number; grip: number; t0: number };
 /** `hull`: on the Star Ring's rail between hatches (and no open hatch came by in time), or on the shell of a free target beside its mouth */
 export type Miss = 'ground' | 'over' | 'away' | 'shut' | 'eaten' | 'hull';
 export type End = { kind: 'in'; hole: number; perfect: boolean; lucky: boolean } | { kind: 'miss'; where: Miss };
@@ -411,11 +531,12 @@ export const startOf = (id: WorldId, n: number): { x: number; y: number } =>
 
 export const mailOf = (id: WorldId, n: number, l: Launch): Mail => {
   const p = startOf(id, n);
-  return { x: p.x, y: p.y, vx: l.vx, vy: l.vy, tapped: false, s: 0, bounces: 0, knock: -1, mag: -1, grip: 0 };
+  return { x: p.x, y: p.y, vx: l.vx, vy: l.vy, tapped: false, s: 0, bounces: 0, knock: -1, mag: -1, grip: 0, t0: -1 };
 };
 export const tap = (w: World, m: Mail): void => {
   if (m.tapped) return;
   m.tapped = true;
+  m.t0 = m.s;
   const f = FIELDS[w.id];
   if (f) {
     f.tap(m);
@@ -446,8 +567,8 @@ const MAX_STEPS = 780;
  * LUCKY is rarer: a letter that has been knocked back once is tumbling, and goes in only if it comes back to the
  * very middle of an open mouth (within `second` of its half-height); anything else is its second knock.
  */
-export const PERFECT_SHARE: Record<WorldId, number> = { earth: 0.14, sea: 0.12, moon: 0.1, orbit: 0, atlantis: 0 };
-export const SECOND_SHARE: Record<WorldId, number> = { earth: 0.6, sea: 0.35, moon: 0.5, orbit: 0, atlantis: 0 };
+export const PERFECT_SHARE: Record<WorldId, number> = { earth: 0.14, sea: 0.12, moon: 0.1, orbit: 0, atlantis: 0, steam: 0 };
+export const SECOND_SHARE: Record<WorldId, number> = { earth: 0.6, sea: 0.35, moon: 0.5, orbit: 0, atlantis: 0, steam: 0 };
 
 /** a shut door, a shelf edge, the moray: the mail is knocked back once; a second knock and it drops */
 const knockBack = (m: Mail, hole: number): End | null => {
@@ -542,7 +663,8 @@ const stepFree = (f: Field, n: number, m: Mail, open: boolean[]): End | null => 
   m.s++;
   if (m.tapped || !f.held) {
     for (let i = 0; i < HOLES; i++) {
-      const q = f.mouth(n, m.s, i);
+      if (f.clears && !open[i]) continue;
+      const q = f.mouth(n, m.s, i, m);
       if (!q.live) continue;
       const t = touch(q, px, py, m.x, m.y);
       if (!t) continue;

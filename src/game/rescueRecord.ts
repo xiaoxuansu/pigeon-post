@@ -157,6 +157,12 @@ export const STAMPS: Record<WorldId, Stamp> = {
     note: 'PLATO WROTE OF ATLANTIS ABOUT 360 BC. THE SCALLOP POST IS MADE UP.',
     claim: 'true',
   },
+  steam: {
+    name: 'FULL STEAM', place: 'STEAM CITY',
+    story: 'PLANS THAT WILL CHANGE THE AGE, CARRIED TO AN INVENTOR.',
+    note: 'MADE UP: A SORTING HALL THAT IS ONE GREAT MACHINE.',
+    claim: 'fiction',
+  },
 };
 /** a stamp is earned with the map's first postmark (four letters in) */
 export const stampEarned = (s: { postmarks: number }): boolean => s.postmarks >= 1;
