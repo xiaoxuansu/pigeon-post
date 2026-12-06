@@ -1,0 +1,370 @@
+{
+ "server": {
+  "built": [
+   {
+    "what": "(2) Community levels 0 to 5 on ONE table of ladders, frozen per day. Chosen: 1 / 4 / 10 / 20 / 35 letters (LADDERS.L2 in /Users/xiaoxuansu/second-guess/src/game/rescueCommunity.ts). Why: the lowest of the judges' three, so the first letter is a level, one courier's round reaches level 2 or 3, and five couriers at about seven letters each reach the top. A day is stored in pp:cal as \"world:seed:L2\"; a day frozen before this keeps the old 10/25/50/100/200 for good.",
+    "proof": "Unit tests 'five levels on ONE table of ladders' and 'the ladder is frozen with the day' pass (an old day at 7 letters reads level 0, a new day level 2; an archive post shows its day on its own ladder)."
+   },
+   {
+    "what": "Atomic crossing. deliverTo keeps the answer of the hIncrBy on the day's total; crossedBy(after, gained, ladder) lists the levels inside that one addition; each is written once with hSetNX pp:mile:{day}. The round's answer carries office.crossed, and the page no longer works a crossing out itself (/Users/xiaoxuansu/second-guess/src/server/core/pp.ts).",
+    "proof": "Unit test 'of two rounds landing at the same moment across one level, exactly one crosses it, and the total is whole' passes, run six times over; a retry writes nothing new; a refused round and an archive round write nothing."
+   },
+   {
+    "what": "(1) The name and a visible meter. Cover: a dark plate under the slip with THE LIVING POSTCARD in gold and five bright cells, with count / goal / level / next / your share turning on them. Feed card: the same cells with the name under them. Result card: the block now stands right under the address (name, flock, cells, YOUR n LETTERS: a TO b, each crossed level said in turn, then next / flock / chronicle turning). Drawing is in /Users/xiaoxuansu/second-guess/src/proto/rescue/postcard.ts.",
+    "proof": "Screenshots changan-cover-level0..5, changan-card-level-crossed, feed-card at both sizes. Script read back from the page: 'YOUR 9 LETTERS: 4 TO 13 | crossed levels [3] -> THE STOMPING SONG'."
+   },
+   {
+    "what": "(3) One far light per delivered letter of the player's own. The scene is handed lights 0 to 10; after the last letter they come on one at a time, and they stay on the next cover.",
+    "proof": "Script: town {level 2, lights 0} before and all through the round, {level 3, lights 9} after it on Chang'an; {level 3, lights 8} on the Moon."
+   },
+   {
+    "what": "(4) The flock. A count only, drawn as birds standing on the meter (cover plate and card only), the caller's own outlined in gold, \"+N\" when they do not fit, yesterday's in grey while today has two or fewer. Names only in words, for the board's top three. Honest wording: YOU ARE TODAY'S FIRST COURIER / YOU AND 1 OTHER COURIER TODAY / 3 COURIERS TODAY.",
+    "proof": "Unit tests 'the flock and the chronicle in words' and 'the flock: a count, the names of the board's top three' pass. Screenshot changan-cover-level0 shows five grey birds of yesterday; changan-cover-after-round shows the gold one."
+   },
+   {
+    "what": "(5) The chronicle. Only the user id is stored; the name is read at read time and cut at 20 characters. On the page: a ticker row on the cover, the card's turning row, and all five rows on the board sheet (a tap on the cover's plate opens it; the top level reads ? ? ? until reached). In the thread: the app rewrites its own pinned question comment with one line per level (\"u/name and N other couriers\"); a refusal by Reddit breaks nothing. The moderators' remove-a-line form has a new tick box that takes a name off a day's chronicle (it then says A COURIER).",
+    "proof": "Unit tests 'the chronicle: each level is crossed by the round whose own addition covered it', 'a moderator takes a name off it', 'the chronicle goes under the pinned comment' pass. Screenshots changan-chronicle-sheet, changan-cover-meter-flock-chronicle."
+   },
+   {
+    "what": "(6) The hook for the painter. Community = { level, lights } in /Users/xiaoxuansu/second-guess/src/proto/scenes/types.ts, handed to every scene's back(c, t, community?) with ASLEEP as the default, so no scene file changed and unpainted scenes are as they were. The page's `town` changes only when no round is in play. The placeholder is one function, paintPlaceholder in postcard.ts (plain lamps and dots at the far left edge, x 3 to 17, y 150 to 262), called once in drawBack: add a map's id to PAINTED there when its scene paints the levels. Level names per map are GOALS[world].levels (Chang'an: FIRST LIGHT, THE GATES OPEN, THE STOMPING SONG, THE LAMP TREES, THE LAMP WHEEL).",
+    "proof": "tsc clean with no scene file touched; the script stepped levels 0 to 5 by touch on Chang'an and the Moon and read town.level 0..5 each time; the level did not change during a round."
+   },
+   {
+    "what": "(7) The evergreen post. Moderator menu item \"Pigeon Post: create the always-today post\" (devvit.json, routes/menu.ts, ensureEvergreen in core/daily.ts, createEvergreenPost in core/post.ts). Its id is kept under pp:evergreen and nowhere under pp:post:*, so it plays today on every day. Made once: a second use toasts where the first is and goes to it. The app tries to pin the post and one comment under it (which day it plays, the question, the chronicle). COMMENT pressed in it goes under that post. Its feed card alternates ALWAYS TODAY'S LETTER with the day and place.",
+    "proof": "Unit tests 'the evergreen post: made once, stores no day, and a second use says where the first is' and 'always plays TODAY, the daily job leaves it alone, and a round in it wakes today' pass (four days of daily jobs; postDay -1 and evergreen true each day)."
+   },
+   {
+    "what": "(8) A player can report a line. A small Report key beside another player's line on the board (Reddit only), POST /api/pp/report. One report per player per line, never one's own; at two reporters the line is hidden from others; the moderators' remove-a-line form lists the day's reported names.",
+    "proof": "Unit test 'a player reports a line' passes. The key itself was not seen in a browser: it only shows inside a Reddit post."
+   },
+   {
+    "what": "Standalone build: a scripted SAMPLE day. The five sample thumbs are the day's couriers, marked SAMPLE; a SAMPLE key under the plate steps the level 0 to 5; ?level=3 opens on one; ?day=5 is a Chang'an day and ?day=7 a Moon day. Built page: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-finish/page.html",
+    "proof": "Unit test 'the sample day of the test build' passes; played by touch at 390x700 and 360x640: Chang'an 9 of 10 and the Moon 8 of 10, referee agrees, no page errors."
+   },
+   {
+    "what": "STATUS.md has a new section, \"2026-12-05 (evening) — THE LIVING POSTCARD built\", and src/client/pigeon.css was regenerated by tools/sync-devvit-client.mjs for the sheet's new styles.",
+    "proof": "/Users/xiaoxuansu/second-guess/STATUS.md (appended at the end); git diff of src/client/pigeon.css is 13 added lines."
+   }
+  ],
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-finish/shots/changan-cover-meter-flock-chronicle-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-finish/shots/changan-cover-meter-flock-chronicle-360x640.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-finish/shots/changan-cover-level0-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-finish/shots/changan-cover-level5-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-finish/shots/changan-chronicle-sheet-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-finish/shots/changan-card-level-crossed-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-finish/shots/changan-card-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-finish/shots/changan-card-360x640.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-finish/shots/changan-cover-after-round-360x640.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-finish/shots/moon-cover-meter-flock-chronicle-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-finish/shots/moon-cover-level5-360x640.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-finish/shots/moon-card-level-crossed-360x640.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-finish/shots/moon-card-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-finish/shots/moon-chronicle-sheet-360x640.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-finish/shots/feed-card-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-finish/shots/feed-card-360x640.png"
+  ],
+  "skipped": [
+   "Spoiler marks on the shared result squares: not added. The squares show which letters went in, not the map, and the place is already in the post's title, so there is nothing to hide.",
+   "The scenes' own painting of the levels (item 6 itself): left for the painter, as asked. Only the plain placeholder lamps stand in for now.",
+   "The chronicle is not a five-row list on the cover or the card: there is no room. The cover shows one chronicle row at a time in the ticker, the card one turning row, and the full five rows are on the board sheet (tap the plate, or BOARD on the card).",
+   "The cover's plate (y 51 to 92) covers the top third of Chang'an's three wind flags on the cover only; it is gone once a round starts. In the standalone build the SAMPLE key also covers the third flag.",
+   "To make room for the block high on the card, the card now drops in order: the stamp's story, the joke line, the round's own goal line, the block's turning row. With a lost letter on offer the joke line is gone (as before) and on Chang'an's two-row title the goal line went too.",
+   "A first-ever visitor still starts with a warm-up round on Chang'an's latest day (an archive round) unless today is Chang'an, so a judge's FIRST round adds nothing to today's Living Postcard. Found, not changed: the owner's call.",
+   "A day already served when this is uploaded keeps the old 10/25/50/100/200 ladder; the first day on 1/4/10/20/35 is the next one (4 pm PT). No backfill was written.",
+   "Not built: yesterday's level on the cover, per-level sound beyond the existing fanfare, the envelope test for scene additions (the painter's side), the feed card's 'DAY n REACHED <LEVEL>' line for archive posts (an archive cover shows that day's count and level in the meter instead).",
+   "In the standalone build the board always lists all five SAMPLE rows even when the sample day says fewer couriers have arrived.",
+   "The evergreen feed-card line, the Report key and the pinned-comment rewrite could not be seen in the standalone build (no server): covered by unit tests only.",
+   "src/game/rescue.ts shows as modified in git: that is the Beat City builder's work, not mine. I did not touch it, the beat*.ts files, or RULES."
+  ],
+  "ownerMustVerifyOnReddit": [
+   "1. Upload, then in r/pigeon_post_dev open the subreddit's mod menu: 'Pigeon Post: create the always-today post' must be listed. Use it once: a post titled \"Pigeon Post · Always today's letter: ...\" appears and you are taken to it.",
+   "2. Check whether the app pinned that post to the top of the subreddit and pinned its own comment under it ('This post always plays today's letter. Right now: Day N, <place>'). If either is not pinned, the app's account lacks moderator rights: pin by hand.",
+   "3. Use the same menu item a second time: no second post; you should be taken to the first. Check whether the toast 'already there (made once): <link>' is shown together with the navigation (Reddit may show only one of the two).",
+   "4. Open the evergreen post in the feed: its small card should alternate ALWAYS TODAY'S LETTER with DAY N · PLACE, and show the five-cell meter with THE LIVING POSTCARD under it.",
+   "5. After 4 pm PT (the day turns), open the SAME evergreen post again: it must play the new day's place, and the daily job must have made its own separate 'Day N' post.",
+   "6. The ladder: today's day was frozen before the upload, so its meter is still on 10/25/50/100/200. After the next 4 pm PT turn, deliver one letter as the first courier: the card should say FIRST LIGHT (or that map's level 1) with your u/name, and a round of 4 or more should also cross level 2.",
+   "7. On the result card, read the line under THE LIVING POSTCARD: it must name you as u/<your name> (not YOU, not A COURIER). Then open BOARD: the Daily Postal Chronicle at the top must list the levels with real user names.",
+   "8. Open the day's daily post thread after crossing a level: the app's pinned question comment must now end with 'The Living Postcard · ...' and one line per level ('u/name and N other couriers'). Check the evergreen post's pinned comment was rewritten too.",
+   "9. With a second account, play the same day: the cover's plate should show two birds (yours outlined in gold), the ticker 'YOU AND 1 OTHER COURIER TODAY', and a level crossed by the second account must carry that account's name.",
+   "10. Press COMMENT (card or board) inside the evergreen post: the comment must appear under the evergreen post's pinned comment, in your own name. Do the same from a daily post: it must go under that day's pinned question.",
+   "11. With the second account, open the board where the first account wrote a line: a small Report key stands beside the line. Press it (it turns to Reported). Then, as moderator, open 'Pigeon Post: remove a player's line': the form's description should list 'Reported on day N: u/name (1)'.",
+   "12. In that same form, tick 'Also take their name off that day's chronicle' for a user who crossed a level and submit: the chronicle on the page should then say A COURIER for that level, and the level must still be crossed.",
+   "13. On a real phone, look at the cover: is the plate under the slip bright enough to find at once, and is it acceptable that it covers the tops of Chang'an's flags on the cover?",
+   "14. Play a round on a real phone and watch the left edge of the picture: the placeholder lamps must not change while letters fly, only after the tenth letter and on the cover."
+  ],
+  "checks": "All five end checks pass, run after the last edit: node tools/run-ts.mjs tools/rescue-check.mjs ends \"all fair; ladder holds; referee agrees\"; npm run test:types clean; npm run lint 0 errors (20 warnings, none in files I touched); npm run test:unit 57 pass, 0 fail (46 before; 11 new tests: ladder table, words of the flock and chronicle, frozen ladder, chronicle names, simultaneous crossing, moderator hide, pinned comment, flock, two for the evergreen post, report a line, the sample day); npm run build completes. Played by script with real touch in headless Chrome (port 9551, muted, own profile, killed and profile deleted afterwards) at 390x700 and 360x640: Chang'an 9 of 10 and the Moon 8 of 10 at each size, referee agrees, sample levels 0 to 5 stepped by touch on both maps, no page errors. Nothing was committed, pushed or uploaded; .env.local was not read. Notes: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-finish/NOTES.md"
+ },
+ "scenes": {
+  "built": [
+   {
+    "what": "The shared painter's helper, /Users/xiaoxuansu/second-guess/src/proto/scenes/wake.ts. What stands still at a level is painted once over a copy of the scene's own baked back, and the frame draws that copy in place of the bare one (still one drawImage). What moves is a few small sprites and moves on the cover and card only: Community has a new optional `still`, which the page sets while a round is in play (two lines in stepTown, src/proto/rescue.ts). A gained level cross-fades in over 0.6 s.",
+    "proof": "Unit test 'the helper: level 0 is the scene's own back and nothing else; a level is baked once; in play nothing moves' passes. Page script: town {level 2, lights 0, still true} in play, {level 3, lights 8, still false} after the round."
+   },
+   {
+    "what": "Level 0 is today's painting exactly, on all five maps.",
+    "proof": "zero.mjs built the specimen page from git HEAD and from the working tree and hashed the 720x1280 canvas at three moments: Chang'an, Lagoon, Moon, Star Ring and Steam City all IDENTICAL. Shots zero-head-changan.png and zero-now-changan.png."
+   },
+   {
+    "what": "Chang'an in five states of Shangyuan night (/Users/xiaoxuansu/second-guess/src/proto/scenes/changanWake.ts; changan.ts re-bakes its back in the same order with the additions between its layers, so trees and pavilion still stand in front). 1 FIRST LIGHT: far hall lit, lamps under the trees, a walker with a lantern, two eave lanterns. 2 THE GATES OPEN: ward gate open and lit, wall lamps, a lantern string from the eave to a pole and a second from the mast to the pavilion roof, people in the street. 3 THE STOMPING SONG: seven dancers arm in arm (2-frame stomp) and one whirl dancer on her rug. 4 THE LAMP TREES: two lamp trees, pagoda eaves and far wards lit. 5 THE LAMP WHEEL: the wheel turning behind the pavilion (12 baked frames), dancers doubled. No dragon, sky lanterns, fireworks, drum tower or roof beasts; nothing on the tower.",
+    "proof": "sheet-changan.png (levels 0 to 5 side by side at 390x700), the six changan-cover-level*.png and six changan-scene-level*.png. Looked at and repaired twice: the gate redrawn, wheel lanterns made red, far-city lamps enlarged, the second lantern string added and its lanterns enlarged."
+   },
+   {
+    "what": "The Lagoon, Moon, Star Ring and Steam City in three steps (levels 1-2, 3-4, 5), with a small thing more on even levels so each level name is true. Lagoon (lagoonWake.ts): palace windows and column lamps; gondolas with hung lamps and shell bunting; the festival barge with lamps hung into the water. Moon (moonWake.ts): relay mast, Earth glowing with answering lights, path lamps, solar wings; three relay satellites, beacons, a parked rover, a dish; full contact with a flare and signal points (no beam). Star Ring (starringWake.ts): mooring spar with beacon and planet city lights; far station, relic halos, lantern ships; aurora. Steam City (steamWake.ts): gas lamps; bulbs, a lit sight-glass, furnace glow; the great clock at twelve and bunting.",
+    "proof": "sheet-others.png (rows: Lagoon, Moon, Star Ring from the page at 390x700; Steam City from the specimen page) and the per-step shots. Repaired after the first sheet: Moon satellites added, Lagoon lamps enlarged and a gondola moved, Star Ring relic halos added and aurora hem softened."
+   },
+   {
+    "what": "The player's own lights: ten lamps at the left edge of every map (x 3 to 13, the only strip the result card leaves visible). Chang'an's mast of lanterns, the Moon's relay mast, the Lagoon's lamp line, the Ring's spar, Steam City's pilot lamps. Dark sockets from level 1, one lit per own letter.",
+    "proof": "changan-card-after-round-390x700.png shows 8 lit and 2 dark beside the card after a round of 8; changan-cover-level5-own-lanterns-390x700.png shows them on the cover afterwards (town {level 5, lights 8})."
+   },
+   {
+    "what": "The letter's corridor from the rules' own flights: /Users/xiaoxuansu/second-guess/tools/letter-mask.mjs writes src/proto/scenes/corridor.ts (4-unit cells, grown by 8 units; level plus the first twelve days per map, every tap step, the open sets; about 1.5 million flights). `--check` fails if the file is stale. The specimen page takes &corridor=1 and &zones=1 as an overlay.",
+    "proof": "proof.mjs diffs every level against level 0 pixel by pixel on all five maps: 25 of 25 level rows read 'outside zones 0, solid in corridor 0', and in play nothing moves at level 5 that does not move at level 0. Overlays: changan-, moon-, lagoon-, starring-, steam-corridor-overlay-level5.png. Unit test 'the corridor is the rules' own flights' passes."
+   },
+   {
+    "what": "Six new unit tests in /Users/xiaoxuansu/second-guess/src/server/scenes.test.ts: the corridor contains the rules' flights; every map paints each level and has a place for own lights; no zone that is not `far` touches the corridor, the tower's openings or the wheel; every mark a painter makes lies inside a zone declared for that level; levels only add; the helper.",
+    "proof": "npm run test:unit: 63 pass, 0 fail (57 before)."
+   },
+   {
+    "what": "Frame time at level 5, measured on the specimen page (median of 5 runs of 1000 paints).",
+    "proof": "Chang'an 7.50 to 8.09 ms (+7.9% in play, +7.5% on the cover); Lagoon +1.7%; Moon +0.9%; Star Ring +0.4%; Steam City +2.1%. All under a tenth."
+   },
+   {
+    "what": "Placeholder switched off for earth, sea, moon, orbit and steam (PAINTED in src/proto/rescue/postcard.ts). GOALS sea level 5 renamed THE FESTIVAL BARGE (it was THE BELL GLOWS; the bell is on the tower and is not touched). STATUS.md has a new section, '2026-12-05 (night) — THE LIVING POSTCARD painted'. The specimen page (src/proto/scenes/preview.ts) takes &level, &lights, &still, &corridor, &zones, &bare and now shows Steam City.",
+    "proof": "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/rescue.html built with --maps; a round by touch on Chang'an scored 8 of 10, referee agrees, no page errors."
+   }
+  ],
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/sheet-changan.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/sheet-others.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/changan-cover-level0-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/changan-cover-level1-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/changan-cover-level2-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/changan-cover-level3-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/changan-cover-level4-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/changan-cover-level5-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/changan-cover-level5-own-lanterns-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/changan-card-after-round-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/changan-in-play-level2-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/changan-scene-level5-360x640.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/changan-corridor-overlay-level5.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/lagoon-cover-level0-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/lagoon-cover-level1-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/lagoon-cover-level3-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/lagoon-cover-level5-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/moon-cover-level0-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/moon-cover-level1-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/moon-cover-level3-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/moon-cover-level5-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/moon-in-play-level5-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/starring-cover-level0-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/starring-cover-level1-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/starring-cover-level3-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/starring-cover-level5-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/steam-scene-level0-360x640.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/steam-scene-level1-360x640.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/steam-scene-level3-360x640.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/steam-scene-level5-360x640.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/moon-corridor-overlay-level5.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/lagoon-corridor-overlay-level5.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/starring-corridor-overlay-level5.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/steam-corridor-overlay-level5.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/zero-head-changan.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/shots/zero-now-changan.png"
+  ],
+  "skipped": [
+   "Not strictly 'nothing in the corridor': small still dim lamps of the far layer DO lie behind it, marked `far` in each ZONES list, as the judges' ruling allows. Chang'an: the second far hall, wall lamps, far-ward lamps and pagoda lamps right of x 176 (696 px changed at level 5, largest brightness change 0.34 of full scale). Star Ring: planet city lights, relic halos, the aurora's hem and its glow on the planet's edge (largest change 0.39 at level 5; the city dots were dimmed once more after that measurement and not re-measured). Nothing with a body and nothing that moves is in any corridor. If the owner wants the strict reading, delete the `far` items; the tests will still pass.",
+   "Chang'an does not read as 'the whole city lit'. The painting is a sunset and the middle of the picture is the corridor, so the change is a festival in the lower left (about 90 x 70 units), two lantern strings, dim far-city lamps and the wheel at the left edge. Clear at phone size from level 2 up; level 1 is modest. Darkening the picture toward night was not done because levels may only add.",
+   "The cover hides much of the other maps' work: its dark panel covers everything under y 520 and its plate covers y 51 to 92. The Moon's plain lamps, array, beacons and rover, the Lagoon's barge hull and gondolas, and the Star Ring's ships and most of its station are seen in play (standing still), not on the cover.",
+   "The Star Ring is the weakest of the five: the corridor there is nearly the whole picture, so only the top band and a top-left wedge can hold anything with a body. On the cover its levels are a spar, part of a station, faint relic halos and a faint aurora hem.",
+   "The task suggested 'ring windows' for the Star Ring: not done. The ruling says never touch the wheel or its lights, and the wheel is not handed the level.",
+   "Steam City's levels cannot be seen in the page: it is a trial map and the page hands it no level (townWanted returns ASLEEP). Its screenshots are from the specimen page. Atlantis and Beat City paint nothing and keep the placeholder path, which the page never shows on them for the same reason.",
+   "The result card covers the scene except a strip about 13 units wide at each side, so on the card only the player's own ten lamps are visible, not the level's additions. The cross-fade happens behind the card.",
+   "Not built: a dim outline of the next level on the cover, figures bowing when the card opens, per-level sound, the Fulin lapdog or cat gag, lanterns on the terrace wall below the landing line (the cover hides it and the bushes cover most of it).",
+   "The Moon's FULL CONTACT signal points are drawn on the cover and card only and are absent in play, so a dotted line in the sky is never mistaken for an aim line.",
+   "History is from the judges' ruling, not checked against sources by me. The lantern mast and hoisted lantern strings follow the judges' 'lantern strings hoisted' allowance; I did not verify a Tang lantern mast.",
+   "Relic halo positions on the Star Ring are read off a screenshot (the relic list is private to starring.ts), so they are approximate; the relics drift a unit or so anyway.",
+   "Another builder was editing Atlantis and src/game/rescue.ts while I worked (tsc failed once on RIP_WORD in src/proto/rescue.ts, then cleared). I did not touch beat*.ts, atlantis*.ts, src/game/rescue.ts or RULES. If a throw or force changes on earth, sea, moon, orbit or steam, run node tools/run-ts.mjs tools/letter-mask.mjs again; --check said 'up to date' at the end.",
+   "tools/sync-devvit-client.mjs was not run (no style changes); npm run build completed. Nothing was committed, pushed or uploaded; .env.local was not read. Chrome on port 9552 was killed and its profile deleted."
+  ],
+  "ownerMustVerifyOnReddit": [
+   "1. On a real phone, open a Chang'an day's cover with the level at 0, then after one letter: is FIRST LIGHT (the lit far hall, a walker, the mast at the left edge with dark lanterns) enough of a change to notice? If not, say so: level 1 is the smallest step.",
+   "2. Push a real Chang'an day to level 5 with testers and watch the cover: the lamp wheel at the left edge should turn slowly, the dancers stomp, the whirl dancer spin. Start a round: all of it must stand still for the whole round.",
+   "3. After a round on today's post, look at the left edge beside the result card: one lantern lit per letter you delivered, coming on one at a time. Reopen the cover: they are still lit.",
+   "4. Decide whether the dim far-city lamps behind the letter's path on Chang'an (pagoda, right-hand wall and wards, levels 2 to 5) are acceptable while you play. They are still and dim, but they are in the corridor.",
+   "5. On the Star Ring day, judge whether the levels read at all on the cover (spar, station edge, relic halos, aurora hem). This map has almost no free space; say if it should get more of the dim far layer.",
+   "6. On the Lagoon day the top level is now named THE FESTIVAL BARGE (was THE BELL GLOWS): check the card, the board's chronicle and the pinned comment use the new name for a day that reaches level 5.",
+   "7. On a mid-range Android, check the cover does not stutter when a level is crossed (the back is re-baked once at that moment; measured only on this Mac).",
+   "8. In an archive post that ended at some level, check the cover shows that day's scene at its level, not today's."
+  ],
+  "checks": "All five end checks pass, run after the last code edit. node tools/run-ts.mjs tools/rescue-check.mjs ends \"all fair; ladder holds; referee agrees\". npm run test:types is clean. npm run lint: 0 errors, 20 warnings (none in files I touched). npm run test:unit: 63 pass, 0 fail (57 before; 6 new in src/server/scenes.test.ts). npm run build completes. Also: node tools/run-ts.mjs tools/letter-mask.mjs --check says corridor.ts is up to date; level 0 is pixel-identical to git HEAD on all five maps at three moments; the pixel proof is clean on all 25 map-levels (0 px outside declared zones, 0 solid px in the corridor, nothing extra moving in play); frame cost at level 5 rises 0.4% to 7.9% (Chang'an the highest). One round played by real touch in headless Chrome at 390x700 on Chang'an: 8 of 10, referee agrees, no page errors. Nothing committed, pushed or uploaded. Notes: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/NOTES.md; proof output: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-scenes/proof.txt"
+ },
+ "verdict": {
+  "score": 6.5,
+  "blockers": [
+   "A first-time visitor on a Lagoon, Moon or Star Ring day (3 of every 4 judging days) gets a warm-up round on Chang'an. That cover shows the Moon day's Living Postcard meter, for example 'THE LIVING POSTCARD · TODAY: 35 LETTERS · 5 COURIERS' in full gold, over a Chang'an painting still at level 0. The meter and the picture disagree, which reads as a bug. The warm-up then adds nothing, and its card has no Living Postcard block at all. A judge who plays one round never sees their letters wake anything. Seen: shots/moon5-cover-390.png and moon5-card-390.png (town level 0, after: null). Smallest fix: while the round is a warm-up, the plate says 'TODAY: THE MOON · 35 LETTERS', naming the place, and does not fill the bar against Chang'an's painting. The warm-up card shows one Living Postcard line: 'WARM-UP: NOT COUNTED · PLAY TODAY: THE MOON TO ADD YOUR LETTERS'. Better, if the owner agrees: skip the warm-up when the page is the evergreen post.",
+   "The evergreen post's pinned comment says 'Right now: Day N, <place>' (evergreenComment). It is rewritten only when a level is crossed (pinChronicle, called from saveRound). The daily job never touches it, by design. After the 4 pm PT turn, and until somebody delivers a letter, the post judges are sent to has a pinned comment naming yesterday's day and place, with yesterday's question and chronicle as if they were today's. On a judging day with 0-2 players that can last for hours. Fix: rewrite KEYS.evergreenNote with evergreenComment(today, world, []) from the daily job, after ensureDailyPost makes the new day's post. Or drop the 'Right now: Day N' sentence and the day's lines from the evergreen note."
+  ],
+  "repairs": [
+   {
+    "what": "Stage the waking. In the roughly 2 s between the last letter and the card, show the crossed level's name in the scene as a caption, for example 'THE STOMPING SONG · WOKEN BY YOU', in place of or after 'ALL TEN IN!'. Hold the card back by about 1 s more whenever office.crossed is not empty.",
+    "where": "src/proto/rescue.ts: end of round (the banner, then cardAt) when officeAfter.o.crossed.length > 0",
+    "why": "Burst shots (shots/sheet-burst.png) show the new dancers, gate and lanterns only under an 'ALL TEN IN!' banner, and the card then covers about 90% of the scene. Nothing points at the change, so a first-time visitor does not see what their own round added."
+   },
+   {
+    "what": "Let the player's own lights show on the card. Leave the left-edge strip x 0-14 out of the card's dark scrim, or draw 'YOUR LAMPS' as n lit lantern pips in the card's Living Postcard block beside 'YOUR n LETTERS: a TO b'.",
+    "where": "src/proto/rescue.ts card drawing (the scrim) and the card's community block",
+    "why": "zoom-left-card.png: under the scrim the ten lit mast lanterns read as dull red squares. 'One far light per letter, so one's own part is seen' is not seen on the card."
+   },
+   {
+    "what": "On the card, make the first line under the bar a fixed line with the current level name, for example 'LEVEL 3 · THE STOMPING SONG' or 'LEVEL 5 · THE LAMP WHEEL'; turn only the line below it. In the ticker, when a name plus a level name is too long, shorten the name or drop the word SAMPLE, never the level's name.",
+    "where": "src/proto/rescue.ts tickerRows / the card block's turning row",
+    "why": "The level-5 card showed 'LEVEL 3 · SAMPLE PLOVER' and never 'THE LAMP WHEEL'. The cover ticker also mixes 'LEVEL 3 · SAMPLE MAGPIE' with named levels. The top level, the thing worth working for, is not named on the card."
+   },
+   {
+    "what": "Take out the second Chang'an lantern string that runs from the mast head across the left sky to the pavilion ridge, or rehang it below y 455 from the mast foot to the pavilion eave.",
+    "where": "src/proto/scenes/changanWake.ts, the comment at line 206 and the zone at line 451 (x 10, y 144, w 40, h 292)",
+    "why": "The judges' Chang'an notes say lantern strings hang below y 470 and never across the sky. This string runs diagonally across the sky and ends at the courier's head, so it crowds the thrower at 360 px (ca5-flight-390.png)."
+   },
+   {
+    "what": "Draw the flock birds at twice their present size (about 12 CSS px) on the cover plate and the card, with the player's own bird in a clear gold outline. Show the copy 'YOU AND N OTHER COURIERS TODAY' or 'YESTERDAY: N COURIERS' as a fixed line beside them, not only as a turning row.",
+    "where": "src/proto/rescue.ts, the flock drawing on the cover plate and the card block",
+    "why": "At 390 and 360 the flock is 5-6 grey specks about 6 px wide at the plate's corner. A two-minute judge will not read them as couriers, so the cheapest Reddit-like signal is lost."
+   },
+   {
+    "what": "Star Ring: put the levels where the cover shows them. Draw the lantern ships and the far station at level 3 and above, and the aurora hem at level 5, in the top-left band x 10-110, y 95-150, under the plate and clear of the corridor, bright enough to read.",
+    "where": "src/proto/scenes/starringWake.ts",
+    "why": "On the cover, rg0 and rg5 (sheet-sea-ring.png) cannot be told apart. A judge who lands on a Ring day (1 in 4) sees no change at all."
+   },
+   {
+    "what": "Moon level 5 FULL CONTACT: light Earth's whole night side, add the dish's feed lamp and lit pad lights above y 470, so they show on the cover. It now shows only a faint halo.",
+    "where": "src/proto/scenes/moonWake.ts",
+    "why": "sheet-moon-covers.png: levels 3 and 5 differ only by a faint ring around Earth. The plain's additions sit under the cover's lower panel and show only in play."
+   },
+   {
+    "what": "Make the pinned-comment rewrite converge. After an edit, read the chronicle again, and if it has more lines than the text just written, edit once more. Or keep a 'pinned level' counter and edit only when it is lower than the chronicle's length.",
+    "where": "src/server/core/pp.ts pinChronicle",
+    "why": "Two crossing rounds that land together can each read the chronicle before the other writes. The older text can land last, and since nothing rewrites after level 5, the pinned comment can stay one line short for the day."
+   },
+   {
+    "what": "Remove the duplicate couriers phrase in the board sheet summary ('10 Letters · 2 Couriers · Level 3 · The Stomping Song · 2 Couriers Today').",
+    "where": "src/proto/rescue/sheets.ts, the Living Postcard header of the board sheet",
+    "why": "Small polish: it says the courier count twice in one line (ca3-board.png)."
+   }
+  ],
+  "good": [
+   "The name and the meter are now clearly visible: 'THE LIVING POSTCARD' in gold on a dark plate under the slip, with a bright bar and the count written on it. It is readable at 360x640 and no longer the dim, unnamed bar the owner could not find.",
+   "Ladder: one table, LADDERS in src/game/rescueCommunity.ts, with L2 = 1/4/10/20/35 and its reasons written beside it. It is frozen per day in pp:cal as 'world:seed:L2'; old records keep L1. A lone courier crosses 2-3 levels with one round (seen: 10 letters gave levels 1, 2 and 3; 7 gave 1 and 2), so the place reacts even with one to five players.",
+   "Atomic crossing done right. deliverTo keeps the hIncrBy answer, crossedBy covers (after - gained, after], and each level is written with hSetNX. A test races two rounds across one level six times over: one crossing, and the total stays whole. All 63 unit tests pass.",
+   "Level 0 is today's painting exactly (proved pixel-identical, per the tests and the shots). Levels only add, and the scene stood still through every round I played: town.still was true and the level never changed while letters flew. Referee agreed on every round, and the pages threw no errors.",
+   "Chang'an keeps the history rulings: gate open, stomping-song line, one whirl dancer, two lamp trees, a lamp wheel half cut at the left edge. There is no dragon, sky lantern, firework, drum tower or roof beast, and nothing on the tower or its windows. Level 5 is a clear, distinct sight on the cover.",
+   "Few-player days still look lived in: 'BE THE FIRST COURIER TODAY' with yesterday's grey flock and 'YESTERDAY: 5 COURIERS'. The chronicle shows locked levels and '? ? ?' for the top one, plus 'n MORE: <next level>', so the next goal is always named.",
+   "Chronicle names are resolved at read time from pp:names and cut to 20 characters, with no typed text. Moderators can hide a name (it then says 'a courier'), and a removed line does the same. The text is escaped for Markdown in the pinned comment.",
+   "Evergreen post: made once, stores no day so it always plays today, kept out of the daily job, and pinned with a fallback. COMMENT from it goes under that post.",
+   "The Lagoon at level 5 (hanging lamps, lit palazzo windows, bunting) is a readable change on the cover."
+  ]
+ },
+ "repair": {
+  "built": [
+   {
+    "what": "BLOCKER 1, the warm-up on a Lagoon, Moon or Star Ring day. The cover's plate now names today's place and fills no bar against Chang'an's painting: 'TODAY: MOON · 35 LETTERS'. The ticker says 'WARM-UP ROUND: NOT COUNTED', 'YOUR LETTERS COUNT ON MOON', 'MOON: 5 COURIERS TODAY'. The warm-up card has one Living Postcard line: 'WARM-UP: NOT COUNTED · PLAY TODAY: MOON TO ADD YOUR LETTERS'. In /Users/xiaoxuansu/second-guess/src/proto/rescue.ts (meterRows, tickerRows, drawMeter's `bare`, cardPlan's `warm`).",
+    "proof": "Read back from the page by script at 390x700 and 360x640 (world earth, warming true, town level 0, the rows above). Shots warmup-cover-on-moon-day and warmup-card-on-moon-day at both sizes. No unit test: the wording lives in the page."
+   },
+   {
+    "what": "BLOCKER 2, the evergreen post's pinned comment named yesterday after the day turned. The daily job now rewrites it for the new day: refreshEvergreen in /Users/xiaoxuansu/second-guess/src/server/core/daily.ts, called from createDailyPost in core/post.ts after the day's post is made.",
+    "proof": "New unit test 'the evergreen post's note follows the day' passes: after the turn the note says Day 7 with no Day 6 and no u/ann; a second call writes the same text; no evergreen post or a refusal by Reddit breaks nothing."
+   },
+   {
+    "what": "Repair 1, the waking is staged. When a round crosses a level and the store answers before the card, the card is held back about a second and the level's name stands under the slip ('THE STOMPING SONG' / 'LEVEL 3 · WOKEN BY YOU') while the scene cross-fades in the clear. A touch still brings the card at once. The stamp's sound is now struck when the card settles instead of being scheduled ahead.",
+    "proof": "Script: cardAt - doneAt = 2.50 s (1.5 s before). Shots changan-waking-staged-1 and -2 at both sizes show the caption over the new dancers."
+   },
+   {
+    "what": "Repair 2, the player's own lights on the card. The dark over the picture leaves the left-edge strip clear when the round lit lamps of one's own, so the mast's lanterns are seen lit beside the card.",
+    "proof": "Shots changan-card and changan-card-level-crossed: nine lit lanterns at the left edge, town {level 3, lights 9}."
+   },
+   {
+    "what": "Repair 3, the level's name stays on the card. The level's number and name are written on the bar ('LEVEL 3 · THE STOMPING SONG', the top level too); 'YOUR 9 LETTERS: 4 TO 13' under it; only the row below turns. In the ticker a level's name is never cut: the courier's name gives way (the word SAMPLE first, then its last letters).",
+    "proof": "Script at level 5: 'THE LAMP WHEEL · SAMPLE HERON', 'THE STOMPING SONG · PLOVER' (SAMPLE dropped to fit). Shot changan-card."
+   },
+   {
+    "what": "Repair 4, Chang'an's second lantern string (mast head across the sky to the pavilion ridge) is removed, with its zone. /Users/xiaoxuansu/second-guess/src/proto/scenes/changanWake.ts.",
+    "proof": "sheet-changan.png: no string in the sky at levels 2 to 5. New unit test asserts nothing but the mast and the wheel stands above y 440."
+   },
+   {
+    "what": "Repair 5, the flock. Birds are drawn at twice the size (22 units), with a gold outline round one's own, up to five and '+N'. The cover's meter row is now fixed under the birds: '14 LETTERS · YOU AND 4 OTHERS' or '35 LETTERS · 5 COURIERS TODAY'. With two couriers or fewer it takes turns with 'YESTERDAY: 5 COURIERS', whose birds are grey. The goal, what comes next and one's share moved to the ticker. /Users/xiaoxuansu/second-guess/src/proto/rescue/postcard.ts and rescue.ts.",
+    "proof": "New unit test on the flock's size and room passes (it caught the gold outline overshooting by one unit; fixed). Shots changan-cover-level0..5 and changan-cover-after-round."
+   },
+   {
+    "what": "Repair 6, the Star Ring's levels now show on the cover. The station (level 3), three lantern ships (level 4) and a bright fall of the aurora (level 5) stand in the free wedge under the plate at the top left. The three ships along the top of the sky stay for play. /Users/xiaoxuansu/second-guess/src/proto/scenes/starringWake.ts.",
+    "proof": "sheet-others.png, third row: levels 0, 3, 4 and 5 can be told apart. Zone tests pass (nothing in the corridor, every mark inside a declared zone); corridor.ts is up to date."
+   },
+   {
+    "what": "Repair 7, the Moon's FULL CONTACT shows on the cover: a bright ring and stronger flare round the Earth, its whole face lit, every relay flares, the dish's feed lamp, four landing lights on the cliff's edge. All above y 470. /Users/xiaoxuansu/second-guess/src/proto/scenes/moonWake.ts.",
+    "proof": "sheet-others.png, second row: level 5 differs clearly from level 3. New unit test asserts the four additions lie above the cover's panel."
+   },
+   {
+    "what": "Repair 8, the pinned comments converge. After its rewrite a round reads the chronicle again and writes once more if it grew meanwhile, at most three turns. pinChronicle in /Users/xiaoxuansu/second-guess/src/server/core/pp.ts.",
+    "proof": "New unit test 'the pinned comment converges' passes: a level crossed during the first rewrite gives a second rewrite with both names; nothing grown gives one; it stops at three."
+   },
+   {
+    "what": "Repair 9, the board sheet says the couriers once: '13 Letters · Level 3 · The Stomping Song · You And 1 Other Courier Today'.",
+    "proof": "Shot changan-board-after at both sizes."
+   },
+   {
+    "what": "STATUS.md has a new section, '2026-12-05 (late night) — THE LIVING POSTCARD: the critic's two blockers and nine repairs'.",
+    "proof": "/Users/xiaoxuansu/second-guess/STATUS.md, appended at the end."
+   }
+  ],
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/sheet-changan.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/sheet-others.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/sheet-repairs.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/warmup-cover-on-moon-day-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/warmup-card-on-moon-day-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/warmup-cover-on-moon-day-360x640.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/warmup-card-on-moon-day-360x640.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/changan-cover-level2-before-round-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/changan-waking-staged-1-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/changan-waking-staged-2-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/changan-card-level-crossed-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/changan-card-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/changan-board-after-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/changan-cover-after-round-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/changan-waking-staged-1-360x640.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/changan-card-360x640.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/changan-cover-after-round-360x640.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/changan-cover-level5-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/moon-cover-level5-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/starring-cover-level3-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/starring-cover-level4-390x700.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/shots/starring-cover-level5-390x700.png"
+  ],
+  "skipped": [
+   "Skipping the warm-up inside the evergreen post (the critic's 'better, if the owner agrees'): not done. It needs the owner's word; the plate and card wording was done instead.",
+   "The flock's fixed words are ON the meter row under the birds, not a separate line beside them. The plate could not grow without covering Chang'an's wind flags, and the name leaves no room on its own row. As a result the cover's meter no longer turns through the goal, the level and what comes next: those moved to the ticker at the foot.",
+   "On the card the flock's words ('YOU AND 1 OTHER COURIER TODAY') are still in the turning row, not fixed: a fifth row would push the joke line off the card.",
+   "Repair 2 was done by clearing the scrim over the left-edge strip, not by drawing lantern pips in the card's block. The strip beside the card is therefore brighter than the right side.",
+   "The staged waking only happens when the store answers before the card comes up. In the standalone build that is always; on Reddit a slow answer (after the card is up) is said on the card only, as before. Not seen on Reddit.",
+   "With several levels crossed in one round the caption names only the highest ('LEVEL 3 · WOKEN BY YOU'); the card still says each in turn.",
+   "The Star Ring's free wedge is small (about 100 x 60 units at the top left), so its steps are now visible on the cover but remain the most modest of the four maps.",
+   "The evergreen note can still name yesterday for the minutes between the turn of the day and the daily job's run.",
+   "Short place names follow the page's existing habit of dropping THE: the plate says 'TODAY: MOON', not 'TODAY: THE MOON'.",
+   "The page's own wording (warm-up rows, fixed meter row, ticker shortening, the staged caption) has no unit test: it lives in rescue.ts, which needs a browser. It was read back from the built page by script at both sizes.",
+   "Steam City's levels are unchanged and still not shown by the page; sheet-others.png has the Lagoon, Moon and Star Ring only (no Steam row this time).",
+   "The level-0 pixel comparison against git HEAD and the frame-time measurement were not run again. The wakes still paint nothing at level 0, and the unit test for that passes.",
+   "tools/sync-devvit-client.mjs was not run (no style changes). Nothing was committed, pushed or uploaded; .env.local was not read. No Beat City or Atlantis file, src/game/rescue.ts or RULES was touched."
+  ],
+  "ownerMustVerifyOnReddit": [
+   "1. With an account that has never played, open the evergreen post on a day that is not Chang'an's: the cover's plate must say 'TODAY: <place> · N LETTERS' with no filled bar, and the card after the round must say 'WARM-UP: NOT COUNTED · PLAY TODAY: <place> TO ADD YOUR LETTERS'. Decide whether the warm-up should be skipped in the evergreen post altogether.",
+   "2. After the next 4 pm PT turn, before anybody plays, open the evergreen post's pinned comment: it must name the new day and place with no chronicle lines from the day before. This rewrite needs the app to be able to edit its own comment; if it still names yesterday, check the logs for 'pp evergreen comment could not follow the day'.",
+   "3. Cross a level with a real round on today's post: watch whether 'LEVEL n · WOKEN BY YOU' appears under the slip before the card, or whether the server's answer arrives too late and only the card says it. Say which you saw on a phone connection.",
+   "4. In that same round, listen for the stamp's sound: it should strike as the card settles, not a second earlier.",
+   "5. On the result card, check the bar reads 'LEVEL n · <name>' and stays, and that the lit lanterns at the left edge beside the card are noticeable on a real phone.",
+   "6. On the cover with a second account in: the plate should show two large birds (yours outlined in gold) and the fixed row 'N LETTERS · YOU AND 1 OTHER'. Judge whether the birds now read as couriers, and whether you miss the goal line ('LIGHT UP CHANG'AN') on the meter now that it is in the ticker.",
+   "7. With two accounts, finish rounds that each cross a level as close together as you can, then read the day's pinned comment: it must list both levels.",
+   "8. On a Star Ring day, look at the top left of the cover at levels 3, 4 and 5: is the station, the ships and the green fall of the aurora enough of a change?",
+   "9. On a Moon day at level 5, check the ring round the Earth and the relay flares are not mistaken for anything to aim at while playing."
+  ],
+  "checks": "All five end checks pass, run after the last edit: node tools/run-ts.mjs tools/rescue-check.mjs ends \"all fair; ladder holds; referee agrees\"; npm run test:types clean; npm run lint 0 errors (20 warnings, as before); npm run test:unit 67 pass, 0 fail (63 before; 4 new: the evergreen note follows the day, the pinned comment converges, where the cover shows each map's steps, the flock's size and room); npm run build completes. Also node tools/run-ts.mjs tools/letter-mask.mjs --check says corridor.ts is up to date. Played by script with real touch in headless Chrome (port 9554, muted, own profile, killed and profile deleted afterwards) at 390x700 and 360x640: a warm-up round on a Moon day (5 of 10) and a round on Chang'an from level 2 (9 of 10, crossed level 3, town level 2 all through play, then level 3 with 9 lights), referee agrees on all four rounds, no page errors. Notes: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/community-repair/NOTES.md; logs final-390.log and final-360.log in the same folder."
+ }
+}

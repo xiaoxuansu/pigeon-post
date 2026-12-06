@@ -13,7 +13,8 @@ const LIT: Tone = { base: S.lite, hi: S.white, lo: S.mid };
 const MIDT: Tone = { base: S.mid, hi: S.lite, lo: S.shade };
 const SHD: Tone = { base: S.shade, hi: S.mid, lo: S.dark };
 const BACK: Tone = { base: S.dark, hi: S.shade, lo: S.deep };
-export const HEAD = { x: 210, y: 508 };
+// (lowered 8 units and its coral cut shorter, 2026-12-05: the crown's tips end under the deepest lane of scallops, below y 500)
+export const HEAD = { x: 210, y: 516 };
 const FX = 32; // the middle of the face; the hair spreads further on the right, so the head reads as turned
 
 /** The beard's locks: [x at the chin line, length, tone, phase]. */
@@ -180,13 +181,13 @@ export const paintHead = (c: Ctx) => {
     b(ax - h * 0.3 - 1.5, ay - h * 0.32 - 1.5, 2, 1, pink);
     b(bx + h * 0.27 - 1, by - h * 0.3 - 1.5, 1.5, 1, pink);
   };
-  tine(9, 10, -0.5);
-  tine(17, 15, -0.25);
-  tine(27, 19, -0.1);
-  tine(37, 21, 0.04);
-  tine(47, 18, 0.12);
-  tine(56, 14, 0.28);
-  tine(63, 10, 0.5);
+  tine(9, 8, -0.5);
+  tine(17, 12, -0.25);
+  tine(27, 15, -0.1);
+  tine(37, 16.5, 0.04);
+  tine(47, 14.5, 0.12);
+  tine(56, 11, 0.28);
+  tine(63, 8, 0.5);
   for (let x = 5; x < 67; x += 0.5) {
     const y = Math.round(bandY(x) * 2) / 2;
     b(x, y - 0.5, 0.5, 8, S.pit);

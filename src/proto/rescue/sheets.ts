@@ -47,6 +47,13 @@ export type BoardAsk = {
   note: string;
   /** true once the player has a round on this board */
   played: boolean;
+  /**
+   * THE LIVING POSTCARD of the day, above the rows (not set: the day has none to show): its name and goal, the count,
+   * the flock in words, and the day's chronicle, one row for each of the five levels (`done`: crossed)
+   */
+  postcard?: { head: string; count: string; flock: string; title: string; rows: { text: string; done: boolean }[] };
+  /** on Reddit: reports the line on that player's letter to the moderators (not set: there is nobody to report to) */
+  onReport?: (who: string) => void;
   onLine: (says: string) => void;
   onShare: () => void;
   onClose: () => void;
@@ -61,6 +68,18 @@ export const boardSheet = (root: HTMLElement, a: BoardAsk): void => {
     key.append(one, el('span', '', ` ${WORD[m]}   `));
   }
   root.append(key);
+  if (a.postcard) {
+    // the day's chronicle: who crossed each community level (a user name, as the rows below show them; nothing anybody typed)
+    const box = el('div', 'sh-post');
+    box.append(el('p', 'sh-post-head', a.postcard.head));
+    const said = [a.postcard.count, a.postcard.flock].filter((x) => x).join(' · ');
+    if (said) box.append(el('p', 'sh-dim', said));
+    box.append(el('p', 'sh-post-title', a.postcard.title));
+    const lines = el('ol', 'sh-post-rows');
+    for (const r of a.postcard.rows) lines.append(el('li', r.done ? 'done' : '', r.text));
+    box.append(lines);
+    root.append(box);
+  }
   const list = el('ol', 'sh-rows');
   a.entries.forEach((e, i) => {
     const row = el('li', e.mine ? 'row mine' : 'row');
@@ -81,7 +100,22 @@ export const boardSheet = (root: HTMLElement, a: BoardAsk): void => {
     top.append(el('span', s.gold ? 'row-score gold' : 'row-score', `${s.points}`));
     row.append(top);
     const says = e.round.says.trim();
-    if (says) row.append(el('p', 'row-says', `“${says}”`));
+    if (says) {
+      const line = el('p', 'row-says', `“${says}”`);
+      const report = a.onReport;
+      if (report && !e.mine && !e.sample) {
+        // a line somebody else wrote can be reported to the moderators: one small key, and it says when it is done
+        const key = el('button', 'row-rep', 'Report');
+        key.title = 'Report this line to the moderators';
+        key.addEventListener('click', () => {
+          key.textContent = 'Reported';
+          key.setAttribute('disabled', '');
+          report(e.who);
+        });
+        line.append(' ', key);
+      }
+      row.append(line);
+    }
     list.append(row);
   });
   root.append(list);

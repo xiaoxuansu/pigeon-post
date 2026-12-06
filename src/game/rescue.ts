@@ -7,7 +7,8 @@
 //   Orbit     nothing falls; the courier drifts; the tap switches on the capsule's magnet and the
 //             wheel's field swings it round with the turning ring of hatches while it draws it in
 //   Atlantis  a lantern jellyfish carries the bottle out over the sea bed; the tap makes it let go, and the
-//             bottle dives onto a file of five scallops swimming the other way: the drop must LEAD them
+//             bottle dives onto a file of five scallops swimming the other way: the drop must LEAD them; from the
+//             fifth letter a rip runs between the two, one way or the other, and carries the falling bottle along
 //   Steam     the whole scene is one machine that never stands still, and a running mailbox has its lid down; the
 //             letter falls plumb down one column of it, IN FRONT of every shut box, untouched by the tap: the tap
 //             SNAPS every lid open for one blink, and the letter goes into the box whose mouth it is crossing then
@@ -81,10 +82,9 @@ export const WORLDS: Record<WorldId, World> = {
     kick: { vx: 0, vy: 0 },
     // the pigeon throws DOWN from the diving bell, which sinks a notch with every letter: the jellyfish catches the
     // bottle and levels out over the file (vy = JELLY.k x the drop from the bell to the depth it levels at: 384
-    // for letters 1 to 4 and 6, then 386, 392, 398, 406, 412). So letters 3 and 4 fly the level path of letters
-    // 1 and 2 again, from a bell two notches lower; and late on, when the file swims fast, the drop is shorter,
-    // which keeps the lead inside one spacing of the file (see FILE_SWIM).
-    throws: [{ vx: 280, vy: 756 }, { vx: 280, vy: 728 }, { vx: 280, vy: 700 }, { vx: 280, vy: 672 }, { vx: 280, vy: 651 }, { vx: 280, vy: 616 }, { vx: 280, vy: 616 }, { vx: 280, vy: 609 }, { vx: 280, vy: 609 }, { vx: 280, vy: 602 }],
+    // for letters 1 to 4 and 6, then 390, 399, 398, 412, 412: always above the rip, see RIP). So letters 3 and 4
+    // fly the level path of letters 1 and 2 again, from a bell two notches lower.
+    throws: [{ vx: 280, vy: 756 }, { vx: 280, vy: 728 }, { vx: 280, vy: 700 }, { vx: 280, vy: 672 }, { vx: 280, vy: 665 }, { vx: 280, vy: 616 }, { vx: 280, vy: 640 }, { vx: 280, vy: 609 }, { vx: 280, vy: 630 }, { vx: 280, vy: 602 }],
     spares: [{ vx: 200, vy: 640 }, { vx: 380, vy: 640 }, { vx: 120, vy: 560 }],
     gap: [52, 38],
   },
@@ -403,31 +403,46 @@ export const BELL_PERCH = { x: 44, top: 168, sink: 8 };
 export const FILE = { x0: 72, x1: 302, gap: 46, shell: 34, deep: 16 };
 /** the depth of each scallop's lip, by identity: the file snakes over the bed at three depths (two high, two mid, one low) */
 export const FILE_Y = [452, 472, 492, 472, 452];
-/** how wide a scallop gapes for letter n */
-export const FILE_GAPE = [32, 31, 32, 31, 30, 32, 28, 27, 25, 24];
+/** how wide a scallop gapes for letter n: late on they are narrower, and narrowest when they swim slowly */
+export const FILE_GAPE = [32, 31, 32, 31, 24, 32, 23, 26, 22, 24];
 /**
- * How fast the file swims for letter n (units a second, leftward): so the drop must lead it further and further
- * through the level, from about 12 units to about 30 (measured in tools/rescue-check.mjs, section 7). The lead
- * stays under one spacing less half a gape: a drop made with a scallop right under the bottle must never land in
- * the one behind it.
+ * How fast the file swims for letter n (units a second, leftward). After the lesson THE FILE'S PACE GOES WITH THE RIP
+ * (see RIP): against the water it labours (38 to 40), with the water behind it it races (80, 92). So the lead a drop
+ * needs is no longer one number to learn: about 9 units through the lesson, 25 on the fifth letter, 14 on the
+ * breather, then about 27, 6, 27 and 0 (measured in tools/rescue-check.mjs, section 7; against the water a deep
+ * scallop needs some 14 more than a shallow one, about 33, because the bottle falls longer and rides the rip longer). No one lead lands more
+ * than about two thirds of the late letters. The lead stays under one spacing less half a gape: a drop made with a
+ * scallop right under the bottle must not land in the one behind it.
  */
-export const FILE_SWIM = [16, 22, 16, 22, 36, 30, 52, 64, 74, 84];
+export const FILE_SWIM = [16, 22, 16, 22, 38, 30, 40, 80, 38, 92];
 /**
  * Where the file stands when letter n is thrown (units along the lane); no two letters alike. Chosen by search
- * (2026-12-04) under three rules. ON THE FOUR LETTERS OF THE LESSON nothing delivers before 0.42 s and the first
- * window then opens at once and is the level's roomiest (0.33 to 0.37 s): the gold of letters 1 and 2 never
+ * (2026-12-05, scratchpad atlantis-finish/phase.mjs) under three rules. ON THE FOUR LETTERS OF THE LESSON nothing
+ * delivers before 0.41 s and the first window then opens at once and is a roomy one (0.34 to 0.39 s): the gold of letters 1 and 2 never
  * comes on and goes out inside a player's reaction time. Letters 3 and 4 stand ONE scallop further round than
  * letters 1 and 2: the same level path and the same timing, met by the next scallop, so the lesson is used again
  * although the scallop it was learned on has been fed. And ACROSS THE LEVEL the same tap step on every letter of
- * a round delivers at most 4 of 10 (tools/rescue-check.mjs, section 7): the file cannot be counted off.
+ * a round delivers at most 3 of 10 (tools/rescue-check.mjs, section 7): the file cannot be counted off.
  */
-export const FILE_PHASE = [168, 126, 122, 80, 208, 106, 8, 182, 30, 24];
+export const FILE_PHASE = [167, 172, 121, 126, 218, 198, 214, 158, 180, 186];
 /** the lantern jellyfish: it takes up the thrown bottle, levels out within about half a second and drifts toward the tower with it */
 export const JELLY = { k: 3.5, drift: 46 };
 /** let go, the bottle keeps `keep` of its speed and dives */
 export const DIVE = { keep: 0.2, k: 5, sink: 380 };
 /** the weed at the tower's foot: a bottle the jellyfish carries this far is lost in it */
 export const WEED = 280;
+/**
+ * THE RIP: a band of fast water between the jellyfish's road and the file, from the fifth letter on (never in the
+ * lesson, never on the breather). It runs one way for a whole letter (RIP_RUN: units a second, above zero toward the
+ * tower, below zero toward the bell; 0 = still water) and takes hold of a FALLING bottle only: the jellyfish swims
+ * through it. Inside the band the bottle's sideways speed is drawn to the water's at `k` a second, and it keeps what
+ * it has picked up for the rest of the fall: so a deep scallop is reached further downstream than a shallow one.
+ * With the water running toward the tower the drop must lead the file further (by 8 to 20 units); running toward
+ * the bell it carries the bottle after the file (by 14 to 36), and the lead all but vanishes although the file
+ * races. A tap in the first tenth of a second still never delivers (the file's places were searched for that too). The page paints the band's streaks at this speed and in this direction from the moment of the throw.
+ */
+export const RIP = { y0: 418, y1: 446, k: 14 };
+export const RIP_RUN = [0, 0, 0, 0, 105, 0, 135, -260, 150, -300];
 /** scallop i at step s of letter n */
 export const scallopAt = (n: number, s: number, i: number): Mouth => {
   const span = FILE.x1 - FILE.x0;
@@ -443,9 +458,10 @@ const ATLANTIS: Field = {
     m.vx *= DIVE.keep;
     m.vy *= DIVE.keep;
   },
-  move: (_n, m) => {
-    const k = m.tapped ? DIVE.k : JELLY.k;
-    m.vx += k * ((m.tapped ? 0 : JELLY.drift) - m.vx) * STEP;
+  move: (n, m) => {
+    const rip = m.tapped && m.y >= RIP.y0 && m.y < RIP.y1 ? (RIP_RUN[n] ?? 0) : 0;
+    const k = rip !== 0 ? RIP.k : m.tapped ? DIVE.k : JELLY.k;
+    m.vx += k * ((m.tapped ? rip : JELLY.drift) - m.vx) * STEP;
     m.vy += k * ((m.tapped ? DIVE.sink : 0) - m.vy) * STEP;
     m.x += m.vx * STEP;
     m.y += m.vy * STEP;

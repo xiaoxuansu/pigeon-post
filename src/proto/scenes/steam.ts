@@ -9,6 +9,8 @@ import { text7 } from '../art/font7';
 import { ARM, BELT_LOW, BELT_UP, BOX, COBBLES, GRATE, HOLES, PISTON, TRAIN, boxAt } from '../../game/rescue';
 import { VH, VW } from './types';
 import type { Scene } from './types';
+import { wakerOf } from './wake';
+import { wake } from './steamWake';
 import { H, bake, disc, put, seg } from './moonKit';
 import type { Sprite } from './moonKit';
 import { BED, BIG_GEAR, CYL, DECK, FURNACE, LAMPS, ROLLERS, VENTS, bedOf, paintFront, paintHall } from './steamBack';
@@ -593,9 +595,15 @@ export const paintStill = (c: Ctx, t: number) => {
   paintMachine(c, { boxes, gape: boxAt(0, 0, 0).gape, spin: 0, beat: 0.3, snap: 9, hurry: false, t });
   paintTrain(c, (TRAIN.x[0] ?? 96) - 8, DECK - RAIL, 0.2);
 };
+const waker = wakerOf(wake);
 export const scene: Scene = {
   id: 'steam',
-  back: (c) => put(c, (hall ??= bake(VW, VH, paintHall)), 0, 0),
+  // THE LIVING POSTCARD: what the day's shared letters add (./steamWake.ts); at level 0 the hall as it is
+  back: (c, t, community) => {
+    hall ??= bake(VW, VH, paintHall);
+    waker.back(c, hall.cv, community, t);
+    waker.live(c, community, t);
+  },
   // (the five mailboxes move: the page hands them to paintMachine with the rules' own numbers)
   hole: () => undefined,
   front: (c) => put(c, (front ??= bake(VW, FRONT_H, paintFront)), 0, VH - FRONT_H),

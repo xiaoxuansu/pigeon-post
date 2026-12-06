@@ -48,6 +48,16 @@ button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px }
 #r-sheet .row-who { font-weight: 700; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 #r-sheet .row-score { font-weight: 700; font-size: 16px; min-width: 42px; text-align: right }
 #r-sheet .row-says { margin: 1px 0 0 25px; font-size: 13px; font-style: italic; overflow-wrap: anywhere }
+/* a line somebody else wrote can be reported: a small key at its end */
+#r-sheet .row-rep { height: 20px; font-size: 10px; font-style: normal; padding: 0 6px; border-radius: 4px; background: transparent; color: #6a5c48; vertical-align: middle }
+#r-sheet .row-rep[disabled] { opacity: 0.6; border-style: dashed }
+/* THE LIVING POSTCARD above the board: the day's chronicle */
+#r-sheet .sh-post { border: 1px solid #a8987a; border-left: 4px solid #2f5f9a; background: #fbf4e2; border-radius: 4px; padding: 6px 8px; margin: 0 0 8px }
+#r-sheet .sh-post p { margin: 0 }
+#r-sheet .sh-post-head { font-weight: 700; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: #2f5f9a }
+#r-sheet .sh-post-title { font-weight: 700; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #6a5c48; margin-top: 5px !important }
+#r-sheet .sh-post-rows { margin: 2px 0 0; padding: 0 0 0 22px; font-size: 13px; color: #8a7c66 }
+#r-sheet .sh-post-rows li.done { color: #2b2030; font-weight: 700 }
 #r-sheet .chip { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; border: 1px solid #6a5c48; color: #6a5c48; border-radius: 4px; padding: 0 5px }
 #r-sheet .chip { flex: none }
 #r-sheet .chip.you { border-color: #c8371b; color: #c8371b }
@@ -65,6 +75,7 @@ button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px }
 #r-sheet input { display: block; width: 100%; min-width: 0; height: 36px; font: 16px var(--mono); padding: 0 8px; border: 1px solid #a8987a; border-radius: 8px; background: #fffaf0; color: #2b2030; user-select: text; -webkit-user-select: text }
 #r-sheet .sh-btn.wide { width: 100%; margin-top: 10px; background: #c8371b; color: #fff3c4; border-color: #8f2414 }
 #r-sheet .sh-pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #fffaf0; border: 1px solid #d9ccae; border-radius: 6px; padding: 9px; margin: 0; font: 14px/1.5 system-ui, sans-serif; user-select: text; -webkit-user-select: text }
-.maps { display: flex; gap: 4px; width: 100%; max-width: 360px; padding: 0 4px; flex: none; position: relative }
-.maps button { flex: 1; height: 30px; padding: 0 4px; font: 600 11px ui-monospace, Menlo, monospace; letter-spacing: 0.03em; text-transform: uppercase; color: #cfd3da; background: #1c2026; border: 1px solid #313842; border-radius: 7px; cursor: pointer }
+.maps { display: flex; gap: 3px; width: 100%; max-width: 360px; padding: 0 4px; flex: none; position: relative }
+/* seven buttons in 360: each as wide as its word needs, and free to shrink */
+.maps button { flex: 1 1 auto; min-width: 0; height: 30px; padding: 0 2px; font: 600 10px ui-monospace, Menlo, monospace; letter-spacing: 0; text-transform: uppercase; color: #cfd3da; background: #1c2026; border: 1px solid #313842; border-radius: 7px; cursor: pointer }
 .maps button.sel { background: #c8371b; border-color: #f2c14e; color: #ffe2a8 }

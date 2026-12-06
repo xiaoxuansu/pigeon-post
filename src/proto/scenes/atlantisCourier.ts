@@ -141,13 +141,17 @@ const sleeve = (p: Brush, x: number, y: number) => {
   p.b(x - 3, y + 3, 6, 0.5, K.greenDeep);
 };
 
-const letter = (p: Brush, x: number, y: number) => {
-  p.b(x - 5.5, y - 4, 11, 8, K.ink);
-  p.b(x - 5, y - 3.5, 10, 7, K.paper);
-  p.s(x - 5, y - 3.5, x, y + 0.5, 0.5, '#cdbd96');
-  p.s(x + 5, y - 3.5, x, y + 0.5, 0.5, '#cdbd96');
-  p.b(x - 1.5, y - 0.5, 3, 2.5, K.seal);
-  p.b(x - 1, y, 1, 1, '#f08a6a');
+/** The mail of this place: a small glass bottle, corked, the rolled letter and its red seal inside (as on the locked pose sheet). (x, y) is its middle. */
+const bottle = (p: Brush, x: number, y: number) => {
+  p.b(x - 2, y - 9, 4, 4, K.ink);
+  p.b(x - 4, y - 5.5, 8, 12, K.ink);
+  p.b(x - 1.5, y - 8.5, 3, 2, '#a9713f');
+  p.b(x - 1.5, y - 6.5, 3, 1.5, '#c9f2ee');
+  p.b(x - 3.5, y - 5, 7, 11, '#bfeee6');
+  p.b(x - 3.5, y - 5, 1.5, 11, '#effffb');
+  p.b(x + 2, y - 5, 1.5, 11, '#8fd0cc');
+  p.b(x - 1, y - 3.5, 3, 8, K.paper);
+  p.b(x - 1, y - 0.5, 3, 2, K.seal);
 };
 
 const figure = (p: Brush, pose: Pose, frame: number) => {
@@ -342,8 +346,8 @@ const figure = (p: Brush, pose: Pose, frame: number) => {
   } else if (pose === 'windup') {
     fan(p, L - 8, -23, L - 21, -40, 5, 0.2);
     sleeve(p, L - 7, -22.5);
-    // the letter held high behind him
-    letter(p, L - 25, -45);
+    // the bottle held high behind him (well inside the stage: he stands close to its left edge)
+    bottle(p, L - 20, -46);
   } else if (pose === 'release') {
     fan(p, L + 6, -19.5, L + 28, -21, 5, 0.17);
     sleeve(p, L + 5.5, -20.5);

@@ -1,0 +1,263 @@
+{
+ "paint": {
+  "built": [
+   {
+    "what": "Finished the half-done painting of Beat City rather than starting over",
+    "proof": "The first painter's four files and page wiring were kept: /Users/xiaoxuansu/second-guess/src/proto/scenes/beat.ts, beatBack.ts, beatKit.ts, beatCourier.ts and the section 'BEAT CITY: the painted table' in /Users/xiaoxuansu/second-guess/src/proto/rescue.ts. Their notes showed two repair rounds done and the checks, final play, timing and STATUS still to do. I did those and added two more repair rounds."
+   },
+   {
+    "what": "Every piece is painted from the rules' own numbers",
+    "proof": "The page hands paintTable the instrument lips from instrumentAt, the cut from mixNow, the pad from padUnder, the flip and the letter's step count each frame; bumpers and boards are read from BUMPERS, BOARDS and PADS in the scene. Four scripted rounds (two at each size) all ended 'referee agrees true' with no page errors. src/game/rescue.ts and tools/rescue-check.mjs are untouched."
+   },
+   {
+    "what": "Instrument states and the sleeve's pad read at 360 px",
+    "proof": "Open: a bright bar in the instrument's colour on its lip, as wide as the mouth. Blink: bar and body flicker. Cut: body sunk dark with one red lamp. Full: body dimmed, cream sleeve in the mouth, its part playing. The pad under the sleeve is bright with a white frame; the others stay dull. Seen in shots/round2-cut-dark-on-pad-360.png, round1-cut-blink-360.png, round1-on-pad-360.png."
+   },
+   {
+    "what": "Life runs on the letter's step count",
+    "proof": "Cones kick on the beat and jump out when bumped, ring lamps swap each half beat, the record turns once in two beats, the cymbal shakes, drum skins dip, boombox meters dance, the sign and street lamps glow on the beat, boards kick up with a fan of marks. The skater keeps the beat in his feet and board. Only the blink flicker uses the wall clock."
+   },
+   {
+    "what": "Repair round 3 (mine)",
+    "proof": "FLIP! now stands at the middle of the table's foot instead of over the kick drum; beat bar lamps are larger and brighter, with a white rim on the current one; speaker cones are darker at rest so a bump shows. Seen in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/r3/sheetA.png and sheetB.png."
+   },
+   {
+    "what": "Repair round 4 (mine)",
+    "proof": "The 'NO FLIP / DOWN THE DRAIN' words were moved right, off the kick drum's light (centre x 196, seen in shots/side-final.png, where the D still touches the light). I then nudged it to 202; that last 6-unit nudge was type-checked and built but not re-shot."
+   },
+   {
+    "what": "Cover, result card and stamp use the painted scene",
+    "proof": "The cover is the live painted table with each row of words on its own plate over the wall, no target covered (shots/cover-360.png). painterOf('beat') paints paintStill for the stamp on the result card (shots/round2-card-360.png). The MAPS album lists Beat City as a trial row, exactly as Steam City's is (shots/album-beat-picked-360.png)."
+   },
+   {
+    "what": "Two full rounds by real touch at each size",
+    "proof": "390x700 and 360x640, headless Chrome on port 9531 with --mute-audio, killed afterwards. Round 1: 10 of 10, 6 perfect, 7400 points. Round 2: 3 of 10, with NO FLIP, TOO EARLY, TOO LATE, THE MIX CUT IT and IT HAD LEFT THE BOARD."
+   },
+   {
+    "what": "Frame time measured beside Steam City",
+    "proof": "Same session, whole requestAnimationFrame callback, mean over a round or two: Beat 0.575 ms (390x700), 0.654 ms (360x640), and 0.738 ms in an earlier run; Steam 0.843 ms; Moon 0.617 ms. The numbers are noisy (Moon measured 0.38 in earlier sessions), so read them only as: Beat is not slower than Steam."
+   },
+   {
+    "what": "STATUS.md updated",
+    "proof": "New section '2026-12-05 (afternoon) — Beat City painted' at the end of /Users/xiaoxuansu/second-guess/STATUS.md. Working notes: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/NOTES.md."
+   }
+  ],
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/side-final.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/cover-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/cover-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/round2-drop-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/round2-drop-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/round2-bump-l4-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/round2-bump-l4-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/round1-on-pad-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/round1-on-pad-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/round1-flip-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/round1-flip-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/round1-delivery-3-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/round1-delivery-3-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/round1-cut-blink-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/round2-cut-dark-on-pad-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/round2-cut-dark-on-pad-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/round2-loss-NO-FLIP-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/round2-loss-NO-FLIP-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/round2-loss-THE-MIX-CUT-IT-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/round1-card-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/round2-card-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/album-beat-picked-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/shots/side-r2.png"
+  ],
+  "differsFromReference": [
+   "The table is a great record lying on grey paving blocks; the reference has a rounded dark table with a pale concrete kerb and a side channel down the left.",
+   "The drum pad is seen flat from the front; the reference's is tilted.",
+   "Every instrument has a light bar on its lip, exactly as wide as the rules' mouth (the kick drum's stands upright at its right edge); the reference shows neon slots at only three of them, set apart from the instruments.",
+   "Each board carries four coloured pads and a hinge, and its cream bat is joined to the deck tip; the reference has plain boards with separate bats.",
+   "Added and not in the reference: a neon sign of three invented glyphs on the wall, a fire-escape window, a grate over the drain, and the beat bar as 8 lamps in a dark bed (the reference has a loose row of about 9 bright dots).",
+   "The skater is smaller than the reference's and dressed differently: purple and orange cap, teal and orange top, satchel, no headphones. In dismay he pulls his hood over his head.",
+   "The speakers' cones are greyer and their light rings sparser (16 lamps) than the reference's fine dotted rings.",
+   "The half-pipe is thinner and darker, with a railed coping; the reference's is a chunky pale ramp.",
+   "Street lamp halos are dithered discs, not warm light pooling on the paving; the scene is a little more evenly lit than the reference.",
+   "The graffiti is a different invented design, and darker.",
+   "No loose record sleeve lies on the great record (the flying sleeve is the only one).",
+   "The kick drum's shell shows less purple and it sits closer to the left board.",
+   "The MAPS album has no stamp mount for Beat City (it is a trial row, as Steam City's is); the stamp appears only on the result card."
+  ],
+  "skipped": [
+   "The final 6-unit nudge of the drain loss words (x 196 to 202) was not re-shot or replayed; types, lint and build passed after it, but rescue-check and the unit tests were last run just before it.",
+   "Loss words other than the drain's can still lie over an instrument for about a second (for example 'THE MIX CUT IT / ITS LIGHT WAS OUT' crosses the boombox and cymbal). They are placed at the loss, as in the grey box; I left that.",
+   "'PERFECT! +750' and 'IN!' pop over the instrument just delivered to, and can overlap the skater; unchanged house behaviour.",
+   "On the cover, 'FLIP HERE' sits over the lower edge of the kick drum.",
+   "Frame time was measured but not tuned; the numbers were noisy across runs (Beat 0.58 to 0.74 ms).",
+   "There is no 'round1-drop' shot (the driver takes the drop in whichever round catches it first; it is round2-drop at both sizes), and no BETWEEN-PADS loss shot in the final run (that letter came out as 'IT HAD LEFT THE BOARD' this time).",
+   "Beat City is not on the specimen page src/proto/scenes/preview.ts; the first painter's scratch specimen is at /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-paint/spec.ts.",
+   "No critic has seen the painting and nobody has played it by hand.",
+   "The first painter's Chrome profile folders (chrome, chrome-spec) and try1 shots are still in the scratch directory; I did not create them, so I did not delete them."
+  ],
+  "checks": "Beat City is painted and wired, and every check passed; the only thing not re-verified is a last 6-unit text nudge (details below).\n\n- **Rules check:** `node tools/run-ts.mjs tools/rescue-check.mjs` ends \"all fair; ladder holds; referee agrees\". It was run after round 4, before the nudge.\n- **Types:** `npm run test:types` passes, re-run after the nudge.\n- **Lint:** `npm run lint` gives 0 errors and 20 warnings, the same count as before; eslint on `src/proto/scenes/beat*.ts` printed nothing.\n- **Unit tests:** `npm run test:unit` gives 46 pass, 0 fail, run before the nudge.\n- **Build:** `npm run build` says \"Build complete\", re-run after the nudge.\n- **Standalone page:** built with `node tools/build-rescue.mjs .../beat-paint/rescue.html --maps`.\n- **Play:** two full Beat City rounds at 390x700 and two at 360x640 by real touch over CDP (port 9531, `--mute-audio`, own user-data-dir, killed afterwards). Results were 10 of 10 (7400 points, 6 perfect) and 3 of 10 at each size, \"referee agrees true\" every time, no page errors. One Steam round and one Moon round were played for timing; both 10 of 10 and the referee agreed.\n- **Frame time:** Beat 0.575 ms at 390x700 and 0.654 ms at 360x640 (0.738 ms in an earlier run), Steam 0.843 ms, Moon 0.617 ms, all in the same noisy session.\n\nNothing was committed or pushed, no devvit command was run, and `.env.local` was not read. I did not edit `src/game/rescue.ts`, `tools/rescue-check.mjs`, or the other maps' scenes and page sections. Two of my page edits sit outside the Beat section but act only when the world is 'beat': the tap word's x in the shared tap function, and the drain loss words' x in `beatLoss`. Another Chrome on port 9421 was running before I started; I left it alone."
+ },
+ "verdict": {
+  "score": 6.5,
+  "blockers": [],
+  "repairs": [
+   {
+    "what": "Move the loss words off the instrument they talk about. 'THE MIX CUT IT / ITS LIGHT WAS OUT' sits right on the cut cymbal and on its red ring, so the player cannot see the very thing the words explain. 'TOO LATE / PAST THE LAST PAD' sits on the left speaker and the record. Put loss words in a fixed band that keeps clear of all five instruments and the red ring, for example the dark street between the half-pipe ledge and the top of the record, or just above the boards.",
+    "where": "src/proto/rescue.ts, Beat City section, where the loss and why words are placed (shots s390/round2-loss-THE-MIX-CUT-IT-390.png, round2-cut-blink-390.png)",
+    "why": "This is the same fault the Steam critic flagged (text panels over targets). The mix cut is the hardest rule to learn, and its explanation hides its own proof."
+   },
+   {
+    "what": "Redraw the kick drum's mouth. Now it is a thin vertical orange stick standing beside the drum. Put the open light on the drum itself: a bright orange ring on the beater head, or a wide lit port the size of the mouth. Keep the dark-port-plus-sleeve look for full, as it is now.",
+    "where": "src/proto/scenes/beat.ts (kick drum open, full and cut states)",
+    "why": "The open kick drum reads as a post or a lamp pole, not as a target. This repeats the 'open target drawn as a thin stick' fault from Steam. At 360 px it is the hardest of the five to read."
+   },
+   {
+    "what": "Make cut look different from full at a glance. Now both show a dark bar under the instrument, and the only difference is a cream sleeve (full) or a 2 px red lamp (cut). For cut, light the whole bar dull red, or draw a red slash or two red lamps the full height of the bar, and drop the body's colour to grey. For full, keep the cream sleeve.",
+    "where": "src/proto/scenes/beat.ts (instrument states: cut vs full)",
+    "why": "In round2-cut-dark-390.png the cut cymbal reads as 'dim'. Next to the full boombox it could equally be full. The player has to know at once that the DJ took this light."
+   },
+   {
+    "what": "Let the lit pad show outside the sleeve. When the sleeve is on a pad, light the whole pad in its instrument's colour with a bright edge 2 to 3 px wider than the sleeve and its white ring on every side, or draw a short glow strip along the board on both sides of the sleeve.",
+    "where": "src/proto/scenes/beat.ts (board pads, padUnder state)",
+    "why": "Now the white sleeve and its white ring cover the pad almost completely (round1-on-pad-390.png, s360 on-pad). You cannot see which colour, and so which instrument, the sleeve is over. That colour is the whole decision of the tap."
+   },
+   {
+    "what": "Replace the neon sign in made-up glyphs (top left of the wall) and the two glyph stickers on the half-pipe with pictures: a neon music note or record and a lightning bolt, and stickers of a star or a note.",
+    "where": "src/proto/scenes/beatBack.ts (neon sign, ramp stickers)",
+    "why": "At phone size they read as garbled or broken text, like a font bug, not as decoration. Elsewhere the house shows lettering only in font7 Latin capitals."
+   },
+   {
+    "what": "Fade out the last letter's TAP ring and its trail line as soon as the new sleeve leaves the half-pipe, or draw them at 30% strength under the boards and pads.",
+    "where": "src/proto/rescue.ts, Beat City: the trail and TAP marker carried over from the last letter",
+    "why": "In round1-cut-dark-on-pad-390.png, letter 7's sleeve rolls along the left board while the old 'TAP' ring sits on the pad next to it, with a line to the boombox. That reads like advice for this letter, which breaks the rule that nothing may predict, and it clutters the board right where the sleeve must be read."
+   },
+   {
+    "what": "Redraw the courier's wings in the cheer and wave poses as tapered feather shapes with two or three feather tips, like his riding pose. Now they are grey blocky slabs with finger pixels.",
+    "where": "src/proto/scenes/beatCourier.ts (cheer/wave rig)",
+    "why": "Seen at 2x (g.png, round1-dance), the raised wings are the one unfinished-looking part of an otherwise good skater. The Steam critic found the same fault in the dismay wings."
+   },
+   {
+    "what": "Replace the dithered checker halos around the two street lamps, and the checker shadow plates under the boombox, cymbal, snare and pad, with one or two flat tone discs or plates. This is how Steam City paints its lamp glow.",
+    "where": "src/proto/scenes/beatBack.ts (lamp halos), src/proto/scenes/beat.ts (shadow plates under instruments)",
+    "why": "At 390 and 360 px the checkers read as the transparency grid of an image editor, an unfinished look. The reference's lamps cast smooth warm pools."
+   },
+   {
+    "what": "Give the table its edge as in the reference: a pale kerb line running round the table's dark rim, with the area outside it one flat tone darker. Pull the kick drum fully inside the kerb.",
+    "where": "src/proto/scenes/beatBack.ts (table and paving)",
+    "why": "Now the big record sits straight on the grey paving, which is lit the same as the table. The playfield has no clear border, and the whole picture is one even blue-grey. The reference reads as a bowl, with a darker street around it."
+   },
+   {
+    "what": "Fix the result card's summary for Beat City. After a round lost to NO FLIP, TOO EARLY, TOO LATE and THE MIX CUT IT, the card said '3 LETTERS HIT THE RIM OF AN INSTRUMENT'. Summarise the losses that actually happened.",
+    "where": "src/proto/rescue.ts, result card's loss summary for world 'beat'",
+    "why": "It misleads: the card tells the player the wrong lesson about what went wrong."
+   }
+  ],
+  "good": [
+   "I built it and played it myself. The standalone page is /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-critic/rescue.html, built with --maps. I played it by real touch over CDP on port 9532 with --mute-audio and my own profile, and killed Chrome afterwards. At 390x700 and 360x640: a good-thumb round scored 10 of 10, and a mixed round scored 3 of 10 and produced NO FLIP, TOO EARLY, TOO LATE and THE MIX CUT IT. The referee agreed every time, with no page errors. Frame time 0.65 to 0.69 ms.",
+   "Screenshots are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-critic/s390 and .../beat-critic/s360. They include cover, drop, bump, on-pad, flip, delivery, cut-blink, cut-dark, loss, card, Steam City and Chang'an. Contact sheets are a.png to h.png and burst.png in .../beat-critic.",
+   "Likeness to scene_beat.png is strong. These are all where the reference has them: night brick wall with a fire escape, a ladder and hanging cables; a graffiti mural top right; the moon; the half-pipe top left with the skater; the boombox at the top centre; the cymbal on a stand at the right; the snare and drum pad down the right side; the kick drum at lower left; the three ringed speaker bumpers; the record turning at the centre over a great record; two skateboard flippers with the drain between; lamps at both sides; cassettes and records along the foot; a row of coloured beat lamps. Palette and composition match.",
+   "House style holds beside Steam City and Chang'an: the same flat pixel-art drawing, the same font7 header slip and lesson gold, and similar courier scale.",
+   "Open targets read well on the boombox, cymbal, snare and drum pad: each has a wide, bright bar in its own colour. Full reads well: the bar goes dark with a cream sleeve in it, and a filled drum pad lights green cells.",
+   "There is life in it: speaker cones flash white on a bump, the boombox equaliser bars and the beat-bar lamps move, the centre record turns, and FLIP! stands on the foot of the table.",
+   "The courier is right for the present day and original: a pigeon in a two-tone cap, a teal and orange top, a satchel and white sneakers, riding a pink board back and forth on the half-pipe. One foot lifts to push and the board tilts, so the beat is in his feet and board, not his head. He pulls up an orange hood on a loss and jumps clear of the board on a delivery. He resembles no known character.",
+   "No real brand, logo or artist anywhere. The graffiti is abstract shapes, and the boombox and cassettes are unbranded.",
+   "The flying sleeve always reads: a cream square with a record mark and a white ring, and it stays clear of the header slip."
+  ]
+ },
+ "repair": {
+  "built": [
+   {
+    "what": "1. Loss words moved off the instruments",
+    "proof": "Every Beat City loss word (beatLoss, and the spent-flip word in the tap function) now stands still in one band at y 250 (LOSS_WORDS in /Users/xiaoxuansu/second-guess/src/proto/rescue.ts), between the half-pipe ledge and the top of the record. 'THE MIX CUT IT / ITS LIGHT WAS OUT' no longer covers the cut cymbal or its red ring: shots/round2-loss-THE-MIX-CUT-IT-390.png, round2-loss-TOO-LATE-390.png, round2-loss-NO-FLIP-390.png. A new field word.rise (18 everywhere else, 0 for these) keeps the words from drifting up."
+   },
+   {
+    "what": "2. Kick drum's mouth redrawn",
+    "proof": "The thin orange stick is gone. The open light is an orange ring on the drum head, as tall as the mouth (54 units), with the port glowing; a full kick has the cream sleeve in its port. /Users/xiaoxuansu/second-guess/src/proto/scenes/beat.ts (kick, socket, lodged, paintInstrument). The page's white 'still takes mail' frame now goes round the whole head. Seen in shots/round2-drop-390.png and round1-banner-390.png (full)."
+   },
+   {
+    "what": "3. Cut reads apart from full",
+    "proof": "Cut: the whole light is dull red with dark bars and the body goes grey (new tone 'cut', greyOf); the kick gets a red ring and a red slash on its port. Full keeps the dark socket and cream sleeve. The dark half of a blink is an empty socket. Seen in shots/round2-cut-dark-on-pad-390.png (grey snare, red bar) beside the full boombox."
+   },
+   {
+    "what": "4. Lit pad shows outside the sleeve",
+    "proof": "The pad under the sleeve is a plate of its instrument's colour with a white frame, 4 units larger than the sleeve's ring on every side (LIT_PAD = 17 in beat.ts). Seen in shots/round1-on-pad-390.png (cyan) and round2-cut-dark-on-pad-390.png (pink). It is still lit only while the sleeve is on it."
+   },
+   {
+    "what": "5. Glyphs replaced with pictures",
+    "proof": "The neon sign shows a pair of notes, a record and a lightning bolt; the half-pipe stickers are a star, notes and a small record. The invented glyph table is removed from /Users/xiaoxuansu/second-guess/src/proto/scenes/beatKit.ts (now PICTURES / picture)."
+   },
+   {
+    "what": "6. Old TAP ring and path fade out",
+    "proof": "In drawTrace, for Beat City only, the last sleeve's path and TAP ring fade over 0.2 s once the next sleeve is thrown. In shots/round1-cut-dark-on-pad-390.png and round1-on-pad-l6-390.png the sleeve is on a board with no leftover ring or line."
+   },
+   {
+    "what": "7. Cheer and wave wings redrawn",
+    "proof": "New 'raised' wing in /Users/xiaoxuansu/second-guess/src/proto/scenes/beatCourier.ts: one tapered shape ending in three pointed blade feathers, used for both cheer wings and the release wing. Specimen at 2x: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/spec/r7_c.png; in play: shots/round1-dance-390.png."
+   },
+   {
+    "what": "8. Checkers replaced with flat tones",
+    "proof": "Lamp pools are two flat warm discs; the glow under each lit instrument is two flat tones (a disc for the kick). I also flattened the other checkers in the scene: the half-pipe's shadow, the light behind the boombox, the record's sheen edge and the table's pool of light. No dith or glow call is left in beat.ts or beatBack.ts."
+   },
+   {
+    "what": "9. Table given its kerb",
+    "proof": "A 12-unit strip of paving runs down each side with a pale edge line that continues down the funnel to the drain (KERB in /Users/xiaoxuansu/second-guess/src/proto/scenes/beatBack.ts). The floor inside is darker, the great record is narrower (rx 164, was 177) and darker, and the kick drum stands wholly inside the kerb. Compare shots/sheet-390.png with the reference at its left."
+   },
+   {
+    "what": "10. Result card sums up the real losses",
+    "proof": "New beatCard in the page builds Beat City's title and line from the loss words as they were told. The mixed round's card now reads 'LOST: 3 CUT BY THE MIX, 2 FLIPPED TOO LATE, 1 NOT FLIPPED, 1 FLIPPED TOO EARLY.' (shots/round2-card-390.png). The title follows the commonest loss, but this card showed FIRST DAY ON THE JOB, the house's first-round override."
+   },
+   {
+    "what": "Final play and sheet",
+    "proof": "Two scripted rounds by real touch at 390x700 (headless Chrome, --mute-audio, port 9533, own profile, killed afterwards): 10 of 10 (7400 points, 6 perfect) and 3 of 10 with NO FLIP, TOO EARLY, TOO LATE and THE MIX CUT IT. Referee agreed both times, no page errors, 0.639 ms a frame. 39 shots plus /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/shots/sheet-390.png (reference, then drop, on-pad, cut, loss, card)."
+   },
+   {
+    "what": "STATUS.md updated",
+    "proof": "New section '2026-12-05 (evening) — Beat City: the critic's ten repairs' at the end of /Users/xiaoxuansu/second-guess/STATUS.md. Working notes: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/NOTES.md."
+   }
+  ],
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/shots/sheet-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/shots/cover-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/shots/round2-drop-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/shots/round1-on-pad-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/shots/round1-on-pad-l6-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/shots/round1-cut-blink-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/shots/round1-cut-dark-on-pad-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/shots/round2-cut-dark-on-pad-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/shots/round2-loss-THE-MIX-CUT-IT-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/shots/round2-loss-TOO-LATE-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/shots/round2-loss-TOO-EARLY-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/shots/round2-loss-NO-FLIP-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/shots/round1-flip-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/shots/round1-dance-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/shots/round1-banner-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/shots/round1-card-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/shots/round2-card-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/spec/r23.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/spec/r4.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/spec/r7_c.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/beat-repair/spec/r9.png"
+  ],
+  "differsFromReference": [
+   "The kerb is a narrow 12-unit strip down each side with a pale edge line; the reference's kerbs are about 32 units wide, and its right one is notched. The drum pad touches the right kerb.",
+   "The kick drum's head faces the viewer with an orange ring of light on it; the reference's kick has a plain cream head and no light.",
+   "Every instrument still has a light on its lip as wide as the rules' mouth; the reference shows neon slots at only three.",
+   "A cut instrument turns grey with a red barred light; the reference shows no cut state.",
+   "The pad under the sleeve is a large bright coloured plate; the reference's boards are plain.",
+   "The neon sign (notes, record, bolt) and the star and note stickers are additions not in the reference.",
+   "Lamp pools are two flat warm discs, not the reference's soft glow.",
+   "Unchanged from the builder's list: the drum pad is seen flat, not tilted; boards carry four coloured pads with the bat joined to the deck; the skater is smaller and dressed differently (no headphones showing); the beat bar is 8 lamps in a dark bed; the graffiti is a different design; no loose sleeve lies on the record; a grate covers the drain."
+  ],
+  "skipped": [
+   "Not played at 360x640 after the repairs; the task asked for 390x700 only. The specimen shots (spec/*.png) are at the native 360x640 picture, but not in play.",
+   "Screenshots were not retaken one repair at a time in play. Repairs 2, 3, 4, 7 and 9 were each checked on a static specimen page (spec/r23, r4, r7_c, r9); repair 5 can be seen in r9 and repair 8 was checked only in play; repairs 1, 6 and 10 were checked in a first full play (try1/) and again in the final play (shots/).",
+   "The shared card text in /Users/xiaoxuansu/second-guess/src/game/rescueCommunity.ts (cardOf, world 'beat') still has the old wording ('hit the rim of an instrument', 'the loose record'). The page overrides it only for a round just played there; a card built from the outcome alone would still show the old line. I left it because the critic pointed at the page and the outcome alone cannot tell a mix cut from a rim.",
+   "The card's new title (for example 'Cut from the Mix') was not seen on screen: both scripted cards showed the first-round override FIRST DAY ON THE JOB or the 10-of-10 title.",
+   "Cut and blink on the kick drum were seen only on the specimen page (spec/r23.png), not in play.",
+   "The dismay pose's wings were left as they were; the critic named only cheer and wave.",
+   "'FLIP HERE' on the cover still sits over the lower edge of the kick drum, and 'IN! / PERFECT!' still pops over the instrument just delivered to; neither was in the critic's list.",
+   "Two of my page edits sit outside the Beat section but act only for world 'beat' or leave other maps as they were: the spent-flip word in the shared tap function, and drawTrace's fade. The word object gained a 'rise' field, 18 by default.",
+   "The first try's shots (try1/) and my Chrome profile folder remain in the scratch directory.",
+   "Nobody has played it by hand and no critic has seen the repaired picture."
+  ],
+  "checks": "All ten repairs are done and every check passed after the last edit.\n\n- **Rules check:** `node tools/run-ts.mjs tools/rescue-check.mjs` ends \"all fair; ladder holds; referee agrees\".\n- **Types:** `npm run test:types` passes.\n- **Lint:** `npm run lint` gives 0 errors and 20 warnings, the same count as before; eslint on `src/proto/scenes/beat*.ts` printed nothing.\n- **Unit tests:** `npm run test:unit` gives 56 tests, 56 pass.\n- **Build:** `npm run build` says \"Build complete\".\n- **Play:** two full Beat City rounds at 390x700 by real touch over CDP (port 9533, `--mute-audio`, own user-data-dir, killed afterwards) on a standalone page built with `node tools/build-rescue.mjs .../beat-repair/rescue.html --maps`. Results were 10 of 10 (7400 points, 6 perfect) and 3 of 10, \"referee agrees true\" both times, no page errors, 0.639 ms a frame.\n\nNothing was committed or pushed, no devvit command was run, and `.env.local` was not read. I did not edit `src/game/rescue.ts`, `tools/rescue-check.mjs`, or the other maps' scenes."
+ }
+}

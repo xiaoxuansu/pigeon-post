@@ -30,6 +30,12 @@ const deps: Deps = {
     if (!isPost(parentId) && !isComment(parentId)) throw new Error('not a post or a comment id');
     await reddit.submitComment({ id: parentId, text, runAs: 'USER' });
   },
+  // the app rewrites its own pinned comment (the question, then the day's chronicle)
+  editComment: async (commentId, text) => {
+    if (!isComment(commentId)) throw new Error('not a comment id');
+    const comment = await reddit.getCommentById(commentId);
+    await comment.edit({ text });
+  },
   // by the app's account, in the subreddit the post is in: needs the app to hold flair rights there
   flairAs: async (username, text) => {
     const subredditName = context.subredditName;

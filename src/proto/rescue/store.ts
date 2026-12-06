@@ -13,12 +13,15 @@ import type { WorldId } from '../../game/rescue';
 import { DAY_MS, RULES, SAYS_MAX, START, dayOf, pack, rank, replay, seedOf, unpack, worldOfDay } from '../../game/rescueRecord';
 import type { DayRound, Replayed } from '../../game/rescueRecord';
 import { THUMBS, playSample } from '../../game/rescueSamples';
-import { LOST_MAPS, LOST_MOST, LOST_OFFICE, LOST_TRIES, NO_LOST, lostOf, lostThrow, officeOf, questionOf, saveFlight } from '../../game/rescueCommunity';
-import type { LostOffer, LostWire, Office, Question, RescueWire, Stranger } from '../../game/rescueCommunity';
+import { FLOCK_NAMES, LADDER_NOW, LEVEL_MOST, LOST_MAPS, LOST_MOST, LOST_OFFICE, LOST_TRIES, NO_LOST, crossedBy, levelGoal, lostOf, lostThrow, officeOf, questionOf, saveFlight } from '../../game/rescueCommunity';
+import type { LostOffer, LostWire, Milestone, Office, Question, RescueWire, Stranger } from '../../game/rescueCommunity';
 
 export type { LostOffer, LostWire, Office, Question, RescueWire, Stranger } from '../../game/rescueCommunity';
-/** the post office after a round: `gained` is what this round added to the day's letters (0 for practice that was not a new best) */
-export type OfficeAfter = Office & { gained: number };
+/**
+ * the post office after a round: `gained` is what this round added to the day's letters (0 for practice that was not a
+ * new best), `crossed` the community levels (1 to 5) that this very addition crossed, as the server's counter decided it
+ */
+export type OfficeAfter = Office & { gained: number; crossed: number[] };
 /** the week so far (Monday to Sunday, UTC): the same guarded letters as the day's post office, and the people who brought them */
 export type Week = { letters: number; couriers: number };
 
@@ -34,6 +37,8 @@ export type Today = {
   name?: string;
   /** on Reddit: the day of the post the page was opened in, when that is an earlier day than `day` (an archive post) */
   postDay?: number;
+  /** on Reddit: the page is in THE EVERGREEN POST, the one post that always plays today */
+  evergreen?: boolean;
   /** on Reddit: what everyone has done on `day` so far, for showing other people on the cover */
   crowd?: Presence;
   /** on Reddit: the best line written on a letter yesterday, with its writer, or null */
@@ -114,6 +119,13 @@ export type Store = {
   rescue?: (id: string, tap: number) => Promise<RescueWire>;
   /** the player has been shown the new postmarks strangers left on their letters */
   sawStrangers?: () => Promise<void>;
+  /** On Reddit only: reports the line on that player's letter of a day to the moderators. True when the report was taken. */
+  report?: (day: number, who: string) => Promise<boolean>;
+  /**
+   * ONLY THE SCRIPTED SAMPLE DAY of the standalone test build (not set anywhere else): sets how far the sample
+   * couriers have brought the day (community level 0 to 5) and answers the level now set. With no number it only asks.
+   */
+  sampleLevel?: (k?: number) => number;
 };
 
 /* ---------- what the server sends (src/server/core/pp.ts answers with these, the Reddit store reads them) ---------- */
@@ -126,6 +138,8 @@ export type TodayWire = {
   seed: number;
   /** the day of the post the page is in, or -1 when the post is not one of the daily posts */
   postDay: number;
+  /** true in THE EVERGREEN POST: the one post that stores no day and always plays today */
+  evergreen: boolean;
   name: string;
   signedIn: boolean;
   profile: Profile;
@@ -236,8 +250,12 @@ const toClipboard = async (text: string): Promise<Posted> => {
  * `sampleOffice`: a small SCRIPTED Lost Letter Office, so the rescue can be played with nobody else here. Its lost
  * letters are the sample players' own (flown under the rules, like their rounds), every one is marked `sample: true`,
  * and the page asks for it only in the standalone test build.
+ * `sampleDay`: a SCRIPTED DAY OF THE LIVING POSTCARD, for the standalone test build only (there is no server and
+ * nobody else in it). The sample players are the day's other couriers, in a fixed order of arrival, with the letters
+ * their own scripted rounds delivered; `sampleLevel` says how far they have brought the day. The page marks all of
+ * it SAMPLE. Without it the post office of this browser holds the player's own best of the day and nothing else.
  */
-const browserStore = (forceDay: number | null, sampleOffice = false): Store => {
+const browserStore = (forceDay: number | null, sampleOffice = false, sampleDay = false): Store => {
   const kept = read();
   const write = () => {
     try {
@@ -248,11 +266,46 @@ const browserStore = (forceDay: number | null, sampleOffice = false): Store => {
   };
   const dayNow = (): number => forceDay ?? dayOf(Date.now());
   const profileNow = (): Profile => ({ ...streakOf(kept.days, dayNow()), days: { ...kept.days }, maps: { ...kept.maps } });
-  // nobody else is in this browser: the post office holds the player's own best of the day, and says so (`real: false`)
+  /** the scripted day: the community level the sample couriers have brought it to (see `sampleDay`) */
+  let sampleAt = 2;
+  /** the sample couriers of a day in their order of arrival (the wildest thumb first), with what each delivered */
+  const arrivals = (day: number): { who: string; delivered: number }[] =>
+    day < 0 ? [] : samplesOn(day).map((e) => ({ who: e.who, delivered: e.t.score.delivered })).reverse();
+  /** the sample couriers' part of the day at level `k`: their letters cut at that level's goal, who had arrived by then, and who crossed each level */
+  const sampleOthers = (day: number, k: number): { letters: number; couriers: number; chronicle: Milestone[] } => {
+    const all = arrivals(day);
+    const letters = all.length ? levelGoal(Math.max(0, Math.min(LEVEL_MOST, k))) : 0;
+    const chronicle: Milestone[] = [];
+    let sum = 0;
+    let couriers = 0;
+    for (let i = 0; i < all.length && sum < letters; i++) {
+      const a = all[i];
+      if (!a) break;
+      const add = i === all.length - 1 ? letters - sum : Math.min(letters - sum, a.delivered);
+      couriers = i + 1;
+      for (const level of crossedBy(sum + add, add, LADDER_NOW)) chronicle.push({ level, who: a.who, couriers, you: false });
+      sum += add;
+    }
+    return { letters: sum, couriers, chronicle };
+  };
+  // nobody else is in this browser: the post office holds the player's own best of the day, and says so (`real: false`).
+  // (The scripted sample day adds the sample couriers under it: the player's letters land on top of theirs.)
   const officeNow = (): Office => {
-    const mine = kept.days[`${dayNow()}`];
-    const before = kept.days[`${dayNow() - 1}`];
-    return officeOf(mine?.delivered ?? 0, mine ? 1 : 0, mine?.delivered ?? 0, { letters: before?.delivered ?? 0, couriers: before ? 1 : 0 }, false);
+    const day = dayNow();
+    const mine = kept.days[`${day}`];
+    const before = kept.days[`${day - 1}`];
+    const own = mine?.delivered ?? 0;
+    const others = sampleDay ? sampleOthers(day, sampleAt) : { letters: 0, couriers: 0, chronicle: [] };
+    const was = sampleDay ? arrivals(day - 1) : [];
+    const yesterday = { letters: (before?.delivered ?? 0) + was.reduce((a, b) => a + b.delivered, 0), couriers: (before ? 1 : 0) + was.length };
+    const chronicle: Milestone[] = [...others.chronicle, ...crossedBy(others.letters + own, own, LADDER_NOW).map((level) => ({ level, who: '', couriers: others.couriers + 1, you: true }))];
+    // the names of the board's top rows, as the board of this browser shows them
+    const round = mineOn(day);
+    const rows = sampleDay ? samplesOn(day).slice(samplesOn(day).length - others.couriers).map((e) => ({ who: e.who, t: e.t, mine: false })) : [];
+    if (round) rows.push({ who: '', t: round.t, mine: true });
+    rows.sort((a, b) => rank(a.t, b.t) || Number(b.mine) - Number(a.mine));
+    const top = rows.slice(0, FLOCK_NAMES);
+    return officeOf(others.letters + own, others.couriers + (mine ? 1 : 0), own, yesterday, false, { chronicle, flock: { top: top.map((r) => r.who), you: top.findIndex((r) => r.mine), mine: !!mine } });
   };
   const mineOn = (day: number): { round: DayRound; t: Replayed } | null => {
     const round = unpack(kept.rounds[`${day}`]);
@@ -357,7 +410,11 @@ const browserStore = (forceDay: number | null, sampleOffice = false): Store => {
       if (round.day === dayNow()) kept.days[key] = better(mark, kept.days[key]);
       write();
       const saved: Saved = { ok: true, why: '', newBest, firstStamp, profile: profileNow() };
-      return Promise.resolve(round.day === dayNow() ? { ...saved, office: { ...officeNow(), gained: Math.max(0, mark.delivered - had) }, ...(officeOn ? { offer: offerNow() } : {}) } : saved);
+      if (round.day !== dayNow()) return Promise.resolve(saved);
+      // (one browser, one thing at a time: the total read back here IS the total this addition made)
+      const office = officeNow();
+      const gained = Math.max(0, mark.delivered - had);
+      return Promise.resolve({ ...saved, office: { ...office, gained, crossed: crossedBy(office.letters, gained, office.ladder) }, ...(officeOn ? { offer: offerNow() } : {}) });
     },
     writeLine: (day, says) => {
       kept.lines[`${day}`] = says.trim().slice(0, SAYS_MAX);
@@ -378,6 +435,14 @@ const browserStore = (forceDay: number | null, sampleOffice = false): Store => {
       return Promise.resolve({ real: false, players: mine ? 1 : 0, rounds: mine ? 1 : 0, letters: mine ? mine.t.score.delivered : 0, rank: 0, firsts: mine ? 1 : 0, firstIn });
     },
     comment: () => Promise.resolve('failed'),
+    ...(sampleDay
+      ? {
+          sampleLevel: (k?: number) => {
+            if (k !== undefined && Number.isInteger(k)) sampleAt = Math.max(0, Math.min(LEVEL_MOST, k));
+            return sampleAt;
+          },
+        }
+      : {}),
   };
 };
 
@@ -454,6 +519,7 @@ export const redditStore = (): Store => {
         ...(td.week ? { week: td.week } : {}),
         ...(td.lost && LOST_OFFICE ? { lost: td.lost } : {}),
         ...(td.postDay >= 0 && td.postDay < td.day ? { postDay: td.postDay } : {}),
+        ...(td.evergreen ? { evergreen: true } : {}),
       };
     },
     profile: async () => {
@@ -519,6 +585,12 @@ export const redditStore = (): Store => {
       const r = await ask<FlairWire>('/flair', '{}');
       return r.data && r.data.ok ? r.data.text : '';
     },
+    report: async (day, who) => {
+      const f = await local();
+      if (f) return false;
+      const r = await ask<{ ok: boolean; why: string }>('/report', JSON.stringify({ day, who }));
+      return !!r.data && r.data.ok;
+    },
     // the Lost Letter Office: the server's own (a preview with no server has none, and says nothing)
     lost: async () => {
       const f = await local();
@@ -546,8 +618,8 @@ let onReddit = false;
 export const serveFromReddit = (): void => {
   onReddit = true;
 };
-/** The page's store: the post's server inside a Reddit post, this browser anywhere else. `forceDay` is only for the browser's store. */
-export const openStore = (forceDay: number | null, sampleOffice = false): Store => (onReddit ? redditStore() : browserStore(forceDay, sampleOffice));
+/** The page's store: the post's server inside a Reddit post, this browser anywhere else. `forceDay`, `sampleOffice` and `sampleDay` are only for the browser's store. */
+export const openStore = (forceDay: number | null, sampleOffice = false, sampleDay = false): Store => (onReddit ? redditStore() : browserStore(forceDay, sampleOffice, sampleDay));
 /** The name the page calls today; the same as `openStore`. */
 export const localStore = openStore;
 

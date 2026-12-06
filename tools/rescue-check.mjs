@@ -42,8 +42,12 @@
 // 7. ATLANTIS, the first map on FREE TARGETS (five mouths anywhere, each a function of letter and step): a tap in the
 //    first tenth of a second never delivers; the first window opens after the reaction time and within 2 s on every
 //    letter and day (on the taught letters nothing delivers before it, and it is roomy); nothing goes into a fed
-//    scallop and a bottle still carried touches nothing; the lead a drop needs grows through the level and stays
-//    under one spacing of the file; the same tap step on every letter cannot count the level off; a blind thumb is
+//    scallop and a bottle still carried touches nothing; the lead a drop needs grows straight after the lesson, is
+//    not one number (no single lead lands more than three quarters of the late letters) and stays under one spacing
+//    of the file; THE RIP (a band of fast water that carries a falling bottle) never runs in the lesson or on the
+//    breather, lies under the jellyfish's road, runs both ways in a level and sets the file's pace; by eye the map
+//    sits in the middle half of the band between the Moon and Chang'an, and the thumb that fires at the first chance
+//    stays under Chang'an's; the same tap step on every letter delivers 3 of 10 at most; a blind thumb is
 //    well under a first-day one. Section 5 also flies it under the seeds of the first days (a trial map is practised
 //    with the letters of whatever day it is).
 // 8. STEAM CITY, the second map on free targets, where the tap acts on the place and not on the mail (THE SHUTTER: the
@@ -72,7 +76,7 @@ import { readFileSync } from 'node:fs';
 import { RULES, boardScore, dayOf, lastDayOf, pack, rank, replay, seedOf, shareText, squares, unpack, worldOfDay, START, DAY_MS } from '../src/game/rescueRecord.ts';
 import { THUMBS, playSample } from '../src/game/rescueSamples.ts';
 import { flyAs } from '../src/game/rescueCommunity.ts';
-import { lessonOf, BEAT_STEPS, BUMPERS, CUT, DRAIN, INSTRUMENTS, PADS, PAD_STEPS, PIPE, cutOf, fanAt, flipOf, flipThrow, mixAt, onBoard, padStep, scriptOf, sleeveAt, BOX_GAPE, MACHINE_PHASE, SNAP, blinkOf, lidsUp, BREATHER, BUILT, FILE, FILE_GAPE, FILE_SWIM, LESSON, scallopAt, slotOf, FAIR, FAIR_RUN, FISH, TAUGHT, GOLD_PERFECTS, HOLES, LETTERS, ORDER, RACK, REACT, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, WORLDS, dailyThrow, hatchAngle, ringHalf, ringRate, emptyScore, endsOf, fishAt, flight, gustAt, isFair, judge, mailOf, morayAt, offerOf, shutterAt, step, tally, tap, throwFor, tideAt } from '../src/game/rescue.ts';
+import { lessonOf, BEAT_STEPS, BUMPERS, CUT, DRAIN, INSTRUMENTS, PADS, PAD_STEPS, PIPE, cutOf, fanAt, flipOf, flipThrow, mixAt, onBoard, padStep, scriptOf, sleeveAt, BOX_GAPE, MACHINE_PHASE, SNAP, blinkOf, lidsUp, BREATHER, BUILT, FILE, FILE_GAPE, FILE_SWIM, FILE_Y, RIP, RIP_RUN, LESSON, scallopAt, slotOf, FAIR, FAIR_RUN, FISH, TAUGHT, GOLD_PERFECTS, HOLES, LETTERS, ORDER, RACK, REACT, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, WORLDS, dailyThrow, hatchAngle, ringHalf, ringRate, emptyScore, endsOf, fishAt, flight, gustAt, isFair, judge, mailOf, morayAt, offerOf, shutterAt, step, tally, tap, throwFor, tideAt } from '../src/game/rescue.ts';
 
 let bad = 0;
 const fail = (msg) => { bad++; console.log('  FAIL ' + msg); };
@@ -757,7 +761,7 @@ console.log('6. THE STAR RING: the instant tap, the counting thumb, the blind th
   console.log(`  the iris, half the opening in radians, letters 1..10: ${halves.join(' ')}; the ring turns at ${ringRate(0).toFixed(2)} to ${ringRate(LETTERS - 1).toFixed(2)} rad/s, and a tapped letter is carried round at ${(RING.carry * 100).toFixed(0)}% of that`);
 }
 
-console.log('7. ATLANTIS (free targets): the instant tap, the first window, fed scallops, the lead that grows, the counting thumb');
+console.log('7. ATLANTIS (free targets): the instant tap, the first window, fed scallops, the lead that changes, the rip, the middle of the band, the counting thumb');
 {
   const w = WORLDS.atlantis;
   const masks = [];
@@ -842,27 +846,90 @@ console.log('7. ATLANTIS (free targets): the instant tap, the first window, fed 
     }
     return per;
   };
-  const needed = [];
+  // the lead that lands a drop made once the jellyfish has levelled out (1.25 s after the throw), at each of the three
+  // depths (a deep scallop is reached later, and further down the rip); `needed` is the mean of the three
+  const DEPTHS = [...new Set(FILE_Y)].sort((a, b) => a - b);
+  const needed = [], neededBy = [];
   for (let n = 0; n < LETTERS; n++) {
-    // the lead that would land dead centre, for a drop from where the jellyfish has levelled out (2 s after the throw)
     const p = pathOf(n);
-    let sum = 0, count = 0;
-    for (let s = 220; s < Math.min(p.length, 320); s++) {
+    const by = DEPTHS.map(() => [0, 0]);
+    for (let s = 150; s < p.length; s++) {
       const e = flight(w, n, w.throws[n], s, all);
       if (e.end.kind !== 'in') continue;
-      sum += scallopAt(n, s, e.end.hole).x - p[s][0];
-      count++;
+      const k = DEPTHS.indexOf(FILE_Y[e.end.hole]);
+      by[k][0] += scallopAt(n, s, e.end.hole).x - p[s][0];
+      by[k][1]++;
     }
-    needed.push(count ? sum / count : 0);
+    const means = by.map(([sum, count]) => (count ? sum / count : NaN));
+    const have = means.filter((x) => !Number.isNaN(x));
+    neededBy.push(means);
+    needed.push(have.length ? have.reduce((a, x) => a + x, 0) / have.length : 0);
   }
-  console.log(`  the file swims at ${FILE_SWIM.join(' ')} units/s; scallops ${FILE.gap} apart. The lead that lands a drop from the level part of the flight, letter 1..10 (units): ${needed.map((x) => x.toFixed(0)).join(' ')}`);
-  for (const L of [0, 8, 16, 24, 32]) console.log(`    a thumb that drops with a scallop ${String(L).padStart(2)} units ahead delivers (percent of tries, all open), letter 1..10: ${leadRule(L).map((x) => (x * 100).toFixed(0)).join(' ')}`);
-  if (needed[LETTERS - 1] < needed[0] + 10) fail(`atlantis: the lead does not grow through the level (${needed[0].toFixed(0)} units on letter 1, ${needed[LETTERS - 1].toFixed(0)} on letter 10)`);
+  console.log(`  the file swims at ${FILE_SWIM.join(' ')} units/s; scallops ${FILE.gap} apart, gaping ${FILE_GAPE.join(' ')}. The lead that lands a drop from the level part of the flight, letter 1..10 (units): ${needed.map((x) => x.toFixed(0)).join(' ')}; at the three depths (${DEPTHS.join('/')}): ${neededBy.map((m) => m.map((x) => (Number.isNaN(x) ? '-' : x.toFixed(0))).join('/')).join(' ')}`);
+  const LEADS = [0, 6, 12, 18, 24, 30, 36];
+  const rules = LEADS.map((L) => leadRule(L));
+  // the letters after the lesson, without the breather: where a player has to read the place anew
+  const LATE = [4, 6, 7, 8, 9];
+  const lateOf = (per) => LATE.reduce((a, n) => a + per[n], 0) / LATE.length;
+  LEADS.forEach((L, k) => console.log(`    a thumb that drops with a scallop ${String(L).padStart(2)} units ahead delivers (percent of tries, all open), letter 1..10: ${rules[k].map((x) => (x * 100).toFixed(0)).join(' ')}   letters 5 and 7-10: ${(lateOf(rules[k]) * 100).toFixed(0)}`));
+  // THE LEAD GROWS EARLIER AND FURTHER, AND IS NOT ONE NUMBER: the fifth letter already needs far more than the lesson;
+  // the letters against the rip need most; and no single lead, however well chosen, carries the late letters
+  if (needed[4] < needed[0] + 10) fail(`atlantis: the lead does not grow straight after the lesson (${needed[0].toFixed(0)} units on letter 1, ${needed[4].toFixed(0)} on letter 5)`);
+  if (Math.max(...LATE.map((n) => needed[n])) < needed[0] + 12) fail(`atlantis: the lead never grows far (${needed.map((x) => x.toFixed(0)).join(' ')})`);
+  if (Math.max(...LATE.map((n) => needed[n])) - Math.min(...LATE.map((n) => needed[n])) < 18) fail('atlantis: the late letters all need about the same lead');
   {
-    // late on, a drop with a scallop right under the bottle must miss both that one (the lead is needed) and the one behind it (no alias)
-    const under = leadRule(0);
-    if ((under[7] + under[8] + under[9]) / 3 > 0.2) fail(`atlantis: on the last letters a drop with no lead still lands (${under.slice(7).map((x) => (x * 100).toFixed(0)).join(' ')} percent)`);
-    for (let n = 0; n < LETTERS; n++) if (needed[n] > FILE.gap - FILE_GAPE[n] / 2 - 2) fail(`atlantis letter ${n + 1}: the lead (${needed[n].toFixed(0)} units) is nearly a whole spacing of the file (${FILE.gap})`);
+    const best = Math.max(...rules.map(lateOf));
+    console.log(`  one lead for the whole level: the best of these lands ${(best * 100).toFixed(0)}% of the tries on letters 5 and 7-10 (before the rip: 93%)`);
+    if (best > 0.75) fail(`atlantis: one lead lands ${(best * 100).toFixed(0)}% of the late letters: the lead can be learned once`);
+    // against the rip, a drop with a scallop right under the bottle must miss both that one (the lead is needed) and the one behind it (no alias)
+    const under = rules[0];
+    for (const n of LATE) if (RIP_RUN[n] > 0 && under[n] > 0.15) fail(`atlantis letter ${n + 1}: against the rip a drop with no lead still lands (${(under[n] * 100).toFixed(0)} percent)`);
+    for (let n = 0; n < LETTERS; n++) for (const x of neededBy[n]) if (x > FILE.gap - FILE_GAPE[n] / 2 - 1) fail(`atlantis letter ${n + 1}: the lead at one depth (${x.toFixed(0)} units) is nearly a whole spacing of the file (${FILE.gap})`);
+  }
+  // (f) THE RIP: none in the lesson or on the breather; the jellyfish's road is above it on the level as written; the file's
+  // pace goes with it; and it really carries a falling bottle (how far it lands from where it was let go, by depth)
+  {
+    for (let n = 0; n < LETTERS; n++) {
+      if ((n < lessonOf('atlantis') || n === BREATHER) && RIP_RUN[n] !== 0) fail(`atlantis letter ${n + 1}: the rip runs in the lesson or on the breather`);
+      const p = pathOf(n);
+      const deepest = Math.max(...p.map((q) => q[1]));
+      if (deepest >= RIP.y0) fail(`atlantis letter ${n + 1}: the jellyfish's road (down to ${deepest.toFixed(0)}) is in the rip (from ${RIP.y0})`);
+      if (RIP_RUN[n] > 0 && FILE_SWIM[n] > 45) fail(`atlantis letter ${n + 1}: the file races against the rip`);
+      if (RIP_RUN[n] < 0 && FILE_SWIM[n] < 70) fail(`atlantis letter ${n + 1}: the file dawdles with the rip behind it`);
+    }
+    const carried = [];
+    let acted = 0;
+    for (let n = 0; n < LETTERS; n++) {
+      const by = new Map();
+      const p = pathOf(n);
+      for (let s = REACT; s < p.length; s += 3) {
+        const m = mailOf('atlantis', n, w.throws[n]);
+        let e = null;
+        while (!e) { if (!m.tapped && m.s >= s) tap(w, m); e = step(w, n, m, all); }
+        if (e.kind !== 'in') continue;
+        const y = FILE_Y[e.hole];
+        const a = by.get(y) ?? [0, 0];
+        a[0] += m.x - p[s][0]; a[1]++;
+        by.set(y, a);
+        if (RIP_RUN[n] !== 0) acted++;
+      }
+      carried.push([...new Set(FILE_Y)].sort((a, b) => a - b).map((y) => (by.has(y) ? (by.get(y)[0] / by.get(y)[1]).toFixed(0) : '-')).join('/'));
+    }
+    console.log(`  the rip (y ${RIP.y0} to ${RIP.y1}) runs at ${RIP_RUN.join(' ')} units/s; how far a delivered bottle lands from where it was let go, at the three depths, letter 1..10 (units, + toward the tower): ${carried.join(' ')}; deliveries through running water under test: ${acted}`);
+    if (!acted) fail('atlantis: the rip is never met under test');
+    if (!RIP_RUN.some((x) => x > 0) || !RIP_RUN.some((x) => x < 0)) fail('atlantis: the rip only ever runs one way');
+  }
+  // (g) THE MIDDLE OF THE BAND (owner: Monday is the second-easiest day, not the easiest): the three thumbs that aim by
+  // eye sit in the middle half of the band between the Moon and Chang'an, and the thumb that fires at the first chance
+  // stays under Chang'an's
+  {
+    const rows = [['+-0.10 s', ladder.atlantis[2], ladder.moon[2], ladder.earth[2]], ['+-0.15 s', ladder.atlantis[3], ladder.moon[3], ladder.earth[3]], ['+-0.22 s', ladder.atlantis.first, ladder.moon.first, ladder.earth.first]];
+    console.log(`  by eye, Chang'an / Atlantis / the Moon: ${rows.map(([name, a, lo, hi]) => `${name} ${hi.delivered.toFixed(2)} / ${a.delivered.toFixed(2)} / ${lo.delivered.toFixed(2)} (${(((a.delivered - lo.delivered) / (hi.delivered - lo.delivered)) * 100).toFixed(0)}% of the way up)`).join('; ')}; the thumb that fires at the first chance (0.20 s, +-0.06): ${ladder.earth[0].delivered.toFixed(2)} / ${ladder.atlantis[0].delivered.toFixed(2)} / ${ladder.moon[0].delivered.toFixed(2)}`);
+    for (const [name, a, lo, hi] of rows) {
+      const share = (a.delivered - lo.delivered) / (hi.delivered - lo.delivered);
+      if (share < 0.25 || share > 0.75) fail(`atlantis: by eye at ${name} it delivers ${a.delivered.toFixed(2)}, not in the middle half between the Moon (${lo.delivered.toFixed(2)}) and Chang'an (${hi.delivered.toFixed(2)})`);
+    }
+    if (ladder.atlantis[0].delivered >= ladder.earth[0].delivered) fail(`atlantis: the thumb that fires at the first chance delivers ${ladder.atlantis[0].delivered.toFixed(2)}: it beats Chang'an's (${ladder.earth[0].delivered.toFixed(2)})`);
   }
   // (e) the counting thumb and the blind one, on whole rounds
   const roundsOf = (count, rseed, choose) => {
@@ -887,7 +954,7 @@ console.log('7. ATLANTIS (free targets): the instant tap, the first window, fed 
   for (let t = 0; t < 420; t += 2) { const d = roundsOf(1, 1, () => t); if (d > fixed) { fixed = d; fixedAt = t; } }
   const blind = roundsOf(1500, 99, (v, r) => Math.floor(r() * v.steps));
   console.log(`  the same tap step on all ten letters delivers at most ${fixed} of 10 (at ${sec(fixedAt)} s); a blind tap at any moment of the flight: ${blind.toFixed(1)} of 10; by eye, first day: ${ladder.atlantis.first.delivered.toFixed(1)}; practised (+-0.06 s): ${ladder.atlantis[1].delivered.toFixed(1)}`);
-  if (fixed > 7) fail(`atlantis: tapping at ${sec(fixedAt)} s on every letter delivers ${fixed}: the level can be counted off`);
+  if (fixed > 3) fail(`atlantis: tapping at ${sec(fixedAt)} s on every letter delivers ${fixed}: the level can be counted off`);
   if (blind > ladder.atlantis.first.delivered - 1) fail('atlantis: a blind tap is within one letter of a first-day player by eye');
 }
 

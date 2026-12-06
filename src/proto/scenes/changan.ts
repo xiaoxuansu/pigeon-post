@@ -7,6 +7,8 @@ import { paintPigeon } from '../art/cast';
 import { lantern } from '../art/world';
 import { GROUND, RACK, VH, VW, holeTop } from './types';
 import type { Pose, Scene } from './types';
+import { wakerOf } from './wake';
+import { wake } from './changanWake';
 
 /* ---------- palette, taken from the locked picture ---------- */
 
@@ -270,7 +272,7 @@ const treeLine = (c: Ctx, base: number, seed: number, col: string, r0: number, r
   }
   R(c, 0, base, VW, GROUND - base, col);
 };
-const far = (c: Ctx) => {
+const farCity = (c: Ctx) => {
   peaks(c, 412, [[96, 40, 62], [20, 16, 40], [262, 22, 54], [352, 34, 50], [190, 8, 40]], 2.2, '#a2c7b6', '#b9d6c0');
   dither(c, 0, 426, VW, 6, '#8fbcb0', 2);
   peaks(c, 432, [[24, 26, 50], [150, 12, 46], [300, 34, 62], [226, 14, 30]], 5.3, '#72ada9', '#86bcb3');
@@ -283,8 +285,14 @@ const far = (c: Ctx) => {
   R(c, 0, 486, VW, 6, '#3f7a84');
   for (let x = 2; x < VW; x += 7) R(c, x, 484.5, 4, 1.5, '#3f7a84'); // the battlements of the ward wall
   dither(c, 0, 490, VW, 4, '#3a7077', 2);
+};
+const farTrees = (c: Ctx) => {
   treeLine(c, 500, 11, '#3a7077', 4, 7, 9);
   treeLine(c, 510, 31, '#2b5a64', 3.5, 6.5, 8);
+};
+const far = (c: Ctx) => {
+  farCity(c);
+  farTrees(c);
 };
 
 /* ---------- the terrace, the brazier ---------- */
@@ -1261,6 +1269,29 @@ const bake = (): Baked => {
   return baked;
 };
 
+/**
+ * THE LIVING POSTCARD: the back baked again as the day's players have made it (./changanWake.ts). The same painting
+ * in the same order as bake(), with what the level adds put in between its layers: behind the trees, behind the
+ * pavilion, and last on the terrace. Made once when the level changes (only ever between rounds), never per frame.
+ */
+const waker = wakerOf(wake);
+const woken = (level: number): HTMLCanvasElement => {
+  const [back, b] = canvasOf(VW, VH);
+  sky(b);
+  farCity(b);
+  wake.paint(b, level, 'far');
+  farTrees(b);
+  brazierGlow(b);
+  wake.paint(b, level, 'mid');
+  terrace(b);
+  brazier(b);
+  pavilion(b, FEET, []);
+  tower(b, []);
+  gardenBack(b);
+  wake.paint(b, level, 'near');
+  return back;
+};
+
 /* ---------- the scene ---------- */
 
 const flame = (c: Ctx, x: number, y: number, t: number) => {
@@ -1300,9 +1331,10 @@ let poseAt = 0;
 
 export const scene: Scene = {
   id: 'changan',
-  back: (c, t) => {
+  back: (c, t, community) => {
     const b = bake();
-    c.drawImage(b.back, 0, 0);
+    waker.back(c, b.back, community, t, woken);
+    waker.live(c, community, t);
     // smoke standing over the brazier, leaning away on the evening air
     for (let k = 0; k < 10; k++) {
       const life = (t * 0.15 + k / 10) % 1;

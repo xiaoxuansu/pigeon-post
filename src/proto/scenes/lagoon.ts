@@ -10,6 +10,8 @@ import { B, arch, disc, outlined, poly, ring, stroke } from './lagoonKit';
 import { BELL, OPEN, coral, paintTower, paintTowerBase, paintTowerGrowth } from './lagoonTower';
 import { VH, VW, holeTop } from './types';
 import type { Scene } from './types';
+import { wakerOf } from './wake';
+import { wake } from './lagoonWake';
 
 const half = (v: number) => Math.round(v * 2) / 2;
 
@@ -449,10 +451,13 @@ const postmark = (c: Ctx, cx: number, cy: number, s: number) => {
   }
 };
 
+const waker = wakerOf(wake);
 export const scene: Scene = {
   id: 'lagoon',
-  back: (c, t) => {
-    c.drawImage(backLayer(), 0, 0);
+  back: (c, t, community) => {
+    // THE LIVING POSTCARD: what the day's shared letters add (./lagoonWake.ts); at level 0 the back as it is
+    waker.back(c, backLayer(), community, t);
+    waker.live(c, community, t);
     paintShafts(c, t);
     paintBell(c, t);
     paintClockHand(c, t);

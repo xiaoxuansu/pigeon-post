@@ -34,6 +34,13 @@
         "endpoint": "/internal/menu/post-create"
       },
       {
+        "label": "Pigeon Post: create the always-today post",
+        "description": "One post that always plays today's letter (made once; pin it and use it as the link to share)",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/evergreen-create"
+      },
+      {
         "label": "Pigeon Post: remove a player's line",
         "description": "Takes the line a player wrote on their letter off the board and the cover",
         "location": ["post", "subreddit"],

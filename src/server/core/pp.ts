@@ -10,8 +10,8 @@ import { BUILT, LETTERS, WORLDS, emptyScore } from '../../game/rescue';
 import type { Miss, WorldId } from '../../game/rescue';
 import { DAY_MS, RULES, SAYS_MAX, START, boardScore, dayOf, pack, rank, seedOf, unpack, worldOfDay } from '../../game/rescueRecord';
 import type { DayRound, Mark, Replayed } from '../../game/rescueRecord';
-import { GUARDIAN_AT, LOST_MAPS, LOST_MOST, LOST_OFFICE, LOST_TRIES, NO_LOST, OFFICE_MOST, calendarOf, flyAs, lostLegal, lostOf, officeOf, questionOf, replayAs, saveFlight, shareCard, weekOf } from '../../game/rescueCommunity';
-import type { Frozen, LostLetter, LostOffer, LostWire, Office, RescueWire, Stranger } from '../../game/rescueCommunity';
+import { FLOCK_NAMES, GUARDIAN_AT, LADDER_NOW, LADDER_OLD, LEVEL_MOST, LOST_MAPS, LOST_MOST, LOST_OFFICE, LOST_TRIES, NO_LOST, OFFICE_MOST, calendarOf, crossedBy, evergreenComment, flyAs, isLadder, lostLegal, lostOf, officeOf, pinnedComment, questionOf, replayAs, saveFlight, shareCard, weekOf } from '../../game/rescueCommunity';
+import type { Flock, Frozen, LostLetter, LostOffer, LostWire, Milestone, Office, RescueWire, Stranger } from '../../game/rescueCommunity';
 import { better, isRecord, isWorld, markOf, streakOf } from '../../proto/rescue/store';
 import type { BoardWire, CommentWire, DayMark, FlairWire, LineWire, MapMark, Presence, Profile, RoundWire, RowWire, TodayWire, TopLine, Week } from '../../proto/rescue/store';
 import type { Kv } from './kv';
@@ -30,6 +30,11 @@ export type Deps = {
   commentAs: (parentId: string, text: string) => Promise<void>;
   /** sets the text user flair of `username` in this subreddit (done by the app's account); throws when Reddit refuses */
   flairAs: (username: string, text: string) => Promise<void>;
+  /**
+   * rewrites a comment the APP wrote (its pinned question, to append the day's chronicle); throws when Reddit refuses.
+   * Left out: nothing is rewritten, and the chronicle is on the page only.
+   */
+  editComment?: (commentId: string, text: string) => Promise<void>;
   /** the Lost Letter Office on or off; left out, it is the shared switch LOST_OFFICE (the tests turn it off here) */
   lostOffice?: boolean;
 };
@@ -62,8 +67,21 @@ export const KEYS = {
   week: (w: number) => `pp:week:${w}`,
   /** hash: player -> 1, the couriers of a week */
   weekWho: (w: number) => `pp:week:${w}:u`,
-  /** hash: day -> "world:seed", what the day was first served with */
+  /** hash: day -> "world:seed:ladder", what the day was first served with (a day frozen before ladders has "world:seed") */
   cal: 'pp:cal',
+  /**
+   * hash: level (1 to 5) -> "player|ms|couriers": who crossed that community level of the day, set once (hSetNX)
+   * by the round whose own atomic addition covered the level's goal
+   */
+  mile: (d: number) => `pp:mile:${d}`,
+  /** hash: players a moderator took off the day's chronicle (the level stays crossed; it names A COURIER) */
+  mileOff: (d: number) => `pp:mile:${d}:off`,
+  /** THE EVERGREEN POST: the one post that always plays today. Its id is kept here and NOWHERE under `post`: it has no day. */
+  evergreen: 'pp:evergreen',
+  /** the app's pinned comment under the evergreen post */
+  evergreenNote: 'pp:evergreen:q',
+  /** hash: "player" -> how many players reported their line of the day; "player|reporter" -> 1 (one report each) */
+  reports: (d: number) => `pp:lines:${d}:rep`,
   /** the app's pinned question comment under a day's post */
   question: (d: number) => `pp:q:${d}`,
   /** hash: player -> user name */
@@ -102,6 +120,7 @@ export const LIMITS = {
   round: [20, 3],
   roundDay: [86400, 400],
   line: [60, 6],
+  report: [60, 4],
   comment: [60, 3],
   flair: [60, 3],
   lost: [60, 30],
@@ -141,16 +160,18 @@ const markOfScore = (t: Replayed): DayMark => ({ points: t.score.points, deliver
 /* ---------- the frozen calendar ---------- */
 
 const knownWorld = (s: string): s is WorldId => Object.hasOwn(WORLDS, s);
+/** a record with no ladder was frozen before ladders were written down: it keeps the first one for good */
 const frozenOf = (raw: string | undefined): Frozen | null => {
-  const [world, seedRaw] = (raw ?? '').split(':');
+  const [world, seedRaw, ladderRaw] = (raw ?? '').split(':');
   const seed = Number(seedRaw);
-  return world && knownWorld(world) && Number.isInteger(seed) ? { world, seed } : null;
+  const ladder = ladderRaw === undefined ? LADDER_OLD : isLadder(ladderRaw) ? ladderRaw : LADDER_NOW;
+  return world && knownWorld(world) && Number.isInteger(seed) ? { world, seed, ladder } : null;
 };
 /** a frozen day never changes, so it is read from Redis once per server and per store */
 const frozen = new WeakMap<Kv, Map<number, Frozen>>();
 
 /**
- * The map and seed of a day, as it was FIRST SERVED. The first call for a day writes the calendar's values
+ * The map, seed and community ladder of a day, as it was FIRST SERVED. The first call for a day writes the calendar's values
  * (hSetNX: of two calls at once, one wins and both read the winner's), and freezes every earlier day that is
  * not frozen yet, back to the last one that is. From then on the code's calendar may change (four maps to
  * seven, another order, another START): this day still plays, and is refereed, as it was.
@@ -166,7 +187,7 @@ export const frozenDay = async (kv: Kv, day: number): Promise<Frozen | null> => 
   if (raw === undefined) {
     for (let d = day; d >= 0; d--) {
       const c = calendarOf(d);
-      if ((await kv.hSetNX(KEYS.cal, `${d}`, `${c.world}:${c.seed}`)) === 0) break;
+      if ((await kv.hSetNX(KEYS.cal, `${d}`, `${c.world}:${c.seed}:${c.ladder}`)) === 0) break;
     }
     raw = await kv.hGet(KEYS.cal, `${day}`);
   }
@@ -294,17 +315,51 @@ export const crowdOf = async (kv: Kv, day: number, u: string | null): Promise<Pr
   };
 };
 
+/** a stored milestone: who crossed the level, when, and how many couriers the day had by then */
+const mileOf = (raw: string | undefined): { id: string; couriers: number } | null => {
+  const [id, , n] = (raw ?? '').split('|');
+  return id ? { id, couriers: Math.max(1, int(n)) } : null;
+};
 /**
- * The Global Post Office of a day: each courier's best delivered of that day added up (deliverTo), how many
- * couriers, the stage that count has reached, the caller's own letters in it, and the day before.
+ * THE CHRONICLE of a day: who crossed each community level, by user name. Only the id is stored; the name is read
+ * here from the names the board already shows. A player a moderator took off the chronicle (or whose line of that
+ * day a moderator removed), and a name that cannot be read, is '' (the page and the comment say A COURIER).
+ */
+export const chronicleOn = async (kv: Kv, day: number, u: string | null): Promise<Milestone[]> => {
+  const raw = await kv.hGetAll(KEYS.mile(day));
+  const rows: { level: number; id: string; couriers: number }[] = [];
+  for (let level = 1; level <= LEVEL_MOST; level++) {
+    const m = mileOf(raw[`${level}`]);
+    if (m) rows.push({ level, ...m });
+  }
+  if (!rows.length) return [];
+  const ids = rows.map((r) => r.id);
+  const [names, off, linesOff] = await Promise.all([kv.hMGet(KEYS.names, ids), kv.hMGet(KEYS.mileOff(day), ids), kv.hMGet(KEYS.linesOff(day), ids)]);
+  return rows.map((r, i) => ({ level: r.level, who: off[i] || linesOff[i] ? '' : (names[i] ?? ''), couriers: r.couriers, you: !!u && r.id === u }));
+};
+/** the day's couriers as a flock: the names of the board's top rows (public already), and where the caller is among them */
+const flockOn = async (kv: Kv, day: number, u: string | null, mine: boolean): Promise<Flock> => {
+  const top = await kv.zRange(KEYS.board(day), 0, FLOCK_NAMES - 1, { reverse: true, by: 'rank' });
+  const ids = top.map((m) => m.member);
+  const names = ids.length ? await kv.hMGet(KEYS.names, ids) : [];
+  return { top: ids.map((_, i) => names[i] ?? ''), you: u ? ids.indexOf(u) : -1, mine };
+};
+
+/**
+ * The Global Post Office of a day (THE LIVING POSTCARD): each courier's best delivered of that day added up
+ * (deliverTo), how many couriers, the community level that count has reached ON THE DAY'S OWN FROZEN LADDER, the
+ * caller's own letters in it, the day before, the day's chronicle and its flock.
  */
 export const officeOn = async (kv: Kv, day: number, u: string | null): Promise<Office> => {
-  const [tot, before, mine] = await Promise.all([
+  const [tot, before, mine, f, chronicle] = await Promise.all([
     kv.hGetAll(KEYS.totals(day)),
     day > 0 ? kv.hGetAll(KEYS.totals(day - 1)) : Promise.resolve<Record<string, string>>({}),
     u ? kv.hGet(KEYS.office(day), u) : Promise.resolve(undefined),
+    frozenDay(kv, day),
+    chronicleOn(kv, day, u),
   ]);
-  return officeOf(int(tot.office), int(tot.couriers), Math.min(OFFICE_MOST, int(mine)), { letters: int(before.office), couriers: int(before.couriers) });
+  const flock = await flockOn(kv, day, u, mine !== undefined);
+  return officeOf(int(tot.office), int(tot.couriers), Math.min(OFFICE_MOST, int(mine)), { letters: int(before.office), couriers: int(before.couriers) }, true, { ladder: f ? f.ladder : LADDER_NOW, chronicle, flock });
 };
 export const weekOn = async (kv: Kv, day: number): Promise<Week> => {
   const w = await kv.hGetAll(KEYS.week(weekOf(day)));
@@ -314,9 +369,11 @@ export const weekOn = async (kv: Kv, day: number): Promise<Week> => {
 /**
  * A round finished on its own day reaches the post office. Only the RISE of the player's best of the day is
  * added, so practice never counts twice and nobody adds more than ten letters to a day. Answers with what
- * this round added. Two rounds of one player landing at once can at worst both count up to the ten.
+ * this round added (`gained`) and the day's total AS THE COUNTER ITSELF ANSWERED THIS ADDITION (`after`): the
+ * levels this round crossed are read from that one number (crossedBy), never from reading the total back.
+ * Two rounds of one player landing at once can at worst both count up to the ten.
  */
-const deliverTo = async (kv: Kv, day: number, u: string, delivered: number): Promise<number> => {
+const deliverTo = async (kv: Kv, day: number, u: string, delivered: number): Promise<{ gained: number; after: number }> => {
   const week = weekOf(day);
   const fresh = (await kv.hSetNX(KEYS.office(day), u, '0')) === 1;
   if (fresh) {
@@ -325,15 +382,55 @@ const deliverTo = async (kv: Kv, day: number, u: string, delivered: number): Pro
   }
   const had = fresh ? 0 : int(await kv.hGet(KEYS.office(day), u));
   const want = Math.min(OFFICE_MOST, delivered) - had;
-  if (want <= 0) return 0;
+  if (want <= 0) return { gained: 0, after: 0 };
   const now = await kv.hIncrBy(KEYS.office(day), u, want);
   const over = Math.max(0, now - OFFICE_MOST);
   if (over > 0) await kv.hIncrBy(KEYS.office(day), u, -over);
   const gained = want - over;
-  if (gained <= 0) return 0;
-  await Promise.all([kv.hIncrBy(KEYS.totals(day), 'office', gained), kv.hIncrBy(KEYS.week(week), 'letters', gained)]);
-  return gained;
+  if (gained <= 0) return { gained: 0, after: 0 };
+  const [after] = await Promise.all([kv.hIncrBy(KEYS.totals(day), 'office', gained), kv.hIncrBy(KEYS.week(week), 'letters', gained)]);
+  return { gained, after };
 };
+
+/**
+ * THE CHRONICLE IS WRITTEN: each level this addition crossed gets the player, once (hSetNX: a retry or a second
+ * writer changes nothing). Answers with the levels crossed, lowest first.
+ */
+const writeChronicle = async (kv: Kv, day: number, f: Frozen, u: string, now: number, gained: number, after: number): Promise<number[]> => {
+  const crossed = crossedBy(after, gained, f.ladder);
+  if (!crossed.length) return crossed;
+  const couriers = int(await kv.hGet(KEYS.totals(day), 'couriers'));
+  for (const level of crossed) await kv.hSetNX(KEYS.mile(day), `${level}`, `${u}|${now}|${couriers}`);
+  return crossed;
+};
+/**
+ * The day's chronicle goes under the app's own pinned comments: the question under the day's post, and the note
+ * under the evergreen post. The whole text is written again from the store each time. IT CONVERGES: two rounds that
+ * cross levels at the same moment each read the chronicle before the other has written, and the older text can land
+ * last; so after its rewrite each reads the chronicle once more, and writes again if it has grown meanwhile (the
+ * one whose text was stale is the one that finds it longer). It never throws: when Reddit refuses, the chronicle is
+ * still on the page.
+ */
+export const pinChronicle = async (deps: Deps, day: number, world: WorldId): Promise<void> => {
+  const edit = deps.editComment;
+  if (!edit) return;
+  try {
+    const [pin, note] = await Promise.all([deps.kv.get(KEYS.question(day)), deps.kv.get(KEYS.evergreenNote)]);
+    if (!pin && !note) return;
+    let lines = await chronicleOn(deps.kv, day, null);
+    for (let turn = 0; turn < PIN_TURNS; turn++) {
+      if (pin) await edit(pin, pinnedComment(world, lines)).catch((error: unknown) => console.error('pp chronicle comment failed:', error));
+      if (note) await edit(note, evergreenComment(day, world, lines)).catch((error: unknown) => console.error('pp evergreen comment failed:', error));
+      const now = await chronicleOn(deps.kv, day, null);
+      if (now.length <= lines.length) return;
+      lines = now;
+    }
+  } catch (error) {
+    console.error('pp chronicle comment failed:', error);
+  }
+};
+/** how many times one round may rewrite the pinned comments before it leaves the rest to the next crossing (a day has five levels) */
+const PIN_TURNS = 3;
 
 /** the best-placed line written on a day's letters, with its writer */
 export const topLine = async (kv: Kv, day: number): Promise<TopLine | null> => {
@@ -341,9 +438,9 @@ export const topLine = async (kv: Kv, day: number): Promise<TopLine | null> => {
   const top = await kv.zRange(KEYS.board(day), 0, 9, { reverse: true, by: 'rank' });
   if (!top.length) return null;
   const ids = top.map((m) => m.member);
-  const [lines, names] = await Promise.all([kv.hMGet(KEYS.lines(day), ids), kv.hMGet(KEYS.names, ids)]);
+  const [lines, names, reports] = await Promise.all([kv.hMGet(KEYS.lines(day), ids), kv.hMGet(KEYS.names, ids), kv.hMGet(KEYS.reports(day), ids)]);
   for (let i = 0; i < top.length; i++) {
-    const says = shown(lines[i]);
+    const says = int(reports[i]) < REPORTS_HIDE ? shown(lines[i]) : '';
     if (says) return { who: names[i] ?? 'a courier', says, points: Math.floor((top[i]?.score ?? 0) / 1e7) };
   }
   return null;
@@ -355,6 +452,7 @@ export const todayFor = async (deps: Deps): Promise<TodayWire> => {
   const postId = deps.postId();
   const [me, postRaw, f] = await Promise.all([deps.player(), postId ? kv.get(KEYS.post(postId)) : Promise.resolve(undefined), frozenDay(kv, day)]);
   const postDay = postRaw === undefined ? -1 : Math.min(day, int(postRaw));
+  const evergreen = !!postId && postRaw === undefined && (await kv.get(KEYS.evergreen)) === postId;
   const u = me ? me.id : null;
   const cal = f ?? calendarOf(day);
   const [profile, crowd, yesterday, office, postOffice, week, lost] = await Promise.all([
@@ -374,6 +472,7 @@ export const todayFor = async (deps: Deps): Promise<TodayWire> => {
     opensNext: START + (day + 1) * DAY_MS,
     seed: cal.seed,
     postDay,
+    evergreen,
     name: me ? me.name : '',
     signedIn: !!me,
     profile,
@@ -398,14 +497,16 @@ export const boardFor = async (deps: Deps, day: number): Promise<BoardWire | nul
   if (me && !ids.includes(me.id) && (await kv.zRank(KEYS.board(day), me.id)) !== undefined) ids.push(me.id);
   const rows: RowWire[] = [];
   if (ids.length) {
-    const [rounds, outs, lines, names] = await Promise.all([kv.hMGet(KEYS.rounds(day), ids), kv.hMGet(KEYS.outs(day), ids), kv.hMGet(KEYS.lines(day), ids), kv.hMGet(KEYS.names, ids)]);
+    const [rounds, outs, lines, names, reports] = await Promise.all([kv.hMGet(KEYS.rounds(day), ids), kv.hMGet(KEYS.outs(day), ids), kv.hMGet(KEYS.lines(day), ids), kv.hMGet(KEYS.names, ids), kv.hMGet(KEYS.reports(day), ids)]);
     for (let i = 0; i < ids.length; i++) {
       const id = ids[i] ?? '';
       const r = await rowFrom(kv, day, id, rounds[i], outs[i]);
       if (!r) continue;
       const mine = !!me && id === me.id;
       // nobody is sent another player's taps: the board shows how a round went, never how it was done
-      rows.push({ id: mine ? 'me' : `row${i}`, who: names[i] ?? 'a courier', mine, says: shown(lines[i]), taps: mine ? r.taps : [], t: r.t });
+      // a line enough players reported is not shown to others until a moderator has looked (its writer still sees it)
+      const says = mine || int(reports[i]) < REPORTS_HIDE ? shown(lines[i]) : '';
+      rows.push({ id: mine ? 'me' : `row${i}`, who: names[i] ?? 'a courier', mine, says, taps: mine ? r.taps : [], t: r.t });
     }
   }
   rows.sort((a, b) => rank(a.t, b.t));
@@ -482,10 +583,15 @@ export const saveRound = async (deps: Deps, raw: unknown): Promise<Answer<RoundW
 
   // the calendar, the streak and the post office: only a round finished on its own day
   let gained = 0;
+  let crossed: number[] = [];
   if (d === today) {
     const had = markOf(json(await kv.hGet(KEYS.days(me.id), `${d}`)));
     await kv.hSet(KEYS.days(me.id), { [`${d}`]: JSON.stringify(better(mark, had ?? undefined)) });
-    gained = await deliverTo(kv, d, me.id, mark.delivered);
+    const added = await deliverTo(kv, d, me.id, mark.delivered);
+    gained = added.gained;
+    // THE LIVING POSTCARD: the levels this round's own addition crossed, written into the day's chronicle
+    crossed = await writeChronicle(kv, d, f, me.id, now, added.gained, added.after);
+    if (crossed.length) await pinChronicle(deps, d, f.world);
   }
   // THE LOST LETTER OFFICE: the lost letters of a player's FIRST round of the day on today's map are filed (from the
   // stored row, never from anything sent), and the answer carries one letter of somebody else's to save
@@ -495,7 +601,7 @@ export const saveRound = async (deps: Deps, raw: unknown): Promise<Answer<RoundW
     offer = await offerFor(kv, me, today);
   }
   const [profile, crowd, office] = await Promise.all([profileOf(kv, me.id, today), crowdOf(kv, d, me.id), officeOn(kv, d, me.id)]);
-  return { status: 200, body: { ok: true, why: '', newBest, firstStamp, profile, counted, crowd, office: { ...office, gained }, ...(lostOn(deps) && d === today ? { offer } : {}) } };
+  return { status: 200, body: { ok: true, why: '', newBest, firstStamp, profile, counted, crowd, office: { ...office, gained, crossed }, ...(lostOn(deps) && d === today ? { offer } : {}) } };
 };
 
 /** The line on the player's letter of a day. `raw` is `{ day, says }`. An empty line takes it off. */
@@ -538,6 +644,56 @@ export const removeLine = async (kv: Kv, day: number, who: string): Promise<{ ok
   return { ok: true, why: '' };
 };
 
+/** distinct players whose report takes a line off the board for everybody else, until a moderator looks */
+export const REPORTS_HIDE = 2;
+/**
+ * A PLAYER REPORTS A LINE written on somebody's letter. `raw` is `{ day, who }`: the user name as the board shows it.
+ * One report per reporter per line; nobody reports their own. The count is kept for the moderators (their "remove a
+ * player's line" form lists the day's reported names); at REPORTS_HIDE distinct reporters the line is no longer shown
+ * to others. Nothing else of the player changes: their round, score and place stay.
+ */
+export const reportLine = async (deps: Deps, raw: unknown): Promise<Answer<{ ok: boolean; why: string }>> => {
+  const kv = deps.kv;
+  const me = await deps.player();
+  if (!me) return { status: 401, body: { ok: false, why: 'sign in to report' } };
+  if (!(await allow(kv, 'report', me.id, deps.now()))) return { status: 429, body: { ok: false, why: 'wait a moment' } };
+  if (!isRecord(raw) || typeof raw.day !== 'number' || typeof raw.who !== 'string' || raw.who.length > 60) return { status: 400, body: { ok: false, why: 'not a report' } };
+  const day = raw.day;
+  if (!Number.isInteger(day) || day < 0 || day > dayOf(deps.now())) return { status: 400, body: { ok: false, why: 'no such day' } };
+  const name = raw.who.trim().replace(/^\/?u\//i, '').toLowerCase();
+  const ids = Object.keys(await kv.hGetAll(KEYS.lines(day)));
+  const names = ids.length ? await kv.hMGet(KEYS.names, ids) : [];
+  const hit = ids.filter((id, i) => id !== me.id && (names[i] ?? '').toLowerCase() === name);
+  if (!name || !hit.length) return { status: 400, body: { ok: false, why: 'no such line' } };
+  for (const id of hit) if ((await kv.hSetNX(KEYS.reports(day), `${id}|${me.id}`, '1')) === 1) await kv.hIncrBy(KEYS.reports(day), id, 1);
+  return { status: 200, body: { ok: true, why: '' } };
+};
+/** the day's reported lines for a moderator, as one sentence: "Reported on day 6: u/ann (2), u/bob (1)." ('' when there are none) */
+export const reportedOn = async (kv: Kv, day: number): Promise<string> => {
+  const all = Object.entries(await kv.hGetAll(KEYS.reports(day))).filter(([k]) => !k.includes('|'));
+  if (!all.length) return '';
+  const ids = all.map(([k]) => k);
+  const [names, lines] = await Promise.all([kv.hMGet(KEYS.names, ids), kv.hMGet(KEYS.lines(day), ids)]);
+  const rows = all.flatMap(([, v], i) => (lines[i] ? [`u/${names[i] ?? '?'} (${int(v)})`] : []));
+  return rows.length ? `Reported on day ${day + 1}: ${rows.join(', ')}.` : '';
+};
+
+/**
+ * A MODERATOR takes a player's NAME off a day's chronicle (the same form as removeLine). The level stays crossed and
+ * the day's count is untouched: the line of the chronicle then names A COURIER. Their round, score and place stay.
+ */
+export const hideFromChronicle = async (kv: Kv, day: number, who: string): Promise<{ ok: boolean; why: string }> => {
+  const name = who.trim().replace(/^\/?u\//i, '').toLowerCase();
+  if (!name) return { ok: false, why: 'no user name given' };
+  if (!Number.isInteger(day) || day < 0) return { ok: false, why: 'no such day' };
+  const ids = [...new Set(Object.values(await kv.hGetAll(KEYS.mile(day))).flatMap((v) => mileOf(v)?.id ?? []))];
+  const names = ids.length ? await kv.hMGet(KEYS.names, ids) : [];
+  const hit = ids.filter((_, i) => (names[i] ?? '').toLowerCase() === name);
+  if (!hit.length) return { ok: false, why: `u/${name} is not in the chronicle of day ${day + 1}` };
+  await kv.hSet(KEYS.mileOff(day), Object.fromEntries(hit.map((id) => [id, '1'])));
+  return { ok: true, why: '' };
+};
+
 /**
  * The player's row of a day as a comment under that day's post, in the player's own name. `raw` is `{ day }`:
  * the client only ASKS; the text is written here from the stored outcome (shareCard in
@@ -554,8 +710,11 @@ export const postComment = async (deps: Deps, raw: unknown): Promise<Answer<Comm
   const day = raw.day;
   const mine = await rowOf(kv, day, me.id);
   if (!mine) return { status: 400, body: { state: 'failed', why: 'finish the ten letters first' } };
-  const [dayPost, pin, f] = await Promise.all([kv.get(KEYS.day(day)), kv.get(KEYS.question(day)), frozenDay(kv, day)]);
-  const postId = dayPost ?? deps.postId();
+  const [dayPost, dayPin, f, ever, everPin] = await Promise.all([kv.get(KEYS.day(day)), kv.get(KEYS.question(day)), frozenDay(kv, day), kv.get(KEYS.evergreen), kv.get(KEYS.evergreenNote)]);
+  // asked from the evergreen post (which plays today), today's result goes under THAT post, where the player is
+  const here = !!ever && deps.postId() === ever && day === dayOf(now);
+  const postId = here ? ever : (dayPost ?? deps.postId());
+  const pin = here ? everPin : dayPin;
   if (!postId) return { status: 400, body: { state: 'failed', why: 'no post to comment on' } };
   const flag = KEYS.commented(me.id, day);
   if ((await kv.incrBy(flag, 1)) !== 1) return { status: 200, body: { state: 'already', why: '' } };

@@ -19,6 +19,20 @@ const INK = '#16303e';
 
 /* ---------- baked layers ---------- */
 
+/**
+ * The sea god's head and his trident stand right under the file of scallops: they are painted one tone deeper than
+ * the rest of the bed, so the coral crown never passes for a scallop, and cut off at `floor` where the sand takes them.
+ */
+const sunk = (cv: HTMLCanvasElement, floor: number): HTMLCanvasElement => {
+  const [out, q] = canvasOf(VW, VH);
+  q.drawImage(cv, 0, 0, VW, floor, 0, 0, VW, floor);
+  q.globalCompositeOperation = 'source-atop';
+  q.globalAlpha = 0.26;
+  q.fillStyle = '#103448';
+  q.fillRect(0, 0, VW, VH);
+  return out;
+};
+
 let backCv: HTMLCanvasElement | undefined;
 const backLayer = (): HTMLCanvasElement => {
   if (backCv) return backCv;
@@ -27,12 +41,14 @@ const backLayer = (): HTMLCanvasElement => {
   paintCity(c);
   paintBed(c);
   c.drawImage(outlined(VW, VH, INK, paintGalley), 0, 0);
-  c.drawImage(outlined(VW, VH, INK, paintTrident), 0, 0);
+  c.drawImage(sunk(outlined(VW, VH, INK, paintTrident), 601), 0, 0);
   paintTowerBase(c);
   paintTower(c);
+  // THE TOWER IS A BACKDROP NOW (the rule plays on the scallops, not at its windows): its five bronze doors are shut for good
+  for (let i = 0; i < 5; i++) c.drawImage(shutLayer(), OPEN.x, holeTop(i));
   c.drawImage(outlined(VW, VH, '#1d3f4a', paintTowerGrowth), 0, 0);
   c.drawImage(outlined(VW, VH, INK, paintBedThings), 0, 0);
-  c.drawImage(outlined(VW, VH, INK, paintHead), 0, 0);
+  c.drawImage(sunk(outlined(VW, VH, INK, paintHead), 601), 0, 0);
   c.drawImage(outlined(VW, VH, INK, paintShells), 0, 0);
   paintDrifts(c);
   c.drawImage(outlined(VW, VH, INK, paintPerch), 0, 0);
@@ -332,7 +348,7 @@ const SLOPE = 0.32;
 const paintShafts = (c: Ctx, t: number) => {
   // each shaft brightens and fades on its own slow beat (6 to 9 seconds), never quite going out
   SHAFTS.forEach(([x, w, len, a0], i) => {
-    c.globalAlpha = a0 * (1.1 + 0.5 * Math.sin((t * 6.283) / (6 + (i % 4)) + i * 1.7));
+    c.globalAlpha = a0 * (1.7 + 0.6 * Math.sin((t * 6.283) / (6 + (i % 4)) + i * 1.7));
     const cv = shaftLayer(i, w, len);
     c.drawImage(cv, x - (cv.width - w - 8), SURFACE);
   });
@@ -451,63 +467,6 @@ const paintLanternLight = (c: Ctx, t: number) => {
   B(c, x - 0.5, y - 5.5 - tall, 1, 1.5, '#ffc45a');
 };
 
-let jellyGlowCv: HTMLCanvasElement | undefined;
-/** The jellyfish's light: three flat rounded steps. */
-const jellyGlow = (): HTMLCanvasElement => {
-  if (jellyGlowCv) return jellyGlowCv;
-  const [cv, c] = canvasOf(44, 44);
-  c.globalAlpha = 0.1;
-  disc(c, 22, 22, 21, 21, '#5fe6d2', 1);
-  disc(c, 22, 22, 15, 15, '#5fe6d2', 1);
-  c.globalAlpha = 0.14;
-  disc(c, 22, 22, 10, 10, '#9ff8e4', 1);
-  jellyGlowCv = cv;
-  return cv;
-};
-
-/** A lantern jellyfish keeps the courier company, pulsing beside the perch. */
-const paintJelly = (c: Ctx, t: number) => {
-  const beat = Math.sin(t * 2.2);
-  const x = Math.round(96 + Math.sin(t * 0.5) * 3);
-  const y = Math.round(428 + Math.sin(t * 0.8) * 3 - Math.max(0, beat));
-  c.globalAlpha = 0.75 + 0.25 * beat;
-  c.drawImage(jellyGlow(), x - 22, y - 24);
-  c.globalAlpha = 1;
-  const rx = beat > 0 ? 7 : 8;
-  const ry = beat > 0 ? 8 : 7;
-  // the bell of the jellyfish: a bright dome, darker at its rim
-  for (let yy = -ry; yy < 0; yy++) {
-    const d = (Math.abs(yy) - 0.5) / ry;
-    const hw = Math.round(rx * Math.sqrt(1 - d * d));
-    c.fillStyle = '#1f8f94';
-    c.fillRect(x - hw - 1, y + yy - 1, hw * 2 + 2, 2);
-  }
-  for (let yy = -ry; yy < 0; yy++) {
-    const d = (Math.abs(yy) - 0.5) / ry;
-    const hw = Math.round(rx * Math.sqrt(1 - d * d));
-    c.fillStyle = '#5fe6d2';
-    c.fillRect(x - hw, y + yy, hw * 2, 1);
-    c.fillStyle = '#b8fff0';
-    if (hw > 3) c.fillRect(x - hw + 2, y + yy, Math.round(hw * 0.7), 1);
-  }
-  c.fillStyle = '#effffb';
-  c.fillRect(x - 4, y - ry + 2, 3, 2);
-  c.fillStyle = '#2fb3aa';
-  c.fillRect(x - rx, y - 1, rx * 2, 1);
-  c.fillRect(x - rx - 1, y, rx * 2 + 2, 1);
-  // trailing arms
-  for (let k = 0; k < 4; k++) {
-    const bx = x - rx + 2 + k * ((rx * 2 - 5) / 3);
-    const n = 12 - (k % 2) * 4;
-    for (let s = 0; s < n; s += 2) {
-      c.fillStyle = s < 6 ? '#5fe6d2' : '#2fb3aa';
-      c.globalAlpha = 1 - s / 16;
-      c.fillRect(Math.round(bx + Math.sin(t * 3 + k * 1.4 + s * 0.5) * (0.4 + s * 0.12)), y + 1 + s, 1, 2);
-    }
-  }
-  c.globalAlpha = 1;
-};
-
 /** The red postmark struck on a shut pigeonhole: a double ring, a little pigeon, three wavy cancelling lines. */
 const postmark = (c: Ctx, cx: number, cy: number, s: number) => {
   const red = '#e2452a';
@@ -542,7 +501,7 @@ export const scene: Scene = {
     paintKelp(c, KELP, t, true);
     paintDrift(c, t);
     paintLanternLight(c, t);
-    paintJelly(c, t);
+    // (the lantern jellyfish that kept the courier company is the carrier now: the page paints it with the bottle, see atlantisSea.ts)
   },
   hole: (c, i, open, since, t) => {
     const x = OPEN.x;

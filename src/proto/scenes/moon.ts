@@ -6,6 +6,8 @@ import { R, canvasOf, hash } from '../art/base';
 import type { Ctx } from '../art/base';
 import { GROUND, VH, VW } from './types';
 import type { Scene } from './types';
+import { wakerOf } from './wake';
+import { wake } from './moonWake';
 import { H, bake, blob, disc, dith, glow, noise, poly, put, seg } from './moonKit';
 import type { Pt, Sprite } from './moonKit';
 import { paintMoonCourier } from './moonCourier';
@@ -499,11 +501,13 @@ const dogOf = (stride: number, dir: number): Sprite => {
   return s;
 };
 
+/** THE LIVING POSTCARD: what the day's shared letters add (./moonWake.ts); at level 0 the back as it is */
+const waker = wakerOf(wake);
 export const scene: Scene = {
   id: 'moon',
-  back: (c, t) => {
+  back: (c, t, community) => {
     const b = backOf();
-    c.drawImage(b.cv, 0, 0, VW, VH);
+    waker.back(c, b.cv, community, t);
     // the Earth turns: its map slides one unit every few seconds
     const turn = Math.floor(t / 2.5);
     if (!earthTile) {
@@ -515,6 +519,7 @@ export const scene: Scene = {
       earthTile.turn = turn;
     }
     c.drawImage(earthTile.cv, EARTH.x - EW / 2, EARTH.y - EW / 2, EW, EW);
+    waker.live(c, community, t);
     // stars: a few of them breathe, and the brightest throw a cross
     for (const [x, y, ph] of TWINKLE) {
       const k = Math.sin(t * (1.1 + (ph % 1)) + ph);

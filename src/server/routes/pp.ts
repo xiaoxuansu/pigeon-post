@@ -4,6 +4,7 @@
 //   POST /round        body: pack(round), ten tap steps. The referee replays it; nothing else is believed.
 //   GET  /board/:day   the day's best rows, the caller's place, the day's totals
 //   POST /line         body: { day, says }: the line on the caller's letter
+//   POST /report       body: { day, who }: the caller reports the line on that player's letter (moderators see the count)
 //   POST /comment      body: { day }: the caller's row as a comment in their own name (only from its button)
 //   POST /flair        no body: the caller's best stamp as their user flair here (only from its key in the album)
 //   GET  /lost         the Lost Letter Office for the caller: letters saved, strangers' postmarks, one letter to save
@@ -11,7 +12,7 @@
 //   POST /rescue       body: { id, tap }: one try at a lost letter; the server flies it once from the filed state
 import { Hono } from 'hono';
 import type { Context } from 'hono';
-import { BODY_MAX, boardFor, lostNow, postComment, rescueLetter, saveRound, seeStrangers, todayFor, wearFlair, writeLine } from '../core/pp';
+import { BODY_MAX, boardFor, lostNow, postComment, reportLine, rescueLetter, saveRound, seeStrangers, todayFor, wearFlair, writeLine } from '../core/pp';
 import type { Deps } from '../core/pp';
 
 /** the body as JSON, read only when it is small: `big` when it is not, `bad` when it is not JSON */
@@ -49,6 +50,13 @@ export const ppRoutes = (deps: Deps): Hono => {
     const body = await bodyOf(c);
     if (body.kind !== 'ok') return c.json({ ok: false, why: body.kind === 'big' ? 'too long' : 'not a line', says: '' }, body.kind === 'big' ? 413 : 400);
     const a = await writeLine(deps, body.value);
+    return c.json(a.body, a.status);
+  });
+
+  pp.post('/report', async (c) => {
+    const body = await bodyOf(c);
+    if (body.kind !== 'ok') return c.json({ ok: false, why: 'not a report' }, body.kind === 'big' ? 413 : 400);
+    const a = await reportLine(deps, body.value);
     return c.json(a.body, a.status);
   });
 

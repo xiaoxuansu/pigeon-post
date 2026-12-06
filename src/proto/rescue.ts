@@ -1,13 +1,14 @@
 // Pigeon Post, the rescue game, playable: the pigeon throws by itself; one tap rescues the letter in the air.
 // Ten letters a level, five pigeonholes that shut as they fill, one level per map. All rules live in
 // ../game/rescue.ts and time is counted in whole steps there; this page only decides how fast steps are shown.
-import { ARM, BEAT_STEPS, BELT_LOW, BELT_UP, BOARDS, BOX, BOX_GAPE, BRAZIER, BUILT, BUMPERS, COBBLES, CUT, DRAIN, FIELDS, PADS, PAD_STEPS, PIPE, TABLE, cutOf, fifthAt, flipOf, instrumentAt, mixAt, onBoard, padStep, scriptOf, FILE, FISH, GRATE, MACHINE_RUN, PISTON, SNAP, blinkOf, boxAt, lidsUp, GOLD_PERFECTS, GROUND, HOLES, LETTERS, MAGNET, RACK, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, TAUGHT, VH, VW, WORLDS, emptyScore, endsOf, fishAt, flight, gustAt, hatchAngle, hatchNear, holeTop, magnetAt, mailOf, morayAt, mouthOf, ringAt, ringHalf, ringRate, shutterAt, slotOf, stageOf, startOf, step, tally, tap, throwFor, tideAt } from '../game/rescue';
+import { ARM, BEAT_STEPS, BELT_LOW, BELT_UP, BOARDS, BOX, BOX_GAPE, BRAZIER, BUILT, BUMPERS, COBBLES, CUT, DRAIN, FIELDS, PADS, PAD_STEPS, PIPE, RIP_RUN, FILE_SWIM, TABLE, cutOf, fifthAt, flipOf, instrumentAt, mixAt, onBoard, padStep, scriptOf, FILE, FISH, GRATE, MACHINE_RUN, PISTON, SNAP, blinkOf, boxAt, lidsUp, GOLD_PERFECTS, GROUND, HOLES, LETTERS, MAGNET, RACK, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, TAUGHT, VH, VW, WORLDS, emptyScore, endsOf, fishAt, flight, gustAt, hatchAngle, hatchNear, holeTop, magnetAt, mailOf, morayAt, mouthOf, ringAt, ringHalf, ringRate, shutterAt, slotOf, stageOf, startOf, step, tally, tap, throwFor, tideAt } from '../game/rescue';
 import type { End, Field, Fish, Launch, Mail, Miss, Mouth, Score, World, WorldId } from '../game/rescue';
 import { PAL, R, hash, unitContext } from './art/base';
 import type { Ctx } from './art/base';
 import { paintLetter, paintPigeon } from './art/cast';
 import { text7, text7Edged, width7 } from './art/font7';
 import { scene as atlantisScene } from './scenes/atlantis';
+import { paintBottle, paintDivingBell, paintJellyfish, paintLanes, paintRip, paintScallop, paintStillSea } from './scenes/atlantisSea';
 import { scene as changanScene } from './scenes/changan';
 import { scene as lagoonScene } from './scenes/lagoon';
 import { scene as moonScene } from './scenes/moon';
@@ -15,11 +16,18 @@ import { scene as starScene } from './scenes/starring';
 import { paintGauge, paintMachine, paintStill, paintTrain, scene as steamScene } from './scenes/steam';
 import type { BoxLook } from './scenes/steam';
 import { BODY } from './scenes/steamKit';
-import type { Pose, Scene } from './scenes/types';
+import { paintSleeve, paintStill as paintBeatStill, paintTable, rideAt, scene as beatScene } from './scenes/beat';
+import type { InstLook, InstState } from './scenes/beat';
+import { paintRider } from './scenes/beatCourier';
+import { INSTRUMENT_COL } from './scenes/beatKit';
+import { ASLEEP } from './scenes/types';
+import type { Community, Pose, Scene } from './scenes/types';
 import { ORDER } from '../game/rescue';
 import { RULES, STAMPS, dateOf, daysUntil, lastDayOf, rankName, replay, seedOf, stampEarned, worldOfDay } from '../game/rescueRecord';
 import type { DayRound, Mark, Replayed } from '../game/rescueRecord';
-import { GUARDIAN_AT, LOST_OFFICE, STRANGER_MARK, cardOf, flyAs, guardianLine, lostThrow, offerLines, officeFill, officeLines, questionOf, shareCard, strangerLines } from '../game/rescueCommunity';
+import { CHRONICLE, GUARDIAN_AT, LEVEL_MOST, LOST_OFFICE, OFFICE_MOST, POSTCARD, STRANGER_MARK, cardOf, chronicleRows, flockLines, flyAs, goalOf, guardianLine, levelGoal, lostThrow, offerLines, officeLines, questionOf, shareCard, strangerLines } from '../game/rescueCommunity';
+import type { ChronicleRow } from '../game/rescueCommunity';
+import { paintFlock, paintMeter, paintPlaceholder } from './rescue/postcard';
 import { boardSheet, shareSheet } from './rescue/sheets';
 import { STAMP, paintStamp, wrap7 } from './rescue/stamps';
 import type { Painter } from './rescue/stamps';
@@ -190,7 +198,13 @@ const askedDay = Number(new URL(document.URL).searchParams.get('day') ?? '');
  * store plays a small SCRIPTED office, every letter of it marked as a sample.
  */
 const LOST_ON = LOST_OFFICE && !(STANDALONE && new URL(document.URL).searchParams.get('lost') === '0');
-const store: Store = localStore(Number.isInteger(askedDay) && askedDay >= 1 ? askedDay - 1 : null, STANDALONE && LOST_ON);
+// (off Reddit, in the standalone build only, the browser's store also plays a SCRIPTED DAY of the Living Postcard:
+// sample couriers, a sample chronicle, and a key on the cover that steps the day's level; `?level=3` opens on one)
+const store: Store = localStore(Number.isInteger(askedDay) && askedDay >= 1 ? askedDay - 1 : null, STANDALONE && LOST_ON, STANDALONE);
+const askedLevel = Number(new URL(document.URL).searchParams.get('level') ?? 'x');
+if (Number.isInteger(askedLevel)) store.sampleLevel?.(askedLevel);
+/** true on the scripted sample day of the standalone build: everything of other couriers on the page is then marked SAMPLE */
+const sampleDay = (): boolean => STANDALONE && store.kind === 'local' && !!store.sampleLevel;
 let today: Today = { day: 0, world: 'earth', nextWorld: 'sea', opensNext: 0 };
 let profile: Profile = { streak: 0, longest: 0, days: {}, maps: {} };
 /** the day whose ten letters are in play: today's, or an earlier day's from the album */
@@ -203,7 +217,13 @@ let officeToday: Office | null = null;
 let officePost: Office | null = null;
 /** the post office after the round just finished, for the postcard: only a round kept on its own day has one */
 let officeAfter: { o: OfficeAfter; world: WorldId } | null = null;
-let crossedAt = -9; // when this round's letters carried the post office over a goal
+let crossedAt = -9; // when this round's letters carried the post office over a level
+/**
+ * THE LIVING POSTCARD IN THE SCENE: the day's community level and the player's own lights, as every scene painter is
+ * handed them. It changes only BETWEEN rounds (on the cover, and once the last letter of a round has landed); while a
+ * round is in play it stands as it stood when the round began, so nothing of it moves during a flight.
+ */
+let town: Community = ASLEEP;
 /** the last visit to the map in play, as it stood BEFORE this round (for the cover slip and the card's goal) */
 let lastSeen: Visit | null = null;
 /** the round just finished was the player's first ever */
@@ -286,7 +306,7 @@ let passAt: number[] = []; // Steam City: when the letter last slid past each sh
 let dueNow = -1; // Steam City, the lesson: the box whose mouth the falling letter is about to reach (-1 = none, or not shown)
 let trail: { x: number; y: number; tapped: boolean }[] = [];
 let bits: Bit[] = [];
-let word = { text: '', sub: '', x: 0, y: 0, t0: -9, col: '#fff', big: false, pop: true, life: 0.9 };
+let word = { text: '', sub: '', x: 0, y: 0, t0: -9, col: '#fff', big: false, pop: true, life: 0.9, rise: 18 };
 let banner = { text: '', sub: '', t0: -9 };
 let gag: Gag | null = null;
 let mood: Mood = 'idle';
@@ -313,6 +333,10 @@ let fieldFrom = { n: 0, s: 0 };
 let hint = { hatch: -1, t0: -9 }; // orbit: the open hatch a lost letter was nearest to, shown for a moment
 let caption = { head: '', text: '', t0: -9 }; // one short line under the slip: what was just archived
 let notice = { text: '', t0: -9 }; // and one for the place itself: the hatches narrow
+/** Atlantis: the water a letter was just lost in (`run`, 0 when none), and until when the words about it are on screen */
+let ripLost = { run: 0, until: -9 };
+/** how long a loss's words stay up (the `life` fieldLoss gives them) */
+const RIP_WORD = 1.35;
 /** A first-ever visit plays Chang'an first, whatever the date: the day of that round while it is still the first, else -1. */
 let firstDay = -1;
 /** this visit began with nothing on the player's record */
@@ -334,8 +358,12 @@ let knockWhy: Knock | '' = ''; // what last knocked the letter in the air
 let openFlash = -9; // when the open pigeonholes were last pointed out (after a letter met a full one)
 let mouthShown: [number, number][] = []; // each mouth as drawn: it narrows and widens where the player can watch
 let sealRung = false;
+let stampDue = false; // the stamp's cancellation is still to be struck, as the card settles (the card can come later than first planned)
+/** A LEVEL WOKEN BY THIS ROUND, said in the scene before the card comes: the level's name, and that it was this player's letters */
+let woke = { text: '', sub: '', t0: -9 };
 let bestRung = false;
 let why = { text: '', sub: '' }; // the last loss, as it was told (for the test hook)
+let beatLost: string[] = []; // Beat City: every loss of this round, as it was told (the card sums up these, and nothing else)
 // the lagoon's grouper as shown: where the rules put it while a letter flies, and a glide to its next station in between
 const FISH_AWAY: Fish = { x: -46, y: 286, dir: 1 };
 let fishShown: Fish = FISH_AWAY;
@@ -359,7 +387,7 @@ const shout = (t: string, x: number, y: number, col: string, big = false, sub = 
   // it pops one size larger as it appears, if the screen is wide enough for that
   const pop = life <= 0.9 && width7(t, base + 1) <= VW - 12;
   const half = Math.max(width7(t, pop ? base + 1 : base), width7(sub, 2)) / 2 + 6;
-  word = { text: t, sub, x: Math.max(half, Math.min(VW - half, x)), y: Math.max(64, Math.min(GROUND - 40, y)), t0: time, col, big, pop, life };
+  word = { text: t, sub, x: Math.max(half, Math.min(VW - half, x)), y: Math.max(64, Math.min(GROUND - 40, y)), t0: time, col, big, pop, life, rise: 18 };
 };
 const feel = (m: Mood) => {
   mood = m;
@@ -383,39 +411,108 @@ const archived = (): boolean => (trial !== null || playDay !== today.day) && !wa
 
 /* ---------- the Global Post Office, as rows of type ---------- */
 
-type OfficeRows = { title: string; count: string; next: string; yours: string; crossed: string; yesterday: string; brief: string };
+type OfficeRows = { name: string; title: string; count: string; level: string; next: string; yours: string; crossed: string; yesterday: string; brief: string };
 const some = (k: number, one: string): string => `${k} ${one}${k === 1 ? '' : 'S'}`;
 /**
  * The post office in words (officeLines in ../game/rescueCommunity), fitted to this type: the alphabet has no arrow,
  * and `brief` is yesterday short enough for one row. In the browser's own store nobody else exists (`real` is false),
- * so nothing there is worded as a crowd: it is the player's own best of the day.
+ * so nothing there is worded as a crowd: it is the player's own best of the day. (The standalone build's scripted
+ * SAMPLE day has sample couriers in it: it is worded as a day with people, and marked SAMPLE wherever they show.)
  */
-const officeRows = (id: WorldId, o: Office, gained = 0): OfficeRows => {
-  const L = officeLines(id, o, gained);
+const officeRows = (id: WorldId, o: Office, gained = 0, crossed: number[] = []): OfficeRows => {
+  const L = officeLines(id, o, gained, crossed);
   const y = o.yesterday;
-  if (o.real) return { ...L, yours: L.yours.replace(' → ', ' TO '), brief: y.couriers > 0 ? `YESTERDAY: ${y.letters} BY ${some(y.couriers, 'COURIER')}` : '' };
+  if (o.real || sampleDay()) return { ...L, yours: L.yours.replace(' → ', ' TO '), brief: y.couriers > 0 ? `YESTERDAY: ${y.letters} BY ${some(y.couriers, 'COURIER')}` : '' };
   const brief = y.couriers > 0 ? `YESTERDAY: ${some(y.letters, 'LETTER')}` : '';
-  if (o.couriers <= 0) return { title: "TODAY'S LETTERS ARE WAITING", count: '', next: '', yours: '', crossed: '', yesterday: brief, brief };
+  if (o.couriers <= 0) return { ...L, title: "TODAY'S LETTERS ARE WAITING", yesterday: brief, brief };
   const before = Math.max(0, o.letters - Math.max(0, gained));
-  return { title: L.title, count: `YOUR BEST TODAY: ${some(o.letters, 'LETTER')}`, next: L.next, yours: gained > 0 ? `YOUR BEST TODAY: ${before} TO ${o.letters}` : '', crossed: L.crossed, yesterday: brief, brief };
+  return { ...L, count: `YOUR BEST TODAY: ${some(o.letters, 'LETTER')}`, yours: gained > 0 ? `YOUR BEST TODAY: ${before} TO ${o.letters}` : '', yesterday: brief, brief };
 };
 /**
  * The post office the cover of the day in play shows: today's, or in an older post that post's own day as it ended
  * (`past`: only its count is said, and nothing at all if nobody delivered that day). None for other archive days.
  */
-const officeNow = (): { o: Office; world: WorldId; own: boolean; past: boolean } | null => {
+const officeNow = (): OfficeNow | null => {
   if (trial) return null; // a trial map belongs to no day's post office
   if (playDay === today.day || warming()) return officeToday ? { o: officeToday, world: today.world, own: playDay === today.day, past: false } : null;
   if (today.postDay !== undefined && playDay === today.postDay && officePost && officePost.couriers > 0) return { o: officePost, world: world.id, own: true, past: true };
   return null;
 };
-/** the rows the meter turns through: on the cover (`wide`) yesterday is one of them; on the feed card it has a row of its own */
-const meterRows = (off: { o: Office; world: WorldId; own: boolean; past: boolean }, wide: boolean): string[] => {
-  const L = officeRows(off.world, off.o);
-  if (off.past) return [`THAT DAY: ${L.count}`, L.count];
-  if (off.o.couriers <= 0) return wide ? [L.title, L.brief] : [L.title];
-  if (!off.own) return [L.count];
-  return wide ? [L.count, L.title, L.yours, L.brief] : [L.count, L.title, L.yours];
+type OfficeNow = { o: Office; world: WorldId; own: boolean; past: boolean };
+/** a first visit's warm-up is played on another place than today's: what today's place is called, short */
+const placeToday = (off: OfficeNow): string => short(WORLDS[off.world].name);
+/** the flock said short enough to stand on the meter beside the day's letters */
+const flockShort = (o: Office): string => {
+  const others = o.couriers - 1;
+  return !o.flock.mine ? flockLines(o).today : others <= 0 ? 'YOU ARE THE FIRST' : `YOU AND ${others} ${others === 1 ? 'OTHER' : 'OTHERS'}`;
+};
+/**
+ * The rows of words on the meter. ON THE COVER of a day with people in it the row is FIXED and stands right under the
+ * flock's birds: the day's letters and who the birds are ("14 LETTERS · YOU AND 4 OTHERS"); only while today has two
+ * couriers or fewer does it take turns with yesterday's count, whose birds stand beside it in grey. Everything else
+ * (the goal, what comes next, the player's share) turns in the ticker. `feed`: the feed card has no ticker and no
+ * birds, so its meter turns through the count, the goal, the level, what comes next and the player's share.
+ */
+const meterRows = (off: OfficeNow, feed = false): string[] => {
+  const o = off.o;
+  const L = officeRows(off.world, o);
+  if (off.past) return [`THAT DAY: ${L.count}`, L.count, L.level];
+  // A WARM-UP is played on another place: the row NAMES today's place, and no bar is filled against this painting
+  if (!off.own) return [fitRow(o.couriers > 0 ? [`TODAY: ${placeToday(off)} · ${some(o.letters, 'LETTER')}`, `TODAY: ${placeToday(off)}`] : [`TODAY: ${placeToday(off)} · NO LETTERS YET`, `TODAY: ${placeToday(off)}`], VW - 24)];
+  const F = flockLines(o);
+  if (o.couriers <= 0) return feed ? [L.title] : [L.title, F.yesterday];
+  if (feed || !(o.real || sampleDay())) return [L.count, L.title, L.level, L.next, L.yours];
+  return [fitRow([`${some(o.letters, 'LETTER')} · ${flockShort(o)}`, L.count], VW - 24), F.yesterday];
+};
+/** a user name of the chronicle as this type prints it; on the scripted sample day a sample courier is marked as one */
+const whoRow = (r: ChronicleRow): string => (r.you && !r.who.startsWith('u/') ? 'YOU' : sampleDay() && !r.you ? r.who.replace(/^u\//, 'SAMPLE ') : r.who).toUpperCase();
+/** the first of these that fits a row of the picture */
+const fitRow = (rows: string[], w = VW - 16): string => rows.find((row) => row && width7(row, 2) <= w) ?? '';
+/**
+ * One line of the chronicle in one row: THE LEVEL'S NAME ALWAYS, and who crossed it. When both do not fit it is the
+ * courier's name that gives way (the word SAMPLE first, then its last letters), never the level's.
+ */
+const chronicleRow = (r: ChronicleRow, w = VW - 16): string => {
+  const who = whoRow(r);
+  const bare = who.replace(/^SAMPLE /, '');
+  const cuts = Array.from({ length: Math.max(0, bare.length - 4) }, (_, i) => bare.slice(0, bare.length - 1 - i));
+  return fitRow([who, bare, ...cuts].map((x) => `${r.name} · ${x}`), w) || r.name;
+};
+/**
+ * THE TICKER under the cover's words (and the last row of the card's block): one row at a time of what the day is
+ * for and who is here. The shared goal, what comes next, the player's share, the flock in words, each line of the
+ * day's chronicle (the newest first), the names of the board's top rows, yesterday. Only rows that have something
+ * true to say and fit. `card`: the card says the player's share itself, so the row leaves it out.
+ */
+const tickerRows = (off: OfficeNow, w = VW - 16, card = false): string[] => {
+  const o = off.o;
+  if (off.past) return chronicleRows(off.world, o).filter((r) => r.state === 'done').reverse().map((r) => chronicleRow(r, w));
+  const L = officeRows(off.world, o);
+  const peopled = o.real || sampleDay();
+  const F = flockLines(o);
+  // A WARM-UP: this round is not counted, and where a round is. Nothing of today's levels is said over another place's painting.
+  if (!off.own) return [fitRow(['WARM-UP ROUND: NOT COUNTED', 'WARM-UP: NOT COUNTED'], w), fitRow([`YOUR LETTERS COUNT ON ${placeToday(off)}`, `PLAY ${placeToday(off)} TO ADD YOURS`, `THEN PLAY ${placeToday(off)}`], w), peopled && F.today ? fitRow([`${placeToday(off)}: ${F.today}`], w) : ''].filter((row) => row);
+  const rows: string[] = [];
+  if (peopled && o.couriers > 0) rows.push(L.title, L.next, card ? '' : L.yours);
+  if (sampleDay() && o.couriers > (o.flock.mine ? 1 : 0)) rows.push('SAMPLE DAY · SCRIPTED COURIERS');
+  if (peopled) rows.push(sampleDay() ? F.today.replace('COURIER', 'SAMPLE COURIER') : F.today);
+  for (const r of chronicleRows(off.world, o).filter((x) => x.state === 'done').reverse()) rows.push(chronicleRow(r, w));
+  const top = o.flock.top.map((name, i) => (i === o.flock.you ? 'YOU' : name ? (sampleDay() ? name : `u/${name}`) : '')).filter((x) => x);
+  if (peopled && top.length > 1) rows.push(fitRow([`TOP: ${top.join(' · ')}`, `TOP: ${top.slice(0, 2).join(' · ')}`], w).toUpperCase());
+  rows.push(peopled ? F.yesterday || L.brief : L.brief);
+  return rows.filter((row, i) => row && width7(row, 2) <= w && rows.indexOf(row) === i);
+};
+/**
+ * What the scene is handed for the map in play: the community level of the day being played and the player's own
+ * letters in it. Nothing (today's painting as it is) on a trial map, a warm-up, or an archive day with no office.
+ * Once the last letter of a round of today has landed, the player's own lights are at least what that round delivered
+ * (the store's answer follows a moment later and can only agree or add).
+ */
+const townWanted = (): Community => {
+  const off = officeNow();
+  if (!off || !off.own || off.world !== world.id) return ASLEEP;
+  const mine = phase === 'done' && !save && !trial && playDay === today.day ? Math.max(off.o.yours, score.delivered) : off.o.yours;
+  return { level: Math.max(0, Math.min(LEVEL_MOST, off.o.stage)), lights: Math.max(0, Math.min(OFFICE_MOST, mine)) };
 };
 
 /** `map`: a trial map to play in place of the day's own (one with no day of its own yet); a map of the calendar is reached by its day */
@@ -459,6 +556,7 @@ const begin = (day: number, menu: boolean, map: WorldId | null = null) => {
   hint = { hatch: -1, t0: -9 };
   caption = { head: '', text: '', t0: -9 };
   notice = { text: '', t0: -9 };
+  ripLost = { run: 0, until: -9 };
   fishFrom = fishShown = FISH_AWAY;
   ateAt = -9;
   trace = null;
@@ -468,7 +566,10 @@ const begin = (day: number, menu: boolean, map: WorldId | null = null) => {
   openFlash = -9;
   mouthShown = open.map((_, i) => mouthOf(world.id, i, 0));
   sealRung = bestRung = false;
+  stampDue = false;
+  woke = { text: '', sub: '', t0: -9 };
   why = { text: '', sub: '' };
+  beatLost = [];
   officeAfter = null;
   crossedAt = -9;
   // the last visit to this place: remembered by this browser, or (where it keeps nothing) the best the store knows
@@ -529,7 +630,9 @@ const doTap = () => {
     SFX.no();
     shake = 2;
     feel('flinch');
-    shout(soon ? 'TOO EARLY' : 'TOO LATE', Math.max(70, Math.min(VW - 70, m.x + 30)), m.y - 30, '#ffffff', false, soon ? 'NOT ON A BOARD YET' : 'IT HAD LEFT THE BOARD');
+    // (said where every loss of this place is said: LOSS_WORDS, clear of the instruments)
+    shout(soon ? 'TOO EARLY' : 'TOO LATE', VW / 2, LOSS_WORDS, '#ffffff', false, soon ? 'NOT ON A BOARD YET' : 'IT HAD LEFT THE BOARD');
+    word.rise = 0;
     return;
   }
   SFX.tap(world.id);
@@ -551,7 +654,8 @@ const doTap = () => {
     burst(m.x, m.y, 14, ['#ffffff', INSTRUMENT_COL[pad] ?? '#ffffff'], 140, 0, 0.4);
   } else burst(m.x, m.y, 14, cols, 130, wet() ? -80 : 80, 0.45);
   // the word stands beside the path, behind the letter: the rescue itself is the big thing on screen now
-  shout(world.tapWord, m.x - 64, m.y + 30, '#ffffff');
+  // (Beat City: the word stands at the foot of the great record, between the kick drum and the drum pad, never over an instrument)
+  shout(world.tapWord, world.id === 'beat' ? VW / 2 : m.x - 64, m.y + 30, '#ffffff');
 };
 
 const NEAR = ['ONE LETTER FROM FLAWLESS', 'TWO LETTERS FROM FLAWLESS'];
@@ -834,7 +938,7 @@ const resolve = (e: End) => {
     hadBest = trial ? (lastSeen?.points ?? 0) : (old?.points ?? 0);
     hadStamp = (old?.postmarks ?? 0) >= 1;
     newBest = score.points > hadBest && score.points > 0;
-    if (!trial && stampEarned(score)) SFX.stamp(Math.max(0, (cardAt - time + 0.9) / 0.28)); // the cancellation is struck as the card settles
+    stampDue = !trial && stampEarned(score); // the cancellation is struck as the card settles (see step: the card may be held back a moment)
     savedWhy = '';
     officeAfter = null;
     // a trial map: the round is refereed and shown, and nothing of it is kept anywhere
@@ -848,8 +952,16 @@ const resolve = (e: End) => {
       // the round was kept on its own day: the post office as it now stands, on the card and from now on the cover
       officeAfter = { o: sv.office, world: round.world };
       officeToday = sv.office;
-      if (officeRows(round.world, sv.office, sv.office.gained).crossed) {
-        // this round's letters carried everyone over a goal: said once, as the card shows it
+      if (sv.office.crossed.length) {
+        // this round's own letters carried the day over a level (the store's counter says so).
+        // THE WAKING IS STAGED: if the card has not come yet it is held back about a second, the scene changes in the
+        // clear, and the level's name stands under the slip with whose letters woke it. (A touch still brings the card at once.)
+        if (time < cardAt) {
+          const top = Math.max(...sv.office.crossed);
+          woke = { text: officeLines(round.world, sv.office, sv.office.gained, sv.office.crossed).crossed, sub: `LEVEL ${top} · WOKEN BY YOU`, t0: Math.max(time, doneAt + 0.45) };
+          cardAt = Math.max(cardAt + 1, woke.t0 + 1.7);
+        }
+        // and it is said once more on the card, as the card shows it
         crossedAt = Math.max(time, cardAt + 0.9);
         SFX.fanfare();
       }
@@ -861,6 +973,9 @@ const resolve = (e: End) => {
     n = slotOf(ix, t.flushed);
     if (world.id === 'orbit' && ringHalf(n) < ringHalf(nWas)) notice = { text: 'THE HATCHES NARROW', t0: time };
     if (world.id === 'beat' && CUT.on[n] && !CUT.on[nWas]) notice = { text: 'THE DJ CUTS ONE LIGHT', t0: time };
+    // Atlantis: the rip is named as it starts, turns and stops (the band itself shows it from then on)
+    // (while the words THE RIP CARRIED IT are still up, the slip stays on the water of the letter that was lost: see ripLost; the next water is named when they clear)
+    if (world.id === 'atlantis' && Math.sign(RIP_RUN[n] ?? 0) !== Math.sign(RIP_RUN[nWas] ?? 0)) notice = { text: (RIP_RUN[n] ?? 0) > 0 ? 'THE RIP RUNS RIGHT' : (RIP_RUN[n] ?? 0) < 0 ? 'THE RIP RUNS LEFT' : 'STILL WATER', t0: ripLost.run !== 0 ? Math.max(time, ripLost.until) : time };
     if (world.id === 'moon' && stageOf(n) !== stageOf(nWas)) notice = { text: stageOf(n) > stageOf(nWas) ? 'THE RINGS NARROW' : 'THE RINGS OPEN WIDE', t0: time };
     gapLeft = gapFull = wait;
     throwFor(world, n, open, seed); // worked out during the pause, so the throw itself costs nothing
@@ -1087,16 +1202,43 @@ const actLabel = (a: Act, main: boolean): string => {
  */
 type CardPlan = {
   y: number; h: number; title: string[]; titleScale: number; address: number; squares: number; joke: string[]; jokeY: number; marks: number; stats: number; goal: number;
-  office: { y: number; yours: string; next: string[]; crossed: string } | null; stamp: number; story: string[]; acts: number; foot: number;
+  /** THE LIVING POSTCARD's block, high on the card: its name and flock, the five cells, what this round added, and (`line`) one more row that turns */
+  office: { y: number; yours: string; line: boolean } | null; stamp: number; story: string[]; acts: number; foot: number;
+  /** a first visit's warm-up round: the Living Postcard's one line, that this round is not counted and where one is (null: not a warm-up) */
+  warm: { y: number; rows: string[] } | null;
   /** the Lost Letter Office's strip: one letter of somebody else's to save (null: nothing is offered) */
   offer: { y: number; rows: string[]; h: number } | null;
 };
 const CARD_TOP = 56;
+/** Beat City's ways of losing a sleeve, as beatLoss tells them: the card's title when it is the commonest, and how the card counts it */
+const BEAT_LOSSES: { said: string[]; title: string; long: string; short: string }[] = [
+  { said: ['THE MIX CUT IT'], title: 'Cut from the Mix', long: 'CUT BY THE MIX', short: 'MIX CUT' },
+  { said: ['NO FLIP'], title: 'Drain Collector', long: 'NOT FLIPPED', short: 'NO FLIP' },
+  { said: ['TOO EARLY'], title: 'Ahead of the Beat', long: 'FLIPPED TOO EARLY', short: 'EARLY' },
+  { said: ['TOO LATE'], title: 'Behind the Beat', long: 'FLIPPED TOO LATE', short: 'LATE' },
+  { said: ['ON THE RIM', 'BETWEEN PADS'], title: 'Between Pads', long: 'FLIPPED BETWEEN PADS', short: 'BETWEEN PADS' },
+  { said: ['ALREADY FULL'], title: 'Encore Nobody Asked For', long: 'SENT TO A FULL INSTRUMENT', short: 'FULL' },
+];
+/**
+ * BEAT CITY'S CARD SUMS UP THE LOSSES THAT HAPPENED, each as it was told when it happened (the round's outcome alone
+ * cannot tell a light the mixer cut from a rim, or a flip too early from no flip): the title is the commonest, the
+ * line counts them all. Any other map, a round with nothing lost, or a round not played here: the card as it was.
+ */
+const beatCard = (card: { title: string; joke: string }, wide: number): { title: string; joke: string } => {
+  if (world.id !== 'beat' || score.gold || !beatLost.length || beatLost.length !== LETTERS - score.delivered) return card;
+  const rows = BEAT_LOSSES.map((k) => ({ k, n: beatLost.filter((t) => k.said.includes(t)).length })).filter((r) => r.n > 0);
+  if (!rows.length) return card;
+  // (the commonest first; a tie keeps the order of the list)
+  rows.sort((a, b) => b.n - a.n);
+  const long = `LOST: ${rows.map((r) => `${r.n} ${r.k.long}`).join(', ')}.`;
+  const joke = wrap7(long, wide).length <= 3 ? long : `LOST: ${rows.map((r) => `${r.n} ${r.k.short}`).join(', ')}.`;
+  return { title: rows[0]?.k.title ?? card.title, joke };
+};
 const cardPlan = (): CardPlan => {
   const s = score;
   const wide = CARD.w - 20;
   // the big line is a TITLE chosen by how the letters were lost (never a scolding; a first-ever round is FIRST DAY ON THE JOB)
-  const card = replayed ? cardOf(replayed, world.id) : { title: rankName(s), joke: '' };
+  const card = beatCard(replayed ? cardOf(replayed, world.id) : { title: rankName(s), joke: '' }, wide);
   const name = firstEver && !s.gold && s.delivered < LETTERS ? 'FIRST DAY ON THE JOB' : card.title.toUpperCase();
   let titleScale = 3;
   let title = wrap7(name, wide, 3);
@@ -1107,19 +1249,30 @@ const cardPlan = (): CardPlan => {
   const jokeAll = wrap7(card.joke.toUpperCase(), wide).slice(0, 3);
   const offered = cardOffer();
   const offerText = offered ? offerRows(offered, wide, true) : [];
-  const L = officeAfter ? officeRows(officeAfter.world, officeAfter.o, officeAfter.o.gained) : null;
-  // when this round carried the post office over a goal, that is said in place of the next goal
-  const next = L ? (L.crossed ? [] : wrap7(L.next, wide).slice(0, 2)) : [];
+  const L = officeAfter ? officeRows(officeAfter.world, officeAfter.o, officeAfter.o.gained, officeAfter.o.crossed) : null;
+  // A WARM-UP adds nothing to today's Living Postcard: the card says so in one line, and where a round does
+  const warmRows = !L && warming() && officeToday ? wrap7(`WARM-UP: NOT COUNTED · PLAY TODAY: ${short(WORLDS[today.world].name)} TO ADD YOUR LETTERS`, wide).slice(0, 3) : [];
   const earned = !trial && stampEarned(s);
   // the stamp's story is told once, when the stamp is new; after that one line says it is in the album
   const told = trial ? ['TRIAL MAP: NOT KEPT YET'] : earned && !hadStamp ? wrap7(STAMPS[world.id].story, wide).slice(0, 3) : [earned || hadStamp ? 'IN YOUR ALBUM' : '4 LETTERS IN EARNS IT'];
   /** the rows in order, each standing under the one before; `full` keeps the whole story, else it is one line pointing to MAPS (a sentence is never cut) */
-  const lay = (full: boolean, joked = true, goal2 = true): CardPlan => {
+  const lay = (full: boolean, joked = true, goaled = true, line = true): CardPlan => {
     const story = full ? told : ['ITS STORY IS IN MAPS'];
     const joke = joked ? jokeAll : [];
     let y = 15 + title.length * (titleScale * 7 + 3) + 5;
     const address = y;
     y += 108;
+    // THE LIVING POSTCARD stands high on the card, right under the address: what everyone did today, and this round's part in it
+    let office: CardPlan['office'] = null;
+    if (L) {
+      office = { y: y + 6, yours: L.yours || L.count || L.title, line };
+      y += 6 + 17 + 22 + 17 + (line ? 16 : 0) + 2;
+    }
+    let warm: CardPlan['warm'] = null;
+    if (warmRows.length) {
+      warm = { y: y + 6, rows: warmRows };
+      y += 6 + 17 + warmRows.length * 16 + 2;
+    }
     const squares = y;
     y += 32;
     const jokeY = y;
@@ -1129,14 +1282,7 @@ const cardPlan = (): CardPlan => {
     const stats = y;
     y += 17;
     const goal = y;
-    y += 21;
-    let office: CardPlan['office'] = null;
-    if (L) {
-      // (with no room for it the next goal is left out whole: a sentence is never cut)
-      const rows = goal2 ? next : [];
-      office = { y: y + 6, yours: L.yours || L.count || L.title, next: rows, crossed: L.crossed };
-      y += 6 + 17 + 12 + Math.max(1, rows.length) * 16 + 3;
-    }
+    y += goaled ? 21 : 0;
     const stamp = y + 6;
     y += 6 + 17 + story.length * 16 + 5;
     // RESCUE MY LETTER: one lost letter of somebody else's, with its own two keys, above the card's buttons
@@ -1151,15 +1297,13 @@ const cardPlan = (): CardPlan => {
     const foot = y + 2;
     y += 38;
     const h = y + 5;
-    return { y: Math.max(CARD_TOP, Math.round((CARD_TOP + VH - 4 - h) / 2)), h, title, titleScale, address, squares, joke, jokeY, marks, stats, goal, office, stamp, story, acts, foot, offer };
+    return { y: Math.max(CARD_TOP, Math.round((CARD_TOP + VH - 4 - h) / 2)), h, title, titleScale, address, squares, joke, jokeY, marks, stats, goal, office, warm, stamp, story, acts, foot, offer };
   };
-  // the card never grows past the picture: first the stamp's story gives way (it is in MAPS), then, only when a letter
-  // is on offer, the one line about the squares and then the words of the next goal (its bar stays)
+  // the card never grows past the picture: first the stamp's story gives way (it is in MAPS), then the one line about
+  // the squares, then the round's own goal line, and last the turning row of the Living Postcard (its cells stay)
   const room = VH - 4 - CARD_TOP;
-  for (const plan of [lay(true), lay(false)]) if (plan.h <= room) return plan;
-  if (!offerText.length) return lay(false);
-  const lean = lay(false, false);
-  return lean.h <= room ? lean : lay(false, false, false);
+  for (const plan of [lay(true), lay(false), lay(false, false), lay(false, false, false)]) if (plan.h <= room) return plan;
+  return lay(false, false, false, false);
 };
 const cardBox = (): Box => {
   const p = cardPlan();
@@ -1240,6 +1384,25 @@ const openBoard = (tried?: string) => {
     const q = questionFor(day);
     sheet = 'board';
     showSheet(root);
+    // THE LIVING POSTCARD of the day on the board: its chronicle in full (who crossed each level), and the flock in words
+    const off = officeNow();
+    const shown = off && (day === today.day ? !off.past : off.past) ? off : null;
+    const L = shown ? officeRows(shown.world, shown.o) : null;
+    const report = store.report;
+    const tidy = (t: string): string => t.split(' · ').map((x) => (/^(u\/|YOU$)/.test(x) ? x : x.split(' ').map(nice).join(' '))).join(' · ');
+    const post = shown && L
+      ? {
+          head: `${tidy(POSTCARD)} · ${tidy(goalOf(shown.world).title)}${sampleDay() ? ' · SAMPLE DAY' : ''}`,
+          // (the couriers are said once: by the flock's own words when there are any, else in the count)
+          count: shown.o.couriers > 0 ? `${tidy(shown.o.real || sampleDay() ? some(shown.o.letters, 'LETTER') : L.count)}${shown.o.stage > 0 ? ` · ${tidy(L.level)}` : ''}` : tidy(L.title),
+          flock: shown.o.real || sampleDay() ? tidy(flockLines(shown.o).today) : '',
+          title: tidy(CHRONICLE),
+          rows: chronicleRows(shown.world, shown.o).map((r) => ({
+            done: r.state === 'done',
+            text: r.state === 'done' ? `${tidy(r.name)} · ${r.you && !r.who.startsWith('u/') ? 'you' : sampleDay() && !r.you ? r.who.replace(/^u\//, 'Sample ') : r.who}` : `${tidy(r.name)} · at ${some(levelGoal(r.level, shown.o.ladder), 'letter').toLowerCase()}`,
+          })),
+        }
+      : null;
     boardSheet(root, {
       title: `${day === today.day ? "Today's" : 'Archive'} board · Day ${day + 1} · ${nice(dateOf(day, false))}`,
       local: STANDALONE && store.kind === 'local',
@@ -1250,6 +1413,9 @@ const openBoard = (tried?: string) => {
       prompt: q.prompt,
       note: tried !== undefined && tried.trim() !== '' && line !== tried.trim().slice(0, 60) ? 'That line was not kept. Try other words.' : '',
       played: !!mine,
+      ...(post ? { postcard: post } : {}),
+      // (only where there are moderators to hear of it: inside a Reddit post)
+      ...(store.kind === 'reddit' && report ? { onReport: (who: string) => void report(day, who) } : {}),
       onLine: (says) => void store.writeLine(day, says).then(() => openBoard(says)),
       onShare: () => openShare('show'),
       onClose: closeSheet,
@@ -1445,6 +1611,23 @@ const press = (clientX: number, clientY: number) => {
     openAlbum(world.id);
     return;
   }
+  if (phase === 'attract' && !mail?.tapped && officeNow()) {
+    if (sampleDay() && store.sampleLevel && inside(COVER_SAMPLE, x, y)) {
+      // the scripted sample day: the next level, and the office as the store now tells it
+      store.sampleLevel((store.sampleLevel() + 1) % (LEVEL_MOST + 1));
+      SFX.pick();
+      void store.today().then((td) => {
+        officeToday = td.office ?? officeToday;
+      });
+      return;
+    }
+    if (inside(COVER_PLATE, x, y)) {
+      // the Living Postcard's plate: the day's chronicle and board
+      SFX.pick();
+      openBoard();
+      return;
+    }
+  }
   if (phase === 'attract' && !mail?.tapped && archived() && inside(COVER_TODAY, x, y)) {
     SFX.pick();
     begin(today.day, true);
@@ -1546,6 +1729,10 @@ const advance = (dt: number) => {
   }
   if (phase === 'done') {
     // the card's own sounds, when their moment comes: the gold seal struck, a new best
+    if (stampDue && !save && time >= cardAt + 0.9) {
+      stampDue = false;
+      SFX.stamp(0);
+    }
     if (score.gold && !sealRung && time >= cardAt + 1.4) {
       sealRung = true;
       SFX.seal();
@@ -1786,7 +1973,8 @@ const drawMail = (m: Mail) => {
   // THE RESCUE IS THE BIG THING ON SCREEN: once tapped, the letter and what carries it are drawn large about the letter itself
   // (Beat City: only a FLIPPED sleeve is in the air; a spent tap leaves it on the table, where it only hops from bumper to bumper)
   const fired = world.id === 'beat' && !!flipOf(n, m);
-  const k = world.id === 'beat' ? (fired ? rescueScale() * 0.8 : beatHop(m)) : m.tapped && world.id !== 'steam' ? rescueScale() : 1;
+  // (Atlantis: the falling bottle has to be seen to fit a mouth 22 to 32 units wide, so it grows far less than elsewhere)
+  const k = world.id === 'beat' ? (fired ? rescueScale() * 0.8 : beatHop(m)) : m.tapped && world.id !== 'steam' ? (world.id === 'atlantis' ? 1 + (rescueScale() - 1) * 0.35 : rescueScale()) : 1;
   if (fired) {
     // its shadow stays on the table, on the rules' own path: the sleeve is seen to fly over the bumpers
     c.globalAlpha = 0.4;
@@ -1821,8 +2009,9 @@ const drawMail = (m: Mail) => {
     paintLetter(c, x, y, m.tapped ? Math.sin(time * 3) * 0.2 : t * 12);
   } else if (world.id === 'atlantis') {
     // the lantern jellyfish holds the bottle until the tap; then the bottle dives alone
-    if (!m.tapped) greyJelly(x, y - 13, 1);
-    greyBottle(x, y);
+    if (!m.tapped) paintJellyfish(c, x, y - 13, 1, time, true);
+    // (let go, the bottle tips the way the rip carries it)
+    paintBottle(c, x, y, m.tapped ? m.vx / 70 : 0);
   } else if (world.id === 'sea') {
     if (m.tapped) {
       c.globalAlpha = 0.3;
@@ -2236,9 +2425,12 @@ const fieldLoss = (m: Mail, where: Miss) => {
     openFlash = time; // the ones that still take mail are pointed out
     if (m.knock >= 0 && m.knock < HOLES) knockAt[m.knock] = time;
   } else if (where === 'hull' || where === 'ground') {
-    const place = world.id === 'steam' ? steamPlace(m, where, tip) : where === 'hull' ? says.hull : says.ground;
+    // (Atlantis: a bottle let go into running water is told so: the rip is why the lead was wrong)
+    const ripped = world.id === 'atlantis' && m.tapped && (RIP_RUN[n] ?? 0) !== 0;
+    const place = world.id === 'steam' ? steamPlace(m, where, tip) : ripped ? 'THE RIP CARRIED IT' : where === 'hull' ? says.hull : says.ground;
     text = tip && tip !== 'TAP TO SAVE IT' ? tip : place;
     sub = text === place ? (world.id === 'steam' && !m.tapped ? 'NO SNAP' : '') : place;
+    if (ripped) ripLost = { run: RIP_RUN[n] ?? 0, until: time + RIP_WORD };
     if (where === 'hull' && m.knock >= 0 && m.knock < HOLES) knockAt[m.knock] = time;
   }
   if (where === 'ground') {
@@ -2391,70 +2583,13 @@ const drawSnapLesson = (m: Mail, hole: number) => {
 };
 
 
-/** GREY BOX: the bottle the letter travels in */
-const greyBottle = (x: number, y: number) => {
-  R(c, x - 3.5, y - 7, 7, 12, '#16303e');
-  R(c, x - 2.5, y - 6, 5, 10, '#e8f4f0');
-  R(c, x - 1.5, y - 9, 3, 3, '#8a5a34');
-  R(c, x - 1.5, y - 3, 3, 5, PAL.paper);
-  R(c, x - 1.5, y - 1, 3, 1, PAL.red);
+/** ATLANTIS at rest, for the stamp, the album and the card: the painted sea with the file, the bell and the carrier in it */
+const paintAtlantisStill = (q: Ctx, t: number) => {
+  atlantisScene.back(q, t);
+  paintStillSea(q, t);
 };
-/** GREY BOX: the lantern jellyfish, its bell above the bottle it holds (x, y is the middle of its rim) */
-const greyJelly = (x: number, y: number, alpha: number) => {
-  if (alpha <= 0) return;
-  const beat = Math.sin(time * 5);
-  const rx = beat > 0 ? 10 : 11;
-  const ry = beat > 0 ? 10 : 9;
-  c.globalAlpha = 0.16 * alpha;
-  disc(Math.round(x), Math.round(y - 3), 17, '#9ff8e4');
-  c.globalAlpha = alpha;
-  for (let dy = -ry; dy <= 0; dy++) {
-    const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy / ry) ** 2)));
-    R(c, x - hw - 1, y + dy - 1, hw * 2 + 2, 2, '#16303e');
-  }
-  for (let dy = -ry; dy <= 0; dy++) {
-    const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy / ry) ** 2)));
-    R(c, x - hw, y + dy, hw * 2, 1, dy < -ry * 0.5 ? '#f4fffb' : '#bfeee6');
-  }
-  // its arms, down to the bottle
-  for (let k = -1; k <= 1; k++) R(c, x + k * 6 - 0.75 + Math.sin(time * 6 + k) * 0.8, y + 1, 1.5, 9, '#bfeee6');
-  c.globalAlpha = 1;
-};
-/** GREY BOX: the painted tower's five windows are not targets on this map: they are boarded over and the tower stands back */
-const coverTower = () => {
-  const w = RACK.w - 5;
-  const h = RACK.pitch - RACK.gap;
-  for (let i = 0; i < HOLES; i++) {
-    const y = holeTop(i);
-    R(c, RACK.x, y, w, h, '#2f5f66');
-    R(c, RACK.x, y + h * 0.32, w, 1.5, '#1f464e');
-    R(c, RACK.x, y + h * 0.66, w, 1.5, '#1f464e');
-    R(c, RACK.x, y, w, 1.5, '#3f7a80');
-  }
-  c.globalAlpha = 0.32;
-  R(c, RACK.x - 8, RACK.top - 14, RACK.w + 20, RACK.holes * RACK.pitch + 28, '#0c2630');
-  c.globalAlpha = 1;
-};
-/** GREY BOX: the diving bell the courier sits on, hung from two cables: it sinks a notch with every letter (the courier's place is the rules' startOf) */
-const drawBell = () => {
-  const fx = courier.x - 8;
-  const top = courier.y + 18;
-  for (const dx of [-17, 17]) {
-    R(c, fx + dx - 1, 40, 2, top + 6 - 40, '#16303e');
-    for (let y = 44; y < top + 4; y += 6) R(c, fx + dx - 0.5, y, 1, 3, '#9fb4b8');
-  }
-  R(c, fx - 15, top - 3, 30, 4, '#16303e');
-  R(c, fx - 14, top - 2, 28, 3, '#d7e0e2');
-  R(c, fx - 21, top + 1, 42, 36, '#16303e');
-  R(c, fx - 20, top + 2, 40, 34, '#b9c6ca');
-  R(c, fx - 20, top + 2, 40, 3, '#e3ecee');
-  R(c, fx - 20, top + 2, 3, 34, '#d2dcdf');
-  disc(Math.round(fx), Math.round(top + 18), 8, '#16303e');
-  disc(Math.round(fx), Math.round(top + 18), 6, '#2f7f8a');
-  R(c, fx - 4, top + 14, 3, 2, '#bfeee6');
-  R(c, fx - 24, top + 36, 48, 5, '#16303e');
-  R(c, fx - 23, top + 37, 46, 3, '#8c9ba0');
-};
+/** ATLANTIS: the diving bell the courier rides, on its two chains: it sinks a notch with every letter (the courier's place is the rules' startOf) */
+const drawBell = () => paintDivingBell(c, courier.x - 8, courier.y + 18, time);
 /** how far round to turn the picture so that a mouth entered from above is drawn entered from its own side */
 const SIDE_TURN: Record<Mouth['side'], number> = { above: 0, below: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
 /**
@@ -2467,6 +2602,19 @@ const greyMouth = (q: Mouth, i: number, isOpen: boolean, lit: boolean) => {
   const g = q.gape / 2;
   const since = time - (doorAt[i] ?? -9);
   const jolt = time - (knockAt[i] ?? -9) < 0.25 ? Math.sin((time - (knockAt[i] ?? 0)) * 70) * 2 : 0;
+  if (world.id === 'atlantis') {
+    // PAINTED (src/proto/scenes/atlantisSea.ts): a scallop, its mouth exactly as wide as the rules' gape on the rules' lip
+    paintScallop(c, { x: q.x + jolt, y: q.y, gape: q.gape, i, open: isOpen, live: q.live, since, swim: FILE_SWIM[n] ?? 20 }, time);
+    if (isOpen && time - openFlash < 0.55 && Math.floor((time - openFlash) * 9) % 2 === 0) {
+      // a letter has just met a fed one: these are the ones that still take mail
+      R(c, q.x - sh - 3, q.y - 16, q.shell + 6, 2.5, '#ffffff');
+      R(c, q.x - sh - 3, q.y - 16, 2.5, q.deep + 18, '#ffffff');
+      R(c, q.x + sh + 0.5, q.y - 16, 2.5, q.deep + 18, '#ffffff');
+    }
+    if (lit && isOpen) ring(q.x, q.y + 2, sh + 7 + Math.sin(time * 16) * 1.5, Math.floor(time * 12) % 2 ? '#ffffff' : GOLD, 2.5);
+    if (time - (knockAt[i] ?? -9) < 0.3) ring(q.x, q.y + 2, sh + 5, PAL.redLight, 2.5);
+    return;
+  }
   c.save();
   c.translate(q.x + jolt, q.y);
   c.rotate(SIDE_TURN[q.side]);
@@ -2529,22 +2677,20 @@ const greyMouth = (q: Mouth, i: number, isOpen: boolean, lit: boolean) => {
   if (time - (knockAt[i] ?? -9) < 0.3) ring(0, q.deep * 0.3, sh + 4, PAL.redLight, 2.5);
   c.restore();
 };
-/* ---------- BEAT CITY: the grey box (plain shapes over a flat dark ground; nothing is painted yet) ---------- */
+/* ---------- BEAT CITY: the painted table (src/proto/scenes/beat.ts), handed the rules' own numbers ---------- */
 // A PINBALL TABLE SEEN FROM ABOVE, every piece at the place the locked picture has it (refs/locked/scene_beat.png):
 // the half-pipe at the top left, the three speakers and the turning record (the bumpers), the two skateboards (the
-// flippers) with the drain between them, the five instruments. Everything is drawn from the rules' own numbers
+// flippers) with the drain between them, the five instruments. Everything is painted from the rules' own numbers
 // (BUMPERS, BOARDS, PADS, scriptOf, flipOf, mixAt, instrumentAt), so what is seen is what is judged. A PAD LIGHTS ONLY
 // WHILE THE SLEEVE IS ON IT (never the next one); the mixer cut is the instrument's own light, blinking and then dark.
 // THE BEAT IS ALWAYS ON SCREEN (the game is played with the sound off): the row of lamps at the foot counts half
-// beats, the pigeon rides the half-pipe one swing a beat, every bump pulses its bumper and plays one note.
+// beats, the pigeon rides the half-pipe one swing a beat and stamps it out on his board, every bump kicks its
+// speaker's cone and plays one note. The picture's life (cones, rings of lights, the record, each filled instrument's
+// part, the sign) runs on the letter's own step count, never on a clock of its own.
 
-const YARD = { floor: '#12121c', table: '#1a1a28', edge: '#3a3a52', dim: '#2b2b3d', mid: '#4c4c66', lit: '#ece8f4', full: '#262630', ink: '#0b0b12' };
-/** each instrument's own colour: its light, and its pad on the boards (boombox, cymbal, snare, drum pad, kick drum) */
-const INSTRUMENT_COL = ['#5fe0ff', '#ffd84a', '#ff6fc0', '#7dff9a', '#ff9a4a'];
-const INSTRUMENT_NAMES = ['BOOM', 'CYMBAL', 'SNARE', 'PAD', 'KICK'];
+/** where the words of a loss stand (their top): under the cymbal's red ring and the half-pipe's ledge, over the snare and the speakers */
+const LOSS_WORDS = 250;
 const INSTRUMENT_SAYS = ['THE BOOMBOX', 'THE CYMBAL', 'THE SNARE', 'THE DRUM PAD', 'THE KICK DRUM'];
-/** the beat bar: the row of lamps at the foot of the table, one lamp a half beat (the large ones are the beats) */
-const BEAT_BAR = { x: 134, y: 631, pitch: 13, lamps: 8 };
 /** when each bumper was last hit (the three speakers, the record), and how often the record has been */
 const bumperPulse = [-9, -9, -9, -9];
 let recordHits = 0;
@@ -2603,17 +2749,6 @@ const mixNow = (): { at: number; soon: number } => {
   if (!m) return time - mixHeld.t0 < 1.2 ? { at: mixHeld.at, soon: mixHeld.at } : { at: -1, soon: -1 };
   return mixAt(n, m, flipOf(n, m) ? m.t0 : m.s, open);
 };
-/** the half-pipe: a quarter pipe of radius `r`; the top of a swing is `top` radians up its curve, the other end `flat` along its ledge */
-const RIDE = { r: 100, top: 0.82, flat: 34 };
-/** the middle of the pipe's curve: placed so that at the top of a swing the pigeon's hand is exactly where the rules drop the sleeve (PIPE) */
-const pipeMid = (): { x: number; y: number } => ({ x: PIPE.x - 8 + RIDE.r * Math.sin(RIDE.top), y: PIPE.y + 19 - RIDE.r * Math.cos(RIDE.top) });
-/** where the skateboard is on the pipe: u = 1 at the top of a swing, 0 at the foot of the curve, -1 at the far end of the ledge; `tilt` is the slope under it */
-const rideAt = (u: number): { x: number; y: number; tilt: number } => {
-  const o = pipeMid();
-  if (u < 0) return { x: o.x - u * RIDE.flat, y: o.y + RIDE.r, tilt: 0 };
-  const a = RIDE.top * u;
-  return { x: o.x - RIDE.r * Math.sin(a), y: o.y + RIDE.r * Math.cos(a), tilt: a };
-};
 /** his ride as it is shown, and the slip that carries him smoothly from one letter's count to the next */
 const ride = { u: 1, slip: 0, slipAt: -9, flying: false };
 /**
@@ -2632,218 +2767,85 @@ const rideNow = (): { x: number; y: number; tilt: number } => {
   ride.u = want + ride.slip * Math.max(0, 1 - (time - ride.slipAt) / 0.3);
   return rideAt(ride.u);
 };
-/** GREY BOX: the yard. A flat dark ground, the table, the groove of the giant record it stands on, the half-pipe and the drain. */
-const drawYard = () => {
-  R(c, -10, -10, VW + 20, VH + 20, YARD.floor);
-  R(c, TABLE.x0 - 2, TABLE.y0 - 2, TABLE.x1 - TABLE.x0 + 4, TABLE.y1 - TABLE.y0 + 4, YARD.edge);
-  R(c, TABLE.x0, TABLE.y0, TABLE.x1 - TABLE.x0, TABLE.y1 - TABLE.y0, YARD.table);
-  // the giant record the table stands on: two faint grooves about the centre record
-  const mid = BUMPERS[3] ?? { x: 180, y: 434 };
-  ring(mid.x, mid.y - 30, 150, 'rgba(255,255,255,0.05)', 22);
-  ring(mid.x, mid.y - 30, 118, 'rgba(255,255,255,0.05)', 1);
-  // the half-pipe at the top left: its curve up the wall and the ledge at its foot
-  const o = pipeMid();
-  const foot = o.y + RIDE.r;
-  const end = o.x + RIDE.flat + 16;
-  const curve = () => {
-    for (let a = 1.45; a > 0; a -= 0.05) c.lineTo(o.x - RIDE.r * Math.sin(a), o.y + RIDE.r * Math.cos(a));
-    c.lineTo(o.x, foot);
-    c.lineTo(end, foot);
-  };
-  c.fillStyle = YARD.dim;
-  c.beginPath();
-  c.moveTo(TABLE.x0, o.y + RIDE.r * Math.cos(1.45));
-  curve();
-  c.lineTo(end, foot + 7);
-  c.lineTo(TABLE.x0, foot + 7);
-  c.closePath();
-  c.fill();
-  c.strokeStyle = '#7a7a96';
-  c.lineWidth = 2;
-  c.beginPath();
-  c.moveTo(o.x - RIDE.r * Math.sin(1.45), o.y + RIDE.r * Math.cos(1.45));
-  curve();
-  c.stroke();
-  R(c, TABLE.x0, foot + 7, end - TABLE.x0, 2, YARD.ink);
-  // the drain between the two boards at the foot of the table
-  R(c, DRAIN.x - 15, DRAIN.y - 8, 30, TABLE.y1 - DRAIN.y + 8, YARD.ink);
-  text7(c, 'DRAIN', DRAIN.x, DRAIN.y + 4, '#5a5a74', 1, 'center');
-};
-/** GREY BOX: the skateboard under the pigeon, on the slope of the pipe; and the pigeon is put on it */
+/** where he is on the pipe this frame (the scene paints him and his board there, in drawCourier), and the slope under his board */
+let rideTilt = 0;
 const drawSkate = () => {
   const f = rideNow();
+  rideTilt = f.tilt;
   courier = { x: f.x + 8, y: f.y - 19 };
-  c.save();
-  c.translate(f.x, f.y);
-  c.rotate(f.tilt);
-  R(c, -15, 0, 30, 3, YARD.ink);
-  R(c, -14, 0, 28, 2, '#c8a45a');
-  disc(-9, 4, 2, '#d9dde4');
-  disc(9, 4, 2, '#d9dde4');
-  c.restore();
+};
+/** the letter's own step count, counted on through the pause between two letters (so the drop falls on a beat) */
+const beatSteps = (): number => (mail ? mail.s : -gapLeft);
+/** how far through the beat those steps are (0 = on the beat, 0.5 = the half beat): his feet keep it */
+const ridePhase = (): number => {
+  const beat = BEAT_STEPS[n] ?? 88;
+  return (((beatSteps() % beat) + beat) % beat) / beat;
+};
+/** the record's angle: once round in two beats of the letter's own steps, and every bump throws it on a little */
+const spin = { a: 0, was: 0, flying: false };
+const recordTurn = (): number => {
+  const s = beatSteps();
+  if (spin.flying === !!mail && s > spin.was) spin.a += ((s - spin.was) / (2 * (BEAT_STEPS[n] ?? 88))) * Math.PI * 2;
+  spin.flying = !!mail;
+  spin.was = s;
+  const pulse = Math.max(0, 1 - (time - (bumperPulse[3] ?? -9)) / 0.22);
+  return spin.a + (recordHits - pulse) * 1.1;
 };
 /**
- * GREY BOX: the two skateboards at the foot, THE FLIPPERS, hinge to tip, with their pads: a band in the colour of the
- * instrument it flips to, dim; BRIGHT ONLY WHILE THE SLEEVE IS ON IT. A bare stretch of board has two bolts. On a tap
- * both boards kick up about their hinges.
+ * The whole table, painted where the rules have it, then what the page adds: the white frames of the ones that still
+ * take mail, the lesson's ring, the red ring of a knock.
+ * An instrument that takes mail has ITS LIGHT on its lip (in its own colour, exactly as wide as the mouth). THE MIXER
+ * CUT IS THAT LIGHT: blinking while the cut is coming, then dark, and the instrument goes dark with it. A full one has
+ * its record in its mouth and plays its part on the letter's own half beats. A pad on a board is bright ONLY WHILE THE
+ * SLEEVE IS ON IT. On a tap both boards kick up about their hinges.
  */
-const drawFlippers = () => {
-  const m = mail;
-  const g = m ? scriptOf(n, m) : null;
-  const under = m ? padUnder(m) : -1;
-  const up = Math.max(0, 1 - (time - flipClock) / 0.16);
-  BOARDS.forEach((b, side) => {
-    const len = Math.hypot(b.tx - b.hx, b.ty - b.hy);
-    const fifth = len / 5;
-    const half = (BEAT_STEPS[n] ?? 88) / 2;
-    const reach = (((PAD_STEPS[n] ?? 34) / 2) * fifth) / half;
-    c.save();
-    c.translate(b.hx, b.hy);
-    c.rotate(Math.atan2(b.ty - b.hy, b.tx - b.hx) + (side === 0 ? -0.4 : 0.4) * up);
-    // wheels under the deck, then the deck, then its pale rubber tip
-    disc(16, 7, 3, '#d9dde4');
-    disc(Math.round(len - 16), 7, 3, '#d9dde4');
-    R(c, -11, -8, len + 24, 16, YARD.ink);
-    R(c, -10, -7, len + 12, 14, up > 0 ? '#8a7ab0' : '#5a4c78');
-    R(c, -10, -7, len + 12, 2, '#8a7ab0');
-    R(c, len + 2, -5, 10, 10, '#e8e0d0');
-    (PADS[side] ?? []).forEach((inst, f) => {
-      if (f < 1 || f > 4) return;
-      const x = f * fifth;
-      if (inst < 0) {
-        // a rest: bare grip tape and two bolts
-        disc(Math.round(x - 4), 0, 1, '#2c2440');
-        disc(Math.round(x + 4), 0, 1, '#2c2440');
-        return;
-      }
-      const col = INSTRUMENT_COL[inst] ?? '#ffffff';
-      const on = !!g && g.side === side && under === f;
-      R(c, x - reach - 1, -7, reach * 2 + 2, 14, YARD.ink);
-      c.globalAlpha = on ? 1 : 0.34;
-      R(c, x - reach, -6, reach * 2, 12, col);
-      c.globalAlpha = 1;
-      if (on) {
-        R(c, x - reach, -6, reach * 2, 2, '#ffffff');
-        R(c, x - reach, 4, reach * 2, 2, '#ffffff');
-        R(c, x - 1, -6, 2, 12, '#ffffff');
-      } else R(c, x - 0.5, -3, 1, 6, 'rgba(255,255,255,0.4)');
-    });
-    c.restore();
-  });
-};
-/**
- * GREY BOX: one instrument. Open = bright, with a dark slot and ITS LIGHT on its lip (in its own colour, exactly as wide
- * as the part that takes mail). THE MIXER CUT IS THAT LIGHT: blinking while the cut is coming, then dark, and the body
- * dims with it. Full = dark, with its colour beating on the half beat: it has joined the loop.
- */
-const beatBox = (q: Mouth, i: number, isOpen: boolean, lit: boolean) => {
-  const sh = q.shell / 2;
-  const g = q.gape > 0 ? q.gape / 2 : sh - 5;
-  const since = time - (doorAt[i] ?? -9);
-  const jolt = time - (knockAt[i] ?? -9) < 0.25 ? Math.sin((time - (knockAt[i] ?? 0)) * 70) * 2 : 0;
-  const deep = 22;
-  const col = INSTRUMENT_COL[i] ?? '#ffffff';
-  const mix = mixNow();
-  const dark = mix.at === i;
-  const blink = mix.soon === i && !dark;
-  c.save();
-  c.translate(q.x + jolt, q.y);
-  c.rotate(SIDE_TURN[q.side]);
-  R(c, -sh - 1, -1, q.shell + 2, deep + 2, YARD.ink);
-  if (isOpen) {
-    R(c, -sh, 0, q.shell, deep, dark ? YARD.mid : YARD.lit);
-    R(c, -sh, deep - 5, q.shell, 5, dark ? '#3c3c52' : '#bdb8cc');
-    R(c, -g, 0, g * 2, 7, YARD.ink);
-    const light = dark ? '#2a2a36' : blink && Math.floor(time * 9) % 2 === 0 ? '#2a2a36' : since < 0.5 ? '#ffffff' : col;
-    R(c, -g - 1, -4.5, g * 2 + 2, 4.5, YARD.ink);
-    R(c, -g, -3.5, g * 2, 3.5, light);
-    if (blink) ring(0, deep / 2, sh + 4, Math.floor(time * 9) % 2 ? col : 'rgba(255,255,255,0.25)', 1.5);
-    if (time - openFlash < 0.55 && Math.floor((time - openFlash) * 9) % 2 === 0) {
-      // a sleeve has just met a full one: these are the ones that still take mail
-      R(c, -sh - 4, -6, q.shell + 8, 2.5, '#ffffff');
-      R(c, -sh - 4, -6, 2.5, deep + 10, '#ffffff');
-      R(c, sh + 1.5, -6, 2.5, deep + 10, '#ffffff');
-    }
-  } else {
-    // full: it plays. Its colour beats on the half beat of the letter under way
-    const half = (BEAT_STEPS[n] ?? 88) / 2;
-    const s = mail ? mail.s : -gapLeft;
-    const k = 1 - (((s % half) + half) % half) / half;
-    R(c, -sh, 0, q.shell, deep, YARD.full);
-    R(c, -sh, 0, q.shell, 2, '#3a3a48');
-    c.globalAlpha = 0.45 + 0.55 * k;
-    disc(0, Math.round(deep / 2), 4 + Math.round(k * 2), col);
-    c.globalAlpha = 1;
-    disc(0, Math.round(deep / 2), 1.5, YARD.full);
-  }
-  if (lit && isOpen) ring(0, deep / 2, sh + 7 + Math.sin(time * 16) * 1.5, Math.floor(time * 12) % 2 ? '#ffffff' : GOLD, 2.5);
-  if (time - (knockAt[i] ?? -9) < 0.3) ring(0, deep / 2, sh + 5, PAL.redLight, 2.5);
-  c.restore();
-  // its name, behind it (away from the side it is entered from)
-  const nx = q.side === 'left' ? 1 : q.side === 'right' ? -1 : 0;
-  const ny = q.side === 'above' ? 1 : q.side === 'below' ? -1 : 0;
-  const name = INSTRUMENT_NAMES[i] ?? '';
-  const lx = nx ? Math.max(4 + width7(name, 1) / 2, Math.min(VW - 4 - width7(name, 1) / 2, q.x + nx * (deep + 6 + width7(name, 1) / 2))) : q.x;
-  const ly = ny ? q.y + ny * (deep + (ny > 0 ? 5 : 12)) : q.y - 3;
-  text7(c, name, lx, ly, isOpen ? (dark ? '#6a6a80' : '#b9b4cc') : '#55556a', 1, 'center');
-};
-/** GREY BOX: one bumper. The three speakers are cones in a ring of bolts; the fourth is THE RECORD, which turns, and faster for every bump. */
-const drawBumper = (k: number) => {
-  const b = BUMPERS[k];
-  if (!b) return;
-  const pulse = Math.max(0, 1 - (time - (bumperPulse[k] ?? -9)) / 0.22);
-  if (k === 3) {
-    const r = 33 + Math.round(pulse * 3);
-    disc(b.x, b.y, r + 2, YARD.ink);
-    disc(b.x, b.y, r, '#16161f');
-    ring(b.x, b.y, r - 5, '#2e2e40', 1);
-    ring(b.x, b.y, r - 11, '#2e2e40', 1);
-    ring(b.x, b.y, r - 17, '#2e2e40', 1);
-    disc(b.x, b.y, 9, pulse > 0 ? '#ffffff' : '#5fe0ff');
-    disc(b.x, b.y, 5, '#ff6fc0');
-    disc(b.x, b.y, 1.5, YARD.ink);
-    // it turns: one mark on its edge and one on its label
-    const a = time * 2.4 + (recordHits - pulse) * 1.1;
-    R(c, b.x + Math.cos(a) * (r - 3) - 1, b.y + Math.sin(a) * (r - 3) - 1, 2, 2, '#ffffff');
-    R(c, b.x + Math.cos(a) * 7 - 1, b.y + Math.sin(a) * 7 - 1, 2, 2, YARD.ink);
-    if (pulse > 0) ring(b.x, b.y, r + 4 + (1 - pulse) * 10, '#ffffff', 2);
-    return;
-  }
-  const r = 21 + Math.round(pulse * 3);
-  disc(b.x, b.y, r + 2, YARD.ink);
-  disc(b.x, b.y, r, pulse > 0 ? '#5a5a78' : '#3c3c52');
-  for (let q = 0; q < 14; q++) R(c, b.x + Math.cos((q * Math.PI) / 7) * (r - 2.5) - 0.75, b.y + Math.sin((q * Math.PI) / 7) * (r - 2.5) - 0.75, 1.5, 1.5, pulse > 0 ? '#ffffff' : '#c8a45a');
-  ring(b.x, b.y, r - 7, pulse > 0 ? '#ffffff' : '#6a6a86', 1.5);
-  disc(b.x, b.y, 7 + Math.round(pulse * 2), pulse > 0 ? '#ffffff' : '#1c1c28');
-  if (pulse > 0) ring(b.x, b.y, r + 4 + (1 - pulse) * 10, '#ffffff', 2);
-};
-/**
- * GREY BOX: the beat bar, the row of lamps at the foot. One lamp a half beat, eight to a round (the large ones are the
- * beats); the lamp of the half beat under way is white and fades through it. It counts the letter's own steps, and
- * counts on through the pause, so the drop always falls on the first lamp of a beat.
- */
-const drawBeatBar = () => {
-  const { x, y, pitch, lamps } = BEAT_BAR;
-  const half = (BEAT_STEPS[n] ?? 88) / 2;
-  const s = mail ? mail.s : -gapLeft;
-  const h = Math.floor(s / half);
-  const now = ((h % lamps) + lamps) % lamps;
-  const through = (s - h * half) / half;
-  R(c, x - 9, y - 6.5, pitch * (lamps - 1) + 18, 13, YARD.ink);
-  R(c, x - 8, y - 5.5, pitch * (lamps - 1) + 16, 11, '#1e1e2c');
-  for (let k = 0; k < lamps; k++) {
-    const big = k % 2 === 0;
-    const lx = x + k * pitch;
-    disc(lx, y, big ? 4.5 : 3.5, YARD.ink);
-    disc(lx, y, big ? 3.5 : 2.5, k === now ? (through < 0.45 ? '#ffffff' : '#ffe9a8') : k < now ? '#6a6a86' : '#34344a');
-  }
-};
-/** GREY BOX: the table's furniture, each piece where the rules have it: the five instruments, the four bumpers, the two flippers, the beat bar */
 const drawTable = (list: Mouth[], lit: number) => {
-  list.forEach((q, i) => beatBox(q, i, !doorShut[i], lit === i));
-  for (let k = 0; k < BUMPERS.length; k++) drawBumper(k);
-  drawFlippers();
-  drawBeatBar();
+  const m = mail;
+  const mixed = mixNow();
+  const half = (BEAT_STEPS[n] ?? 88) / 2;
+  const s = beatSteps();
+  const h = Math.floor(s / half);
+  const inst = list.map((q, i): InstLook => {
+    const state: InstState = doorShut[i] ? 'full' : mixed.at === i ? 'dark' : mixed.soon === i ? 'blink' : 'open';
+    const jolt = time - (knockAt[i] ?? -9) < 0.25 ? Math.sin((time - (knockAt[i] ?? 0)) * 70) * 2 : 0;
+    return { x: q.x, y: q.y, gape: instrumentAt(n, i).gape, state, since: time - (doorAt[i] ?? -9), jolt };
+  });
+  const under = m ? padUnder(m) : -1;
+  const b = BOARDS[0] ?? { hx: 0, hy: 0, tx: 1, ty: 0 };
+  const fifth = Math.hypot(b.tx - b.hx, b.ty - b.hy) / 5;
+  paintTable(c, {
+    inst,
+    bump: bumperPulse.map((t0) => Math.max(0, 1 - (time - t0) / 0.22)),
+    turn: recordTurn(),
+    flip: Math.max(0, 1 - (time - flipClock) / 0.18),
+    pad: m && under >= 0 ? { side: scriptOf(n, m).side, f: under } : null,
+    reach: (((PAD_STEPS[n] ?? 34) / 2) * fifth) / half,
+    half: h,
+    through: (s - h * half) / half,
+    t: time,
+  });
+  const told = time - openFlash < 0.55 && Math.floor((time - openFlash) * 9) % 2 === 0;
+  inst.forEach((q, i) => {
+    const upright = list[i]?.side === 'left' || list[i]?.side === 'right';
+    const g = q.gape / 2;
+    // the middle of its body, behind its lip
+    const cx = upright ? q.x - 30 : q.x;
+    const cy = upright ? q.y : q.y - 20;
+    if (told && (q.state === 'open' || q.state === 'blink')) {
+      // a sleeve has just met a full one: these are the ones that still take mail
+      // (the kick drum's light is the ring on its head: the frame goes round the whole head)
+      const x0 = upright ? q.x - 31 - g - 5 : q.x - g - 5;
+      const y0 = upright ? q.y - g - 5 : q.y - 7;
+      const w = g * 2 + 10;
+      const tall = upright ? g * 2 + 10 : 14;
+      R(c, x0, y0, w, 2.5, '#ffffff');
+      R(c, x0, y0 + tall - 2.5, w, 2.5, '#ffffff');
+      R(c, x0, y0, 2.5, tall, '#ffffff');
+      R(c, x0 + w - 2.5, y0, 2.5, tall, '#ffffff');
+    }
+    if (lit === i && q.state !== 'full') ring(cx, cy, 40 + Math.sin(time * 16) * 1.5, Math.floor(time * 12) % 2 ? '#ffffff' : GOLD, 2.5);
+    if (time - (knockAt[i] ?? -9) < 0.3) ring(cx, cy, 37, PAL.redLight, 2.5);
+  });
 };
 /** how large the sleeve is drawn while it hops from bumper to bumper: it leaves the table a little on every hop */
 const beatHop = (m: Mail): number => {
@@ -2851,20 +2853,14 @@ const beatHop = (m: Mail): number => {
   if (m.s >= g.land) return 1;
   return 1 + 0.3 * Math.sin((Math.PI * (m.s % g.half)) / g.half);
 };
-/** GREY BOX: the record sleeve. On a pad it wears that pad's colour; flipped, it spins in the air (large, over its shadow). */
+/** The record sleeve (painted by the scene). On a pad it wears that pad's colour; flipped, it spins in the air (large, over its shadow). */
 const drawSleeve = (m: Mail) => {
-  const { x, y } = m;
   const f = padUnder(m);
   const inst = f >= 0 ? (PADS[scriptOf(n, m).side]?.[f] ?? -1) : -1;
-  const col = inst >= 0 ? (INSTRUMENT_COL[inst] ?? '#ffffff') : '#8a8aa0';
   c.save();
-  c.translate(x, y);
+  c.translate(m.x, m.y);
   if (flipOf(n, m)) c.rotate((m.s - m.t0) * 0.22);
-  R(c, -8, -8, 16, 16, YARD.ink);
-  R(c, -7, -7, 14, 14, col);
-  R(c, -5.5, -5.5, 11, 11, '#f4ead2');
-  disc(0, 0, 4, '#1a1a22');
-  disc(0, 0, 1, col);
+  paintSleeve(c, inst >= 0 ? (INSTRUMENT_COL[inst] ?? '#ffffff') : '#8a8aa0');
   c.restore();
 };
 /**
@@ -2956,7 +2952,11 @@ const beatLoss = (m: Mail, where: Miss) => {
     burst(m.x, m.y, 8, ['#ffffff', skin().top], 90, 0, 0.4);
   }
   why = { text, sub };
-  shout(text, Math.max(84, Math.min(VW - 84, m.x)), Math.max(120, Math.min(VH - 110, m.y - 40)), '#ffffff', false, sub, 1.35);
+  if (phase === 'play') beatLost.push(text);
+  // THE WORDS OF A LOSS STAND IN ONE PLACE, and stand still: the dark street between the half-pipe's ledge and the
+  // top of the great record (LOSS_WORDS), clear of all five instruments, their lights and the red ring of a knock
+  shout(text, VW / 2, LOSS_WORDS, '#ffffff', false, sub, 1.35);
+  word.rise = 0;
 };
 /** Beat City, for the test hook: the script of the letter in the air, in the rules' own steps */
 const beatState = (m: Mail) => {
@@ -2969,15 +2969,9 @@ const beatState = (m: Mail) => {
 const drawField = (lit: number) => {
   const list = mouthsNow();
   if (world.id === 'atlantis') {
-    // which way the file swims: small marks drifting with it along the bed
-    c.globalAlpha = 0.5;
-    const drift = list[0] ? list[0].x : 0;
-    for (let k = 0; k < 5; k++) {
-      const x = FILE.x0 + ((((drift + FILE.gap / 2 + k * FILE.gap - FILE.x0) % (FILE.x1 - FILE.x0)) + (FILE.x1 - FILE.x0)) % (FILE.x1 - FILE.x0));
-      for (let q = 0; q < 3; q++) R(c, x - 3 + q, 504 - q, 1.5, 1.5, '#dff6ff');
-      for (let q = 0; q < 3; q++) R(c, x - 3 + q, 505 + q, 1.5, 1.5, '#dff6ff');
-    }
-    c.globalAlpha = 1;
+    // the three depths of the file, and the rip over them: running as the rules have it for this letter (still in the lesson and on the breather)
+    paintLanes(c);
+    paintRip(c, phase === 'play' || phase === 'attract' ? (RIP_RUN[n] ?? 0) : 0, time);
   }
   if (world.id === 'steam') {
     drawMachine(list, lit);
@@ -3019,7 +3013,7 @@ const drawLead = (m: Mail, hole: number, sight: Sight) => {
   R(c, then.x - then.gape / 2, then.y - 3, then.gape, 3, beat ? '#ffffff' : GOLD);
   // the ghost of the bottle, landed
   c.globalAlpha = 0.75;
-  greyBottle(sight.x, sight.y - 4);
+  paintBottle(c, sight.x, sight.y - 4);
   c.globalAlpha = 1;
 };
 
@@ -3166,28 +3160,28 @@ const drawFish = () => {
   paintFish(f.x, f.y, f.dir, time - ateAt);
 };
 
-const drawBack = () => {
+/** the place itself, behind everything. EVERY scene is handed the day's community level and the player's own lights (`town`). */
+const drawScene = () => {
   const k = skin();
   const sc = art();
   if (sc) {
-    sc.back(c, time);
+    sc.back(c, time, town);
     return;
   }
   if (world.id === 'orbit') {
-    starScene.back(c, time);
+    starScene.back(c, time, town);
     return;
   }
   if (world.id === 'atlantis') {
-    atlantisScene.back(c, time);
-    coverTower();
+    atlantisScene.back(c, time, town);
     return;
   }
   if (world.id === 'steam') {
-    steamScene.back(c, time);
+    steamScene.back(c, time, town);
     return;
   }
   if (world.id === 'beat') {
-    drawYard();
+    beatScene.back(c, time, town);
     return;
   }
   // a map with no painted scene yet: plain bands, ground and a perch
@@ -3199,6 +3193,11 @@ const drawBack = () => {
   const p = startOf(world.id, 0);
   R(c, p.x - 26, p.y + 22, 40, GROUND - p.y - 22, k.woodDark);
   R(c, p.x - 30, p.y + 18, 48, 6, k.wood);
+};
+const drawBack = () => {
+  drawScene();
+  // THE PLACEHOLDER for what the levels add, until each scene paints its own (./rescue/postcard.ts: the one place to remove it)
+  paintPlaceholder(c, world.id, town);
 };
 
 /** the courier: alive between throws. Everything here is a function of the clock, never of the frame count. */
@@ -3232,9 +3231,8 @@ const drawCourier = () => {
     lean = -0.5;
     x += Math.sin(since * 30) * 1.2 * (1 - since / 0.7);
   } else if (world.id === 'beat') {
-    // BEAT CITY: he keeps the beat WITH HIS FEET (never a head-bob): he pumps the board at the foot of the pipe, once a swing
-    squash = 0.3 * Math.max(0, 1 - Math.abs(ride.u) * 2.5);
-    lean = mail ? 0.2 : 0;
+    // BEAT CITY: he keeps the beat WITH HIS FEET AND HIS BOARD (never a head-bob): the scene paints it from the letter's own steps (paintRider)
+    lean = 0;
   } else if (!windup && rel > 14) {
     // idle: a head-bob on the beat, and a look after the letter
     const beat = (time * 1.6) % 1;
@@ -3265,24 +3263,30 @@ const drawCourier = () => {
     c.quadraticCurveTo(x * 0.5, y + 26 + Math.sin(time) * 4, x - 4, y - 8);
     c.stroke();
   }
+  const pose: Pose = windup ? 'windup' : rel < 14 ? 'release' : dancing || (mood === 'cheer' && since < 0.5) ? 'cheer' : (mood === 'dismay' && since < 0.7) || (mood === 'flinch' && since < 0.45) ? 'dismay' : 'idle';
+  if (world.id === 'beat') {
+    // the skater and his board, on the slope of the pipe where drawSkate has put him
+    paintRider(c, x, y + 1 - hop, pose, { tilt: rideTilt, beat: ridePhase(), big: BIG * (dancing ? 1.2 : 1), t: time });
+    return;
+  }
   // every courier is drawn half as large again, about his feet: at two pixels a unit that is three whole pixels, so it stays crisp
   c.save();
   // while he dances he is drawn a little larger still: it is his moment, and nothing is in front of him
-  const big = BIG * (dancing ? 1.2 : 1);
+  // (not on Atlantis: there he stands on a bell hardly wider than he is, and stays the size of every other courier)
+  const big = BIG * (dancing && world.id !== 'atlantis' ? 1.2 : 1);
   c.translate(x, y - hop);
   c.scale(big, big);
   c.translate(-x, -(y - hop));
   const sc = world.id === 'orbit' ? starScene : world.id === 'atlantis' ? atlantisScene : world.id === 'steam' ? steamScene : art();
   if (sc && world.id !== 'earth') {
     // this place dresses him itself (diving hood, pressure suit): hand it the mood as a pose
-    const pose: Pose = windup ? 'windup' : rel < 14 ? 'release' : dancing || (mood === 'cheer' && since < 0.5) ? 'cheer' : (mood === 'dismay' && since < 0.7) || (mood === 'flinch' && since < 0.45) ? 'dismay' : 'idle';
     sc.courier(c, x, y - hop, pose, time);
     c.restore();
     return;
   }
   paintPigeon(c, { x, y: y - hop, facing, squash, lean, phase: 0, moving: false, grounded: !floating && hop < 1, mounted: false, charging: windup, kite: false, climbing: false, charge: windup ? 1 - gapLeft / 34 : 0, release: rel, vy: 0 });
   c.restore();
-  if (world.id !== 'earth' && world.id !== 'steam' && world.id !== 'beat') {
+  if (world.id !== 'earth' && world.id !== 'steam') {
     c.globalAlpha = 0.28;
     disc(x + 1, y - 21 - hop, 9, '#dff6ff');
     c.globalAlpha = 0.8;
@@ -3343,7 +3347,7 @@ const drawGag = () => {
     const bx = g.x + (g.x > VW / 2 ? -1 : 1) * t * 6;
     const by = g.y - t * 30;
     if (world.id === 'earth') paintLetter(c, bx, by, t * 6);
-    else if (world.id === 'atlantis') greyBottle(bx, by);
+    else if (world.id === 'atlantis') paintBottle(c, bx, by);
     else disc(bx, by, Math.max(1, Math.round(5 * k)), '#d9dde4');
     ring(bx, by, 10 + t * 18, `rgba(255,255,255,${(0.5 * k).toFixed(2)})`, 1);
   } else if (g.kind === 'fling') {
@@ -3360,7 +3364,7 @@ const drawGag = () => {
     const fx = g.x - 40 * t;
     if (world.id === 'earth') paintLetter(c, fx, fy, t * 14);
     else if (world.id === 'sea') R(c, fx - 2.5, fy - 6, 5, 9, 'rgba(190,240,225,0.95)');
-    else if (world.id === 'atlantis') greyBottle(fx, fy);
+    else if (world.id === 'atlantis') paintBottle(c, fx, fy);
     else disc(fx, fy, 5, '#d9dde4');
   }
 };
@@ -3382,22 +3386,15 @@ const button = (b: { x: number; y: number; w: number; h: number }, label: string
   text7(c, label, b.x + b.w / 2, b.y + b.h / 2 - 3.5 * scale, hot ? '#fff3c4' : PAL.line, scale, 'center');
 };
 /**
- * THE POST OFFICE METER: one bar with its words on it, filled only as far as the letters stand inside the current
- * stage (never a share of some far total). With nobody in yet there is no bar: the words alone.
+ * THE POST OFFICE METER (the Living Postcard's): five cells, one for each community level of the day, with one row of
+ * words on them (./rescue/postcard.ts). With nobody in yet there are no cells: the words alone.
  */
-const drawMeter = (y: number, label: string, o: Office) => {
-  if (o.couriers <= 0) {
-    text7(c, label, VW / 2, y + 2, GOLD, 2, 'center');
+const drawMeter = (y: number, label: string, o: Office, bare = false) => {
+  if (o.couriers <= 0 || bare) {
+    text7Edged(c, label, VW / 2, y + 2, GOLD, DARK, 2, 'center');
     return;
   }
-  const x = 8;
-  const w = VW - 16;
-  const full = Math.max(4, Math.round((w - 2) * officeFill(o)));
-  R(c, x, y, w, 18, '#0e0b14');
-  R(c, x + 1, y + 1, w - 2, 16, '#3d3248');
-  R(c, x + 1, y + 1, full, 16, '#a8651a');
-  R(c, x + 1, y + 1, full, 2, GOLD);
-  text7Edged(c, label, VW / 2, y + 2, '#ffffff', DARK, 2, 'center');
+  paintMeter(c, 8, y, VW - 16, o, label);
 };
 /** the rows of type the meter turns through on the cover or the feed card, one at a time; only rows that fit are shown */
 const meterLabel = (rows: string[]): string => {
@@ -3405,6 +3402,25 @@ const meterLabel = (rows: string[]): string => {
   // (a day that is over has one thing to say: the longest way of saying it that fits)
   if (rows[0]?.startsWith('THAT DAY')) return fits[0] ?? '';
   return fits[Math.floor(time / 2.6) % Math.max(1, fits.length)] ?? '';
+};
+/** THE LIVING POSTCARD on the cover: a plate under the slip with its name, the day's flock standing on the meter, and the meter itself */
+const COVER_PLATE: Box = { x: 0, y: 51, w: VW, h: 41 };
+/** the standalone build's scripted sample day only: the key that steps the day's level, 0 to 5 and round again */
+const COVER_SAMPLE: Box = { x: 254, y: 95, w: 100, h: 19 };
+const drawPlate = (off: OfficeNow) => {
+  const b = COVER_PLATE;
+  R(c, b.x, b.y, b.w, b.h, 'rgba(20,16,28,0.9)');
+  R(c, b.x, b.y + b.h - 1.5, b.w, 1.5, PAL.goldDark);
+  text7(c, POSTCARD, 8, b.y + 4, GOLD, 2);
+  // the flock stands on the meter's top edge, at the right: one bird for each courier of the day
+  paintFlock(c, VW - 8, b.y + 20, VW - 24 - width7(POSTCARD, 2), off.o, time);
+  drawMeter(b.y + 21, meterLabel(meterRows(off)), off.o, !off.own);
+  if (sampleDay() && store.sampleLevel) button(COVER_SAMPLE, `SAMPLE ${store.sampleLevel()}`, false);
+};
+/** the row of the ticker that is up now */
+const tickerNow = (off: OfficeNow, w = VW - 16): string => {
+  const rows = tickerRows(off, w);
+  return rows[Math.floor(time / 2.6) % Math.max(1, rows.length)] ?? '';
 };
 /** the place's painted scene, for the picture inside its stamp (a map with no painting yet gets a plain one) */
 const RING_STAMP = 0.32; // how the wheel stands inside its stamp
@@ -3418,7 +3434,7 @@ const ringPainter: Painter = {
     starScene.hatch(cx, i, RING.x + Math.cos(a) * RING.r, RING.y + Math.sin(a) * RING.r, a, isOpen, since, t);
   },
 };
-const painterOf = (id: WorldId): Painter | undefined => (id === 'orbit' ? ringPainter : id === 'atlantis' ? { back: atlantisScene.back, hole: () => undefined } : id === 'steam' ? { back: paintStill, hole: () => undefined } : SCENES[id]);
+const painterOf = (id: WorldId): Painter | undefined => (id === 'orbit' ? ringPainter : id === 'atlantis' ? { back: paintAtlantisStill, hole: () => undefined } : id === 'steam' ? { back: paintStill, hole: () => undefined } : id === 'beat' ? { back: paintBeatStill, hole: () => undefined } : SCENES[id]);
 const SQ: Record<Mark, string> = { in: '#2f8f5a', perfect: '#e0a52a', lucky: '#3f7fc4', miss: '#3a3340' };
 /** one of the ten squares of a round: green in, gold dead centre, blue off a lucky bounce, dark lost */
 const square = (x: number, y: number, size: number, m: Mark) => {
@@ -3447,8 +3463,11 @@ const streakLine = (): string => (profile.streak > 0 ? `STREAK ${profile.streak}
 const drawCard = () => {
   const t = time - cardAt;
   if (t < 0) return;
+  // (the strip at the left edge, beside the card, is where every place hangs the player's own ten lamps: when this
+  // round lit some, the dark over the picture leaves that strip clear, so they are seen coming on beside the card)
+  const ownLamps = !trial && !save && town.lights > 0 ? CARD.x : 0;
   c.globalAlpha = Math.min(0.55, t * 2);
-  R(c, 0, 0, VW, VH, '#14101c');
+  R(c, ownLamps, 0, VW - ownLamps, VH, '#14101c');
   c.globalAlpha = 1;
   const p = cardPlan();
   // THE GOLD SEAL lands with weight: it comes down large, the whole card jolts under it, and sparks fly
@@ -3534,25 +3553,52 @@ const drawCard = () => {
   }
   text7(c, `${s.delivered} OF ${LETTERS} IN`, right, my + 3, PAL.line, 3, 'right');
   text7(c, !agree ? 'REFEREE DISAGREES' : s.lucky ? `PERFECT ${s.perfect} · LUCKY ${s.lucky} · ×${s.bestCombo}` : `PERFECT ${s.perfect} · BEST COMBO ×${s.bestCombo}`, mid, y0 + p.stats, agree ? '#7d6e58' : PAL.red, 2, 'center');
-  text7(c, goalLine(s), mid, y0 + p.goal, PAL.red, 2, 'center');
+  if (p.stamp - p.goal > 6) text7(c, goalLine(s), mid, y0 + p.goal, PAL.red, 2, 'center');
   if (p.office && officeAfter) {
-    // THE POST OFFICE after this round: what it added, the bar inside the current stage, and what the next goal is
+    // THE LIVING POSTCARD after this round: its name with the day's flock, the five cells, what this round added,
+    // and one row that turns: first each level this round crossed, then what comes next and who else is here
+    const o = officeAfter.o;
     const oy = y0 + p.office.y;
-    const lit = p.office.crossed !== '' && time >= crossedAt;
+    const crossed = o.crossed;
+    const lit = crossed.length > 0 && time >= crossedAt;
     const since = time - crossedAt;
+    const EACH = 1.2; // seconds each crossed level is said for
+    const telling = lit && since < crossed.length * EACH + 0.8;
     R(c, left, oy - 5, right - left, 1.5, RULE);
-    text7(c, p.office.yours, mid, oy, PAL.line, 2, 'center');
-    R(c, left, oy + 18, right - left, 7, '#cdbf9f');
-    R(c, left, oy + 18, Math.max(4, Math.round((right - left) * officeFill(officeAfter.o))), 7, lit && since < 1.4 && Math.floor(since * 10) % 2 ? GOLD : PAL.goldDark);
-    if (lit) {
-      // this round carried everyone over a goal: said once, with a flourish
-      text7(c, p.office.crossed, mid, oy + 29, since < 1.4 && Math.floor(since * 8) % 2 ? PAL.red : PAL.goldDark, 2, 'center');
-      if (since < 1) {
-        c.globalAlpha = 1 - since;
-        for (let q = 0; q < 12; q++) R(c, left + ((q + 0.5) * (right - left)) / 12 - 2, oy + 20 - since * (24 + (q % 3) * 16), 4, 4, q % 2 ? GOLD : '#fff3c4');
-        c.globalAlpha = 1;
+    text7(c, POSTCARD, left, oy, PAL.blue, 2);
+    paintFlock(c, right, oy + 16, right - left - width7(POSTCARD, 2) - 8, o, time, true);
+    // THE LEVEL THE DAY STANDS AT IS WRITTEN ON THE BAR, and stays there: its number and its name (the top one too)
+    const LL = officeRows(officeAfter.world, o);
+    paintMeter(c, left, oy + 17, right - left, o, fitRow([LL.level, LL.level.replace(/^LEVEL \d · /, '')], right - left - 8), telling && Math.floor(since * 10) % 2 ? 1 : 0);
+    text7(c, p.office.yours, mid, oy + 39, PAL.line, 2, 'center');
+    if (p.office.line) {
+      const off: OfficeNow = { o, world: officeAfter.world, own: true, past: false };
+      const wide = right - left;
+      if (telling) {
+        // this round's own letters carried the day over a level: each one said in turn, with a flourish
+        const k = crossed[Math.min(crossed.length - 1, Math.floor(since / EACH))] ?? 0;
+        const row = chronicleRows(officeAfter.world, o).find((r) => r.level === k);
+        const said = row ? fitRow([`${row.name} · WOKEN BY ${whoRow(row)}`, chronicleRow(row, wide), row.name], wide) : '';
+        text7(c, said, mid, oy + 56, Math.floor(since * 8) % 2 ? PAL.red : PAL.goldDark, 2, 'center');
+        const u = (since % EACH) / EACH;
+        if (u < 0.7) {
+          c.globalAlpha = 1 - u / 0.7;
+          for (let q = 0; q < 12; q++) R(c, left + ((q + 0.5) * wide) / 12 - 2, oy + 20 - u * (24 + (q % 3) * 16), 4, 4, q % 2 ? GOLD : '#fff3c4');
+          c.globalAlpha = 1;
+        }
+      } else {
+        // (only this row turns: what comes next, who is here, who crossed what)
+        const rows = [LL.next, ...tickerRows(off, wide, true)].filter((row, i, all) => row && width7(row, 2) <= wide && all.indexOf(row) === i);
+        text7(c, rows[Math.floor(time / 2.6) % Math.max(1, rows.length)] ?? '', mid, oy + 56, '#7d6e58', 2, 'center');
       }
-    } else p.office.next.forEach((row, i) => text7(c, row, mid, oy + 29 + i * 16, '#7d6e58', 2, 'center'));
+    }
+  }
+  if (p.warm) {
+    // A WARM-UP ROUND: it adds nothing to today's Living Postcard, and the card says so under the postcard's own name
+    const wy = y0 + p.warm.y;
+    R(c, left, wy - 5, right - left, 1.5, RULE);
+    text7(c, POSTCARD, mid, wy, PAL.blue, 2, 'center');
+    p.warm.rows.forEach((row, i) => text7(c, row, mid, wy + 17 + i * 16, i === 0 ? PAL.red : PAL.line, 2, 'center'));
   }
   // the stamp: its one short line of story when it is new; otherwise where it stands
   const sy = y0 + p.stamp;
@@ -3737,7 +3783,12 @@ const drawTrace = () => {
   const tr = trace;
   if (!tr || phase === 'done') return;
   const t = time - tr.t0;
-  const a = t < TRACE_FOR ? 1 : Math.max(0.45, 1 - (t - TRACE_FOR) / 0.5);
+  // (BEAT CITY: the last sleeve's path and its TAP ring lie on the boards, right where the next sleeve must be read,
+  // and beside a pad they look like advice for it. They are gone as soon as the next sleeve has left the half-pipe.)
+  // (ATLANTIS the same: the old ring sat where the jellyfish carries the next bottle, and the old path bent with water that has since turned.)
+  const gone = (world.id === 'beat' || world.id === 'atlantis') && mail ? Math.max(0, 1 - (time - thrownAt) / 0.2) : 1;
+  if (gone <= 0) return;
+  const a = (t < TRACE_FOR ? 1 : Math.max(0.45, 1 - (t - TRACE_FOR) / 0.5)) * gone;
   const pass = (stroke: string, wide: number) => {
     c.strokeStyle = stroke;
     c.lineWidth = wide;
@@ -3773,7 +3824,20 @@ const drawTrace = () => {
 let sightNow: Sight | null = null;
 let litNow = -1;
 let goldNow = -1; // the pigeonhole the gold lesson is pointing at right now (-1 = it is not showing)
+let lightAt = -9; // when the last of the player's own lights came on
+/** the scene's community level and lights follow the store only between rounds; after a round the player's own lights come on one at a time */
+const stepTown = () => {
+  // in play what the levels added stands still (a wheel, dancers): it moves on the cover and on the card only
+  if ((town.still === true) !== (phase === 'play')) town = { level: town.level, lights: town.lights, still: phase === 'play' };
+  if (phase === 'play') return;
+  const w = townWanted();
+  const rising = phase === 'done' && w.lights > town.lights;
+  const lights = rising ? (time - lightAt >= 0.16 ? town.lights + 1 : town.lights) : w.lights;
+  if (lights !== town.lights) lightAt = time;
+  if (lights !== town.lights || w.level !== town.level) town = { level: w.level, lights, still: false };
+};
 const draw = () => {
+  stepTown();
   const k = skin();
   const sx = shake ? (Math.random() - 0.5) * shake : 0;
   const sy = shake ? (Math.random() - 0.5) * shake : 0;
@@ -3872,7 +3936,7 @@ const draw = () => {
     drawBell();
     // the jellyfish, having let go, drifts up and away from where it was tapped
     const left = time - tapClock;
-    if (m?.tapped && left < 0.9) greyJelly(tapAt.x + left * 8, tapAt.y - 13 - left * 22, 1 - left / 0.9);
+    if (m?.tapped && left < 0.9) paintJellyfish(c, tapAt.x + left * 8, tapAt.y - 13 - left * 22, 1 - left / 0.9, time, false);
   }
   drawCourier();
   drawGag();
@@ -3932,8 +3996,8 @@ const draw = () => {
     const kk = (time - word.t0) / word.life;
     const s = (word.big ? 3 : 2) + (word.pop && time - word.t0 < 0.11 ? 1 : 0);
     c.globalAlpha = 1 - Math.max(0, kk - 0.6) / 0.4;
-    text7Edged(c, word.text, word.x, word.y - kk * 18, word.col, DARK, s, 'center');
-    if (word.sub) text7Edged(c, word.sub, word.x, word.y - kk * 18 + s * 7 + 6, '#ffffff', DARK, 2, 'center');
+    text7Edged(c, word.text, word.x, word.y - kk * word.rise, word.col, DARK, s, 'center');
+    if (word.sub) text7Edged(c, word.sub, word.x, word.y - kk * word.rise + s * 7 + 6, '#ffffff', DARK, 2, 'center');
     c.globalAlpha = 1;
   }
   c.restore();
@@ -3978,13 +4042,26 @@ const draw = () => {
     c.globalAlpha = 1;
   }
 
+  // A LEVEL WOKEN BY THIS ROUND: its name under the slip, while the scene shows what it added and before the card covers it
+  const wt = time - woke.t0;
+  if (phase === 'done' && !save && woke.text && wt >= 0 && time < cardAt) {
+    c.globalAlpha = Math.min(1, wt / 0.15);
+    R(c, 0, 54, VW, 46, 'rgba(20,16,28,0.84)');
+    R(c, 0, 97, VW, 3, GOLD);
+    text7Edged(c, woke.text, VW / 2, 59, Math.floor(wt * 8) % 2 ? '#ffffff' : GOLD, DARK, width7(woke.text, 3) <= VW - 16 ? 3 : 2, 'center');
+    text7(c, woke.sub, VW / 2, 82, '#ffe9a8', 2, 'center');
+    c.globalAlpha = 1;
+  }
+
   // the slip: the place, ONE score, ten letters as ten pips, and the run going
   R(c, 6, 6, VW - 12, 46, PAL.paper);
   R(c, 6, 6, 3, 46, PAL.red);
   // the place's own notice (the hatches narrow, the rings open wide) is said here, on the slip, off the play field
   const nt = time - notice.t0;
   const noticing = nt >= 0 && nt < 1.6 && notice.text !== '' && phase === 'play';
-  text7(c, noticing ? notice.text : world.name, 14, 11, noticing ? (nt < 0.6 && Math.floor(nt * 10) % 2 ? PAL.redLight : PAL.red) : PAL.line, 2);
+  // (Atlantis: while a letter's loss is being put down to the rip, the slip names the water it was lost in)
+  const ran = world.id === 'atlantis' && phase === 'play' && ripLost.run !== 0 && time < ripLost.until;
+  text7(c, ran ? (ripLost.run > 0 ? 'THE RIP RAN RIGHT' : 'THE RIP RAN LEFT') : noticing ? notice.text : world.name, 14, 11, ran ? PAL.red : noticing ? (nt < 0.6 && Math.floor(nt * 10) % 2 ? PAL.redLight : PAL.red) : PAL.line, 2);
   // on the cover the slip says which day this is; in play it carries the one score
   const warm = firstDay >= 0 && playDay === firstDay;
   if (save) text7(c, 'RESCUE', VW - 12, 11, PAL.red, 2, 'right');
@@ -4025,14 +4102,17 @@ const draw = () => {
   if (phase === 'attract' && inFeed()) {
     // THE FEED CARD: today's place is already moving above; here its day and name, the post office as it stands, and the one thing to do
     R(c, 0, GROUND + 2, VW, VH - GROUND - 2, 'rgba(20,16,28,0.9)');
-    text7(c, `DAY ${playDay + 1} · ${world.name}`, VW / 2, GROUND + 7, GOLD, 2, 'center');
+    // (THE EVERGREEN POST says what it is: whatever day it is opened on, it plays that day's letter)
+    text7(c, today.evergreen && Math.floor(time / 2.6) % 2 === 0 ? "ALWAYS TODAY'S LETTER" : `DAY ${playDay + 1} · ${world.name}`, VW / 2, GROUND + 7, GOLD, 2, 'center');
     const beat = Math.floor(time * 3) % 2;
     if (off) {
       const L = officeRows(off.world, off.o);
-      drawMeter(GROUND + 25, meterLabel(meterRows(off, false)), off.o);
+      drawMeter(GROUND + 25, meterLabel(meterRows(off, true)), off.o, !off.own);
       const week = off.o.real && today.week && today.week.letters > off.o.letters ? `THIS WEEK: ${some(today.week.letters, 'LETTER')}` : '';
-      const under = off.past ? '' : L.brief || week;
-      if (under && width7(under, 2) <= VW - 16) text7(c, under, VW / 2, GROUND + 48, '#e6dcc2', 2, 'center');
+      // under the meter: its name, turning with the day before (no user name is ever printed on a feed card)
+      const unders = [POSTCARD, off.past ? '' : L.brief || week].filter((row) => row && width7(row, 2) <= VW - 16);
+      const under = unders[Math.floor(time / 2.6) % Math.max(1, unders.length)] ?? '';
+      if (under) text7(c, under, VW / 2, GROUND + 48, under === POSTCARD ? GOLD : '#e6dcc2', 2, 'center');
       const b = { x: 20 - beat * 2, y: GROUND + 68 - beat, w: 320 + beat * 4, h: 46 + beat * 2 };
       R(c, b.x, b.y, b.w, b.h, PAL.red);
       R(c, b.x, b.y, b.w, 3, PAL.redLight);
@@ -4051,7 +4131,7 @@ const draw = () => {
     // (Beat City: the two boards at the foot ARE the game, so the band covers only the drain under them, and the words stand at the head of the table)
     // (Steam City: the pit's box and the two lamps stand below the ground line, so the band covers only the keys (and
     // the post office's bar, when there is one), and each row of words has a plate of its own, no wider than the row)
-    const plated = world.id === 'steam';
+    const plated = world.id === 'steam' || world.id === 'beat';
     const bandTop = world.id === 'beat' ? 600 : plated ? (off ? GROUND + 56 : 598) : GROUND + 2;
     const wordsTop = world.id === 'beat' ? TABLE.y0 + 6 : plated ? GROUND + 1 : GROUND + 7;
     R(c, 0, bandTop, VW, VH - bandTop, 'rgba(20,16,28,0.86)');
@@ -4092,9 +4172,13 @@ const draw = () => {
       text7(c, world.how, VW / 2, wordsTop, GOLD, 2, 'center');
       text7(c, world.force, VW / 2, wordsTop + 17, '#ffffff', 2, 'center');
       text7(c, lead, VW / 2, wordsTop + 34, showLit >= 0 && canHelp ? (Math.floor(time * 8) % 2 ? '#ffffff' : GOLD) : '#b8b0c0', 2, 'center');
-      // THE POST OFFICE: one bar that turns through its rows (the count, the shared goal, the player's share, yesterday)
-      if (off) drawMeter(GROUND + 60, meterLabel(meterRows(off, true)), off.o);
+      // (Beat City: the words stand on the wall at the head of the table; a sleeve flipped that high is painted over them, never under)
+      if (m && world.id === 'beat' && m.y < wordsTop + 58) letterNow();
+      // THE TICKER: who is here and what they did, one row at a time (the flock in words, the chronicle, yesterday)
+      if (off) text7(c, tickerNow(off), VW / 2, GROUND + 62, '#ffe9a8', 2, 'center');
     }
+    // THE LIVING POSTCARD, named, under the slip: the day's flock and the meter in five cells
+    if (off) drawPlate(off);
     // MAPS, large, one tap away; beside it the streak and what comes next, or (on an earlier day) the way to today's map
     button(COVER_MAPS, 'MAPS', false, 3);
     if (archived()) button(COVER_TODAY, `TODAY: ${short(WORLDS[today.world].name)}`, true);
@@ -4229,7 +4313,7 @@ Object.assign(window, {
       open: open.map((o) => (o ? 1 : 0)).join(''), doors: doorShut.map((o) => (o ? 0 : 1)).join(''), marks: marks.join(','), score, judged, agree,
       lit: litNow, gold: goldNow, canHelp: !!mail && !mail.tapped && mail.s <= lastSave, lastSave, rate, card: phase === 'done' && time >= cardAt + 0.45, newBest, word: time - word.t0 < word.life ? word.text : '', banner: time - banner.t0 < 1.5 && time >= banner.t0 ? banner.text : '',
       sight: sightNow ? sightNow.end : null, day: playDay, today: today.day, seed, next: today.nextWorld, profile, sheet, album: album.open ? album.pick : '', marks10: replayed ? replayed.marks.join(',') : '', savedWhy, gust: gustAt(n, mail ? mail.s : 0), tide: tideAt(n, mail ? mail.s : 0), moray: morayAt(n, mail ? mail.s : 0).at, magnet: magnetAt(n, mail ? mail.s : 0, open), time,
-      first: firstDay >= 0 && playDay === firstDay, warming: warming(), warmedUp: warmedUp(), warmDone, feed: inFeed(), standalone: STANDALONE, storeKind: store.kind, acts: cardActs(), labels: cardActs().map((a, i) => actLabel(a, i === 0)), grip: mail ? mail.grip : 0, iris: irisShown, half: ringHalf(n), caption: time - caption.t0 < 1.7 ? caption.text : '', notice: time - notice.t0 < 1.5 ? notice.text : '', sub: time - word.t0 < word.life ? word.sub : '',
+      first: firstDay >= 0 && playDay === firstDay, warming: warming(), warmedUp: warmedUp(), warmDone, feed: inFeed(), standalone: STANDALONE, storeKind: store.kind, acts: cardActs(), labels: cardActs().map((a, i) => actLabel(a, i === 0)), grip: mail ? mail.grip : 0, iris: irisShown, half: ringHalf(n), caption: time - caption.t0 < 1.7 ? caption.text : '', notice: time < ripLost.until && ripLost.run !== 0 ? (ripLost.run > 0 ? 'THE RIP RAN RIGHT' : 'THE RIP RAN LEFT') : time >= notice.t0 && time - notice.t0 < 1.5 ? notice.text : '', sub: time - word.t0 < word.life ? word.sub : '',
       taps: taps.slice(), tense, slowLeft, slowUsed, endStep, trace: trace ? { ok: trace.ok, age: time - trace.t0, points: trace.pts.length / 2 } : null, why, gapLeft, gapFull, cardAt, doneAt, stage: stageOf(Math.min(n, LETTERS - 1)), mouths: mouthShown.map((m) => +(m[1] - m[0]).toFixed(1)), openFlash: time - openFlash < 0.55,
       beat: world.id === 'beat' && mail ? beatState(mail) : null,
       snap: world.id === 'steam' ? { ...machineShown(), due: dueNow, ahead: mail && !mail.tapped ? snapAhead(mail) : [], passed: passAt.map((t) => +(time - t).toFixed(2)) } : null,
@@ -4257,14 +4341,17 @@ Object.assign(window, {
     album: () => openAlbum(world.id),
     comment: commentNow,
     boardRows: async () => (await store.board(playDay)).map((e) => ({ who: e.who, sample: e.sample, mine: e.mine, points: e.t.score.points, perfect: e.t.score.perfect, tapSum: e.t.tapSum, marks: e.t.marks.join(','), says: e.round.says, legal: e.t.legal })),
-    boxes: () => ({ acts: cardActs().map((_, i) => actBox(i)), coverAlbum: COVER_MAPS, coverMaps: COVER_MAPS, coverToday: COVER_TODAY, mute: MUTE, albumClose: ALBUM_CLOSE, albumWear: ALBUM_WEAR, mounts: ORDER.map((_, i) => mountBox(i)), plays: ORDER.map((_, i) => mountPlay(i)), trial: trialBox(0), trialPlay: trialPlay(0), trials: TRIALS.map((_, i) => trialBox(i)), trialPlays: TRIALS.map((_, i) => trialPlay(i)), card: cardBox() }),
+    boxes: () => ({ acts: cardActs().map((_, i) => actBox(i)), coverAlbum: COVER_MAPS, coverMaps: COVER_MAPS, coverToday: COVER_TODAY, coverPlate: COVER_PLATE, coverSample: COVER_SAMPLE, mute: MUTE, albumClose: ALBUM_CLOSE, albumWear: ALBUM_WEAR, mounts: ORDER.map((_, i) => mountBox(i)), plays: ORDER.map((_, i) => mountPlay(i)), trial: trialBox(0), trialPlay: trialPlay(0), trials: TRIALS.map((_, i) => trialBox(i)), trialPlays: TRIALS.map((_, i) => trialPlay(i)), card: cardBox() }),
     /** for the checks: what the page is saying right now (the canvas cannot be read as text) */
     says: () => {
       const off = officeNow();
       const p = phase === 'done' ? cardPlan() : null;
       return {
-        office: off ? { ...officeRows(off.world, off.o), own: off.own, real: off.o.real, couriers: off.o.couriers, letters: off.o.letters } : null,
-        after: officeAfter ? { ...officeRows(officeAfter.world, officeAfter.o, officeAfter.o.gained), gained: officeAfter.o.gained } : null,
+        office: off ? { ...officeRows(off.world, off.o), own: off.own, real: off.o.real, couriers: off.o.couriers, letters: off.o.letters, stage: off.o.stage, ladder: off.o.ladder, flock: off.o.flock } : null,
+        after: officeAfter ? { ...officeRows(officeAfter.world, officeAfter.o, officeAfter.o.gained, officeAfter.o.crossed), gained: officeAfter.o.gained, crossedLevels: officeAfter.o.crossed, stage: officeAfter.o.stage } : null,
+        // THE LIVING POSTCARD: what the meter and the ticker turn through, the chronicle, the flock in words, and what the scene is handed
+        postcard: off ? { meter: meterRows(off).filter((x) => x), ticker: tickerRows(off), chronicle: chronicleRows(off.world, off.o), flock: flockLines(off.o), goal: goalOf(off.world).title, goals: [1, 2, 3, 4, 5].map((k) => levelGoal(k, off.o.ladder)) } : null,
+        town, sample: sampleDay(), sampleLevel: store.sampleLevel ? store.sampleLevel() : -1, evergreen: today.evergreen === true,
         title: p ? p.title.join(' ') : '', joke: p ? p.joke.join(' ') : '', goal: phase === 'done' ? goalLine(score) : '', story: p ? p.story : [], cardH: p ? p.h : 0, cardY: p ? p.y : 0,
         lastSeen, firstEver, freshVisit, warmSkill, archived: archived(), postDay: today.postDay ?? -1, wear, canWear: canWear(), sides, scale: mail?.tapped ? rescueScale() : 1,
       };

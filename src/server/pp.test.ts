@@ -51,6 +51,8 @@ const office = (day = 5, lostOffice?: boolean) => {
   const state: { now: number; who: Player | null; postId: string | undefined; refuse: boolean } = { now: noon(day), who: ANN, postId: 't3_today', refuse: false };
   const comments: { postId: string; text: string; as: string }[] = [];
   const flairs: { name: string; text: string }[] = [];
+  /** every rewrite of a comment the app wrote, in order */
+  const edits: { id: string; text: string }[] = [];
   /** `fixed`: the routes as one player sees them, whoever `state.who` is (for two players calling at the same moment) */
   const routes = (fixed?: Player) => ppRoutes({
     kv,
@@ -65,6 +67,11 @@ const office = (day = 5, lostOffice?: boolean) => {
     flairAs: (name, text) => {
       if (state.refuse) return Promise.reject(new Error('refused'));
       flairs.push({ name, text });
+      return Promise.resolve();
+    },
+    editComment: (id, text) => {
+      if (state.refuse) return Promise.reject(new Error('refused'));
+      edits.push({ id, text });
       return Promise.resolve();
     },
     ...(lostOffice === undefined ? {} : { lostOffice }),
@@ -95,7 +102,7 @@ const office = (day = 5, lostOffice?: boolean) => {
     wait();
     return post<RoundWire>('/round', pack(round));
   };
-  return { kv, state, comments, flairs, wait, get, post, send, postAs };
+  return { kv, state, comments, flairs, edits, wait, get, post, send, postAs };
 };
 
 /** a legal round of a day played by scripted thumb k (0 is the sharpest); they differ in score */
@@ -504,7 +511,7 @@ await test('the daily post: one per day, whoever asks and however often', async 
 /* ---------- the community layer: guards first ---------- */
 
 const { WORLDS: ALL_WORLDS } = await import('../game/rescue');
-const { GOALS, QUESTIONS, calendarOf, cardOf, flyAs, goalOf, officeFill, officeLines, officeOf, questionComment, questionOf, replayAs, shareCard, stageGoal, stageOf, weekOf } = await import('../game/rescueCommunity');
+const { CHRONICLE, EVERGREEN_TITLE, FLOCK_MOST, GOALS, LADDERS, LADDER_NOW, POSTCARD, QUESTIONS, calendarOf, chronicleComment, chronicleRows, crossedBy, evergreenComment, flockBirds, flockLines, levelGoal, levelName, pinnedComment, cardOf, flyAs, goalOf, officeFill, officeLines, officeOf, questionComment, questionOf, replayAs, shareCard, stageOf, weekOf } = await import('../game/rescueCommunity');
 const { frozenDay, outOf, removeLine } = await import('./core/pp');
 const { fitWords } = await import('./core/words');
 const { ensureQuestion } = await import('./core/daily');
@@ -543,7 +550,7 @@ await test('frozen days: a day keeps the map and seed it was first served with, 
   assert.equal(today.body.seed, seedOf(5));
   const cal = await o.kv.hGetAll(KEYS.cal);
   assert.deepEqual(Object.keys(cal).sort(), ['0', '1', '2', '3', '4', '5'], 'serving day 5 froze days 0 to 5');
-  for (const [d, v] of Object.entries(cal)) assert.equal(v, `${worldOfDay(Number(d))}:${seedOf(Number(d))}`);
+  for (const [d, v] of Object.entries(cal)) assert.equal(v, `${worldOfDay(Number(d))}:${seedOf(Number(d))}:${LADDER_NOW}`, 'the map, the seed and the ladder');
   // a second serve changes nothing, and writes nothing
   const sets = o.kv.calls.hSetNX ?? 0;
   await o.get<TodayWire>('/today');
@@ -633,42 +640,105 @@ await test('a rules bump does not erase a board: the outcome is stored beside th
 
 /* ---------- the Global Post Office ---------- */
 
-await test('the post office: goals in stages 10 / 25 / 50 / 100 / 200 / 400 and on', () => {
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(stageGoal), [10, 25, 50, 100, 200, 400, 800, 1600]);
-  assert.deepEqual(stageOf(0), { stage: 0, stageFrom: 0, stageTo: 10 });
-  assert.deepEqual(stageOf(7), { stage: 0, stageFrom: 0, stageTo: 10 });
-  assert.deepEqual(stageOf(10), { stage: 1, stageFrom: 10, stageTo: 25 });
-  assert.deepEqual(stageOf(37), { stage: 2, stageFrom: 25, stageTo: 50 });
-  assert.deepEqual(stageOf(400), { stage: 6, stageFrom: 400, stageTo: 800 });
-  assert.deepEqual(stageOf(-3), { stage: 0, stageFrom: 0, stageTo: 10 });
-  assert.equal(officeFill(officeOf(37, 5, 8, { letters: 0, couriers: 0 })), 12 / 25);
-  // every map has a goal and a question, and a map that is not built yet gets the generic ones
+await test('the post office: five levels on ONE table of ladders; the contest ladder is 1 / 4 / 10 / 20 / 35', () => {
+  assert.deepEqual(LADDERS, { L1: [10, 25, 50, 100, 200], L2: [1, 4, 10, 20, 35] });
+  assert.equal(LADDER_NOW, 'L2');
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((k) => levelGoal(k)), [0, 1, 4, 10, 20, 35, 35]);
+  assert.deepEqual(stageOf(0), { stage: 0, stageFrom: 0, stageTo: 1 });
+  assert.deepEqual(stageOf(1), { stage: 1, stageFrom: 1, stageTo: 4 }, 'the first letter is a level');
+  assert.deepEqual(stageOf(7), { stage: 2, stageFrom: 4, stageTo: 10 });
+  assert.deepEqual(stageOf(34), { stage: 4, stageFrom: 20, stageTo: 35 });
+  assert.deepEqual(stageOf(35), { stage: 5, stageFrom: 35, stageTo: 35 });
+  assert.deepEqual(stageOf(900), { stage: 5, stageFrom: 35, stageTo: 35 }, 'letters are still counted above the top; there is no sixth level');
+  assert.deepEqual(stageOf(-3), { stage: 0, stageFrom: 0, stageTo: 1 });
+  // a day frozen with the first ladder keeps it
+  assert.deepEqual(stageOf(7, 'L1'), { stage: 0, stageFrom: 0, stageTo: 10 });
+  assert.deepEqual(stageOf(37, 'L1'), { stage: 2, stageFrom: 25, stageTo: 50 });
+  assert.equal(officeFill(officeOf(7, 5, 7, { letters: 0, couriers: 0 })), 3 / 6);
+  assert.equal(officeFill(officeOf(37, 5, 8, { letters: 0, couriers: 0 }, true, { ladder: 'L1' })), 12 / 25);
+  assert.equal(officeFill(officeOf(40, 5, 8, { letters: 0, couriers: 0 })), 1, 'full at the top level');
+  // the levels ONE addition crosses: the goals inside (after - gained, after], and nothing else
+  assert.deepEqual(crossedBy(1, 1, 'L2'), [1]);
+  assert.deepEqual(crossedBy(7, 7, 'L2'), [1, 2]);
+  assert.deepEqual(crossedBy(10, 3, 'L2'), [3]);
+  assert.deepEqual(crossedBy(9, 5, 'L2'), []);
+  assert.deepEqual(crossedBy(12, 0, 'L2'), []);
+  assert.deepEqual(crossedBy(40, 10, 'L2'), [5]);
+  assert.deepEqual(crossedBy(12, 6, 'L1'), [1]);
+  // every map has a goal with five level names and a question, and a map that is not built yet gets the generic ones
   for (const id of Object.keys(ALL_WORLDS)) {
     assert.ok(GOALS[id], `goal for ${id}`);
+    assert.equal(GOALS[id]?.levels.length, 5);
+    for (const name of GOALS[id]?.levels ?? []) assert.ok(/^[A-Z' -]+$/.test(name) && name.length <= 24, `${id}: "${name}" is capitals and fits a row`);
     assert.ok(QUESTIONS[id], `question for ${id}`);
     assert.ok(Array.from(questionOf(id).prompt).length <= 40, `${id}: the prompt fits the line`);
   }
   assert.equal(goalOf('earth').title, "LIGHT UP CHANG'AN");
   assert.equal(goalOf('a-map-not-built').title, 'FILL THE POST OFFICE');
   assert.ok(questionOf('a-map-not-built').ask.endsWith('?'));
+  // Chang'an is the Shangyuan lantern night in Tang terms: none of what the history ruling forbids is a level
+  assert.ok(!/DRAGON|FIREWORK|SKY LANTERN|DRUM TOWER|ROOF BEAST/.test(goalOf('earth').levels.join(' ')));
+  assert.equal(levelName('earth', 5), 'THE LAMP WHEEL');
+  assert.equal(levelName('earth', 0), '');
 });
 
 await test('the post office: nobody yet is its own state, and the rows of type say only what is true', () => {
   const empty = officeOf(0, 0, 0, { letters: 61, couriers: 9 });
-  assert.deepEqual(officeLines('earth', empty), { title: 'BE THE FIRST COURIER TODAY', count: '', next: '', yours: '', crossed: '', yesterday: 'YESTERDAY: 61 LETTERS BY 9 COURIERS' });
+  assert.deepEqual(officeLines('earth', empty), { name: 'THE LIVING POSTCARD', title: 'BE THE FIRST COURIER TODAY', count: '', level: '', next: '', yours: '', crossed: '', yesterday: 'YESTERDAY: 61 LETTERS BY 9 COURIERS' });
   assert.equal(officeLines('earth', officeOf(0, 0, 0, { letters: 0, couriers: 0 })).yesterday, '');
-  const o = officeOf(45, 5, 8, { letters: 1, couriers: 1 });
+  const o = officeOf(15, 3, 8, { letters: 1, couriers: 1 });
   assert.deepEqual(officeLines('earth', o), {
+    name: 'THE LIVING POSTCARD',
     title: "LIGHT UP CHANG'AN",
-    count: '45 LETTERS · 5 COURIERS',
-    next: '5 MORE LIGHT THE NEXT ROW OF LANTERNS',
+    count: '15 LETTERS · 3 COURIERS',
+    level: 'LEVEL 3 · THE STOMPING SONG',
+    next: '5 MORE: THE LAMP TREES',
     yours: 'YOUR SHARE: 8 LETTERS',
     crossed: '',
     yesterday: 'YESTERDAY: 1 LETTER BY 1 COURIER',
   });
-  assert.equal(officeLines('earth', o, 8).yours, 'YOUR 8 LETTERS: 37 → 45');
-  assert.equal(officeLines('earth', o, 8).crossed, '', '37 to 45 stays inside one stage');
-  assert.equal(officeLines('earth', officeOf(52, 5, 8, { letters: 0, couriers: 0 }), 8).crossed, 'A NEW ROW OF LANTERNS IS LIT');
+  assert.equal(officeLines('earth', o, 8).yours, 'YOUR 8 LETTERS: 7 → 15');
+  assert.equal(officeLines('earth', o, 8).crossed, '', 'the page says a level was crossed only when the server lists it');
+  assert.equal(officeLines('earth', o, 8, [3]).crossed, 'THE STOMPING SONG');
+  assert.equal(officeLines('earth', o, 8, [2, 3]).crossed, 'THE STOMPING SONG', 'the highest of them');
+  // the top level is a surprise until the day reaches it, and then there is no next
+  assert.equal(officeLines('earth', officeOf(24, 3, 8, { letters: 0, couriers: 0 })).next, '11 MORE: ? ? ?');
+  const top = officeLines('earth', officeOf(36, 5, 8, { letters: 0, couriers: 0 }));
+  assert.equal(top.level, 'LEVEL 5 · THE LAMP WHEEL');
+  assert.equal(top.next, '');
+});
+
+await test('the flock and the chronicle in words: honest at small numbers, the top level hidden, nobody named who should not be', () => {
+  const y = { letters: 30, couriers: 6 };
+  const off = (couriers: number, mine: boolean) => officeOf(couriers * 3, couriers, mine ? 3 : 0, y, true, { flock: { top: [], you: -1, mine } });
+  assert.deepEqual(flockLines(off(0, false)), { today: '', yesterday: 'YESTERDAY: 6 COURIERS' });
+  assert.deepEqual(flockLines(off(1, true)), { today: "YOU ARE TODAY'S FIRST COURIER", yesterday: 'YESTERDAY: 6 COURIERS' });
+  assert.deepEqual(flockLines(off(2, true)), { today: 'YOU AND 1 OTHER COURIER TODAY', yesterday: 'YESTERDAY: 6 COURIERS' });
+  assert.deepEqual(flockLines(off(5, true)), { today: 'YOU AND 4 OTHER COURIERS TODAY', yesterday: '' }, "yesterday's flock only while today has two or fewer");
+  assert.deepEqual(flockLines(off(3, false)), { today: '3 COURIERS TODAY', yesterday: '' });
+  assert.equal(flockLines(officeOf(3, 1, 3, { letters: 0, couriers: 0 })).yesterday, '', 'no yesterday, nothing said of it');
+  assert.deepEqual(flockBirds(0), { birds: 0, more: 0 });
+  assert.deepEqual(flockBirds(7), { birds: 7, more: 0 });
+  assert.deepEqual(flockBirds(FLOCK_MOST + 13), { birds: FLOCK_MOST, more: 13 });
+
+  const o = officeOf(12, 3, 4, y, true, { chronicle: [{ level: 1, who: 'ann', couriers: 1, you: false }, { level: 2, who: '', couriers: 1, you: false }, { level: 3, who: 'a_very_long_user_name_indeed', couriers: 3, you: true }] });
+  assert.deepEqual(chronicleRows('earth', o), [
+    { level: 1, name: 'FIRST LIGHT', who: 'u/ann', you: false, state: 'done' },
+    { level: 2, name: 'THE GATES OPEN', who: 'A COURIER', you: false, state: 'done' },
+    { level: 3, name: 'THE STOMPING SONG', who: 'u/a_very_long_user_nam', you: true, state: 'done' },
+    { level: 4, name: 'THE LAMP TREES', who: '', you: false, state: 'next' },
+    { level: 5, name: '? ? ?', who: '', you: false, state: 'locked' },
+  ]);
+  assert.equal(chronicleRows('earth', officeOf(35, 5, 4, y))[4]?.name, 'THE LAMP WHEEL');
+  assert.equal(chronicleRows('earth', officeOf(35, 5, 4, y))[4]?.who, 'A COURIER', 'crossed, and nobody on record for it');
+  // the comment: only what is crossed, by level, the couriers of the day by then, and markdown in a name defused
+  assert.equal(chronicleComment('earth', []), '');
+  assert.equal(
+    chronicleComment('earth', [{ level: 2, who: 'b_o_b', couriers: 4 }, { level: 1, who: 'ann', couriers: 1 }, { level: 3, who: '', couriers: 2 }]),
+    ["**The Living Postcard · Light Up Chang'an**", '- **First Light** · u/ann', '- **The Gates Open** · u/b\\_o\\_b and 3 other couriers', '- **The Stomping Song** · a courier and 1 other courier'].join('\n'),
+  );
+  assert.ok(pinnedComment('earth', []) === questionComment('earth'), 'with nothing crossed the pinned comment is the question alone');
+  assert.ok(pinnedComment('earth', [{ level: 1, who: 'ann', couriers: 1 }]).startsWith(`${questionComment('earth')}\n\n**The Living Postcard`));
 });
 
 await test("the post office counts each player's BEST delivered of the day, never practice, at most ten each", async () => {
@@ -680,11 +750,16 @@ await test("the post office counts each player's BEST delivered of the day, neve
   assert.ok(nb <= 10 && nb > 0);
 
   const before = await o.get<TodayWire>('/today');
-  assert.deepEqual(before.body.office, { letters: 0, couriers: 0, stage: 0, stageFrom: 0, stageTo: 10, yours: 0, yesterday: { letters: 0, couriers: 0 }, real: true });
+  assert.deepEqual(before.body.office, { letters: 0, couriers: 0, stage: 0, stageFrom: 0, stageTo: 1, yours: 0, yesterday: { letters: 0, couriers: 0 }, real: true, ladder: 'L2', chronicle: [], flock: { top: [], you: -1, mine: false } });
   assert.equal(officeLines(before.body.world, before.body.office).title, 'BE THE FIRST COURIER TODAY');
 
   const a = await o.send(ANN, mid);
-  assert.deepEqual(a.body.office, { ...officeOf(nm, 1, nm, { letters: 0, couriers: 0 }), gained: nm });
+  const crossedA = crossedBy(nm, nm, 'L2');
+  assert.deepEqual(a.body.office, {
+    ...officeOf(nm, 1, nm, { letters: 0, couriers: 0 }, true, { chronicle: crossedA.map((level) => ({ level, who: 'ann', couriers: 1, you: true })), flock: { top: ['ann'], you: 0, mine: true } }),
+    gained: nm,
+    crossed: crossedA,
+  });
   // practice: the same round again, a worse one, the same one ten more times
   const b = await o.send(ANN, worst);
   assert.equal(b.body.office?.gained, 0);
@@ -942,7 +1017,7 @@ await test('the daily question: one pinned comment by the app under the daily po
   await ensureDailyPost(kv2, noon(7), (title) => (titles.push(title), Promise.resolve('t3_seven')), ask);
   assert.equal(titles[0], titleOf(7, was));
   assert.equal(asked[2]?.text, questionComment(was));
-  assert.deepEqual(await frozenDay(kv2, 7), { world: was, seed: seedOf(7) });
+  assert.deepEqual(await frozenDay(kv2, 7), { world: was, seed: seedOf(7), ladder: 'L1' }, 'frozen before ladders were written down: the first ladder, for good');
 });
 
 await test('the daily question travels with today, and a result is posted under the pinned question when there is one', async () => {
@@ -1340,4 +1415,439 @@ await test('lost letters: switched off, nothing is filed, offered, saved or said
   const on = office(5, true);
   await on.send(ANN, untapped(5));
   assert.equal((await filedOn(on, 5)).length, 3);
+});
+
+/* ---------- THE LIVING POSTCARD: the frozen ladder, the chronicle, the flock ---------- */
+
+const { ensureEvergreen } = await import('./core/daily');
+const { REPORTS_HIDE, hideFromChronicle, reportedOn } = await import('./core/pp');
+await test('the ladder is frozen with the day: a day served before keeps its ladder, whatever the code says now', async () => {
+  const o = office(5);
+  // day 4 was served before ladders were written down (its record has no ladder); day 5 is served now
+  await o.kv.hSet(KEYS.cal, { '4': `${worldOfDay(4)}:${seedOf(4)}`, '3': `${worldOfDay(3)}:${seedOf(3)}:L1` });
+  assert.deepEqual(await frozenDay(o.kv, 4), { world: worldOfDay(4), seed: seedOf(4), ladder: 'L1' });
+  assert.deepEqual(await frozenDay(o.kv, 3), { world: worldOfDay(3), seed: seedOf(3), ladder: 'L1' });
+  assert.deepEqual(await frozenDay(o.kv, 5), { world: worldOfDay(5), seed: seedOf(5), ladder: LADDER_NOW });
+  // seven letters on each: level 0 of the old ladder (10 / 25 / ...), level 2 of the new (1 / 4 / 10 / ...)
+  await o.kv.hSet(KEYS.totals(4), { office: '7', couriers: '1' });
+  await o.kv.hSet(KEYS.totals(5), { office: '7', couriers: '1' });
+  await o.kv.set(KEYS.post('t3_today'), '4');
+  const td = await o.get<TodayWire>('/today');
+  assert.deepEqual([td.body.office.ladder, td.body.office.stage, td.body.office.stageTo], ['L2', 2, 10]);
+  assert.deepEqual([td.body.postOffice?.ladder, td.body.postOffice?.stage, td.body.postOffice?.stageTo], ['L1', 0, 10], 'the archive post shows its day on the ladder it had');
+  // a round on the old day today (an archive round) crosses nothing and names nobody
+  const r4 = ranked(4)[0];
+  assert.ok(r4);
+  const late = await o.send(ANN, r4);
+  assert.deepEqual(late.body.office?.crossed, []);
+  assert.deepEqual(await o.kv.hGetAll(KEYS.mile(4)), {});
+});
+
+await test('the chronicle: each level is crossed by the round whose own addition covered it, and carries that name', async () => {
+  const o = office(5);
+  const [best, , mid] = ranked(5);
+  assert.ok(best && mid);
+  const nb = replay(best).score.delivered;
+  const nm = replay(mid).score.delivered;
+  assert.ok(nm >= 1 && nb + nm >= 10, 'the two sample rounds reach the third level between them');
+  const a = await o.send(ANN, mid);
+  assert.deepEqual(a.body.office?.crossed, crossedBy(nm, nm, 'L2'));
+  assert.ok(a.body.office?.crossed.includes(1), 'the first letter is a level');
+  const b = await o.send(BOB, best);
+  assert.deepEqual(b.body.office?.crossed, crossedBy(nm + nb, nb, 'L2'));
+  assert.ok(b.body.office && b.body.office.crossed.length > 0);
+  // every level reached is in the chronicle once, named for the one who crossed it, with the couriers of the day by then
+  const lines = b.body.office?.chronicle ?? [];
+  assert.deepEqual(lines.map((m) => m.level), Array.from({ length: stageOf(nm + nb).stage }, (_, i) => i + 1));
+  for (const m of lines) {
+    const byAnn = crossedBy(nm, nm, 'L2').includes(m.level);
+    assert.deepEqual(m, { level: m.level, who: byAnn ? 'ann' : 'bob', couriers: byAnn ? 1 : 2, you: !byAnn });
+  }
+  // practice (the same round again) crosses nothing, and a signed-out visitor is shown the same names
+  assert.deepEqual((await o.send(BOB, best)).body.office?.crossed, []);
+  o.state.who = null;
+  const anon = (await o.get<TodayWire>('/today')).body.office;
+  assert.deepEqual(anon.chronicle.map((m) => [m.level, m.who, m.you]), lines.map((m) => [m.level, m.who, false]));
+  // what is stored is the id, never the name: a player who renames is shown under the new name
+  for (const v of Object.values(await o.kv.hGetAll(KEYS.mile(5)))) assert.match(v, /^t2_(ann|bob)\|\d+\|\d+$/);
+  await o.kv.hSet(KEYS.names, { [ANN.id]: 'ann2' });
+  assert.equal((await o.get<TodayWire>('/today')).body.office.chronicle[0]?.who, 'ann2');
+  // a round the referee refuses reaches nothing
+  const before = await o.kv.hGetAll(KEYS.mile(5));
+  o.state.who = CAT;
+  o.wait();
+  assert.equal((await o.post<RoundWire>('/round', pack({ ...best, taps: best.taps.slice(0, 9) }))).status, 400);
+  assert.deepEqual(await o.kv.hGetAll(KEYS.mile(5)), before);
+});
+
+await test('the chronicle: of two rounds landing at the same moment across one level, exactly one crosses it, and the total is whole', async () => {
+  // the day stands at 6 letters (level 2 of 1 / 4 / 10); two couriers each bring enough to pass 10
+  for (let turn = 0; turn < 6; turn++) {
+    const o = office(5);
+    const [best, second] = ranked(5);
+    assert.ok(best && second);
+    const na = replay(best).score.delivered;
+    const nb = replay(second).score.delivered;
+    assert.ok(na >= 4 && nb >= 4);
+    await o.kv.hSet(KEYS.totals(5), { office: '6', couriers: '1' });
+    await o.kv.hSet(KEYS.mile(5), { '1': 't2_cat|1|1', '2': 't2_cat|1|1' });
+    o.wait();
+    const [a, b] = await Promise.all([o.postAs<RoundWire>(ANN, '/round', pack(best)), o.postAs<RoundWire>(BOB, '/round', pack(second))]);
+    const crossed = [...(a.body.office?.crossed ?? []), ...(b.body.office?.crossed ?? [])].sort();
+    assert.deepEqual(crossed, crossedBy(6 + na + nb, na + nb, 'L2'), 'each level once between the two, none twice, none missed');
+    assert.ok(crossed.includes(3));
+    assert.equal(crossed.filter((k) => k === 3).length, 1, 'ONE of them crossed the third level');
+    // the total is what the two brought, and the line of the chronicle names the one whose addition covered ten
+    assert.equal((await o.kv.hGetAll(KEYS.totals(5))).office, `${6 + na + nb}`);
+    const third = (await o.kv.hGet(KEYS.mile(5), '3')) ?? '';
+    const winner = (a.body.office?.crossed ?? []).includes(3) ? ANN : BOB;
+    assert.ok(third.startsWith(`${winner.id}|`));
+    // and a retry of either changes nothing that is written
+    const kept = await o.kv.hGetAll(KEYS.mile(5));
+    o.wait();
+    await o.postAs<RoundWire>(ANN, '/round', pack(best));
+    assert.deepEqual(await o.kv.hGetAll(KEYS.mile(5)), kept);
+  }
+});
+
+await test('the chronicle: a moderator takes a name off it (or removes that player\'s line): the level stays, it says a courier', async () => {
+  const o = office(5);
+  const [best, second] = ranked(5);
+  assert.ok(best && second);
+  await o.send(ANN, best);
+  await o.send(BOB, second);
+  const levels = (await o.get<TodayWire>('/today')).body.office.chronicle.map((m) => m.level);
+  assert.ok(levels.length >= 2);
+  assert.deepEqual(await hideFromChronicle(o.kv, 5, 'nobody'), { ok: false, why: 'u/nobody is not in the chronicle of day 6' });
+  assert.equal((await hideFromChronicle(o.kv, 5, '')).ok, false);
+  assert.deepEqual(await hideFromChronicle(o.kv, 5, ' u/ANN '), { ok: true, why: '' });
+  const after = (await o.get<TodayWire>('/today')).body.office;
+  assert.deepEqual(after.chronicle.map((m) => m.level), levels, 'the levels are still crossed');
+  assert.ok(after.chronicle.every((m) => m.who !== 'ann'));
+  assert.ok(after.chronicle.some((m) => m.who === ''), 'the line is there, with nobody named');
+  assert.equal(after.letters, replay(best).score.delivered + replay(second).score.delivered, 'and the count is untouched');
+  // a line a moderator removed takes the name off that day's chronicle as well
+  const p = office(5);
+  await p.send(ANN, best);
+  await p.post<LineWire>('/line', JSON.stringify({ day: 5, says: 'ann was here' }));
+  assert.equal((await p.get<TodayWire>('/today')).body.office.chronicle[0]?.who, 'ann');
+  assert.equal((await removeLine(p.kv, 5, 'ann')).ok, true);
+  assert.ok((await p.get<TodayWire>('/today')).body.office.chronicle.every((m) => m.who === ''));
+});
+
+await test('the chronicle goes under the pinned comment: the app rewrites its own comment, and a refusal breaks nothing', async () => {
+  const o = office(5);
+  const [best] = ranked(5);
+  assert.ok(best);
+  const world = worldOfDay(5);
+  // no pinned comment on record: nothing is rewritten
+  await o.send(ANN, best);
+  assert.equal(o.edits.length, 0);
+  // with one: the round that crosses a level rewrites it, as the question and then the chronicle
+  const p = office(5);
+  await p.kv.set(KEYS.question(5), 't1_question');
+  const a = await p.send(ANN, best);
+  assert.ok((a.body.office?.crossed.length ?? 0) > 0);
+  assert.equal(p.edits.length, 1, 'one rewrite for the round, however many levels it crossed');
+  assert.equal(p.edits[0]?.id, 't1_question');
+  assert.ok(p.edits[0]?.text.startsWith(questionComment(world)));
+  assert.ok(p.edits[0]?.text.includes(`**${POSTCARD.toLowerCase().replace(/\b[a-z]/g, (x) => x.toUpperCase())} · `));
+  assert.ok(p.edits[0]?.text.includes('· u/ann'));
+  assert.equal(p.edits[0]?.text, pinnedComment(world, a.body.office?.chronicle ?? []));
+  // practice crosses nothing and rewrites nothing
+  await p.send(ANN, best);
+  assert.equal(p.edits.length, 1);
+  // Reddit refuses the rewrite: the round is kept all the same
+  const q = office(5);
+  await q.kv.set(KEYS.question(5), 't1_question');
+  q.state.refuse = true;
+  const kept = await q.send(ANN, best);
+  assert.equal(kept.status, 200);
+  assert.equal(kept.body.ok, true);
+  assert.ok((kept.body.office?.chronicle.length ?? 0) > 0);
+  assert.ok(CHRONICLE.length > 0);
+});
+
+await test('the flock: a count, the names of the board\'s top three, and where the caller is among them', async () => {
+  const o = office(5);
+  const all = ranked(5);
+  const players: Player[] = [ANN, BOB, CAT, { id: 't2_dan', name: 'dan' }];
+  for (let i = 0; i < players.length; i++) {
+    const who = players[i];
+    const r = all[i];
+    assert.ok(who && r);
+    await o.send(who, r);
+  }
+  o.state.who = ANN;
+  const td = (await o.get<TodayWire>('/today')).body.office;
+  assert.equal(td.couriers, 4);
+  assert.deepEqual(td.flock, { top: ['ann', 'bob', 'cat'], you: 0, mine: true }, 'three names, never more');
+  o.state.who = { id: 't2_dan', name: 'dan' };
+  assert.deepEqual((await o.get<TodayWire>('/today')).body.office.flock, { top: ['ann', 'bob', 'cat'], you: -1, mine: true });
+  o.state.who = { id: 't2_eve', name: 'eve' };
+  assert.deepEqual((await o.get<TodayWire>('/today')).body.office.flock, { top: ['ann', 'bob', 'cat'], you: -1, mine: false });
+  o.state.who = null;
+  assert.deepEqual((await o.get<TodayWire>('/today')).body.office.flock, { top: ['ann', 'bob', 'cat'], you: -1, mine: false });
+  assert.equal(flockLines(td).today, 'YOU AND 3 OTHER COURIERS TODAY');
+});
+
+/* ---------- THE EVERGREEN POST ---------- */
+
+await test('the evergreen post: made once, stores no day, and a second use says where the first is', async () => {
+  const kv = fakeKv();
+  const made: string[] = [];
+  const notes: { postId: string; text: string }[] = [];
+  const submit = (title: string) => {
+    made.push(title);
+    return Promise.resolve(`t3_ever${made.length}`);
+  };
+  const ask = (postId: string, text: string) => {
+    notes.push({ postId, text });
+    return Promise.resolve(`t1_note${notes.length}`);
+  };
+  const first = await ensureEvergreen(kv, noon(5), submit, ask);
+  assert.deepEqual(first, { id: 't3_ever1', made: true });
+  assert.equal(made[0], EVERGREEN_TITLE);
+  assert.ok(/always today's letter/i.test(EVERGREEN_TITLE), 'the title says what it is');
+  assert.equal(await kv.get(KEYS.evergreen), 't3_ever1');
+  assert.equal(await kv.get(KEYS.post('t3_ever1')), undefined, 'NO DAY is stored for it: a post with no day plays today');
+  assert.deepEqual(notes, [{ postId: 't3_ever1', text: evergreenComment(5, worldOfDay(5), []) }]);
+  assert.ok(notes[0]?.text.includes("always plays today's letter") && notes[0]?.text.includes('Day 6'));
+  assert.equal(await kv.get(KEYS.evergreenNote), 't1_note1');
+  // a second use, a day later: nothing is made, and the first is answered
+  const second = await ensureEvergreen(kv, noon(6), submit, ask);
+  assert.deepEqual(second, { id: 't3_ever1', made: false });
+  assert.equal(made.length, 1);
+  assert.equal(notes.length, 1);
+  // two moderators in the same instant on a fresh subreddit: one post
+  const kv2 = fakeKv();
+  const both = await Promise.all([ensureEvergreen(kv2, noon(5), submit), ensureEvergreen(kv2, noon(5), submit)]);
+  assert.equal(both.filter((b) => b.made).length, 1);
+  assert.equal(made.length, 2);
+  // Reddit fails once: nothing is recorded, and the next use makes it
+  const kv3 = fakeKv();
+  await assert.rejects(ensureEvergreen(kv3, noon(5), () => Promise.reject(new Error('down'))));
+  assert.equal(await kv3.get(KEYS.evergreen), undefined);
+  assert.equal((await ensureEvergreen(kv3, noon(5), submit)).made, true);
+  // only a post Reddit says is removed is made again; a question that cannot be asked leaves the one on record
+  assert.equal((await ensureEvergreen(kv, noon(6), submit, ask, () => Promise.resolve(false))).made, false);
+  assert.equal((await ensureEvergreen(kv, noon(6), submit, ask, () => Promise.reject(new Error('down')))).made, false);
+  const again = await ensureEvergreen(kv, noon(6), submit, ask, () => Promise.resolve(true));
+  assert.equal(again.made, true);
+  assert.equal(await kv.get(KEYS.evergreen), again.id);
+  // a comment that cannot be written is no reason for the post to fail
+  const kv4 = fakeKv();
+  assert.equal((await ensureEvergreen(kv4, noon(5), submit, () => Promise.reject(new Error('no comment')))).made, true);
+  assert.equal(await kv4.get(KEYS.evergreenNote), undefined);
+});
+
+await test('the evergreen post always plays TODAY, the daily job leaves it alone, and a round in it wakes today', async () => {
+  const o = office(5);
+  const dailies: string[] = [];
+  const submitDaily = (title: string) => {
+    dailies.push(title);
+    return Promise.resolve(`t3_day${dailies.length}`);
+  };
+  await ensureEvergreen(o.kv, noon(5), () => Promise.resolve('t3_ever'), () => Promise.resolve('t1_evernote'));
+  o.state.postId = 't3_ever';
+  for (const day of [5, 6, 7, 9]) {
+    o.state.now = noon(day);
+    // the daily job runs every day: it makes ITS post and touches nothing of the evergreen one
+    const daily = await ensureDailyPost(o.kv, noon(day), submitDaily, () => Promise.resolve(`t1_q${day}`));
+    assert.equal(daily.made, true);
+    assert.notEqual(daily.id, 't3_ever');
+    assert.equal(await o.kv.get(KEYS.evergreen), 't3_ever');
+    assert.equal(await o.kv.get(KEYS.evergreenNote), 't1_evernote');
+    assert.equal(await o.kv.get(KEYS.post('t3_ever')), undefined, 'still no day stored for it');
+    const td = await o.get<TodayWire>('/today');
+    assert.deepEqual([td.body.day, td.body.postDay, td.body.evergreen, td.body.world], [day, -1, true, worldOfDay(day)], `on day ${day + 1} it plays day ${day + 1}`);
+    assert.equal(td.body.postOffice, null, 'never an archive');
+  }
+  assert.equal(dailies.length, 4);
+  // a daily post is not evergreen, and neither is any other post
+  o.state.postId = 't3_day1';
+  assert.equal((await o.get<TodayWire>('/today')).body.evergreen, false);
+  o.state.postId = 't3_other';
+  assert.equal((await o.get<TodayWire>('/today')).body.evergreen, false);
+  // a round played in the evergreen post is a round of today: it counts, crosses levels, and rewrites both pinned comments
+  o.state.postId = 't3_ever';
+  const r = ranked(9)[0];
+  assert.ok(r);
+  const a = await o.send(ANN, r);
+  assert.equal(a.body.office?.gained, replay(r).score.delivered);
+  assert.ok(a.body.office?.crossed.includes(1));
+  assert.deepEqual(o.edits.map((e) => e.id), ['t1_q9', 't1_evernote']);
+  assert.equal(o.edits[1]?.text, evergreenComment(9, worldOfDay(9), a.body.office?.chronicle ?? []));
+  assert.ok(o.edits[1]?.text.includes('Day 10') && o.edits[1]?.text.includes('u/ann'));
+  // COMMENT from the evergreen post goes under the evergreen post's own pinned comment, where the player is
+  o.state.who = ANN;
+  assert.equal((await o.post<CommentWire>('/comment', JSON.stringify({ day: 9 }))).body.state, 'posted');
+  assert.equal(o.comments[0]?.postId, 't1_evernote');
+  // and from the day's own post, under the day's question as before
+  o.state.postId = 't3_day4';
+  await o.send(BOB, r);
+  o.state.who = BOB;
+  assert.equal((await o.post<CommentWire>('/comment', JSON.stringify({ day: 9 }))).body.state, 'posted');
+  assert.equal(o.comments[1]?.postId, 't1_q9');
+});
+
+/* ---------- a player reports a line ---------- */
+
+await test('a player reports a line: once each, never their own; the moderators see the count; enough reports hide it from others', async () => {
+  const o = office(5);
+  const [best, second, third] = ranked(5);
+  assert.ok(best && second && third);
+  await o.send(ANN, best);
+  await o.post<LineWire>('/line', JSON.stringify({ day: 5, says: 'ann was here' }));
+  await o.send(BOB, second);
+  await o.send(CAT, third);
+  const report = (who: Player | null, raw: unknown) => {
+    o.state.who = who;
+    o.wait(61); // a new minute, so the rate limit is not what these are about
+    return o.post<{ ok: boolean; why: string }>('/report', JSON.stringify(raw));
+  };
+  assert.equal((await report(null, { day: 5, who: 'ann' })).status, 401);
+  assert.equal((await report(BOB, { day: 5 })).status, 400);
+  assert.equal((await report(BOB, { day: 99, who: 'ann' })).status, 400);
+  assert.deepEqual((await report(BOB, { day: 5, who: 'nobody' })).body, { ok: false, why: 'no such line' });
+  assert.deepEqual((await report(ANN, { day: 5, who: 'ann' })).body, { ok: false, why: 'no such line' }, 'nobody reports their own line');
+  assert.equal(await reportedOn(o.kv, 5), '');
+  assert.deepEqual((await report(BOB, { day: 5, who: 'u/Ann' })).body, { ok: true, why: '' });
+  assert.deepEqual((await report(BOB, { day: 5, who: 'ann' })).body, { ok: true, why: '' });
+  assert.equal(await reportedOn(o.kv, 5), 'Reported on day 6: u/ann (1).', 'twice by one player is one report');
+  assert.equal((await o.get<BoardWire>('/board/5')).body.rows[0]?.says, 'ann was here', 'one report hides nothing');
+  assert.equal(REPORTS_HIDE, 2);
+  await report(CAT, { day: 5, who: 'ann' });
+  assert.equal(await reportedOn(o.kv, 5), 'Reported on day 6: u/ann (2).');
+  assert.equal((await o.get<BoardWire>('/board/5')).body.rows[0]?.says, '', 'two players reported it: others no longer see it');
+  o.state.who = ANN;
+  const mine = (await o.get<BoardWire>('/board/5')).body.rows.find((r) => r.mine);
+  assert.equal(mine?.says, 'ann was here', 'its writer still does');
+  assert.deepEqual(mine?.t, replay(best), 'and the round, score and place are untouched');
+  o.state.now = noon(6);
+  assert.equal((await o.get<TodayWire>('/today')).body.yesterday, null, "it is not yesterday's best line on the cover either");
+  // once a moderator has removed it, it is no longer listed
+  assert.equal((await removeLine(o.kv, 5, 'ann')).ok, true);
+  assert.equal(await reportedOn(o.kv, 5), '');
+  // reports are rate limited per player
+  const p = office(5);
+  await p.send(ANN, best);
+  p.state.who = BOB;
+  const codes: number[] = [];
+  for (let i = 0; i < 6; i++) codes.push((await p.post<{ ok: boolean }>('/report', JSON.stringify({ day: 5, who: 'nobody' }))).status);
+  assert.ok(codes.includes(429));
+});
+
+/* ---------- the standalone build's scripted sample day ---------- */
+
+await test('the sample day of the test build: sample couriers bring the day to each level in turn, and the player\'s letters land on top', async () => {
+  const { openStore } = await import('../proto/rescue/store');
+  // (no browser here: the store keeps nothing between calls to localStorage and still works)
+  const store = openStore(5, false, true);
+  assert.equal(store.kind, 'local');
+  const step = store.sampleLevel;
+  assert.ok(step, 'only the sample day has the key that steps the level');
+  for (let k = 0; k <= 5; k++) {
+    assert.equal(step(k), k);
+    const o = (await store.today()).office;
+    assert.ok(o);
+    assert.equal(o.real, false, 'it never says it is real people');
+    assert.equal(o.stage, k, `level ${k}`);
+    assert.equal(o.letters, levelGoal(k));
+    assert.deepEqual(o.chronicle.map((m) => m.level), Array.from({ length: k }, (_, i) => i + 1), 'every level reached has its line');
+    assert.ok(o.chronicle.every((m) => !m.you && THUMBS.some((t) => t.who === m.who)), 'named for sample couriers only');
+    assert.equal(o.couriers === 0, k === 0);
+    assert.ok(o.couriers <= THUMBS.length && o.flock.top.length <= 3 && !o.flock.mine);
+    assert.ok(o.yesterday.couriers > 0, 'yesterday had its sample couriers, so an empty today can show them in grey');
+  }
+  assert.equal(step(9), 5);
+  assert.equal(step(-2), 0);
+  // the player's own round lands on top of the sample couriers' letters: the levels it crosses are the player's
+  step(2);
+  const before = (await store.today()).office;
+  const r = ranked(5)[0];
+  assert.ok(before && r);
+  const n = replay(r).score.delivered;
+  const saved = await store.saveRound(r);
+  assert.equal(saved.ok, true);
+  assert.equal(saved.office?.gained, n);
+  assert.equal(saved.office?.letters, before.letters + n);
+  assert.deepEqual(saved.office?.crossed, crossedBy(before.letters + n, n, 'L2'));
+  assert.ok((saved.office?.crossed.length ?? 0) > 0);
+  for (const level of saved.office?.crossed ?? []) assert.equal(saved.office?.chronicle.find((m) => m.level === level)?.you, true);
+  assert.equal(saved.office?.flock.mine, true);
+  // the ordinary browser store has nobody else in it and no such key
+  const plain = openStore(5);
+  assert.equal(plain.sampleLevel, undefined);
+  assert.equal((await plain.today()).office?.couriers, 0);
+});
+
+/* ---------- the critic's repairs (2026-12-05, late): the pinned comments ---------- */
+
+const { pinChronicle } = await import('./core/pp');
+const { refreshEvergreen } = await import('./core/daily');
+
+await test("the evergreen post's note follows the day: the daily job rewrites it for the new day before anybody has played", async () => {
+  const o = office(5);
+  await ensureEvergreen(o.kv, noon(5), () => Promise.resolve('t3_ever'), () => Promise.resolve('t1_evernote'));
+  const [best] = ranked(5);
+  assert.ok(best);
+  await o.send(ANN, best);
+  assert.ok(o.edits.at(-1)?.text.includes('Day 6') && o.edits.at(-1)?.text.includes('u/ann'), 'day 6 has its chronicle in the note');
+  // the day turns: nobody has delivered a letter of day 7 yet, and the daily job runs
+  const written: { id: string; text: string }[] = [];
+  const rewrite = (id: string, text: string) => {
+    written.push({ id, text });
+    return Promise.resolve();
+  };
+  await ensureDailyPost(o.kv, noon(6), () => Promise.resolve('t3_day7'), () => Promise.resolve('t1_q7'));
+  assert.equal(await refreshEvergreen(o.kv, noon(6), rewrite), true);
+  assert.deepEqual(written, [{ id: 't1_evernote', text: evergreenComment(6, worldOfDay(6), []) }]);
+  assert.ok(written[0]?.text.includes('Day 7') && !written[0]?.text.includes('Day 6') && !written[0]?.text.includes('u/ann'), "yesterday's day and chronicle are gone from it");
+  // asked again on the same day it writes the same text; with no evergreen post there is nothing to write; a refusal breaks nothing
+  await refreshEvergreen(o.kv, noon(6) + 1000, rewrite);
+  assert.equal(written[1]?.text, written[0]?.text);
+  assert.equal(await refreshEvergreen(fakeKv(), noon(6), rewrite), false);
+  assert.equal(await refreshEvergreen(o.kv, noon(6), () => Promise.reject(new Error('refused'))), false);
+  assert.equal(written.length, 2);
+});
+
+await test('the pinned comment converges: a rewrite that finds the chronicle grown meanwhile writes once more', async () => {
+  const kv = fakeKv();
+  await kv.set(KEYS.question(5), 't1_question');
+  await kv.hSet(KEYS.names, { [ANN.id]: 'ann', [BOB.id]: 'bob' });
+  await kv.hSet(KEYS.mile(5), { '1': `${ANN.id}|${noon(5)}|1` });
+  const world = worldOfDay(5);
+  const edits: string[] = [];
+  const deps: Parameters<typeof pinChronicle>[0] = {
+    kv,
+    now: () => noon(5),
+    player: () => Promise.resolve(ANN),
+    postId: () => 't3_today',
+    commentAs: () => Promise.resolve(),
+    flairAs: () => Promise.resolve(),
+    // while this rewrite is on its way to Reddit, another round crosses level 2 (and its own, older rewrite may land after this one)
+    editComment: async (_id, text) => {
+      edits.push(text);
+      if (edits.length === 1) await kv.hSet(KEYS.mile(5), { '2': `${BOB.id}|${noon(5)}|2` });
+    },
+  };
+  await pinChronicle(deps, 5, world);
+  assert.equal(edits.length, 2, 'the grown chronicle is written once more, and then it rests');
+  assert.ok(edits[0]?.includes('u/ann') && !edits[0]?.includes('u/bob'));
+  assert.ok(edits[1]?.includes('u/ann') && edits[1]?.includes('u/bob'));
+  // nothing grew: one rewrite, as before
+  edits.length = 0;
+  edits.push('x');
+  await pinChronicle(deps, 5, world);
+  assert.equal(edits.length, 2);
+  // it never writes for ever, even if every rewrite finds one more line
+  const busy: string[] = [];
+  let level = 2;
+  await pinChronicle({ ...deps, editComment: async (_id, text) => {
+    busy.push(text);
+    level = Math.min(5, level + 1);
+    await kv.hSet(KEYS.mile(5), { [`${level}`]: `${ANN.id}|${noon(5)}|2` });
+  } }, 5, world);
+  assert.equal(busy.length, 3);
 });

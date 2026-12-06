@@ -4,9 +4,9 @@
 import { WORLDS } from '../../game/rescue';
 import type { WorldId } from '../../game/rescue';
 import { dayOf, worldOfDay } from '../../game/rescueRecord';
-import { calendarOf, questionComment } from '../../game/rescueCommunity';
+import { EVERGREEN_TITLE, calendarOf, evergreenComment, questionComment } from '../../game/rescueCommunity';
 import type { Kv } from './kv';
-import { KEYS, frozenDay } from './pp';
+import { KEYS, chronicleOn, frozenDay } from './pp';
 
 export const titleOf = (day: number, world: WorldId = worldOfDay(day)): string => `Pigeon Post · Day ${day + 1} · ${WORLDS[world].name}: ten letters, one tap each`;
 
@@ -80,4 +80,79 @@ export const ensureDailyPost = async (kv: Kv, now: number, submit: (title: strin
   })();
   if (ask) await ensureQuestion(kv, day, id, world, ask);
   return { id, day, made: true };
+};
+
+/* ---------- THE EVERGREEN POST ---------- */
+// One post that ALWAYS plays today's letter: the link to hand to somebody who will open it on another day. A daily
+// post is an archive by then (it plays its own frozen day, and a round there adds nothing to today's post office).
+// The evergreen post stores NO DAY: there is no `pp:post:<id>` for it, so the page it serves reads postDay -1 and
+// plays today, on every day. Its id is kept under KEYS.evergreen only. It is made once; the daily job (above) never
+// reads or writes anything of it.
+
+const everLockKey = 'pp:evergreen:lock';
+export type Evergreen = {
+  /** the post's id; '' when another call is making it at this very moment */
+  id: string;
+  /** true when THIS call made the post; false when it was already there */
+  made: boolean;
+};
+
+/**
+ * Makes the evergreen post unless it exists. `submit` creates the post (and pins it if it may) and answers with its
+ * id; `ask`, when given, puts the app's one comment under it (which day it plays right now, the day's question and
+ * chronicle). `gone`, when given, is asked whether a post made earlier has been removed: only then is another made.
+ * Two calls at once: one makes it, the other makes nothing (the same lock as the daily post's).
+ */
+export const ensureEvergreen = async (kv: Kv, now: number, submit: (title: string) => Promise<string>, ask?: Ask, gone?: (id: string) => Promise<boolean>): Promise<Evergreen> => {
+  const had = await kv.get(KEYS.evergreen);
+  if (had && !(gone && (await gone(had).catch(() => false)))) return { id: had, made: false };
+  const turn = await kv.incrBy(everLockKey, 1);
+  if (turn === 1) await kv.expire(everLockKey, LOCK_SECONDS);
+  if (turn !== 1) return { id: '', made: false };
+  const id = await (async () => {
+    try {
+      const made = await submit(EVERGREEN_TITLE);
+      // (no KEYS.post for it, on purpose: a post with no day plays today)
+      await kv.set(KEYS.evergreen, made);
+      await kv.del(KEYS.evergreenNote);
+      return made;
+    } finally {
+      // made or not, the next call may look again: a made post is found by its key, a failed one may be tried again
+      await kv.del(everLockKey);
+    }
+  })();
+  if (ask) {
+    try {
+      const day = dayOf(now);
+      const world = ((await frozenDay(kv, day)) ?? calendarOf(day)).world;
+      const note = await ask(id, evergreenComment(day, world, await chronicleOn(kv, day, null)));
+      if (note) await kv.set(KEYS.evergreenNote, note);
+    } catch (error) {
+      console.error('pp evergreen comment failed:', error);
+    }
+  }
+  return { id, made: true };
+};
+
+/** rewrites a comment the app wrote (the evergreen post's note) */
+export type Rewrite = (commentId: string, text: string) => Promise<void>;
+/**
+ * THE EVERGREEN POST'S NOTE FOLLOWS THE DAY. Its comment says "Right now: Day N, <place>" with that day's question
+ * and chronicle, and a round rewrites it only when it crosses a level: so at the turn of the day it would name
+ * yesterday until somebody delivered a letter. The daily job calls this after it has made the new day's post: the
+ * note is written again for today (a new day has an empty chronicle). Called again on the same day it writes the
+ * same text. It never throws, and it does nothing when there is no evergreen post or no note under it.
+ */
+export const refreshEvergreen = async (kv: Kv, now: number, rewrite: Rewrite): Promise<boolean> => {
+  try {
+    const note = await kv.get(KEYS.evergreenNote);
+    if (!note) return false;
+    const day = dayOf(now);
+    const world = ((await frozenDay(kv, day)) ?? calendarOf(day)).world;
+    await rewrite(note, evergreenComment(day, world, await chronicleOn(kv, day, null)));
+    return true;
+  } catch (error) {
+    console.error('pp evergreen comment could not follow the day:', error);
+    return false;
+  }
 };

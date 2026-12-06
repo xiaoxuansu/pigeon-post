@@ -18,7 +18,8 @@ export const LIGHTS: readonly P[] = [
 
 /** Light shafts leaning down from the surface: [x at the surface, width, length, strength]. They are painted live, from baked sprites. */
 export const SHAFTS: readonly (readonly [number, number, number, number])[] = [
-  [112, 40, 340, 0.1], [150, 7, 250, 0.12], [196, 18, 310, 0.11], [236, 7, 230, 0.12], [266, 26, 320, 0.09], [304, 9, 190, 0.08],
+  // three broad shafts from the top centre, as the locked scene has them, and three thin ones between
+  [108, 48, 380, 0.15], [150, 7, 250, 0.12], [186, 36, 350, 0.165], [236, 7, 230, 0.12], [262, 42, 340, 0.14], [304, 9, 190, 0.08],
 ];
 
 const BANDS: readonly (readonly [number, string])[] = [
@@ -48,6 +49,15 @@ export const paintWater = (c: Ctx) => {
       }
     }
   });
+
+  // the bright water just under the surface: a pale band that shows below the score slip, stepping down into the deep
+  const PALE: readonly (readonly [number, number, string])[] = [[SURFACE, 16, '#86d6d0'], [56, 4, '#68c0be'], [60, 4, '#4ea8ac'], [64, 5, '#3a929a'], [69, 5, '#2c7f8a']];
+  for (const [y, h, col] of PALE) {
+    B(c, 0, y, VW, h, col);
+    c.fillStyle = col;
+    for (let x = 0; x < VW; x += 2) c.fillRect(x + ((y / 2) % 2), y + h, 1, 1);
+  }
+  for (let i = 0; i < 22; i++) B(c, Math.floor(hash(i, 21) * VW), 53 + Math.floor(hash(i, 23) * 3) * 2, 6 + hash(i, 25) * 16, 1, '#c8f4ec');
 
 };
 
@@ -490,8 +500,9 @@ const BRZ = { base: '#4f9c8c', lite: '#8ed2bd', dark: '#2c6f6c' };
 
 /** The sea god's trident, planted in the sand and leaning. */
 export const paintTrident = (c: Ctx) => {
-  const x = 196;
-  const y = 498;
+  // (its head stands under the deepest lane of scallops: nothing of it rises above y 500)
+  const x = 197;
+  const y = 531;
   stroke(c, 207, 572, x + 0.5, y, 2, BRZ.base, 0.5);
   stroke(c, 206.5, 572, x, y, 0.5, BRZ.lite, 0.5);
   // the head: a crossbar, three barbed tines, the middle one tallest

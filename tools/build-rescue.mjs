@@ -78,6 +78,16 @@ button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px }
 #r-sheet .row-who { font-weight: 700; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 #r-sheet .row-score { font-weight: 700; font-size: 16px; min-width: 42px; text-align: right }
 #r-sheet .row-says { margin: 1px 0 0 25px; font-size: 13px; font-style: italic; overflow-wrap: anywhere }
+/* a line somebody else wrote can be reported: a small key at its end */
+#r-sheet .row-rep { height: 20px; font-size: 10px; font-style: normal; padding: 0 6px; border-radius: 4px; background: transparent; color: #6a5c48; vertical-align: middle }
+#r-sheet .row-rep[disabled] { opacity: 0.6; border-style: dashed }
+/* THE LIVING POSTCARD above the board: the day's chronicle */
+#r-sheet .sh-post { border: 1px solid #a8987a; border-left: 4px solid #2f5f9a; background: #fbf4e2; border-radius: 4px; padding: 6px 8px; margin: 0 0 8px }
+#r-sheet .sh-post p { margin: 0 }
+#r-sheet .sh-post-head { font-weight: 700; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: #2f5f9a }
+#r-sheet .sh-post-title { font-weight: 700; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #6a5c48; margin-top: 5px !important }
+#r-sheet .sh-post-rows { margin: 2px 0 0; padding: 0 0 0 22px; font-size: 13px; color: #8a7c66 }
+#r-sheet .sh-post-rows li.done { color: #2b2030; font-weight: 700 }
 #r-sheet .chip { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; border: 1px solid #6a5c48; color: #6a5c48; border-radius: 4px; padding: 0 5px }
 #r-sheet .chip { flex: none }
 #r-sheet .chip.you { border-color: #c8371b; color: #c8371b }

@@ -1,0 +1,236 @@
+{
+ "build": {
+  "built": [
+   {
+    "what": "A. Harder, still fair: a sea hazard (THE RIP) and a lead that is no longer one number",
+    "proof": "/Users/xiaoxuansu/second-guess/src/game/rescue.ts: new RIP (band y 418-446, k 14) and RIP_RUN [0,0,0,0,+105,0,+135,-260,+150,-300] units/s (+ = toward the tower); Field.move applies it to a FALLING bottle only. Never in the lesson or on the breather. FILE_SWIM now 16 22 16 22 38 30 40 80 38 92 (the file labours against the rip, races with it), FILE_GAPE 32 31 32 31 24 32 23 26 22 24, FILE_PHASE and three throws re-searched. Lead needed per letter: 7 10 6 8 | 25 | 14 | 27 7 27 0 (was 9 10 10 10 14 14 21 26 30 31); against the rip a deep scallop needs 33, a shallow one 19. One learned lead lands at best 65% of the late letters (was 93%). RULES not bumped (still 6)."
+   },
+   {
+    "what": "Check section 7 rewritten so the new targets are enforced",
+    "proof": "/Users/xiaoxuansu/second-guess/tools/rescue-check.mjs now fails if: the lead does not jump right after the lesson; the late letters need about the same lead; one lead lands over 75% of late letters; a no-lead drop lands against the rip; a lead at any depth nears a whole spacing; the rip runs in the lesson/breather, only one way, or the jellyfish's road is inside it; by-eye thumbs leave the middle half of the Moon-Chang'an band; the first-chance thumb reaches Chang'an's; a fixed tap step delivers more than 3. Final run ends 'all fair; ladder holds; referee agrees' (saved: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/check.final.txt)."
+   },
+   {
+    "what": "Other six maps untouched",
+    "proof": "Baseline run saved before any edit (/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/check.before.txt). Diff against the final run: the only lines that differ are Atlantis's own (its rows in sections 1, 2, 4, 5 and section 7)."
+   },
+   {
+    "what": "B. Scallops that read as scallops",
+    "proof": "New file /Users/xiaoxuansu/second-guess/src/proto/scenes/atlantisSea.ts (paintScallop). Open: a far valve standing behind with its pearly inside, a near valve as a ribbed fan with a scalloped edge and two ears at the hinge, a dark mouth exactly the rules' gape wide on the rules' lip with a bright lip bar, a row of blue eyes on the mantle; it claps and leaves a jet of three bubbles behind; hinge leads slightly. Fed: one dim fan shut on the corner of its letter with a red seal. Five colours (coral, amber, rose, lilac, pearl). Close views at both sizes: shots/good-scallops-close-390.png and shots/first-scallops-close-360.png."
+   },
+   {
+    "what": "C. The rest of the map painted",
+    "proof": "atlantisSea.ts: brass diving bell on two chains (paintDivingBell), lantern jellyfish holding the bottle by the neck (paintJellyfish), glass bottle that tips with the rip (paintBottle), the rip as streaks, chevrons and torn weed at the rules' speed and direction (paintRip; still water shows two faint edges), three lanes for the three depths (paintLanes). /Users/xiaoxuansu/second-guess/src/proto/scenes/atlantis.ts: tower is a backdrop with its five bronze doors baked shut, the companion jellyfish removed (it is the carrier now), light shafts brighter. Page (/Users/xiaoxuansu/second-guess/src/proto/rescue.ts): grey bottle, jelly, bell, boarded tower and bowl-and-lid drawing removed for Atlantis; slip says THE RIP RUNS RIGHT / LEFT / STILL WATER; a loss in running water says THE RIP CARRIED IT; the falling bottle is kept near true size on Atlantis."
+   },
+   {
+    "what": "Cover, stamp and result card use the painted scene",
+    "proof": "painterOf('atlantis') paints the back plus paintStillSea (file, bell, carrier). Cover is the live painted scene (shots/cover-390.png, cover-360.png); card with stamp: shots/good-card-390.png, good-card-360.png."
+   },
+   {
+    "what": "Played by script, real touch, headless Chrome over CDP (port 9541, killed afterwards)",
+    "proof": "Four rounds at 390x700 and four at 360x640 from the standalone build (/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/rescue.html): good thumb 10 of 10, first-chance thumb 6, late thumb 8, no taps 0, at both sizes; 'referee agrees true' on all eight; no page errors. Driver: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/drive.mjs."
+   },
+   {
+    "what": "Two repair rounds after looking at the shots",
+    "proof": "Round 1: near valve widened (it was narrower than the shell), fed scallop's letter raised so it shows above the rim, lane veils made faint and tapered (they read as grey boxes), falling bottle no longer drawn at twice its size. Round 2: rip streaks brighter and the band tapered at both ends, chevrons smaller, light shafts brighter toward the reference."
+   },
+   {
+    "what": "STATUS.md updated",
+    "proof": "New section '2026-12-05 (late evening) — Atlantis finished: harder and painted' appended to /Users/xiaoxuansu/second-guess/STATUS.md. Working notes: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/NOTES.md."
+   }
+  ],
+  "measured": "Letters delivered of ten, in the check's own frame (300 rounds each on the level and three days):\n\n| Thumb | Chang'an | Atlantis before | Atlantis after | Moon |\n|---|---|---|---|---|\n| By eye ±0.10 s | 9.47 | 8.82 | 8.74 (49% up the band) | 8.04 |\n| By eye ±0.15 s | 8.70 | 7.79 | 7.64 (47%) | 6.69 |\n| By eye ±0.22 s (first day) | 7.81 | 6.78 | 6.61 (47%) | 5.53 |\n| Reactive first-chance (0.20 s) | 8.03 | 7.52 | 7.04 | 6.35 |\n| By eye ±0.06 s (practised) | 9.92 | 9.74 | 9.72 | 9.61 |\n\n- Fair: 310 of 310 on the level (tightest 0.26 s, shortest unbroken 0.17 s); 2480 of 2480 over eight days' seeds (tightest 0.25 s, the same floor the other maps sit on).\n- Fixed tap time on all ten letters: 4 before, 3 after.\n- One learned lead on letters 5 and 7-10: 93% before, 65% after.\n- Day letters outside the lesson that differ from the level: 43 of 48.\n- Breather: letter 6 at 97% against 84% for letters 3-10. Per letter (by eye ±0.10): 100 100 100 98 84 97 83 69 81 60.\n- Lesson letters: nothing delivers before 0.41 s, first window 0.34 to 0.39 s. A tap in the first 0.10 s delivers in 0 of 1240 cases.\n- Gold seal for a practised thumb: 9.5% of rounds.\n\nThe by-eye thumbs barely moved, and that is the honest limit of this work. They were already mid-band when the owner found it easy, and they only measure how wide the windows are. What is harder now is the reading: which way and how fast the rip runs, and which depth the scallop is at. No thumb in the check reads, and nobody has played it by hand. In the scripted play the thumb that fires at the first chance lost four of the five rip letters (6 of 10).",
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/sheet-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/sheet-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/cover-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/cover-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/good-drop-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/good-drop-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/good-delivery-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/good-delivery-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/first-loss-6-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/late-loss-9-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/good-hazard-right-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/good-hazard-left-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/good-hazard-right-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/good-hazard-left-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/good-scallops-close-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/first-scallops-close-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/none-bell-close-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/good-lesson-gold-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/good-card-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/good-card-360.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/shots/album-390.png"
+  ],
+  "differsFromReference": [
+   "The courier rides a brass diving bell on two chains at the top left (the rule needs it); the reference has him on the broken column, which now stands empty with only its lantern.",
+   "The tower's five windows are shut bronze doors, not the reference's dark arches lit turquoise, so the tower reads as backdrop and not as a target; it looks greener and busier than the reference.",
+   "Five coloured scallops, three faint lane veils and the rip band (streaks, chevrons) are in the water; none of these is in the reference.",
+   "The lantern jellyfish is the carrier and travels with the bottle; the reference has it resting beside the pigeon.",
+   "The column is smaller and lower than the reference's (from the earlier painting, unchanged).",
+   "Light shafts are brighter than they were but still fainter and narrower than the reference's broad diagonals.",
+   "The chevrons in the rip are a flat sign, closer to interface than to painting; they are what makes the direction readable in a still frame.",
+   "A scallop passing behind the column or the tower's foot is drawn faint over them, not behind them."
+  ],
+  "skipped": [
+   "MAPS entry: the album still lists Atlantis as a trial row (name, TRIAL, PLAY) with no stamp mount, as it does for Steam City and Beat City (shots/album-390.png). I did not restructure the album, which other builders are working in; the stamp appears on the result card only.",
+   "Late scallops do not change depth; I used narrower and faster/slower plus the rip. A clapping-shut scallop was considered and left out (the clap is animation only and never closes the mouth).",
+   "The lead does not grow 'further' as an average: its peak is 27 against 31 before (33 at the deepest scallop against the rip). It grows earlier (25 on letter 5, was 14) and swings between 0 and 27. Going higher made a no-lead drop land in the scallop behind, so I stopped there.",
+   "Frame time not measured.",
+   "No critic has seen the painting and nobody has played it by hand.",
+   "The shared card line for Atlantis (cardOf in src/game/rescueCommunity.ts) and the world's force line ('THE SCALLOPS SWIM. DROP AHEAD.') were not changed; the rip is announced only on the slip between letters.",
+   "The specimen page src/proto/scenes/preview.ts was not given the new sea objects; I used a scratch specimen (/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/spec.ts).",
+   "Nothing committed or pushed; no devvit command run; .env.local not read."
+  ],
+  "checks": "All run after the last source edit except where noted.\n\n- node tools/run-ts.mjs tools/rescue-check.mjs: ends \"all fair; ladder holds; referee agrees\". Output saved at /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-finish/check.final.txt. Compared with the run saved before any edit (check.before.txt), only Atlantis's own lines differ.\n- npm run test:types: passes (0 errors). One run in between showed a single error in src/proto/scenes/wake.test.ts, another builder's new file; it was gone on the next run 45 s later.\n- npm run lint: 0 errors, 20 warnings (the same 20 as before, none in Atlantis files).\n- npm run test:unit: 57 pass, 0 fail.\n- npm run build: \"Build complete\".\n- Standalone page built with --maps and played by script: eight rounds, referee agrees on all, no page errors. Chrome on port 9541 was killed afterwards. The very first build of the session failed at runtime with \"officeFill is not defined\", from another builder's half-finished edit to the page; it cleared by itself before my page edits.\n- After those checks I only added a comment to the header of src/game/rescue.ts and a section to STATUS.md; the type check was re-run after that and passes.\n\nFiles I changed: src/game/rescue.ts (Atlantis section and header comment only), tools/rescue-check.mjs (section 7, its header note, three imports), src/proto/rescue.ts (Atlantis branches only), src/proto/scenes/atlantis.ts, STATUS.md. New: src/proto/scenes/atlantisSea.ts. No Beat, Steam, Chang'an, Lagoon, Moon, Star Ring, server or community file was touched."
+ },
+ "verdict": {
+  "score": 7,
+  "blockers": [],
+  "repairs": [
+   {
+    "what": "On Atlantis, fade out the last letter's path, its TAP ring and the word TAP within 0.2 s of the next throw, the way Beat City already does. Today they stay at 0.45 alpha through the next letter, and the ring sits right where the jellyfish carries the new bottle. On letter 3 (no gold) the old cream TAP ring is beside the bottle and looks like 'tap here'. On letter 2 it lies next to the gold lesson, so there are two rings and two paths. On letter 10 it shows letter 9's path bending right while the water now runs left.",
+    "where": "src/proto/rescue.ts drawTrace, line 3713: `const gone = world.id === 'beat' && mail ? ...` becomes `(world.id === 'beat' || world.id === 'atlantis') && mail ? ...`",
+    "why": "This is the one thing on screen that misleads after letter 2. It is hindsight only, but it reads as advice exactly where and when the next drop is judged. The Beat City critic already caught the same fault."
+   },
+   {
+    "what": "Draw the far half of an open scallop as a pale, ribbed half-fan in a light tint of that scallop's own colour, with ribs that run back toward the hinge. Replace the cream row of round bumps with orange tips, and keep the dark mouth bar and the lip.",
+    "where": "src/proto/scenes/atlantisSea.ts, the open sprite in spriteOf, the far half of the shell",
+    "why": "Shut and fed scallops read at once as scallop shells (the classic fan with ears), so the toilet look is gone. At phone size, though, an open one is a ribbed fan with a puffy white top, which a stranger could call a cupcake or a clam with teeth. A ribbed far half makes it 'an open scallop' with no doubt."
+   },
+   {
+    "what": "Do not draw off-field scallops (live false, alpha 0.3) as see-through ghosts over the broken column or the foot of the tower. Either draw the column's capital and the tower's base in front of them, or fade them only in the last 12 units before the field's edge.",
+    "where": "src/proto/scenes/atlantisSea.ts paintScallop line 165 (`c.globalAlpha = s.live ? 1 : 0.3`), and the page's draw order for the column and tower foot",
+    "why": "At both sizes a half-clear shell floats over the white column (360x640, letter 2) and over the tower's lower window (390x700, letter 4). It looks like a rendering glitch beside Steam City's solid finish. The builder's own notes list it as not done."
+   },
+   {
+    "what": "While a loss word about the water is showing (THE RIP CARRIED IT), keep the slip on the water of the letter that was lost (for example THE RIP RAN RIGHT). Change the slip to the next letter's water only after the loss word clears.",
+    "where": "src/proto/rescue.ts around line 931 (the RIP RUNS / STILL WATER notice), delay it to time >= word.t0 + word.life",
+    "why": "Seen at 390x700: the slip says STILL WATER in red at the same moment the big words say THE RIP CARRIED IT. A player trying to learn the rip is told two opposite things at once."
+   },
+   {
+    "what": "Make the rip band itself visible as a place. Give y 418 to 446 a faint flat tint (about 8% lighter water) with hard top and bottom edges, and set the number of streaks and chevrons by the run (about 2 for 105 units/s, 5 for 300) so fast water looks fast in a still frame.",
+    "where": "src/proto/scenes/atlantisSea.ts (rip painter)",
+    "why": "The difficulty now comes from reading which way and how fast the rip runs. At 360 the chevrons and streaks are faint against the lit background, so the slip's text carries almost all of it. That makes the extra difficulty a reading test of the header instead of the place."
+   },
+   {
+    "what": "Lower and darken the sea-god head so the tips of its coral crown and the top of the trident end below y 500 (under the deepest lane). Darken both by one tone so they sit behind the scallops.",
+    "where": "src/proto/scenes/atlantisBack.ts / atlantis.ts (head, crown and trident placement)",
+    "why": "The pink and purple scallops of the deepest lane sit right on the coral crown, which is the same pink and rust family, and the trident's prongs stand among the middle lane. The three depths are harder to tell apart exactly where the late letters are lost."
+   },
+   {
+    "what": "In Atlantis the courier's loss pose should hold a small glass bottle, not a cream envelope, and the prop should stay inside the stage (x >= 8).",
+    "where": "src/proto/scenes/atlantisCourier.ts (dismay pose prop)",
+    "why": "After a loss, an envelope with a red seal is cut off at the stage's left edge, next to the bell. Everywhere else on this map the mail is a bottle, as on the locked pose sheet."
+   },
+   {
+    "what": "Check the cheer pose's size: on a delivery the courier draws visibly larger (wings and body about 1.3 times the idle pose) on the same bell. Keep the cheer at the idle scale of 0.72 and let only the wings spread.",
+    "where": "src/proto/scenes/atlantisCourier.ts (cheer pose)",
+    "why": "The owner's complaint was the courier's size. At idle he now matches the Chang'an and Steam couriers (about 50 px tall at 390 width), but in the cheer he grows past them."
+   },
+   {
+    "what": "Move closer to the reference's light: two or three wider light shafts from the top centre at about 1.5 times today's alpha, and the pale band of the water's surface just under the slip.",
+    "where": "src/proto/scenes/atlantisBack.ts",
+    "why": "The reference's main mood is the shafts and the bright surface. The painting has both, but too faint, so the upper half reads flatter than the reference and than Chang'an's sky."
+   }
+  ],
+  "good": [
+   "Built /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-critic/rescue.html and played two Atlantis rounds at 390x700 and two at 360x640 by real touch in headless Chrome (port 9542, Chrome killed afterwards). A reactive thumb got 10 of 10 at both sizes, and a first-chance thumb got 6 of 10 at both sizes (misses on letters 5, 8, 9 and 10, all rip letters). The referee agreed every time and there were no page errors. Shots are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-critic/shots and /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-critic/shots360, with close crops crop-*.png in the atlantis-critic folder.",
+   "(1) Scallops: shut and fed ones are plainly scallop shells (a fan of ribs, two ears at the hinge, mouth up), and a stranger would say 'shells' or 'scallops'. Nothing like a bowl-and-seat outline is left, so the toilet complaint is answered. Open ones read as open shells or clams, sometimes as a cupcake (see repair 2). The fed state, a dim fan with a white letter and red seal on top, reads well at 360.",
+   "(2) Likeness to the reference is good. Present are the pale marble bell tower with its verdigris bands, trident ornament, a domed top with the glowing turquoise bell, coral and weed; the broken shell-capital column with its lantern; the pale temples, tholos and stepped citadel behind; the galley wreck; the trident; the sea-god head with its coral crown; shells on the sand; and black coral silhouettes in the bottom corners. Main differences: the courier rides a brass bell on chains instead of standing on the column, the windows are shut bronze trident doors instead of dark arches, and the shafts are fainter.",
+   "(3) Reading: the bottle is a clear glass shape hanging from a glowing jellyfish, ringed on the lesson letters. The open, fed and no-mouth states differ clearly. The three depths read as a staggered file. The slip names the water between letters (THE RIP RUNS LEFT / RIGHT / STILL WATER), and a loss in running water says THE RIP CARRIED IT.",
+   "(4) House style matches Steam City and Chang'an: flat pixel painting in code, the same cream slip and card, font7 lettering only, and one strong landmark on the right. The courier (brass helmet with porthole, green tunic, satchel, as on the locked pose sheet) idles at the same height as the Chang'an and Steam couriers (about 50 px at 390 wide).",
+   "(5) Prediction: gold appears only on letters 1 and 2 (drop path, ghost bottle, target ring, lead arrow). From letter 3 the only forward drawing is the jellyfish's own no-tap road with its red cross, which the owner's rule keeps on all ten letters. The single misleading element is the stale TAP trace (repair 1).",
+   "(6) Difficulty, from the check's section 7 (exit 0, 'all fair; ladder holds; referee agrees'): first-chance thumb Chang'an 8.03 / Atlantis 7.04 / Moon 6.35; by eye at +-0.15 s 8.70 / 7.64 / 6.69 and at +-0.22 s 7.81 / 6.61 / 5.53. One learned lead lands 65% of the late letters (93% before the rip). The same tap step on every letter gives at most 3 of 10, and a tap at the instant of the throw delivers in 0 of 1240 cases. Fair in 310 of 310 cases and 2480 of 2480 over eight days. It is now clearly harder than Chang'an, sitting about halfway to the Moon, and a first-chance thumb does not win: it averages 7.0 in the check and scored 6 of 10 in my play. A practised thumb (+-0.06 s) still scores 9.72, as on every map.",
+   "Frame pacing in play was 16.6 ms, a steady 60 fps. The card (FIRST DAY ON THE JOB, the DEEP SEA ECHO stamp painted from the sea, 3 LETTERS ARE RESTING ON THE SEA BED) is tidy and uses font7 only."
+  ]
+ },
+ "repair": {
+  "built": [
+   {
+    "what": "Repair 1: the last letter's path, TAP ring and word TAP fade within 0.2 s of the next throw on Atlantis",
+    "proof": "/Users/xiaoxuansu/second-guess/src/proto/rescue.ts drawTrace: `(world.id === 'beat' || world.id === 'atlantis') && mail ? ...`. Shots 0.3 to 0.6 s after each throw show no old ring or path: shots/good-after-throw-3-390.png to good-after-throw-10-390.png."
+   },
+   {
+    "what": "Repair 2: an open scallop's far half is a pale ribbed half-fan in a tint of its own colour",
+    "proof": "/Users/xiaoxuansu/second-guess/src/proto/scenes/atlantisSea.ts, new farValve: nine ribs running back to the hinge, a pointed rim with each point tipped in the shell's full colour. The cream round bumps are gone; the dark mouth bar, lip and blue eyes are kept. I also made the far valve 4 units taller so the ribs show above the mouth. Close view: shots/good-scallops-close-390.png."
+   },
+   {
+    "what": "Repair 3: no see-through scallops over the column or the tower's foot",
+    "proof": "atlantisSea.ts paintScallop: an out-of-play scallop is drawn solid and thins away only between 15 and 3 units from the lane's end (EDGE_GONE 3, EDGE_FADE 12); the flat 0.3 alpha is gone. Shots: shots/good-edge-2-390.png, good-edge-4-390.png."
+   },
+   {
+    "what": "Repair 4: while THE RIP CARRIED IT is up, the slip names the water the letter was lost in",
+    "proof": "Page: new ripLost state. The slip says THE RIP RAN RIGHT / LEFT for the 1.35 s the loss words last, and the next water's notice starts only when they clear. The driver's log read the slip at the loss and 0.7 s later: RAN RIGHT for letters 5 and 9, RAN LEFT for letter 8, matching RIP_RUN. Shots: shots/first-loss-6-390.png and first-loss-6-later-390.png."
+   },
+   {
+    "what": "Repair 5: the rip band is visible as a place, and its speed can be counted",
+    "proof": "atlantisSea.ts paintRip: a flat lighter strip over y 418 to 446 with hard top and bottom lines, fainter in still water. Chevrons count the speed (2 at 105, 3 at 135 and 150, 4 at 260, 5 at 300 units/s), with four streaks to each chevron; chevrons are dark-edged and turn round inside the band so the count on screen is always whole. Shots: shots/good-hazard-right-390.png (2 chevrons), good-hazard-left-390.png, good-rip-left-waiting-390.png."
+   },
+   {
+    "what": "Repair 6: sea-god head and trident lowered and darkened",
+    "proof": "/Users/xiaoxuansu/second-guess/src/proto/scenes/atlantisHead.ts: HEAD.y 508 to 516 and the coral tines about 20% shorter. /Users/xiaoxuansu/second-guess/src/proto/scenes/atlantisBack.ts paintTrident: head y 498 to 531. /Users/xiaoxuansu/second-guess/src/proto/scenes/atlantis.ts: new sunk() paints both one tone deeper and cuts them at the sand line. In the shots the crown's tips and the trident's top sit at about y 502 to 504, under the deepest lane."
+   },
+   {
+    "what": "Repair 7: the courier holds a small glass bottle, inside the stage",
+    "proof": "The cut-off envelope the critic saw was in the windup pose (bottle held high before the throw), not the dismay pose. /Users/xiaoxuansu/second-guess/src/proto/scenes/atlantisCourier.ts: the envelope prop is replaced by a corked glass bottle with letter and seal, moved 5 model units toward him; its left edge is at about x 11. Shots: shots/good-windup-3-390.png to good-windup-5-390.png."
+   },
+   {
+    "what": "Repair 8: the courier no longer grows past the other maps' couriers",
+    "proof": "The larger figure the critic saw was the end-of-round dance, which the page draws 1.2 times larger on every map; the cheer sprite was already at 0.72. Page drawCourier: `BIG * (dancing && world.id !== 'atlantis' ? 1.2 : 1)`. Shots: shots/good-cheer-close-390.png and good-dance-close-390.png show the same body size as idle, wings spread."
+   },
+   {
+    "what": "Repair 9: broader light shafts and a pale surface band under the slip",
+    "proof": "atlantisBack.ts: SHAFTS now has three broad shafts from the top centre (widths 48, 36, 42 at alpha 0.15, 0.165, 0.14; they were 40, 18, 26 at 0.09 to 0.11), and paintWater adds a pale band stepping down from y 40 to 74 with glints, visible below the slip. See shots/sheet-390.png beside the reference."
+   },
+   {
+    "what": "STATUS.md updated",
+    "proof": "Section '2026-12-05 (night) — Atlantis: the critic's nine repairs' appended to /Users/xiaoxuansu/second-guess/STATUS.md. Working notes: /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/NOTES.md."
+   }
+  ],
+  "measured": "No rule and no line of the check was changed, so the builder's difficulty numbers stand as they were. The check's whole output after the repairs is byte-identical to the run saved before any edit (diff is empty, all seven maps).\n\nScripted play by real touch in headless Chrome from the standalone build (/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/rescue.html):\n\n| Size | Thumb | Delivered of 10 | Referee agrees |\n|---|---|---|---|\n| 390x700 | good (0.05 s into a window) | 10 | yes |\n| 390x700 | first-chance | 7 (lost letters 5, 8, 9, all rip letters) | yes |\n| 360x640 | good | 10 | yes |\n\nTwo earlier first-chance rounds during the repairs scored 7 and 5. No page errors in any round.\n\nNobody has played it by hand, and no critic has seen the repaired painting.",
+  "screenshots": [
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/sheet-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/cover-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/good-lesson-gold-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/good-after-throw-3-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/good-after-throw-10-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/good-scallops-close-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/good-edge-2-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/good-edge-4-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/good-hazard-right-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/good-hazard-left-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/good-rip-left-waiting-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/first-loss-6-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/first-loss-6-later-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/good-windup-4-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/good-cheer-close-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/good-dance-close-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/good-delivery-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/good-card-390.png",
+   "/private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/shots/album-390.png"
+  ],
+  "differsFromReference": [
+   "The courier rides a brass diving bell on two chains at the top left (the rule needs it); the reference has him on the broken column, which stands empty with its lantern.",
+   "The tower's five windows are shut bronze doors, not the reference's dark arches lit turquoise.",
+   "Five coloured scallops, three faint lane veils and the rip band (now a lighter strip with hard edges, streaks and chevrons) are in the water; none is in the reference.",
+   "The lantern jellyfish is the carrier and travels with the bottle; the reference has it resting beside the pigeon.",
+   "The sea-god head now sits 8 units lower with shorter coral, and the trident 33 units lower, both one tone darker than the reference, so they stay under the deepest lane of scallops.",
+   "The trident's head now stands beside the god's hair instead of rising well above the galley as in the reference.",
+   "The light shafts are broader and brighter than before but still narrower and fainter than the reference's diagonals.",
+   "A pale band of surface water shows under the score slip; the reference's surface is at the very top of the picture.",
+   "The column is smaller and lower than the reference's (unchanged)."
+  ],
+  "skipped": [
+   "Repair 3 leaves a gap between what is drawn and what is in play: over about 2 units at each end of the lane a scallop is fully drawn but not yet in play (it goes out of play at 17 units from the end and is whole down to 15). I chose the fade over drawing the column and tower in front, because at the shallow depth the scallops pass above the column's capital, and hiding them behind the tower would cover a mouth that is already in play.",
+   "Repair 7 and 8: I fixed the poses the critic's crops actually show (windup and end-of-round dance), not the ones named in the repair text (dismay and cheer). The dismay pose holds no prop and the cheer sprite was already at 0.72.",
+   "A loss with no tap in running water still says ON THE SAND, not THE RIP CARRIED IT, since no bottle was dropped into the rip; the slip then names the next water at once. Unchanged behaviour.",
+   "The 360x640 round was played for errors and score only; I did not review its shots one by one (they are in /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/r360).",
+   "Frame time not measured this round.",
+   "The MAPS album still lists Atlantis as a trial row; the shared card line and the specimen page were not touched.",
+   "Trial shots from my two repair rounds remain in the scratch folders r1 and r2; a clean-up `rm` of the (empty) shots folder was refused by the safety check and was not needed.",
+   "Nothing committed or pushed; no devvit command run; .env.local not read."
+  ],
+  "checks": "All run after the last source edit; only STATUS.md and NOTES.md were written afterwards.\n\n- node tools/run-ts.mjs tools/rescue-check.mjs: exit 0, ends \"all fair; ladder holds; referee agrees\". Saved at /private/tmp/claude-501/-Users-xiaoxuansu/e838ebd8-e24c-4a20-a0c3-f1dd4bd88bea/scratchpad/atlantis-repair/check.final.txt; diff against check.before.txt (saved before any edit) is empty.\n- npm run test:types: passes, 0 errors.\n- npm run lint: 0 errors, 20 warnings (the same count as before; none in Atlantis files).\n- npm run test:unit: 63 pass, 0 fail.\n- npm run build: \"Build complete\".\n- Standalone page built with --maps and played by script in headless Chrome (--mute-audio, port 9543, own user-data-dir): three rounds, referee agrees on all, no page errors. Chrome was killed afterwards and confirmed gone.\n\nRULES not bumped (still 6). Files changed: src/proto/rescue.ts (Atlantis branches only: drawTrace, the slip notice, ripLost, the dance scale, the test hook's notice field), src/proto/scenes/atlantisSea.ts, atlantis.ts, atlantisBack.ts, atlantisHead.ts, atlantisCourier.ts, STATUS.md. No rules file, check file, server, community file or other map's scene was touched."
+ }
+}

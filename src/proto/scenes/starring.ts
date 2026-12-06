@@ -6,6 +6,8 @@ import { PAL, R, hash } from '../art/base';
 import type { Ctx } from '../art/base';
 import { RING, VH, VW } from './types';
 import type { RingScene } from './types';
+import { wakerOf } from './wake';
+import { wake } from './starringWake';
 import { H, TAU, bake, fbm, fine, hoop, lean, noise, path, pixels, put, rgb, seg, smooth } from './starringKit';
 import type { Pt, Sprite } from './starringKit';
 import { paintCourier } from './starringCourier';
@@ -659,11 +661,14 @@ let glow: Sprite | null = null;
 const NODES = FIGURES.flat();
 const twinkles = stars.filter((s, i) => i % 19 === 0 && s.y > 60);
 
+const waker = wakerOf(wake);
 export const scene: RingScene = {
   id: 'starring',
-  back: (c, t) => {
+  back: (c, t, community) => {
     sky ??= bake(VW, VH, paintSky);
-    c.drawImage(sky.cv, 0, 0, VW, VH);
+    // THE LIVING POSTCARD: what the day's shared letters add (./starringWake.ts); at level 0 the sky as it is
+    waker.back(c, sky.cv, community, t);
+    waker.live(c, community, t);
     // stars breathe; the four-pointed ones flare now and then
     twinkles.forEach((s, i) => {
       const k = Math.sin(t * (1.1 + (i % 5) * 0.23) + i * 1.7);
