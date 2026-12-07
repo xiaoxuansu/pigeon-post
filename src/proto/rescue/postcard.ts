@@ -177,8 +177,9 @@ export const paintPlate = (c: Ctx, b: { x: number; y: number; w: number }, words
   paintBigBar(c, bx, by, bw, PLATE_BAR, o, t, look.flash ?? 0);
   const edge = 'rgba(20,16,28,0.92)';
   if (look.compact) {
-    text7Edged(c, words.bar, bx + bw / 2, by + 3, '#ffffff', edge, 2, 'center');
-    text7Edged(c, words.next, bx + bw / 2, by + 18, words.top ? '#fff3c4' : '#ffe9a8', edge, 2, 'center');
+    // one row on the bar: the count, large (two edged rows on one bar ran into each other; what comes next is said by the ticker at the foot)
+    const size = width7(words.bar, 3) <= bw - 12 ? 3 : 2;
+    text7Edged(c, words.bar, bx + bw / 2, by + (PLATE_BAR - 7 * size) / 2, '#ffffff', edge, size, 'center');
     paintFlock(c, x + w - 6, y + h - 4, flock - 4, o, t, true);
     return;
   }

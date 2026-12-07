@@ -87,6 +87,25 @@ export const composeGallery = async ({ WORLDS, goalOf }, log = console.log) => {
     subCol: GOLD,
   }));
 
+  // 00 THE THUMBNAIL: shown very small in the hackathon's list, so the name is huge and there are only three phones
+  {
+    const pw = 490;
+    const ph = Math.round((pw * 16) / 9);
+    const gap = 36;
+    const x0 = W - 60 - (3 * pw + 2 * gap);
+    const y0 = Math.round((H - ph) / 2);
+    const pick = [hero[0], hero[3], hero[4]]; // Chang'an, Beat City, the Moon: three pictures nobody could take for the same place
+    const items = pick.map((src, i) => ({ type: 'phone', src: `file://${src}`, x: x0 + i * (pw + gap), y: y0 + (i === 1 ? 60 : 0), w: pw, h: ph }));
+    const tx = 90;
+    items.push({ type: 'text', s: 'PIGEON', x: tx, y: 430, col: PAPER, scale: 20, align: 'left' });
+    items.push({ type: 'text', s: 'POST', x: tx, y: 430 + 20 * 7 + 50, col: PAPER, scale: 20, align: 'left' });
+    items.push({ type: 'rect', x: tx, y: 430 + 2 * 20 * 7 + 110, w: 520, h: 10, col: RED });
+    items.push({ type: 'text', s: 'TEN LETTERS.', x: tx, y: 900, col: GOLD, scale: 8, align: 'left' });
+    items.push({ type: 'text', s: 'ONE TAP EACH.', x: tx, y: 900 + 8 * 7 + 30, col: GOLD, scale: 8, align: 'left' });
+    items.push({ type: 'text', s: 'A NEW PLACE EVERY DAY', x: tx, y: 900 + 2 * (8 * 7 + 30) + 20, col: DIM, scale: 5, align: 'left' });
+    await put('00-thumbnail', items);
+  }
+
   // 02..07 ONE PER PLACE: the throw with the gold preview, the instant of the tap, the delivery
   for (const [k, pl] of PLACES.entries()) {
     const wd = w(pl);

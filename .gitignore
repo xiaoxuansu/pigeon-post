@@ -11,3 +11,13 @@ refs/candidates/*.jpg
 
 # third-party skill (MIT, xikhar/pixelcore @ 0f42933), installed locally
 .claude/skills/pixelcore/
+
+# submission media: the gallery pictures are kept; raw screens, drafts and the video are not
+docs/submission/media/screens/
+docs/submission/media/*.webm
+docs/submission/media/*-small.png
+docs/submission/media/cover*.png
+docs/submission/media/thumb-a.png
+docs/submission/media/thumb-c.png
+docs/submission/media/thumb-b-plain.png
+docs/submission/media/00-thumbnail.png

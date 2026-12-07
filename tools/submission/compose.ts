@@ -6,6 +6,7 @@ import { text7, width7 } from '../../src/proto/art/font7';
 type Item =
   | { type: 'phone'; src: string; x: number; y: number; w: number; h: number }
   | { type: 'text'; s: string; x: number; y: number; col: string; scale: number; align?: 'left' | 'center' | 'right' }
+  | { type: 'image'; src: string; x: number; y: number; w: number; h: number; smooth?: boolean }
   | { type: 'rect'; x: number; y: number; w: number; h: number; col: string };
 type Spec = { w: number; h: number; bg: string; items: Item[] };
 
@@ -70,6 +71,10 @@ const compose = async (spec: Spec): Promise<{ ok: true }> => {
     if (it.type === 'rect') {
       c.fillStyle = it.col;
       c.fillRect(it.x, it.y, it.w, it.h);
+    } else if (it.type === 'image') {
+      c.imageSmoothingEnabled = it.smooth ?? true;
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(await load(it.src), it.x, it.y, it.w, it.h);
     } else if (it.type === 'phone') {
       drawPhone(c, await load(it.src), it.x, it.y, it.w, it.h);
     } else {

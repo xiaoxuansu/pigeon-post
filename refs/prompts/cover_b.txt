@@ -1,0 +1,14 @@
+Use the first input image as the STYLE reference: its richness, fine pixel density, palette, dusk light with warm lantern glow, flat layered 2D staging and level of architectural ornament. Use the second input image as the CHARACTER reference for the courier pigeon: a small upright grey carrier pigeon with an orange beak and orange legs and a serious face, in a teal round-collar Tang robe, a black futou cap with two trailing ribbons, and a brown leather satchel on a strap.
+
+Paint a GAME COVER ILLUSTRATION, landscape 3:2, in that exact style, lavish and finely detailed.
+
+Composition, exactly:
+- LEFT THIRD, LARGE: the courier pigeon as the hero, about two thirds of the frame height, in profile facing right, standing on the upturned corner of a tiled roof, caught in the instant after throwing: one wing flung forward, his satchel open and swinging. He is the largest and sharpest thing in the picture.
+- FROM HIS WING, AN ARC OF SIX CREAM PAPER LETTERS, each a small envelope with a red wax seal, flying to the right across the middle of the picture on a rising then falling curve, getting smaller with distance, the last one near the right edge. A faint dotted trail joins them. Around the fourth letter there is one thin gold ring, as if it were being targeted.
+- UPPER RIGHT: A LARGE CALM AREA OF OPEN SUNSET SKY with only soft horizontal bands of colour (rose at the top to gold at the horizon) and two or three tiny distant birds: keep this area EMPTY and quiet, because the title will be added there later.
+- BACKGROUND, behind and below the letters: a grand Tang dynasty city at dusk on lantern night, as flat layered elevations: at the right edge a tall five-storey post tower with green tiled eaves, red columns and a red lantern at every eave, one window glowing gold; in the middle distance tiled roofs of city wards with strings of red lanterns, banners, a few lit lattice windows; farther back teal mountain layers and one misty pagoda silhouette against a low pale sun.
+- FOOT OF THE PICTURE: dark foreground silhouettes of roof ridges and foliage along the bottom edge, as in the style image, framing the scene.
+
+Mood: warm, hopeful, a little epic; a small bird doing an important job. Light from the low sun and from the lanterns.
+
+No text of any kind, no letters, no numbers, no signs with readable writing, no logos, no watermark, no borders, no UI. Only one pigeon. No humans in the foreground.

@@ -130,6 +130,13 @@ A project by Xiaoxuan Su and Crystal Wang. The code and the code-drawn art were 
 - **Fair without a forecast.** After the second letter nothing is predicted, so every letter has to be provably deliverable. The fairness check became part of the design: a place is not finished until it passes.
 - **A community feature that works with five players.** A shared goal that needs a thousand people is an empty bar on a new subreddit. The Living Postcard starts with the very first letter of the day.
 
+### What we learned
+
+- **A tap is only as interesting as the judgement behind it.** Our first Steam City let the tap stop the whole machine. It felt powerful and it made the game easier, because nothing was left to judge. The version that shipped never stops.
+- **A place has to play the way it looks.** The first Beat City matched its picture and played nothing like it. We rebuilt it as the pinball table the picture promised.
+- **Prove it, do not hope it.** With no forecast after the second letter, "it is probably possible" is not good enough. Writing the fairness check first changed how every place was designed.
+- **Design community features for the number of people who will really be there.** The first shared goal needed two hundred letters. The one that shipped wakes with the first.
+
 ### What is next
 
 More places. The rules were built so that a new place is one new piece of physics plugged into the same game, and the list of places letters have been waited for is long. Next on the route is the Wormhole Post Office, where a letter leaves one corner of the picture and arrives at another. After that, places chosen for what their physics would do to a letter: a desert caravan post where a sandstorm crosses the route, a polar station where everything slides, a lighthouse in a gale, and wherever the community asks the pigeon to fly.

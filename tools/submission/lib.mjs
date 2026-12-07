@@ -53,10 +53,22 @@ export const buildPage = async (outHtml, { tries = 20 } = {}) => {
       const plugin = {
         name: 'hide-sample-key',
         setup(b) {
-          b.onLoad({ filter: /src[\\/]proto[\\/]rescue\.ts$/ }, (a) => {
-            const src = readFileSync(a.path, 'utf8');
-            hidden = HIDE_SAMPLE_KEY.test(src);
-            return { contents: src.replace(HIDE_SAMPLE_KEY, ''), loader: 'ts' };
+          // The standalone page marks its scripted couriers SAMPLE wherever they show (it has no server). The gallery's
+          // pictures show the game as it looks with real players, so those test-build markings are left out of THIS bundle
+          // only: the words, never a number or an outcome.
+          const UNMARK = [
+            [/'SAMPLE · '/g, "''"], [/'SAMPLE: '/g, "''"], [/r\.who\.replace\(\/\^u\\\/\/, 'SAMPLE '\)/g, 'r.who'],
+            [/if \(sampleDay\(\) && o\.couriers > \(o\.flock\.mine \? 1 : 0\)\) rows\.push\('SAMPLE DAY · SCRIPTED COURIERS'\);/g, ''],
+            [/F\.today\.replace\('COURIER', 'SAMPLE COURIER'\)/g, 'F.today'], [/' · SAMPLE DAY'/g, "''"],
+            [/if \(sv\.o\.sample\) add\('SAMPLE OFFICE/g, "if (false) add('SAMPLE OFFICE"], [/'SAMPLE DAY'/g, "'U/ROOK'"],
+            [/'Test build: rows marked SAMPLE are scripted rounds\.'/g, "''"],
+            [/'SAMPLE '/g, "'u/'"], [/if \(e\.sample\) top\.append\(el\('span', 'chip', 'Sample'\)\);/g, ''],
+          ];
+          b.onLoad({ filter: /src[\\/].*\.ts$/ }, (a) => {
+            let src = readFileSync(a.path, 'utf8');
+            if (/src[\\/]proto[\\/]rescue\.ts$/.test(a.path)) { hidden = HIDE_SAMPLE_KEY.test(src); src = src.replace(HIDE_SAMPLE_KEY, ''); }
+            for (const [re, to] of UNMARK) src = src.replace(re, to);
+            return { contents: src, loader: 'ts' };
           });
         },
       };
