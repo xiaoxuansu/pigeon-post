@@ -438,3 +438,9 @@ NEXT: critics' round 3; the owner's `devvit login` and a test subreddit; then `r
 - Page verified by a read-only agent on Chang'an, Atlantis, Steam City and Beat City (offer, rescue with good / bad / no tap, three tries, outcomes equal to saveFlight on every tap, no page errors). Three faults it found are repaired: the plate at the foot (Steam City, the Star Ring, the Lagoon) covered the stranger's slip and the offer with their keys: it now waits for them; THEIR TAP and the grey path's end were held to GROUND on Beat City and Steam City (now floorY); Beat City's grey path gets a dot every step.
 - The preview's tab row had Atlantis and Chang'an swapped after the rotation's order changed (owner caught it): fixed in tools/build-rescue.mjs.
 - Submission kit: tools/submission/capture.mjs writes ten gallery pictures and a 55.7 s WebM to docs/submission/media/ (drafts; rerun on the final build). Text: docs/submission/DEVPOST_DESCRIPTION.md (full) and _SHORT.md.
+
+## 2026-12-06 (night PT) — published for review; the always-today post exists
+
+- OWNER said "发布": `devvit publish` run from the frozen copy (unlisted, the default): version 0.0.17 (the same code as 0.0.16) was submitted to Reddit for review with its source zip ("Creates custom posts" needs review; an email comes on approval). Installed on r/pigeon_post_dev: 0.0.16.
+- The always-today post (the submission's demo post): https://www.reddit.com/r/pigeon_post_dev/comments/1yeumom/pigeon_post_always_todays_letter_a_new_place/
+- Team: Xiaoxuan Su and Crystal Wang. Devpost form being filled by the owner (text: docs/submission/DEVPOST_PASTE.md; gallery and cover: docs/submission/media/, thumb-b.png is the cover).

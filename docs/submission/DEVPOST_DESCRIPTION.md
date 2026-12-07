@@ -145,5 +145,5 @@ More places. The rules were built so that a new place is one new piece of physic
 
 - App: https://developers.reddit.com/apps/pigeon-post
 - Demo subreddit: https://www.reddit.com/r/pigeon_post_dev
-- Demo post (always today's place): TO FILL IN once the pinned post is made
+- Demo post (always today's place): https://www.reddit.com/r/pigeon_post_dev/comments/1yeumom/pigeon_post_always_todays_letter_a_new_place/
 - Repository: https://github.com/xiaoxuansu/pigeon-post

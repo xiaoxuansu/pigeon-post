@@ -5,6 +5,7 @@ A daily one-tap arcade game for Reddit, built on Devvit Web.
 Every day the post office opens in a different place, and every place has its own physics. A carrier pigeon throws ten letters. Each one is about to miss. You get one tap per letter to save it.
 
 - App: https://developers.reddit.com/apps/pigeon-post
+- Play it (this post always plays today's place): https://www.reddit.com/r/pigeon_post_dev/comments/1yeumom/pigeon_post_always_todays_letter_a_new_place/
 - Demo subreddit: https://www.reddit.com/r/pigeon_post_dev
 
 ## How to play
