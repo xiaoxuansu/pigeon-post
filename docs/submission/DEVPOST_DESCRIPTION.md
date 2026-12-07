@@ -20,12 +20,14 @@ Pigeon Post is a one-minute daily arcade game that lives in a Reddit post. A car
 
 The post office travels: through ages, across the world and off it. Every place it stops at is a different game played with the same single tap. These are the places open in the current build, and the route keeps growing:
 
-- **Chang'an, 750:** the tap opens an oil-paper umbrella and the wind carries the letter to the tower.
-- **Atlantis:** the pigeon rides a diving bell and a jellyfish carries the bottle. The tap lets it go, and you have to lead the swimming scallops and read the rip current.
-- **Steam City, 1850:** the mailboxes ride a running machine with their lids shut. The tap snaps every lid open for a blink, so you snap as the letter meets a mouth.
-- **Beat City, 1989:** a pinball table made of a street. The record sleeve bounces on the speakers on the beat, and the tap flips two skateboards. The pad it is on chooses the instrument.
-- **The Moon, 2069:** the tap fires a jet. No air, slow fall.
-- **The Star Ring, 2150:** nothing falls. The tap switches on a magnet and a turning wheel swings the letter in.
+- **Chang'an, 750. Physics: wind.** Gusts push the letter sideways and a brazier's hot air lifts it. The tap opens an oil-paper umbrella, and from then on the letter goes where the air goes.
+- **Atlantis. Physics: water.** Everything sinks slowly, the targets swim, and a rip current carries anything that falls through it. The pigeon rides a diving bell and a jellyfish holds the bottle; the tap lets go, so you drop ahead of a scallop and allow for the rip.
+- **Steam City, 1850. Physics: a machine that never stops.** Plain gravity, but every mailbox rides a belt, a gear arm or a piston, with its lid shut. The tap snaps all the lids open for a blink; the letter is caught only if it meets a mouth in that blink.
+- **Beat City, 1989. Physics: the beat.** A street built as a pinball table. The record sleeve bounces off the speakers on every half beat and rolls down a skateboard flipper. The tap flips the boards, and the pad the sleeve is on chooses the instrument.
+- **The Moon, 2069. Physics: one sixth of the gravity and no air.** Nothing slows a letter down and nothing blows it back. The tap fires one jet.
+- **The Star Ring, 2150. Physics: no gravity at all.** A letter keeps the speed and direction it was thrown with. The tap switches on a magnet, and a turning wheel swings the letter in.
+
+The limits always come from the place itself: what the air, the water, the machine or the lack of gravity allows there. You cannot do on the Moon what you did in Chang'an, and that is the point.
 
 Each new place is a new set of physics, a new painted scene and a new judgement to learn, built on one shared set of rules, so the route can keep adding stops.
 
@@ -67,7 +69,7 @@ Designed and directed by Xiaoxuan Su. The code and the code-drawn art were writt
 
 ### What is next
 
-More places. The rules were built so that a new place is one new piece of physics plugged into the same game, and the list of places letters have been waited for is long. Next on the route is the Wormhole Post Office, where a letter leaves one corner of the picture and arrives at another. After that: a desert caravan post, a polar station, a lighthouse, and wherever the community asks the pigeon to fly.
+More places. The rules were built so that a new place is one new piece of physics plugged into the same game, and the list of places letters have been waited for is long. Next on the route is the Wormhole Post Office, where a letter leaves one corner of the picture and arrives at another. After that, places chosen for what their physics would do to a letter: a desert caravan post where a sandstorm crosses the route, a polar station where everything slides, a lighthouse in a gale, and wherever the community asks the pigeon to fly.
 
 ### Links
 
