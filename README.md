@@ -65,7 +65,7 @@ A standalone page for trying the game outside Reddit: `node tools/build-rescue.m
 
 ## How it was made
 
-Designed and directed by Xiaoxuan Su. The code and the code-drawn art were written with Claude Code (Anthropic) working as builder and critic agents under the owner's direction: every idea went to judge agents before it was built, and the owner's own playtests had the last word. Reference pictures for the scenes were generated with an image model and used only as painting references; nothing from them ships in the game. The working log is `STATUS.md`.
+A project by Xiaoxuan Su and Crystal Wang. The code and the code-drawn art were written with Claude Code (Anthropic) working as builder and critic agents under the team's direction: every idea went to judge agents before it was built, and the team's own playtests had the last word. Reference pictures for the scenes were generated with an image model and used only as painting references; nothing from them ships in the game. The working log is `STATUS.md`.
 
 ## Licence
 

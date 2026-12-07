@@ -122,7 +122,7 @@ The limits always come from the place itself: what the air, the water, the machi
 
 Devvit Web, TypeScript, a Hono server, Redis, the scheduler. The rules are one deterministic module shared by the browser and the server, at a fixed time step. A fairness check proves, for every place, every letter and every set of open targets, that there is a window of tap times that delivers: 310 cases per place, and every day of the first nineteen days of the calendar.
 
-Designed and directed by Xiaoxuan Su. The code and the code-drawn art were written with Claude Code under the owner's direction.
+A project by Xiaoxuan Su and Crystal Wang. The code and the code-drawn art were written with Claude Code under the team's direction.
 
 ### What was hard
 

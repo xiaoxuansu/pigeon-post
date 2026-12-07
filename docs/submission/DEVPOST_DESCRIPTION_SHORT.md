@@ -44,7 +44,7 @@ These are the places open in the current build. The route is made to grow: a new
 
 Devvit Web, TypeScript, a Hono server, Redis, the scheduler. The rules are one deterministic module shared by browser and server. All art is drawn in code on a canvas: there are no image files in the game. A fairness check proves that every letter of every day can be delivered, for every set of open targets.
 
-Designed and directed by Xiaoxuan Su. Code and code-drawn art written with Claude Code under the owner's direction.
+A project by Xiaoxuan Su and Crystal Wang. Code and code-drawn art written with Claude Code under the team's direction.
 
 ### What is next
 
