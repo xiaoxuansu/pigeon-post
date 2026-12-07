@@ -22,7 +22,7 @@ import { paintRider } from './scenes/beatCourier';
 import { INSTRUMENT_COL } from './scenes/beatKit';
 import { ASLEEP } from './scenes/types';
 import type { Community, Pose, Scene } from './scenes/types';
-import { ORDER } from '../game/rescue';
+import { ROTATION } from '../game/rescue';
 import { RULES, STAMPS, dateOf, daysUntil, lastDayOf, rankName, replay, seedOf, stampEarned, worldOfDay } from '../game/rescueRecord';
 import type { DayRound, Mark, Replayed } from '../game/rescueRecord';
 import { CHRONICLE, GUARDIAN_AT, LEVEL_MOST, LOST_OFFICE, OFFICE_MOST, POSTCARD, STRANGER_MARK, cardOf, chronicleRows, flockLines, flyAs, goalOf, guardianLine, levelGoal, lostThrow, offerLines, officeLines, questionOf, shareCard, strangerLines } from '../game/rescueCommunity';
@@ -40,8 +40,8 @@ const art = (): Scene | undefined => SCENES[world.id];
 /** the map in play has FREE TARGETS (five mouths anywhere on the stage, each a function of the letter and its step), or undefined */
 const field = (): Field | undefined => FIELDS[world.id];
 /** every map that can be played: the ones of the calendar first, then the ones that have no day of their own yet (trial maps) */
-const TRIALS: WorldId[] = BUILT.filter((id) => !ORDER.includes(id));
-const ALL_MAPS: WorldId[] = [...ORDER, ...TRIALS];
+const TRIALS: WorldId[] = BUILT.filter((id) => !ROTATION.includes(id));
+const ALL_MAPS: WorldId[] = [...ROTATION, ...TRIALS];
 /** how much larger than painted the courier is shown */
 const BIG = 1.5;
 
@@ -520,7 +520,7 @@ const begin = (day: number, menu: boolean, map: WorldId | null = null) => {
   if (day !== firstDay) firstDay = -1;
   playDay = day;
   seed = seedOf(day);
-  trial = map && !ORDER.includes(map) ? map : null;
+  trial = map && !ROTATION.includes(map) ? map : null;
   world = WORLDS[trial ?? worldOfDay(day)];
   phase = menu ? 'attract' : 'play';
   open = Array.from({ length: HOLES }, () => true);
@@ -1477,7 +1477,7 @@ const openAlbum = (pick: WorldId) => {
 };
 /** the flair key of the album: 'idle' until pressed; a refusal is not told, the key only stops asking */
 let wear: { state: 'idle' | 'asking' | 'worn' | 'off'; text: string } = { state: 'idle', text: '' };
-const canWear = (): boolean => store.kind === 'reddit' && !!store.wear && wear.state !== 'off' && ORDER.some((id) => (profile.maps[id]?.postmarks ?? 0) >= 1);
+const canWear = (): boolean => store.kind === 'reddit' && !!store.wear && wear.state !== 'off' && ROTATION.some((id) => (profile.maps[id]?.postmarks ?? 0) >= 1);
 const pressWear = () => {
   const ask = store.wear;
   if (!ask || wear.state === 'asking') return;
@@ -1513,8 +1513,8 @@ const pressAlbum = (x: number, y: number) => {
     album.pick = tr;
     return;
   }
-  for (let i = 0; i < ORDER.length; i++) {
-    const id = ORDER[i];
+  for (let i = 0; i < ROTATION.length; i++) {
+    const id = ROTATION[i];
     if (!id || !inside(mountBox(i), x, y)) continue;
     const day = lastDayOf(id, today.day);
     if (day >= 0 && inside(mountPlay(i), x, y)) {
@@ -1660,7 +1660,7 @@ window.addEventListener('keydown', (e) => {
 const openMap = (id: WorldId) => {
   save = null; // (a rescue in play is put down)
   const d = lastDayOf(id, today.day);
-  if (!ORDER.includes(id)) begin(today.day, true, id);
+  if (!ROTATION.includes(id)) begin(today.day, true, id);
   else begin(d >= 0 ? d : today.day + daysUntil(id, today.day), true);
 };
 // a row of map buttons for testing: the maps of the calendar in their order, then the trial maps
@@ -3679,8 +3679,8 @@ const drawAlbum = () => {
   for (let i = 0; i < 60; i++) R(c, SHEET.x + 4 + hash(i, 21) * (SHEET.w - 8), SHEET.y + 4 + hash(i, 22) * (SHEET.h - 8), 2, 1, 'rgba(120,90,40,0.12)');
   text7(c, 'MAPS', SHEET.x + 12, SHEET.y + 12, PAL.line, 3);
   button(ALBUM_CLOSE, 'CLOSE', false);
-  const got = ORDER.filter((id) => (profile.maps[id]?.postmarks ?? 0) >= 1).length;
-  text7(c, `${got} OF ${ORDER.length} STAMPS`, SHEET.x + 96, SHEET.y + 16, PAL.red, 2);
+  const got = ROTATION.filter((id) => (profile.maps[id]?.postmarks ?? 0) >= 1).length;
+  text7(c, `${got} OF ${ROTATION.length} STAMPS`, SHEET.x + 96, SHEET.y + 16, PAL.red, 2);
   // said plainly: which round counts
   text7(c, "TODAY'S MAP: FOR THE BOARD", SHEET.x + 12, SHEET.y + 42, PAL.line, 2);
   // (a player who has saved letters for others reads their count, or their title LETTER GUARDIAN, in turn with it)
@@ -3712,7 +3712,7 @@ const drawAlbum = () => {
     }
     button(play, 'PLAY', true);
   });
-  ORDER.forEach((id, i) => {
+  ROTATION.forEach((id, i) => {
     const b = mountBox(i);
     const mark = profile.maps[id];
     const earned = (mark?.postmarks ?? 0) >= 1;
@@ -3751,7 +3751,7 @@ const drawAlbum = () => {
   const wearing = canWear();
   const rows: { text: string; col: string }[] = [];
   for (const row of wrap7(`${st.name} · ${WORLDS[id].age}`, SHEET.w - 24)) rows.push({ text: row, col: PAL.red });
-  for (const row of wrap7(!ORDER.includes(id) ? 'A TRIAL MAP: PRACTICE ONLY FOR NOW.' : earned ? st.story : 'DELIVER 4 LETTERS HERE TO EARN ITS STORY.', SHEET.w - 24)) rows.push({ text: row, col: PAL.line });
+  for (const row of wrap7(!ROTATION.includes(id) ? 'A TRIAL MAP: PRACTICE ONLY FOR NOW.' : earned ? st.story : 'DELIVER 4 LETTERS HERE TO EARN ITS STORY.', SHEET.w - 24)) rows.push({ text: row, col: PAL.line });
   // (the flair key takes the foot of the sheet when it is there: then the note about the place gives way, whole)
   if (!wearing) for (const row of wrap7(st.note, SHEET.w - 24)) rows.push({ text: row, col: '#7d6e58' });
   // the co-operative postmarks kept on this map, with the rescuer's name: said in turn with the map's own story
@@ -4341,7 +4341,7 @@ Object.assign(window, {
     album: () => openAlbum(world.id),
     comment: commentNow,
     boardRows: async () => (await store.board(playDay)).map((e) => ({ who: e.who, sample: e.sample, mine: e.mine, points: e.t.score.points, perfect: e.t.score.perfect, tapSum: e.t.tapSum, marks: e.t.marks.join(','), says: e.round.says, legal: e.t.legal })),
-    boxes: () => ({ acts: cardActs().map((_, i) => actBox(i)), coverAlbum: COVER_MAPS, coverMaps: COVER_MAPS, coverToday: COVER_TODAY, coverPlate: COVER_PLATE, coverSample: COVER_SAMPLE, mute: MUTE, albumClose: ALBUM_CLOSE, albumWear: ALBUM_WEAR, mounts: ORDER.map((_, i) => mountBox(i)), plays: ORDER.map((_, i) => mountPlay(i)), trial: trialBox(0), trialPlay: trialPlay(0), trials: TRIALS.map((_, i) => trialBox(i)), trialPlays: TRIALS.map((_, i) => trialPlay(i)), card: cardBox() }),
+    boxes: () => ({ acts: cardActs().map((_, i) => actBox(i)), coverAlbum: COVER_MAPS, coverMaps: COVER_MAPS, coverToday: COVER_TODAY, coverPlate: COVER_PLATE, coverSample: COVER_SAMPLE, mute: MUTE, albumClose: ALBUM_CLOSE, albumWear: ALBUM_WEAR, mounts: ROTATION.map((_, i) => mountBox(i)), plays: ROTATION.map((_, i) => mountPlay(i)), trial: trialBox(0), trialPlay: trialPlay(0), trials: TRIALS.map((_, i) => trialBox(i)), trialPlays: TRIALS.map((_, i) => trialPlay(i)), card: cardBox() }),
     /** for the checks: what the page is saying right now (the canvas cannot be read as text) */
     says: () => {
       const off = officeNow();

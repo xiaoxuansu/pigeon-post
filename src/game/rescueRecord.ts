@@ -3,7 +3,7 @@
 // day come from the day's seed, and everything shown about a round (points, postmarks, the ten squares,
 // the comment, the place on the board) is worked out again by flying it. The page and a server use this
 // same file, so neither can be told a number the rules did not produce.
-import { HOLES, LETTERS, ORDER, WORLDS, emptyScore, flight, slotOf, tally, throwFor } from './rescue';
+import { HOLES, LETTERS, ORDER, ROTATION, TURN, WORLDS, emptyScore, flight, slotOf, tally, throwFor } from './rescue';
 import type { Miss, Score, WorldId } from './rescue';
 
 /** the rules these records were made under: a record with another number is not replayed */
@@ -11,11 +11,15 @@ export const RULES = 6;
 
 /* ---------- the calendar ---------- */
 
-/** Day 1 of the route: midnight UTC. Day d (from 0) plays map d mod the number of maps, up the ladder and round again. */
+/** Day 1 of the route: midnight UTC. Until day TURN, day d (from 0) played the old ladder of four round and round; from TURN on the
+ * six maps of ROTATION go round, starting on Chang'an. A day that has been played keeps its map for good (the server freezes it). */
 export const START = Date.UTC(2026, 11, 1);
 export const DAY_MS = 86400000;
 export const dayOf = (now: number): number => Math.max(0, Math.floor((now - START) / DAY_MS));
-export const worldOfDay = (day: number): WorldId => ORDER[((day % ORDER.length) + ORDER.length) % ORDER.length] ?? 'earth';
+export const worldOfDay = (day: number): WorldId =>
+  (day < TURN ? ORDER[((day % ORDER.length) + ORDER.length) % ORDER.length] : ROTATION[(day - TURN + 1) % ROTATION.length]) ?? 'earth';
+/** how far back or ahead a map's day is looked for: two rounds of the rotation */
+const REACH = ROTATION.length * 2;
 /** the seed of a day's ten letters: the day itself, kept above zero (zero is the level as written) */
 export const seedOf = (day: number): number => day + 1;
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -26,12 +30,12 @@ export const dateOf = (day: number, year = true): string => {
 };
 /** the most recent day up to `today` on which this map was the day's map, or -1 if its day has not come yet */
 export const lastDayOf = (id: WorldId, today: number): number => {
-  for (let d = today; d >= 0 && d > today - ORDER.length; d--) if (worldOfDay(d) === id) return d;
+  for (let d = today; d >= 0 && d > today - REACH; d--) if (worldOfDay(d) === id) return d;
   return -1;
 };
 /** how many days until this map is the day's map again (0 = today) */
 export const daysUntil = (id: WorldId, today: number): number => {
-  for (let k = 0; k < ORDER.length; k++) if (worldOfDay(today + k) === id) return k;
+  for (let k = 0; k < REACH; k++) if (worldOfDay(today + k) === id) return k;
   return 0;
 };
 

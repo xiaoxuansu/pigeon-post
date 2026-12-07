@@ -76,7 +76,10 @@ import { readFileSync } from 'node:fs';
 import { RULES, boardScore, dayOf, lastDayOf, pack, rank, replay, seedOf, shareText, squares, unpack, worldOfDay, START, DAY_MS } from '../src/game/rescueRecord.ts';
 import { THUMBS, playSample } from '../src/game/rescueSamples.ts';
 import { flyAs } from '../src/game/rescueCommunity.ts';
-import { lessonOf, BEAT_STEPS, BUMPERS, CUT, DRAIN, INSTRUMENTS, PADS, PAD_STEPS, PIPE, cutOf, fanAt, flipOf, flipThrow, mixAt, onBoard, padStep, scriptOf, sleeveAt, BOX_GAPE, MACHINE_PHASE, SNAP, blinkOf, lidsUp, BREATHER, BUILT, FILE, FILE_GAPE, FILE_SWIM, FILE_Y, RIP, RIP_RUN, LESSON, scallopAt, slotOf, FAIR, FAIR_RUN, FISH, TAUGHT, GOLD_PERFECTS, HOLES, LETTERS, ORDER, RACK, REACT, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, WORLDS, dailyThrow, hatchAngle, ringHalf, ringRate, emptyScore, endsOf, fishAt, flight, gustAt, isFair, judge, mailOf, morayAt, offerOf, shutterAt, step, tally, tap, throwFor, tideAt } from '../src/game/rescue.ts';
+import { ROTATION, TURN, lessonOf, BEAT_STEPS, BUMPERS, CUT, DRAIN, INSTRUMENTS, PADS, PAD_STEPS, PIPE, cutOf, fanAt, flipOf, flipThrow, mixAt, onBoard, padStep, scriptOf, sleeveAt, BOX_GAPE, MACHINE_PHASE, SNAP, blinkOf, lidsUp, BREATHER, BUILT, FILE, FILE_GAPE, FILE_SWIM, FILE_Y, RIP, RIP_RUN, LESSON, scallopAt, slotOf, FAIR, FAIR_RUN, FISH, TAUGHT, GOLD_PERFECTS, HOLES, LETTERS, ORDER, RACK, REACT, RING, SHUTTER_BEAT, SHUTTER_FROM, SHUTTER_WARN, STEP, WORLDS, dailyThrow, hatchAngle, ringHalf, ringRate, emptyScore, endsOf, fishAt, flight, gustAt, isFair, judge, mailOf, morayAt, offerOf, shutterAt, step, tally, tap, throwFor, tideAt } from '../src/game/rescue.ts';
+// the calendar the ladder was measured on: the old ladder of four going round. The thumbs' seeds stay on it, so the rungs
+// do not move when the calendar does (the real days of every map are tested in section 5).
+const oldWorld = (d) => ORDER[d % ORDER.length];
 
 let bad = 0;
 const fail = (msg) => { bad++; console.log('  FAIL ' + msg); };
@@ -220,7 +223,7 @@ const byEye = (id, sdEye, rounds) => {
 // THE FIVE THUMBS of the ladder. Each plays whole rounds of the level as written AND of the map's first three days
 // (what is really played is always a day); the tower fills and reopens as it would.
 const LADDER_DAYS = 3;
-const seedsOf = (id) => { const out = [0]; for (let d = 0; out.length <= LADDER_DAYS; d++) if (!ORDER.includes(id) || worldOfDay(d) === id) out.push(seedOf(d)); return out; };
+const seedsOf = (id) => { const out = [0]; for (let d = 0; out.length <= LADDER_DAYS; d++) if (!ORDER.includes(id) || oldWorld(d) === id) out.push(seedOf(d)); return out; };
 const TAIL = 60; // a letter nothing can save is hurried off the screen in about half a second
 const aim = (sd) => (n, v, g) => {
   if (n < 2) return v.start < 0 ? -1 : Math.max(0, Math.round(Math.max(v.start + 0.16 / STEP, REACT) + (g() * 0.05) / STEP));
@@ -496,9 +499,15 @@ console.log('4. HAZARDS: none on the first two letters; each seen before it acts
 console.log("5. TODAY: the day's ten letters from the seed; the record; the board; sample rounds; the comment");
 {
   const FULL = 8, SHAPE = 40;
+  // every set of open holes is tried on each day up to here: the old days and two whole rounds of the six-map rotation
+  const MASK_DAYS = TURN + 2 * ROTATION.length;
   // the calendar: day 0 starts at START, the ladder goes round, and a map's latest day is never in the future
   if (dayOf(START) !== 0 || dayOf(START + DAY_MS - 1) !== 0 || dayOf(START + DAY_MS) !== 1 || dayOf(START - 5) !== 0) fail('calendar: dayOf is off');
-  for (let d = 0; d < 9; d++) if (worldOfDay(d) !== ORDER[d % ORDER.length]) fail(`calendar: day ${d} is not on the ladder`);
+  for (let d = 0; d < TURN; d++) if (worldOfDay(d) !== ORDER[d % ORDER.length]) fail(`calendar: day ${d} is not on the old ladder`);
+  if (worldOfDay(TURN) !== 'earth') fail('calendar: the six-map rotation does not start on Chang\'an');
+  for (let d = TURN; d < TURN + 3 * ROTATION.length; d++) if (worldOfDay(d) !== ROTATION[(d - TURN + 1) % ROTATION.length]) fail(`calendar: day ${d} is not on the rotation`);
+  for (const id of ROTATION) { const d = lastDayOf(id, TURN + ROTATION.length); if (d < TURN || worldOfDay(d) !== id) fail(`calendar: latest day of ${id} in the rotation`); }
+  if (ROTATION.includes('sea')) fail('calendar: the Lagoon is a bonus map, not a day');
   for (const id of ORDER) { const d = lastDayOf(id, 9); if (d < 0 || d > 9 || worldOfDay(d) !== id) fail(`calendar: latest day of ${id}`); }
   if (lastDayOf('orbit', 1) !== -1) fail('calendar: the Orbit Line has a day before its turn');
   let cases = 0, swaps = 0, worst = 9999, differ = 0, slots = 0, repeat = 0, fell = 0, free = 0;
@@ -513,16 +522,17 @@ console.log("5. TODAY: the day's ten letters from the seed; the record; the boar
       if (n >= lessonOf(id)) free++;
       if (l.vx !== own.vx || l.vy !== own.vy) differ++; else fell++;
       if (n < lessonOf(id) && l !== own) fail(`day ${day + 1} ${id} letter ${n + 1}: a letter of the lesson is not the map's own`);
-      if (!isFair(o)) fail(`day ${day + 1} ${id} letter ${n + 1}: the day's throw is not fair with the tower open`);
+      // what is PLAYED is judged: where the day's own throw is not fair for the open set, the pigeon takes another (Steam City's quick blink with all five open)
+      if (!isFair(o) && !isFair(throwFor(w, n, all, seed).offer)) fail(`day ${day + 1} ${id} letter ${n + 1}: the day's throw is not fair with the tower open`);
       const gentle = n < 5 || n === BREATHER; // the first five and the breather are never tighter than the level's own; the others never more generous
       if (gentle ? o.fair < base.fair : o.fair > base.fair) fail(`day ${day + 1} ${id} letter ${n + 1}: ${gentle ? 'tighter' : 'more generous'} than the level's own (${sec(o.fair)} against ${sec(base.fair)} s)`);
       if (gentle ? o.run < base.run : o.run > base.run) fail(`day ${day + 1} ${id} letter ${n + 1}: its roomiest stretch is ${gentle ? 'shorter' : 'longer'} than the level's own (${sec(o.run)} against ${sec(base.run)} s)`);
-      if (day >= ORDER.length && n >= lessonOf(id)) { const b = dailyThrow(w, n, seedOf(day - ORDER.length)); if (b.vx === l.vx && b.vy === l.vy) repeat++; }
+      const before = lastDayOf(id, day - 1); if (before >= 0 && n >= lessonOf(id)) { const b = dailyThrow(w, n, seedOf(before)); if (b.vx === l.vx && b.vy === l.vy) repeat++; }
     }
     const early = fairs.slice(0, 5).reduce((a, b) => a + b, 0), late = fairs.slice(5).reduce((a, b) => a + b, 0);
     if (id !== 'orbit' && late > early) fail(`day ${day + 1} ${id}: the last five letters are more generous than the first five`);
     if (dailyThrow(w, 3, 0) !== w.throws[3]) fail(`${id}: seed 0 is not the level as written`);
-    if (day >= FULL) continue;
+    if (day >= MASK_DAYS) continue;
     for (let n = 0; n < LETTERS; n++) {
       for (let mask = 1; mask < 1 << HOLES; mask++) {
         const open = all.map((_, i) => !!(mask & (1 << i)));
@@ -536,7 +546,7 @@ console.log("5. TODAY: the day's ten letters from the seed; the record; the boar
     }
   }
   console.log(`  ${SHAPE} days: ${differ} of ${slots} letters differ from the level's own (${fell} are the level's: the letters of the map's lesson always, ${slots - free} of them; the rest fell back to it); ${repeat} of the others repeat the same map's day before; every day runs easy to hard`);
-  console.log(`  first ${FULL} days, every letter x set of open holes: ${cases} cases, tightest ${sec(worst)} s; the pigeon changed the day's throw in ${swaps}`);
+  console.log(`  first ${MASK_DAYS} days, every letter x set of open holes: ${cases} cases, tightest ${sec(worst)} s; the pigeon changed the day's throw in ${swaps}`);
   if (differ < free * 0.68) fail(`today: too few letters differ from the level as written (${differ} of the ${free} outside the lessons; at least about seven in ten must)`);
   if (repeat > free * 0.12) fail('today: days of the same map repeat each other');
   // A TRIAL MAP (built, but with no day of its own yet) is practised with the letters of whatever day it is: the same
@@ -659,7 +669,7 @@ console.log('6. THE STAR RING: the instant tap, the counting thumb, the blind th
   // (a) the instant tap: step 0, every letter x every set of open hatches, on the level and on the Star Ring's first days
   let instant = 0, cases = 0, quick = 0;
   const seeds = [0];
-  for (let day = 0; day < 8; day++) if (worldOfDay(day) === 'orbit') seeds.push(seedOf(day));
+  for (let day = 0; day < 8; day++) if (oldWorld(day) === 'orbit') seeds.push(seedOf(day));
   for (const seed of seeds) for (let n = 0; n < LETTERS; n++) for (const open of masks) {
     const { launch } = throwFor(w, n, open, seed);
     cases++;
