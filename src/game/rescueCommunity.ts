@@ -420,7 +420,7 @@ export const EVERGREEN_TITLE = "Pigeon Post · Always today's letter: a new plac
 export const EVERGREEN_FALLBACK = "Pigeon Post: this post always plays TODAY'S letter. A new place opens every day at 00:00 UTC; ten letters, one tap each. Open it in the Reddit app or on new Reddit to play.";
 /** the app's one comment under the evergreen post: which day it plays right now, the day's question and chronicle. Rewritten as the day's levels are crossed. */
 export const evergreenComment = (day: number, world: WorldId, chronicle: Pick<Milestone, 'level' | 'who' | 'couriers'>[]): string =>
-  [`**This post always plays today's letter.** Right now: Day ${day + 1}, ${placeOf(world)}. A new place opens every day at 00:00 UTC.`, pinnedComment(world, chronicle)].join('\n\n');
+  [`**This post always plays today's letter.** Right now: Day ${day + 1}, ${placeOf(world)}. A new place opens every day at 00:00 UTC. Tap **MAPS** in the game to try every place.`, pinnedComment(world, chronicle)].join('\n\n');
 
 /* ---------- 5. the week ---------- */
 
