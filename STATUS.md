@@ -444,3 +444,11 @@ NEXT: critics' round 3; the owner's `devvit login` and a test subreddit; then `r
 - OWNER said "发布": `devvit publish` run from the frozen copy (unlisted, the default): version 0.0.17 (the same code as 0.0.16) was submitted to Reddit for review with its source zip ("Creates custom posts" needs review; an email comes on approval). Installed on r/pigeon_post_dev: 0.0.16.
 - The always-today post (the submission's demo post): https://www.reddit.com/r/pigeon_post_dev/comments/1yeumom/pigeon_post_always_todays_letter_a_new_place/
 - Team: Xiaoxuan Su and Crystal Wang. Devpost form being filled by the owner (text: docs/submission/DEVPOST_PASTE.md; gallery and cover: docs/submission/media/, thumb-b.png is the cover).
+
+## 2026-12-07 (morning PT) — SUBMITTED on Devpost
+
+- OWNER submitted the entry on Devpost (team: Xiaoxuan Su, Crystal Wang). Video: https://youtu.be/JC-93KveNSw. Demo post: the always-today post. Cover: docs/submission/media/thumb-b.png.
+- OWNER played on the Reddit mobile app: no problems.
+- Installed on r/pigeon_post_dev: 0.0.18 (pinned comment says MAPS tries every place). In review with Reddit: 0.0.17 (same code but that line).
+- Rough field: about 115 public GitHub repos name this hackathon; estimated 300 to 700 entries. Honorable mentions: 10 x $1,000; Feedback Award: 5 x $200 (form not yet filled; text in docs/submission/DEVVIT_FEEDBACK.md).
+- From here: feature freeze; only fixes for anything that stops the game working. Owner and friends play each evening after 4 pm PT from 9 to 16 Dec.
