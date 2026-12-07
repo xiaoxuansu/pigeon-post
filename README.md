@@ -27,7 +27,7 @@ On the first two letters of a round a gold line shows where a tap would send the
 | The Moon, 2069 | Fires a jet | Low gravity, no air, a magnet ring |
 | The Star Ring, 2150 | Switches on a magnet; the turning wheel swings the letter in | Nothing falls, the hatches narrow |
 
-The place changes every day at 00:00 UTC, round these six from the gentlest to the hardest. The ten throws of a day come from the date and are the same for every player, so a day's board is a fair comparison. A first-time player starts with a warm-up round in Chang'an. Any place can be practised from MAPS; only today's place counts for the board. The Lagoon (Venice, 1500: a bubble on the tide) is a bonus map there.
+These are the places open in the current build; the route is made to grow, and more places are on the way. The place changes every day at 00:00 UTC, along the route from the gentlest to the hardest and round again. The ten throws of a day come from the date and are the same for every player, so a day's board is a fair comparison. A first-time player starts with a warm-up round in Chang'an. Any place can be practised from MAPS; only today's place counts for the board. The Lagoon (Venice, 1500: a bubble on the tide) is a bonus map there.
 
 ## What makes it a Reddit game
 
