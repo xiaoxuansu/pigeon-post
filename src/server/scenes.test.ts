@@ -55,7 +55,7 @@ const logOf = (o: object): Fake => {
   return f;
 };
 const MAPS: ('earth' | 'sea' | 'moon' | 'orbit' | 'steam' | 'atlantis' | 'beat')[] = ['earth', 'sea', 'moon', 'orbit', 'steam', 'atlantis', 'beat'];
-const LAYERS: ('far' | 'mid' | 'near')[] = ['far', 'mid', 'near'];
+const LAYERS: ('sky' | 'far' | 'mid' | 'near')[] = ['sky', 'far', 'mid', 'near'];
 
 await test('the corridor is the rules\' own flights: every place a letter of the level can be lies inside it', () => {
   const open = Array.from({ length: HOLES }, () => true);
@@ -116,7 +116,9 @@ await test('nothing a level adds stands in the letter\'s corridor, on a target, 
       if (z.far) assert.ok(!z.moves, `${name}: a far mark never moves`);
       else assert.ok(!inCorridor(id, z.x, z.y, z.w, z.h), `${name} stands clear of the corridor`);
       // the targets: the tower's five openings and its storeys, or the wheel
-      const hits = (x: number, y: number, bw: number, bh: number) => z.x < x + bw && z.x + z.w > x && z.y < y + bh && z.y + z.h > y;
+      const hits = (x: number, y: number, bw: number, bh: number) => !z.behind && z.x < x + bw && z.x + z.w > x && z.y < y + bh && z.y + z.h > y;
+      // (a wash painted behind the targets is far and still, and only Chang'an's night is one)
+      if (z.behind) assert.ok(z.far && !z.moves && id === 'earth', `${name}: only a far, still wash lies behind a target`);
       if (id === 'earth' || id === 'sea' || id === 'moon') assert.ok(!hits(RACK.x - 16, RACK.top - 8, VW - RACK.x + 16, RACK.holes * RACK.pitch + 20), `${name} is nowhere near the tower's openings`);
       // (the wheel, its rim and its halo: 14 units beyond the circle the hatches lie on)
       if (id === 'orbit') assert.ok(!hits(RING.x - RING.r - 14, RING.y - RING.r - 14, (RING.r + 14) * 2, (RING.r + 14) * 2), `${name} does not touch the wheel`);
@@ -222,15 +224,17 @@ await test("where the cover shows it: Chang'an hangs no string across the sky; t
   const { wake: changan } = await import('../proto/scenes/changanWake');
   const { wake: ring } = await import('../proto/scenes/starringWake');
   const { wake: moon } = await import('../proto/scenes/moonWake');
-  // the cover's slip and plate hide everything above y 92; its lower panel everything under y 520
-  const PLATE = 92, PANEL = 520;
-  // Chang'an: above y 440 only the mast of the player's own lanterns, the wheel and its stand: lantern strings hang low, never across the sky
-  for (const z of changan.zones.filter((k) => !k.far && k.y < 440)) assert.ok(/mast of the player|wheel/.test(z.what), `Chang'an: "${z.what}" stands in the sky`);
-  assert.ok(!changan.zones.some((z) => /string/.test(z.what) && z.y < 440));
+  // the cover's slip hides everything above y 52; the Star Ring's plate stands at the foot (its words over it from
+  // y 503), so its top steps show under the slip; the Moon's plate is under the slip (to y 135), its panel from 520
+  const PLATE = 52, PANEL = 503;
+  // Chang'an: above y 440 only the mast of the player's own lanterns, the strings that climb it, the wheel at its
+  // head and its stand, and the crowns of the tall lamp trees: lantern strings climb the mast, never across the sky
+  for (const z of changan.zones.filter((k) => !k.far && k.y < 440)) assert.ok(/mast|wheel|lamp tree/.test(z.what), `Chang'an: "${z.what}" stands in the sky`);
+  for (const z of changan.zones.filter((k) => /string/.test(k.what) && k.y < 440)) assert.ok(/mast/.test(z.what) && z.x + z.w <= 40, `Chang'an: "${z.what}" hangs across the sky`);
   // the Star Ring: each of levels 3, 4 and 5 adds something with a body that is wholly in view on the cover
   for (const level of [3, 4, 5]) assert.ok(ring.zones.some((z) => z.from === level && !z.far && z.y + z.h > PLATE + 8 && z.y + z.h <= PANEL && z.w * (z.y + z.h - Math.max(z.y, PLATE)) >= 150), `the Star Ring's level ${level} shows on the cover`);
   // the Moon: FULL CONTACT adds four things above the cover's panel besides the Earth's glow
-  const contact = moon.zones.filter((z) => z.from === 5 && !z.moves && z.y >= PLATE && z.y + z.h <= PANEL);
+  const contact = moon.zones.filter((z) => z.from === 5 && !z.moves && z.y >= 135 && z.y + z.h <= 520);
   assert.ok(contact.length >= 4, `the Moon's level 5 shows on the cover (${contact.map((z) => z.what).join('; ')})`);
   assert.ok(contact.some((z) => /feed lamp/.test(z.what)) && contact.some((z) => /landing lights/.test(z.what)) && contact.some((z) => /relay/.test(z.what)));
 });
@@ -250,4 +254,109 @@ await test('the flock is drawn large enough to read as birds: a bird is 22 units
   const marks = logOf(cv).marks;
   assert.ok(marks.length > 0);
   for (const m of marks) assert.ok(m.x >= 352 - room - 2 && m.x + m.w <= 352 + 2.5 && m.y >= 71 - 22 && m.y + m.h <= 71 + 0.5, `a mark at ${m.x}, ${m.y} (${m.w} x ${m.h}) leaves the flock's room`);
+});
+
+/* ---------- the Living Postcard made stronger (2026-12-06, evening) ---------- */
+
+await test("Chang'an's night falls step by step, and the letter is at least as readable against it as against the bare sunset, at every height of its flight", async () => {
+  const { BANDS } = await import('../proto/scenes/changan');
+  const { NIGHT_RGB, SKY_NIGHT, nightAt } = await import('../proto/scenes/changanWake');
+  const rgb = (hex: string): [number, number, number] => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+  const lum = ([r, g, b]: [number, number, number]) => {
+    const f = (v: number) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const contrast = (a: [number, number, number], b: [number, number, number]) => {
+    const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+    return ((x ?? 0) + 0.05) / ((y ?? 0) + 0.05);
+  };
+  // the letter's paper and the gold ring round it while a tap would deliver (src/proto/art/cast.ts, rescue.ts)
+  const PAPER = rgb('#f6ecd4');
+  const RING_GOLD = rgb('#f2c14e');
+  for (let level = 1; level <= 5; level++) assert.ok((SKY_NIGHT[level] ?? 0) > (SKY_NIGHT[level - 1] ?? 0), 'each level darker than the one before');
+  const skyAt = (y: number): [number, number, number] => {
+    let col = BANDS[0]?.[2] ?? '#000000';
+    for (const b of BANDS) if (y >= b[0]) col = b[2];
+    return rgb(col);
+  };
+  let worst = 99;
+  for (let y = 132; y < 430; y += 2) {
+    if (!inCorridor('earth', 0, y, VW, 2)) continue;
+    const bare = skyAt(y);
+    for (let level = 1; level <= 5; level++) {
+      const a = nightAt(level, y);
+      const night = bare.map((v, i) => v * (1 - a) + (NIGHT_RGB[i] ?? 0) * a);
+      const dark: [number, number, number] = [night[0] ?? 0, night[1] ?? 0, night[2] ?? 0];
+      for (const ink of [PAPER, RING_GOLD]) {
+        const before = contrast(ink, bare), after = contrast(ink, dark);
+        worst = Math.min(worst, after / before);
+        assert.ok(after >= before, `level ${level}, y ${y}: the letter is less readable (${after.toFixed(2)} against ${before.toFixed(2)})`);
+      }
+    }
+  }
+  assert.ok(worst >= 1);
+});
+
+/** what the cover hides on each map: the slip and the plate (at the top, or at the foot with the words over it), the panel */
+const COVER_SEEN: Record<string, { top: number; foot: number }> = {
+  earth: { top: 135, foot: 520 },
+  atlantis: { top: 135, foot: 520 },
+  moon: { top: 135, foot: 520 },
+  beat: { top: 134, foot: 578 },
+  steam: { top: 52, foot: 497 },
+  orbit: { top: 52, foot: 503 },
+  sea: { top: 52, foot: 503 },
+};
+await test('every map shows a LARGE new thing on its cover at level 3 and at level 5', () => {
+  for (const id of MAPS) {
+    const w = WAKES[id];
+    const seen = COVER_SEEN[id];
+    if (!w || !seen) continue;
+    for (const level of [3, 5]) {
+      // the area of what the level adds with a body (not a far lamp), in view between the slip or plate and the panel
+      const area = w.zones.filter((z) => z.from === level && !z.far).reduce((sum, z) => sum + z.w * Math.max(0, Math.min(z.y + z.h, seen.foot) - Math.max(z.y, seen.top)), 0);
+      assert.ok(area >= 1200, `${id}: level ${level} adds only ${Math.round(area)} square units on the cover`);
+    }
+  }
+});
+
+await test("the plate's words: one plain sentence of everyone's, the count against the next level, what comes next; the top level kept a surprise", async () => {
+  const { GOALS, plateWords, officeOf, HIDDEN } = await import('../game/rescueCommunity');
+  const { width7 } = await import('../proto/art/font7');
+  for (const [id, g] of Object.entries(GOALS)) {
+    assert.ok(g && /TOGETHER/.test(g.together), `${id}: the sentence says it is shared`);
+    assert.ok(g && width7(g.together, 2) <= 336, `${id}: the sentence fits the plate`);
+    assert.ok(g && width7(g.wakes, 3) <= 344, `${id}: the banner's head fits`);
+  }
+  const none = plateWords('earth', "CHANG'AN", officeOf(0, 0, 0, { letters: 12, couriers: 3 }));
+  assert.equal(none.bar, "BE TODAY'S FIRST COURIER");
+  assert.equal(none.next, 'NEXT: FIRST LIGHT');
+  const mid = plateWords('earth', "CHANG'AN", officeOf(13, 3, 0, { letters: 0, couriers: 0 }));
+  assert.equal(mid.sentence, "LIGHT UP CHANG'AN TOGETHER");
+  assert.equal(mid.bar, '13 / 20 LETTERS');
+  assert.equal(mid.next, 'NEXT: THE LAMP TREES');
+  assert.equal(plateWords('earth', "CHANG'AN", officeOf(25, 4, 0, { letters: 0, couriers: 0 })).next, `NEXT: ${HIDDEN}`);
+  const top = plateWords('earth', "CHANG'AN", officeOf(41, 6, 0, { letters: 0, couriers: 0 }));
+  assert.ok(top.top && top.next === "CHANG'AN IS AWAKE" && top.bar === '41 LETTERS · LEVEL 5');
+});
+
+await test('the level last seen is kept per day, and a store that keeps nothing breaks nothing', async () => {
+  const { noteSeenLevel, seenLevel } = await import('../proto/rescue/store');
+  const kept = new Map<string, string>();
+  Object.assign(globalThis, { localStorage: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) } });
+  assert.equal(seenLevel(7), -1);
+  noteSeenLevel(7, 2);
+  noteSeenLevel(7, 1);
+  assert.equal(seenLevel(7), 2, 'never lowered');
+  noteSeenLevel(8, 4);
+  assert.equal(seenLevel(8), 4);
+  assert.equal(seenLevel(7), 2);
+  noteSeenLevel(20, 1);
+  assert.equal(seenLevel(7), -1, 'days a week old are let go');
+  Object.assign(globalThis, { localStorage: { getItem: () => { throw new Error('no storage'); }, setItem: () => { throw new Error('no storage'); } } });
+  assert.equal(seenLevel(7), -1);
+  assert.doesNotThrow(() => noteSeenLevel(7, 3));
 });

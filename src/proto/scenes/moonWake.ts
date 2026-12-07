@@ -119,7 +119,48 @@ const relay = (c: Ctx, x: number, y: number) => {
   R(c, x - 1, y + 2.5, 2, 1, STEEL_D);
 };
 const PATH = [72, 104, 136, 168, 200, 232];
+/**
+ * THE BEACONS WAKE (3): a tall lattice tower on the courier's cliff, beside the relay mast, a cool beacon at every
+ * stage of it: the base is seen to wake from far off. (x 18 to 38: left of the courier and of the letter's way.)
+ */
+const TOWER = { x: 28, foot: 468, top: 236 };
+const beaconTower = (c: Ctx) => {
+  const h = TOWER.foot - TOWER.top;
+  for (let d = 0; d < h; d += 0.5) {
+    const k = d / h;
+    const half = 3 + (1 - k) * 6;
+    R(c, TOWER.x - half, TOWER.foot - d, 1, 0.5, STEEL);
+    R(c, TOWER.x + half - 1, TOWER.foot - d, 1, 0.5, STEEL_D);
+  }
+  for (let y = TOWER.top + 8; y < TOWER.foot; y += 12) {
+    const half = 3 + ((y - TOWER.top) / h) * 6;
+    for (let x = -half; x < half; x += 0.5) R(c, TOWER.x + x, y + (x + half) * 0.55, 0.5, 0.5, STEEL_D);
+    R(c, TOWER.x - half, y, half * 2, 0.5, STEEL);
+  }
+  for (let y = TOWER.top; y < TOWER.foot - 20; y += 36) {
+    glowOf(c, TOWER.x, y, 8, COOL, 0.16);
+    dot(c, TOWER.x, y, 2.5, BLUE);
+    dot(c, TOWER.x, y, 1.2, WHITE);
+  }
+  glowOf(c, TOWER.x, TOWER.top - 6, 12, COOL, 0.2);
+  R(c, TOWER.x - 0.5, TOWER.top - 12, 1, 12, STEEL);
+  dot(c, TOWER.x, TOWER.top - 12, 3, WHITE);
+};
+/** FULL CONTACT (5): the Earth answers in great rings of light round it (no beam: rings round a lit world) */
+const EARTH_RINGS: readonly (readonly [number, number])[] = [[26, 0.75], [32, 0.55], [38, 0.38]];
+const earthRings = (c: Ctx) => {
+  for (const [r, a] of EARTH_RINGS) {
+    const n = Math.ceil(r * Math.PI * 4);
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * Math.PI * 2;
+      R(c, EARTH.x + Math.cos(ang) * r - 0.75, EARTH.y + Math.sin(ang) * r - 0.75, 1.5, 1.5, `rgba(${COOL},${a})`);
+    }
+  }
+  glowOf(c, EARTH.x, EARTH.y, 39, COOL, 0.07);
+};
 const paint = (c: Ctx, level: number) => {
+  if (level >= 3) beaconTower(c);
+  if (level >= 5) earthRings(c);
   // the Earth shines (its own disc is drawn over this each frame)
   glowOf(c, EARTH.x, EARTH.y, level >= 5 ? 34 : 26, COOL, level >= 5 ? 0.09 : 0.06);
   if (level >= 5) {
@@ -237,6 +278,14 @@ const ZONES: Zone[] = [
   { from: 3, what: 'three relay satellites in the left sky', x: 20, y: 196, w: 58, h: 130, moves: true },
   { from: 4, what: 'the dish on the mast, turned to the Earth', x: 4, y: 355, w: 18, h: 20 },
   { from: 5, what: 'the Earth in a great glow, a bright ring round it', x: 54, y: 118, w: 68, h: 68 },
+  // (the rings are declared as strips that follow their round, so no box reaches into the letter's way)
+  ...Array.from({ length: 10 }, (_, i): Zone => {
+    const y = EARTH.y - 40 + i * 8;
+    const near = Math.min(Math.abs(y - EARTH.y), Math.abs(y + 8 - EARTH.y));
+    const half = Math.sqrt(Math.max(0, 40 * 40 - (y <= EARTH.y && y + 8 >= EARTH.y ? 0 : near * near)));
+    return { from: 5, what: 'great rings of light round the Earth (a strip of them)', x: EARTH.x - half - 1, y, w: half * 2 + 2, h: 8 };
+  }),
+  { from: 3, what: 'a tall lattice tower of beacons on the cliff', x: TOWER.x - 13, y: TOWER.top - 18, w: 26, h: TOWER.foot - TOWER.top + 21 },
   { from: 5, what: 'every relay flares', x: 20, y: 194, w: 58, h: 134 },
   { from: 5, what: "the dish's feed lamp, lit", x: 9, y: 347, w: 21, h: 21 },
   { from: 5, what: "landing lights along the cliff's edge", x: 10, y: 458, w: 36, h: 14 },

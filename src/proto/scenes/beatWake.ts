@@ -58,6 +58,25 @@ const speaker = (c: Ctx, x: number, y: number, w: number, h: number, lit: number
   dot(c, x + w / 2, y + h - 3 * r - 6, r * 0.7, CONE);
   for (let i = 0; i < 4; i++) R(c, x + 2 + i * ((w - 5) / 3), y + 2.5, 1.5, 1.5, i < lit ? ownCol(i * 2 + (lit > 3 ? 2 : 0)) : LED_OFF);
 };
+/** the foot's two corners, clear of the boards and of the letter's way (the right one from y 514, the left from 524) */
+const STACK_R = { x: 323, y: 514, w: 35, h: 64 };
+const STACK_L = { x: 2, y: 524, w: 32, h: 54 };
+const stack = (c: Ctx, b: { x: number; y: number; w: number; h: number }, neon: boolean) => {
+  const half = Math.floor((b.w - 3) / 2);
+  if (neon) glowOf(c, b.x + b.w / 2, b.y + b.h / 2, b.w / 2, '255,90,200', 0.22);
+  speaker(c, b.x + 1, b.y + 1, half, b.h - 2, 4);
+  speaker(c, b.x + 2 + half, b.y + 1, half, b.h - 2, 4);
+  if (!neon) return;
+  // a neon tube round the stack
+  R(c, b.x, b.y, b.w, 2, NEON.mag);
+  R(c, b.x, b.y + b.h - 2, b.w, 2, NEON.mag);
+  R(c, b.x, b.y, 2, b.h, NEON.cyan);
+  R(c, b.x + b.w - 2, b.y, 2, b.h, NEON.cyan);
+  // the cones ring with light
+  for (const cx of [b.x + 1 + half / 2, b.x + 2 + half * 1.5]) {
+    ringPx(c, cx, b.y + b.h - half / 2 - 3, half / 2 - 1, half / 2 - 2, NEON.yel);
+  }
+};
 /** a string of bulbs along a cable as beatBack.ts hangs it (the same curve), one bulb every `every` units */
 const bulbs = (c: Ctx, x0: number, y0: number, x1: number, y1: number, sag: number, every: number) => {
   for (let x = x0 + every / 2; x < x1; x += every) {
@@ -140,6 +159,10 @@ const paint = (c: Ctx, level: number) => {
     bulbs(c, 166, 80, VW, 76, 18, 12);
     speaker(c, 347, 266, 12, 32, level >= 4 ? 4 : 2);
   }
+  // THE BULBS GO UP (3): a stack of two big speakers in the foot's right corner, beside the right board, seen on the
+  // cover; THE FINAL CHORUS (5): its twin in the left corner, both outlined in neon, a pool of light under each
+  if (level >= 3) stack(c, STACK_R, true);
+  if (level >= 5) stack(c, STACK_L, true);
   if (level >= 4) {
     speaker(c, 346, 118, 13, 46, 4); // on a bracket on the wall
     // the lower pane of the fire escape's window, and lights along its rail
@@ -180,6 +203,8 @@ const live = (c: Ctx, t: number, level: number, lights: number, moving: boolean)
 };
 
 const ZONES: Zone[] = [
+  { from: 3, what: "a stack of big speakers in the foot's right corner", x: STACK_R.x - 1, y: STACK_R.y - 1, w: STACK_R.w + 2, h: STACK_R.h + 2 },
+  { from: 5, what: "a stack of big speakers in the foot's left corner, both in neon", x: 0, y: STACK_L.y - 1, w: STACK_L.x + STACK_L.w + 1, h: STACK_L.h + 2 },
   { from: 1, what: "the player's own speaker at the left edge, its meter of ten lamps", x: 0, y: 396, w: 16, h: 60, moves: true },
   { from: 1, what: "the city's roofs and lit windows far over the wall", x: 0, y: 53, w: 360, h: 15 },
   { from: 1, what: "the fire escape's window lit, a plant on its sill", x: 84, y: 88, w: 36, h: 14, far: true },

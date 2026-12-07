@@ -1116,9 +1116,9 @@ const tryAs = async (o: Office1, who: Player, id: string, tap: number) => {
   return o.post<RescueWire>('/rescue', JSON.stringify({ id, tap }));
 };
 
-await test('lost letters: the switch is on, and only the four maps of the calendar take part', () => {
+await test('lost letters: the switch is on, and every map that has or had a day takes part', () => {
   assert.equal(LOST_OFFICE, true);
-  assert.deepEqual([...LOST_MAPS].sort(), ['earth', 'moon', 'orbit', 'sea']);
+  assert.deepEqual([...LOST_MAPS].sort(), ['atlantis', 'beat', 'earth', 'moon', 'orbit', 'sea', 'steam']);
   assert.equal(LOST_MOST, 3);
   assert.equal(LOST_TRIES, 3);
 });
@@ -1164,7 +1164,9 @@ await test('lost letters: the FIRST round of the day files its latest three lost
 });
 
 await test('lost letters: a round with pigeonholes shut files the tower as it stood, and its own failed tap', async () => {
-  for (const day of [4, 5, 6, 7]) {
+  // the old ladder's days (4 to 6) and one whole round of the six-map rotation (7 to 12): every map files its lost letters
+  const seen = new Set<string>();
+  for (const day of [4, 5, 6, 7, 8, 9, 10, 11, 12]) {
     for (let k = 0; k < THUMBS.length; k++) {
       const o = office(day);
       const round = sample(day, k);
@@ -1181,9 +1183,15 @@ await test('lost letters: a round with pigeonholes shut files the tower as it st
         const e = saveFlight(worldOfDay(day), seedOf(day), f, f.tap);
         assert.equal(e.kind, 'miss');
         assert.equal(e.kind === 'miss' ? e.where : '', t.lost[f.n]);
+        // and somebody can save it: some tap of the same throw delivers
+        let saves = false;
+        for (let tap = 0; tap <= 1200 && !saves; tap++) saves = saveFlight(worldOfDay(day), seedOf(day), f, tap).kind !== 'miss';
+        assert.ok(saves, `day ${day} letter ${f.n + 1} on ${worldOfDay(day)} can be saved`);
+        seen.add(worldOfDay(day));
       }
     }
   }
+  assert.deepEqual([...seen].sort(), [...LOST_MAPS].sort(), 'every map of the office filed a letter that could be saved');
 });
 
 await test('lost letters: a round on an earlier day, and practice after the first round, file nothing', async () => {

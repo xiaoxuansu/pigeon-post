@@ -5,7 +5,7 @@
 //   3. THE PLACEHOLDER for what each level adds to a scene, until the scenes paint their own (see the end)
 import { PAL, R } from '../art/base';
 import type { Ctx } from '../art/base';
-import { text7Edged, width7 } from '../art/font7';
+import { text7, text7Edged, width7 } from '../art/font7';
 import { LEVEL_MOST, OFFICE_MOST, flockBirds, officeFill } from '../../game/rescueCommunity';
 import type { Office } from '../../game/rescueCommunity';
 import type { Community } from '../scenes/types';
@@ -100,7 +100,95 @@ export const paintFlock = (c: Ctx, right: number, y: number, room: number, o: Of
   }
 };
 
-/* ---------- 3. THE PLACEHOLDER ---------- */
+/* ---------- 3. THE PLATE ---------- */
+// THE LIVING POSTCARD AS A THING OF ITS OWN: a postcard of paper with an air-mail edge (red and blue stripes, as on
+// the envelopes of the age of the air mail), never a dark band of the interface. On it, in plain words, what everyone
+// does here today, a BIG bar of five cells with the count against the next level written on it in large figures,
+// and what comes next; the day's flock stands on its lower edge.
+//   full     sentence / the bar (34 units) / NEXT and the flock                   80 units tall
+//   compact  sentence / the bar (34 units) with the count and NEXT on it, the flock beside it   62 units tall
+//            (Beat City and Steam City, where the picture has no more room)
+
+export const PLATE_FULL = 80;
+export const PLATE_COMPACT = 62;
+export const PLATE_BAR = 34;
+/** a band of air-mail stripes, `h` tall: red, paper, blue, paper, each slanted */
+const airmail = (c: Ctx, x: number, y: number, w: number, h: number) => {
+  R(c, x, y, w, h, PAL.paper);
+  for (let r = 0; r < h; r += 0.5) {
+    for (let k = -2; k * 6 < w + 12; k++) {
+      const sx = x + k * 6 + r * 1.2;
+      const x0 = Math.max(x, sx), x1 = Math.min(x + w, sx + 3.5);
+      if (x1 > x0) R(c, x0, y + r, x1 - x0, 0.5, k % 2 === 0 ? PAL.red : PAL.blue);
+    }
+  }
+};
+/**
+ * The five cells as a BIG bar: a dark socket, five cells with a clear notch between them and the number of the level
+ * small in the corner of each, full cells in lamp gold, the cell being worked on filled as far as the day stands in
+ * it, its edge breathing. `flash` (0 or 1) whitens the newest full cell.
+ */
+export const paintBigBar = (c: Ctx, x: number, y: number, w: number, h: number, o: Office, t: number, flash = 0) => {
+  const gap = 4;
+  const cw = (w - 4 - gap * (LEVEL_MOST - 1)) / LEVEL_MOST;
+  R(c, x, y, w, h, '#2b2030');
+  for (let k = 0; k < LEVEL_MOST; k++) {
+    const cx = x + 2 + k * (cw + gap);
+    const cy = y + 2;
+    const ch = h - 4;
+    R(c, cx, cy, cw, ch, '#4e4060');
+    R(c, cx, cy, cw, 2, '#5f5072');
+    const full = k < o.stage ? 1 : k === o.stage ? officeFill(o) : 0;
+    if (full > 0) {
+      const fw = Math.max(3, Math.round(cw * full));
+      const newest = k === o.stage - 1 && flash > 0;
+      R(c, cx, cy, fw, ch, newest ? '#fff3c4' : k < o.stage ? '#eaa52a' : '#d98a1c');
+      R(c, cx, cy, fw, 3, newest ? '#ffffff' : '#ffd977');
+      R(c, cx, cy + ch - 3, fw, 3, k < o.stage ? '#a8651a' : '#8a4f14');
+      // the edge of the cell being filled breathes, so the bar is seen to be ALIVE
+      if (k === o.stage && full < 1 && Math.floor(t * 2) % 2 === 0) R(c, cx + fw - 2, cy, 2, ch, '#fff3c4');
+    }
+    text7(c, String(k + 1), cx + cw - 3, cy + ch - 9, full >= 1 ? '#8a4f14' : '#8f80a0', 1, 'right');
+  }
+};
+export type PlateWordsShown = { sentence: string; bar: string; next: string; top: boolean };
+/**
+ * THE PLATE in the box b (x, y, w; its height is PLATE_FULL or PLATE_COMPACT). `bare`: rows of words in place of the
+ * bar (a warm-up round on another place, whose painting is not today's: nothing is filled against it).
+ */
+export const paintPlate = (c: Ctx, b: { x: number; y: number; w: number }, words: PlateWordsShown, o: Office, t: number, look: { compact: boolean; bare?: string[] | undefined; flash?: number }) => {
+  const h = look.compact ? PLATE_COMPACT : PLATE_FULL;
+  const { x, y, w } = b;
+  // its shadow on the picture, the paper, the air-mail edges top and bottom
+  R(c, x + 2, y + 2, w, h, 'rgba(10,8,14,0.55)');
+  R(c, x, y, w, h, PAL.paper);
+  airmail(c, x, y, w, 3);
+  airmail(c, x, y + h - 3, w, 3);
+  R(c, x, y, 1, h, PAL.paperShade);
+  R(c, x + w - 1, y, 1, h, PAL.paperShade);
+  text7(c, words.sentence, x + w / 2, y + 6, PAL.line, 2, 'center');
+  const by = y + 23;
+  if (look.bare) {
+    look.bare.slice(0, 2).forEach((row, i) => text7(c, row, x + w / 2, by + 2 + i * 18, i === 0 ? PAL.red : PAL.line, 2, 'center'));
+    return;
+  }
+  const flock = look.compact ? BIRD_W * 3 + 8 : 0;
+  const bx = x + 6, bw = w - 12 - flock;
+  paintBigBar(c, bx, by, bw, PLATE_BAR, o, t, look.flash ?? 0);
+  const edge = 'rgba(20,16,28,0.92)';
+  if (look.compact) {
+    text7Edged(c, words.bar, bx + bw / 2, by + 3, '#ffffff', edge, 2, 'center');
+    text7Edged(c, words.next, bx + bw / 2, by + 18, words.top ? '#fff3c4' : '#ffe9a8', edge, 2, 'center');
+    paintFlock(c, x + w - 6, y + h - 4, flock - 4, o, t, true);
+    return;
+  }
+  const big = width7(words.bar, 3) <= bw - 12 ? 3 : 2;
+  text7Edged(c, words.bar, bx + bw / 2, by + (PLATE_BAR - 7 * big) / 2, '#ffffff', edge, big, 'center');
+  text7(c, words.next, x + 8, y + 61, words.top ? PAL.goldDark : PAL.red, 2);
+  paintFlock(c, x + w - 6, y + h - 3, w - 22 - width7(words.next, 2), o, t, true);
+};
+
+/* ---------- 4. THE PLACEHOLDER ---------- */
 // What a community level adds to a place is the scenes' own work (src/proto/scenes/*.ts: each `back` is handed the
 // Community). Until a scene paints it, this plain mark stands in so the level and the player's own lights can be SEEN
 // to change: a column of lamps at the far left edge of the picture (x 3 to 17, y 150 to 262: sky or far wall on
@@ -127,4 +215,88 @@ export const paintPlaceholder = (c: Ctx, world: string, m: Community): void => {
     R(c, 6, y - 2, 3, 2, '#3a2a3a');
   }
   for (let i = 0; i < lights; i++) R(c, 14, 150 + i * 8, 3, 3, '#ffe9a8');
+};
+
+/* ---------- 5. THE WAKING, ANNOUNCED ---------- */
+// When the day reaches a level the place says so in the MIDDLE of the picture: a festival banner across it (what
+// wakes, the level and its name, whose letters woke it) while the new things of that level come alight in the scene,
+// each with a short sparkle. It opens, holds WAKE_HOLD seconds and closes.
+
+export const WAKE_OPEN = 0.18;
+export const WAKE_HOLD = 1.4;
+export const WAKE_CLOSE = 0.3;
+export const WAKE_ALL = WAKE_OPEN + WAKE_HOLD + WAKE_CLOSE;
+export const WAKE_H = 84;
+/**
+ * The banner, its middle at y, `u` seconds after it began (nothing outside 0 to WAKE_ALL). Three rows: `head` large
+ * (THE CITY WAKES, or WHILE YOU WERE AWAY), `name` (LEVEL 3 · THE STOMPING SONG) and `who` (WOKEN BY YOU), each only
+ * when it is not ''.
+ */
+export const paintWakeBanner = (c: Ctx, y: number, u: number, head: string, name: string, who: string) => {
+  if (u < 0 || u > WAKE_ALL) return;
+  const open = u < WAKE_OPEN ? u / WAKE_OPEN : u > WAKE_OPEN + WAKE_HOLD ? 1 - (u - WAKE_OPEN - WAKE_HOLD) / WAKE_CLOSE : 1;
+  const h = Math.max(2, Math.round(WAKE_H * Math.max(0, open)));
+  const top = Math.round(y - h / 2);
+  R(c, 0, top + 3, 360, h, 'rgba(10,8,14,0.45)');
+  R(c, 0, top, 360, h, '#a3261a');
+  R(c, 0, top, 360, 3, GOLD);
+  R(c, 0, top + h - 3, 360, 3, GOLD);
+  R(c, 0, top + 4, 360, 1, '#e8582c');
+  if (open < 0.85) return;
+  c.globalAlpha = Math.min(1, (open - 0.85) / 0.15);
+  const big = width7(head, 3) <= 344 ? 3 : 2;
+  const flick = Math.floor(u * 8) % 2 === 0;
+  const rows = [name, who].filter((row) => row);
+  const block = 7 * big + rows.length * 18;
+  let ty = Math.round(y - block / 2);
+  text7Edged(c, head, 180, ty, flick ? '#ffffff' : GOLD, '#5a1410', big, 'center');
+  ty += 7 * big + 5;
+  for (const row of rows) {
+    text7(c, row, 180, ty, row === who ? GOLD : '#fff3c4', 2, 'center');
+    ty += 18;
+  }
+  // a few sparks fly off the banner's edges as it opens
+  for (let q = 0; q < 10; q++) {
+    const k = (u - WAKE_OPEN) * 1.4;
+    if (k < 0 || k > 1) break;
+    c.globalAlpha = 1 - k;
+    const sx = 18 + q * 36;
+    R(c, sx - 2, top - 4 - k * (18 + (q % 3) * 10), 4, 4, q % 2 ? GOLD : '#fff3c4');
+    R(c, sx + 14, top + h + k * (14 + (q % 4) * 8), 4, 4, q % 2 ? '#fff3c4' : GOLD);
+  }
+  c.globalAlpha = 1;
+};
+/** a small four-pointed sparkle, `s` 0 to 1 (its size in its short life) */
+const spark = (c: Ctx, x: number, y: number, s: number) => {
+  const r = Math.round(1 + s * 4);
+  R(c, x - 0.5, y - r, 1.5, r * 2 + 1, '#fff3c4');
+  R(c, x - r, y - 0.5, r * 2 + 1, 1.5, '#fff3c4');
+  R(c, x - 1, y - 1, 2.5, 2.5, '#ffffff');
+  if (s > 0.5) {
+    R(c, x - 2, y - 2, 1, 1, GOLD);
+    R(c, x + 2, y + 2, 1, 1, GOLD);
+    R(c, x + 2, y - 2, 1, 1, GOLD);
+    R(c, x - 2, y + 2, 1, 1, GOLD);
+  }
+};
+/**
+ * SPARKLES ON WHAT A LEVEL ADDS, `u` seconds after the banner began: a short sparkle here and there inside each
+ * rectangle (the level's ZONES of its scene), each at its own moment. Seeded by the rectangle, so it never flickers
+ * from frame to frame.
+ */
+export const paintWakeSparkles = (c: Ctx, boxes: { x: number; y: number; w: number; h: number }[], u: number) => {
+  if (u < 0 || u > WAKE_OPEN + WAKE_HOLD) return;
+  let budget = 48;
+  boxes.forEach((b, j) => {
+    const n = Math.max(1, Math.min(8, Math.round((b.w * b.h) / 900)));
+    for (let i = 0; i < n && budget > 0; i++, budget--) {
+      const seed = Math.sin((j + 1) * 12.9898 + (i + 1) * 78.233) * 43758.5453;
+      const f = seed - Math.floor(seed);
+      const g = (seed * 7.13) % 1;
+      const at = ((f + g) % 1) * (WAKE_HOLD - 0.4);
+      const k = (u - at) / 0.45;
+      if (k < 0 || k > 1) continue;
+      spark(c, b.x + Math.abs(f) * b.w, b.y + Math.abs(g) * b.h, Math.sin(k * Math.PI));
+    }
+  });
 };

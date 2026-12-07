@@ -33,6 +33,9 @@ const TIERS: readonly (readonly [number, number])[] = [[206, 262], [228, 250], [
 /** the great bell on the tower's crown (atlantisTower.ts BELL) */
 const BELL = { x: 319.5, y: 106 };
 const ownAt = (k: number) => ({ x: 6, y: 442 - k * 18 });
+/** the bell's rings of light: radius and strength; and the open water they are drawn in */
+const RINGS: readonly (readonly [number, number])[] = [[70, 0.5], [104, 0.42], [138, 0.34], [172, 0.26], [206, 0.2]];
+const RING_BOX = { x: 150, y: 136, w: 210, h: 196 };
 /** small glowing snails on the open sand, [x, y]: the first three from level 3, the rest from level 4 */
 const SHELLS: readonly (readonly [number, number])[] = [[170, 607], [222, 622], [268, 614], [150, 628], [306, 548]];
 
@@ -104,6 +107,17 @@ const paint = (c: Ctx, level: number) => {
     for (const [x, y] of SHELLS.slice(3)) snail(c, x, y);
   }
   if (level >= 5) {
+    // THE GREAT BELL RINGS: rings of its light spreading from the tower's crown down over the far city, drawn
+    // where the water is open (right of the letter's way, above the city's foot)
+    for (const [r, a] of RINGS) {
+      for (let k = 0; k < 900; k++) {
+        const ang = Math.PI * 0.5 + (k / 900) * Math.PI * 0.75;
+        const x = BELL.x + Math.cos(ang) * r, y = BELL.y + Math.sin(ang) * r * 0.9;
+        if (x < RING_BOX.x || y < RING_BOX.y || y > RING_BOX.y + RING_BOX.h || x > RING_BOX.x + RING_BOX.w) continue;
+        R(c, x - 1, y - 1, 2.5, 2.5, `rgba(190,255,235,${a})`);
+        R(c, x - 0.25, y - 0.25, 1, 1, `rgba(255,250,220,${a + 0.2})`);
+      }
+    }
     // the great bell's light: a wide soft halo round the crown of the tower
     glowOf(c, BELL.x, BELL.y + 4, 30, '190,255,235', 0.12);
     glowOf(c, BELL.x, BELL.y + 4, 18, LAMP_GLOW, 0.16);
@@ -111,21 +125,25 @@ const paint = (c: Ctx, level: number) => {
 };
 
 /** one lantern fish: a dark body, a lure on a stalk over its head with a bright bulb; `dir` 1 swims right */
-const lanternFish = (c: Ctx, x: number, y: number, dir: 1 | -1, glow: number) => {
-  glowOf(c, x + dir * 10, y - 7, 9, LAMP_GLOW, 0.1 + glow * 0.05);
-  disc(c, x, y, 7, 4, FISH, 0.5);
-  R(c, x - dir * 7 - (dir > 0 ? 4 : 0), y - 3.5, 4, 7, FISH);
-  R(c, x - 4, y - 3.5, 6, 1, FISH_L);
-  R(c, x + dir * 3.5 - 0.75, y - 1.5, 1.5, 1.5, '#cfe8e5');
+/** one lantern fish, drawn BIG (k times): a dark body, a lure on a stalk over its head with a bright bulb; `dir` 1 swims right */
+const BIG = 1.7;
+const bigFish = (c: Ctx, x: number, y: number, dir: 1 | -1, glow: number, k = BIG) => {
+  const Rk = (dx: number, dy: number, w: number, h: number, col: string) => R(c, x + dx * k, y + dy * k, w * k, h * k, col);
+  glowOf(c, x + dir * 10 * k, y - 7 * k, 9 * k, LAMP_GLOW, 0.1 + glow * 0.05);
+  disc(c, x, y, 7 * k, 4 * k, FISH, 0.5);
+  Rk(-dir * 7 - (dir > 0 ? 4 : 0), -3.5, 4, 7, FISH);
+  Rk(-4, -3.5, 6, 1, FISH_L);
+  Rk(dir * 3.5 - 0.75, -1.5, 1.5, 1.5, '#cfe8e5');
   // the stalk, arcing forward from the forehead, and the bulb of light at its end
-  R(c, x + dir * 1.5 - 0.25, y - 7.5, 0.5, 4, FISH_L);
-  R(c, x + dir * 1.5 + (dir > 0 ? 0 : -8), y - 8, 8.5, 0.5, FISH_L);
-  R(c, x + dir * 10 - 1.5, y - 8.5, 3, 3, LAMP);
-  R(c, x + dir * 10 - 0.5, y - 7.5, 1, 1, LAMP_CORE);
+  Rk(dir * 1.5 - 0.25, -7.5, 0.5, 4, FISH_L);
+  Rk(dir * 1.5 + (dir > 0 ? 0 : -8), -8, 8.5, 0.5, FISH_L);
+  Rk(dir * 10 - 1.5, -8.5, 3, 3, LAMP);
+  Rk(dir * 10 - 0.5, -7.5, 1, 1, LAMP_CORE);
 };
 /** where each lantern fish swims: a slow loop of its own in the open water */
-const FISHES: readonly (readonly [number, number, number])[] = [[130, 126, 0], [194, 144, 2.1], [240, 120, 4.3]];
-const SHOAL = { x: 205, y: 140, rx: 52, ry: 20, n: 22 };
+// (in the open water between the cover's plate and the city, right of the letter's way: seen on the cover)
+const FISHES: readonly (readonly [number, number, number])[] = [[208, 158, 0], [240, 186, 2.1], [200, 214, 4.3]];
+const SHOAL = { x: 214, y: 262, rx: 52, ry: 22, n: 30 };
 
 const live = (c: Ctx, t: number, level: number, lights: number, moving: boolean) => {
   const tt = moving ? t : 0;
@@ -141,7 +159,7 @@ const live = (c: Ctx, t: number, level: number, lights: number, moving: boolean)
       const s = Math.sin(tt * 0.35 + ph);
       const x = x0 + s * 22;
       const y = y0 + Math.sin(tt * 0.6 + ph * 2) * 4;
-      lanternFish(c, x, y, Math.cos(tt * 0.35 + ph) >= 0 ? 1 : -1, moving ? 0.5 + 0.5 * Math.sin(t * 3 + ph) : 0.5);
+      bigFish(c, x, y, Math.cos(tt * 0.35 + ph) >= 0 ? 1 : -1, moving ? 0.5 + 0.5 * Math.sin(t * 3 + ph) : 0.5);
     }
   }
   if (level >= 5) {
@@ -169,11 +187,12 @@ const ZONES: Zone[] = [
   { from: 2, what: "the far hall's round window, lit", x: 227, y: 301, w: 18, h: 18 },
   { from: 2, what: "the head of the far hall's great window, lit", x: 247, y: 323, w: 38, h: 20 },
   { from: 2, what: "the palace's roundel, lit", x: 25, y: 289, w: 6, h: 6 },
-  { from: 3, what: 'three lantern fish in the open water above the city', x: 86, y: 96, w: 200, h: 62, moves: true },
+  { from: 3, what: 'three big lantern fish in the open water above the city', x: 136, y: 124, w: 170, h: 112, moves: true },
   { from: 3, what: 'glowing snails on the sand', x: 160, y: 597, w: 118, h: 35 },
   { from: 4, what: "fires on the citadel's terrace altars", x: 218, y: 186, w: 54, h: 90 },
   { from: 4, what: 'more glowing snails on the sand', x: 140, y: 538, w: 176, h: 100 },
   { from: 5, what: "the great bell's light on the tower's crown", x: 289, y: 79, w: 61, h: 62, moves: true },
-  { from: 5, what: 'a shoal turning above the far city', x: 142, y: 112, w: 126, h: 56, moves: true },
+  { from: 5, what: 'a shoal turning over the far city', x: 154, y: 232, w: 120, h: 60, moves: true },
+  { from: 5, what: "the great bell's rings of light spreading over the far city", x: RING_BOX.x - 2, y: RING_BOX.y - 2, w: RING_BOX.w + 2, h: RING_BOX.h + 4 },
 ];
 export const wake: Wake = { world: 'atlantis', zones: ZONES, paint, live };

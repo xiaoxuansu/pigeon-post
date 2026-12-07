@@ -158,7 +158,7 @@ const renzi = (c: Ctx, cx: number, y: number, h: number) => {
 
 // Flat bands of colour as in the locked picture; each melts into the next through a broad screen of checker.
 // [top of the flat band, depth of the screen above it, colour]
-const BANDS: [number, number, string][] = [
+export const BANDS: [number, number, string][] = [
   [0, 0, '#ca6569'], [98, 30, '#e3786e'], [190, 26, '#f69172'], [232, 18, '#fda86f'], [292, 22, '#ffc772'], [340, 22, '#fde281'],
 ];
 const streak = (c: Ctx, x: number, y: number, w: number, col: string, hi: string, seed: number) => {
@@ -1278,6 +1278,7 @@ const waker = wakerOf(wake);
 const woken = (level: number): HTMLCanvasElement => {
   const [back, b] = canvasOf(VW, VH);
   sky(b);
+  wake.paint(b, level, 'sky');
   farCity(b);
   wake.paint(b, level, 'far');
   farTrees(b);

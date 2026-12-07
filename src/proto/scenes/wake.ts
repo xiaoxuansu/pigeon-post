@@ -16,17 +16,19 @@ import type { Community } from './types';
 /**
  * One thing a level adds: `from` is the first level that shows it. `far`: small still marks in the far layer, dimmer
  * than a letter (the judges' ruling allows those behind the corridor; everything else must stand clear of it).
- * `moves`: it moves on the cover and the card (never in play).
+ * `moves`: it moves on the cover and the card (never in play). `behind`: a faint wash painted into the sky or the far
+ * hills BEFORE the targets and the tower are painted, so it lies behind them and never over them (Chang'an's night).
  */
-export type Zone = { from: number; what: string; x: number; y: number; w: number; h: number; far?: boolean; moves?: boolean };
-export type Layer = 'far' | 'mid' | 'near';
+export type Zone = { from: number; what: string; x: number; y: number; w: number; h: number; far?: boolean; moves?: boolean; behind?: boolean };
+/** 'sky' is painted over the sky alone, before anything stands in front of it (Chang'an: the night falling) */
+export type Layer = 'sky' | 'far' | 'mid' | 'near';
 export type Wake = {
   /** the map's id in the rules (the key of its corridor) */
   world: string;
   zones: Zone[];
   /**
    * Everything that stands still at `level` (1 to 5). A place with depth to keep calls it once for each of its
-   * layers while it bakes its back again ('far', 'mid', then 'near': see Chang'an); every other place is painted
+   * layers while it bakes its back again ('sky', 'far', 'mid', then 'near': see Chang'an); every other place is painted
    * once, over a copy of its own back, as 'near'.
    */
   paint: (c: Ctx, level: number, layer: Layer) => void;

@@ -15,6 +15,7 @@
 // far city (`far` in ZONES) lie behind the corridor, as the ruling allows. Nothing is on or beside the tower.
 // THE PLAYER'S OWN LIGHTS: a mast at the left edge with ten lanterns on it, one lit for each letter of one's own.
 import { R, canvasOf } from '../art/base';
+import { VW } from './types';
 import type { Ctx } from '../art/base';
 import type { Layer, Wake, Zone } from './wake';
 
@@ -206,17 +207,87 @@ const garland = (c: Ctx) => {
 // (There was a second string here, hoisted from the head of the mast across the left sky to the pavilion's ridge.
 // It is gone: the judges' notes hang lantern strings below y 470 and never across the sky, and it ended at the
 // courier's head. The street's own string above is the only one.)
+/* ---------- the night falling: the sky and the hills, step by step toward lantern night ---------- */
+
+// THE SKY DARKENS WITH EVERY LEVEL: a flat violet of the night laid over the sunset, strongest at the top and thinning
+// to almost nothing at the horizon, in bands (the alpha is stepped, as the painting's own sky is). It is a tint only:
+// the letter (paper white) and the tower (painted after it) are not darkened; tools/... src/server/scenes.test.ts
+// proves the letter is at least as readable against the darkened sky as against the bare one, at every height.
+export const SKY_NIGHT = [0, 0.2, 0.38, 0.55, 0.7, 0.85];
+export const NIGHT_RGB: [number, number, number] = [18, 16, 58];
+const HORIZON = 430;
+/** how much of the night lies over the sky at height y and `level` (0 to 1) */
+// (the night comes down from the top: at each level it reaches a little lower, fading out over 40 units above that line)
+const REACH = [0, 200, 250, 290, 292, 292];
+export const nightAt = (level: number, y: number): number => {
+  const l = Math.max(0, Math.min(5, level));
+  const a = SKY_NIGHT[l] ?? 0;
+  const reach = REACH[l] ?? 0;
+  if (a <= 0 || y >= Math.min(HORIZON, reach)) return 0;
+  const edge = Math.min(1, (reach - y) / 40);
+  return Math.round(a * edge * (0.16 + 0.84 * Math.pow(1 - y / HORIZON, 1.25)) * 50) / 50;
+};
+// (the tint is painted over the sky alone, before the tower: the tower and its openings stand in front of it, untouched)
+const CITY_GLOW = { top: 370, w: 250 };
+const skyNight = (c: Ctx, level: number) => {
+  for (let y = 0; y < HORIZON; y += 2) {
+    const a = nightAt(level, y);
+    if (a > 0) R(c, 0, y, VW, 2, `rgba(${NIGHT_RGB.join(',')},${a})`);
+  }
+  // from the lamp trees on, the city's own light warms the low sky over it (a faint band, left of the tower)
+  if (level >= 4) for (let k = 0; k < 5; k++) R(c, 0, CITY_GLOW.top + k * 8, CITY_GLOW.w, 8, `rgba(255,150,80,${(level >= 5 ? 0.04 : 0.025) * (k + 1)})`);
+};
+const HILLS = { top: 404, foot: 494 };
+const HILL_NIGHT = [0, 0.06, 0.12, 0.18, 0.25, 0.32];
+/** the hills go dusk with the sky: the tint comes in softly from y 404 (between the first peaks) and is whole from 428 down */
+const hillsNight = (c: Ctx, level: number) => {
+  const a = HILL_NIGHT[level] ?? 0;
+  if (a <= 0) return;
+  const col = (k: number) => `rgba(${NIGHT_RGB.join(',')},${Math.round(a * k * 50) / 50})`;
+  for (let k = 0; k < 4; k++) R(c, 0, HILLS.top + k * 6, VW, 6, col((k + 1) / 5));
+  R(c, 0, HILLS.top + 24, VW, HILLS.foot - HILLS.top - 24, col(1));
+};
+
+/* ---------- the far city lights up BY WARDS, climbing the hills ---------- */
+
+// Each ward is a small cluster of lit windows far off (dim: never brighter than a letter), with a faint pool of light.
+// Rows climb with the levels: the wards along the wall (2), the first slope (3), the hills (4), the hilltops (5).
+type Ward = { x: number; y: number; n: number; from: number };
+const WARDS: Ward[] = (() => {
+  const out: Ward[] = [];
+  const row = (y0: number, y1: number, from: number, step: number, seed: number) => {
+    for (let x = 6 + (seed % 5); x < VW - 4; x += step) {
+      const j = Math.sin(x * 12.9898 + seed * 78.233) * 43758.5453;
+      const f = j - Math.floor(j);
+      out.push({ x: Math.round(x + f * 4), y: Math.round(y0 + f * (y1 - y0)), n: 3 + Math.floor(f * 4), from });
+    }
+  };
+  row(474, 480, 2, 15, 1);
+  row(458, 468, 3, 17, 2);
+  row(436, 450, 4, 19, 3);
+  row(413, 428, 5, 23, 4);
+  return out;
+})();
+const ward = (c: Ctx, w: Ward) => {
+  R(c, w.x - 5, w.y - 2, 10, 5, 'rgba(255,190,96,0.08)');
+  for (let i = 0; i < w.n; i++) R(c, w.x - 4 + (i % 4) * 2.5, w.y + Math.floor(i / 4) * 2, 1.5, 1, 'rgba(255,206,120,0.72)');
+};
+
+/* ---------- the lamp trees: TALL, tier on tier ---------- */
+
 const TREES = [100, 146];
-/** a lamp tree (dengshu): a bronze stem with tier on tier of branches, a lamp on every tip */
+const TREE_TOP = 438;
+/** a lamp tree (dengshu): a bronze stem with tier on tier of branches, a lamp on every tip, its crown 82 units up */
 const lampTree = (c: Ctx, x: number) => {
-  pool(c, x, GROUND - 32, 17, 0.07);
-  R(c, x - 1, GROUND - 46, 2, 46, BRONZE);
-  R(c, x - 1, GROUND - 46, 0.5, 46, GOLD_D);
-  R(c, x - 3, GROUND - 2, 6, 2, BRONZE);
+  pool(c, x, GROUND - 44, 22, 0.06);
+  R(c, x - 1, TREE_TOP + 4, 2, GROUND - TREE_TOP - 4, BRONZE);
+  R(c, x - 1, TREE_TOP + 4, 0.5, GROUND - TREE_TOP - 4, GOLD_D);
+  R(c, x - 3.5, GROUND - 2, 7, 2, BRONZE);
   R(c, x - 2, GROUND - 3.5, 4, 1.5, BRONZE);
-  for (let k = 0; k < 6; k++) {
-    const y = GROUND - 20 - k * 5;
-    const half = 12 - k * 1.6;
+  const tiers = 10;
+  for (let k = 0; k < tiers; k++) {
+    const y = GROUND - 14 - k * 7;
+    const half = 12 - k * 1.05;
     R(c, x - half, y, half * 2, 1, BRONZE);
     R(c, x - half, y, half * 2, 0.5, GOLD_D);
     R(c, x - half - 0.5, y - 1, 1, 1.5, BRONZE);
@@ -227,25 +298,32 @@ const lampTree = (c: Ctx, x: number) => {
       lamp(c, x - half + (i * half) / n, y - 1.5);
     }
   }
-  R(c, x - 1.5, GROUND - 50, 3, 3, '#ffb84a');
-  R(c, x - 0.5, GROUND - 49, 1, 1, CORE);
-  R(c, x - 0.5, GROUND - 51.5, 1, 1.5, GOLD);
+  R(c, x - 1.5, TREE_TOP + 1, 3, 3, '#ffb84a');
+  R(c, x - 0.5, TREE_TOP + 2, 1, 1, CORE);
+  R(c, x - 0.5, TREE_TOP - 0.5, 1, 1.5, GOLD);
 };
-/** the lamps of the pagoda's seven eaves, at both ends of each (the tiers as farPagoda in changan.ts steps them) */
-const pagodaLamps = (c: Ctx) => {
+/** the lamps of the pagoda's seven eaves, at both ends of each, and a lit window in each storey: the lowest `storeys` of them */
+const pagodaLamps = (c: Ctx, storeys: number) => {
   let y = 391 + 11;
+  const ys: number[] = [];
   for (let s = 0; s < 7; s++) {
-    const w = 15 + s * 4.3;
-    farLamp(c, 219 - w * 0.6 - 1, y + 4);
-    farLamp(c, 219 + w * 0.6 + 1, y + 4);
-    // a lit window in every storey
-    R(c, 219 - 1, y + 6, 2, Math.min(3, 4 + s * 0.5), 'rgba(255,200,112,0.66)');
+    ys.push(y);
     y += 4.5 + 7 + s * 0.9;
   }
+  for (let s = 6; s > 6 - storeys && s >= 0; s--) {
+    const yy = ys[s] ?? 0;
+    const w = 15 + s * 4.3;
+    farLamp(c, 219 - w * 0.6 - 1, yy + 4);
+    farLamp(c, 219 + w * 0.6 + 1, yy + 4);
+    R(c, 219 - 1, yy + 6, 2, Math.min(3, 4 + s * 0.5), 'rgba(255,200,112,0.66)');
+  }
 };
-const MAST = { x: 11, top: 138, foot: 446, first: 276, step: 14 };
-/** where the k-th of the player's own lanterns hangs (0 is the lowest) */
-const ownAt = (k: number) => ({ x: 6, y: MAST.first - k * MAST.step });
+
+/* ---------- the mast, its strings of lanterns, and the lamp wheel at its head ---------- */
+
+const MAST = { x: 11, top: 138, foot: 446 };
+/** where the k-th of the player's own lanterns hangs (0 is the lowest): on short arms left of the mast, under the wheel */
+const ownAt = (k: number) => ({ x: 6, y: 392 - k * 10 });
 const mast = (c: Ctx) => {
   R(c, MAST.x, MAST.top, 1.5, MAST.foot - MAST.top, RED_DD);
   R(c, MAST.x, MAST.top, 0.5, MAST.foot - MAST.top, RED_D);
@@ -262,12 +340,47 @@ const mast = (c: Ctx) => {
     R(c, p.x - 1.5, p.y + 5.5, 3, 0.5, '#7a5a3a');
   }
 };
-const WHEEL = { x: 4, y: 352, r: 46, frames: 12, spokes: 12 };
-const FRAME_W = 52, FRAME_H = 100;
-/** the lamp wheel turned by `turn` (a share of the angle between two spokes), on its own small canvas */
-const wheelFrame = (turn: number): HTMLCanvasElement => {
-  const [cv, g] = canvasOf(FRAME_W, FRAME_H);
-  const cx = WHEEL.x, cy = FRAME_H / 2;
+/** a string of lanterns hoisted from the mast at height `from` down to the pavilion's roof at x1, y1: it sags, a lantern every 9 units */
+const mastString = (c: Ctx, from: number, x1: number, y1: number) => {
+  const x0 = MAST.x + 1.5, y0 = from;
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  const at = (u: number) => ({ x: x0 + (x1 - x0) * u - 5 * 4 * u * (1 - u), y: y0 + (y1 - y0) * u });
+  for (let d = 0; d <= len; d += 0.5) {
+    const p = at(d / len);
+    R(c, p.x, p.y, 0.5, 0.5, '#4a3a4a');
+  }
+  for (let d = 7; d < len - 3; d += 9) {
+    const p = at(d / len);
+    silk(c, p.x, p.y + 0.5);
+  }
+};
+/** the string of lanterns along the pavilion's eave, under its rafters (x 2 to 36: clear of the courier) */
+const eaveString = (c: Ctx) => {
+  for (let x = 2; x <= 36; x += 0.5) R(c, x, 481 + Math.sin(((x - 2) / 8.5) * Math.PI) ** 2 * 2, 0.5, 0.5, '#4a3a4a');
+  for (let x = 6; x <= 34; x += 8.5) silk(c, x, 483);
+};
+// THE LAMP WHEEL (denglun) at the head of the mast: 148 units across, turning, every spoke and the rim hung with
+// lamps; it stands in the free wedge left of the letter's way (the largest wheel that does: a search over the corridor found r 74 at
+// 6, 206, its lamps 4 more) and lights the roofs under it.
+const WHEEL = { x: 6, y: 206, r: 74, frames: 12, spokes: 16 };
+const WHEEL_REACH = WHEEL.r + 4;
+/** the wheel's frame is cut into strips that follow its round, so no strip's box ever reaches into the letter's way */
+const STRIP = 14;
+const stripsOf = (): { y: number; x: number; w: number }[] => {
+  const out: { y: number; x: number; w: number }[] = [];
+  for (let y = WHEEL.y - WHEEL_REACH; y < WHEEL.y + WHEEL_REACH; y += STRIP) {
+    const near = Math.min(Math.abs(y - WHEEL.y), Math.abs(y + STRIP - WHEEL.y));
+    const inside = y <= WHEEL.y && y + STRIP >= WHEEL.y ? 0 : near;
+    const half = Math.sqrt(Math.max(0, WHEEL_REACH * WHEEL_REACH - inside * inside));
+    out.push({ y, x: 0, w: Math.ceil(WHEEL.x + half + 1) });
+  }
+  return out;
+};
+const STRIPS = stripsOf();
+const wheelFrame = (turn: number): HTMLCanvasElement[] => {
+  const W = Math.ceil(WHEEL.x + WHEEL_REACH + 2), H = WHEEL_REACH * 2;
+  const [cv, g] = canvasOf(W, H);
+  const cx = WHEEL.x, cy = WHEEL_REACH;
   const a0 = (turn * TAU) / WHEEL.spokes;
   const ring = (r: number, w: number, col: string) => {
     const n = Math.ceil(r * TAU * 2);
@@ -278,27 +391,33 @@ const wheelFrame = (turn: number): HTMLCanvasElement => {
       R(g, x - w / 2, cy + Math.sin(a) * r - w / 2, w, w, col);
     }
   };
+  // its light on the night around it
+  for (let k = 0; k < 5; k++) disc(g, cx, cy, WHEEL_REACH - k * 10, `rgba(255,180,84,${0.07 + k * 0.03})`);
   for (let k = 0; k < WHEEL.spokes; k++) {
     const a = a0 + (k * TAU) / WHEEL.spokes;
-    if (Math.cos(a) < -0.2) continue;
-    for (let d = 5; d < WHEEL.r; d += 0.5) R(g, cx + Math.cos(a) * d - 0.5, cy + Math.sin(a) * d - 0.5, 1, 1, RED_DD);
+    for (let d = 7; d < WHEEL.r; d += 0.5) {
+      R(g, cx + Math.cos(a) * d - 0.75, cy + Math.sin(a) * d - 0.75, 1.5, 1.5, RED_DD);
+      R(g, cx + Math.cos(a) * d - 0.25, cy + Math.sin(a) * d - 0.25, 0.5, 0.5, GOLD_D);
+    }
   }
-  ring(WHEEL.r, 2, RED_D);
-  ring(WHEEL.r - 1, 0.5, RED);
-  ring(31, 1.5, RED_D);
-  ring(16, 1, RED_D);
-  disc(g, cx, cy, 5, GOLD_D);
-  disc(g, cx, cy, 3, GOLD);
-  disc(g, cx, cy, 1.5, GOLD_L);
+  ring(WHEEL.r, 4, RED_DD);
+  ring(WHEEL.r, 2.5, RED);
+  ring(WHEEL.r - 1, 0.5, GOLD);
+  ring(52, 1.5, RED_D);
+  ring(29, 1, RED_D);
+  disc(g, cx, cy, 8, GOLD_D);
+  disc(g, cx, cy, 5.5, GOLD);
+  disc(g, cx, cy, 2.5, GOLD_L);
   const lantern = (a: number, r: number, big: boolean) => {
     const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
-    if (x < -2) return;
+    if (x < -3) return;
     if (big) {
-      R(g, x - 2, y - 2, 4, 4, RED_L);
-      R(g, x - 2, y - 2, 1, 4, RED);
-      R(g, x - 1.5, y - 2.5, 3, 0.5, GOLD);
-      R(g, x - 1.5, y + 2, 3, 0.5, GOLD);
-      R(g, x - 0.5, y - 1, 1.5, 1.5, CORE);
+      R(g, x - 3, y - 3, 6, 6, 'rgba(255,170,80,0.35)');
+      R(g, x - 2, y - 2.5, 4, 5, RED_L);
+      R(g, x - 2, y - 2.5, 1, 5, RED);
+      R(g, x - 1.5, y - 3, 3, 0.5, GOLD);
+      R(g, x - 1.5, y + 2.5, 3, 0.5, GOLD);
+      R(g, x - 0.5, y - 1, 1.5, 2, CORE);
     } else {
       R(g, x - 1.5, y - 1.5, 3, 3, RED_L);
       R(g, x - 0.5, y - 0.5, 1, 1, CORE);
@@ -307,22 +426,29 @@ const wheelFrame = (turn: number): HTMLCanvasElement => {
   for (let k = 0; k < WHEEL.spokes * 2; k++) {
     const a = a0 + (k * TAU) / (WHEEL.spokes * 2);
     lantern(a, WHEEL.r, true);
-    if (k % 2 === 0) lantern(a, 31, false);
-    else lantern(a, 38.5, false);
-    if (k % 2 === 0) lantern(a, 16, false);
-    else lantern(a, 23.5, false);
+    lantern(a, k % 2 === 0 ? 52 : 63, false);
+    if (k % 2 === 0) lantern(a, 29, false);
+    else lantern(a, 41, false);
   }
-  return cv;
+  // cut into strips, each its own small canvas, laid in the stage's own units
+  return STRIPS.map((s) => {
+    const [sv, sg] = canvasOf(s.w, STRIP);
+    sg.drawImage(cv, 0, -(s.y - (WHEEL.y - WHEEL_REACH)));
+    return sv;
+  });
 };
-/** the wheel's stand: two legs from the axle down behind the pavilion's roof */
+/** the wheel's two struts down to the mast's foot behind the pavilion, and its light on the roofs under it */
 const wheelStand = (c: Ctx) => {
-  pool(c, WHEEL.x, WHEEL.y, 50, 0.05);
-  for (let d = 0; d < 100; d += 0.5) {
-    R(c, WHEEL.x + d * 0.2, WHEEL.y + d, 2.5, 0.5, RED_DD);
-    R(c, WHEEL.x + d * 0.2, WHEEL.y + d, 0.5, 0.5, RED_D);
-    R(c, WHEEL.x - d * 0.16 - 1, WHEEL.y + d, 2, 0.5, RED_DD);
+  for (let d = 0; d < MAST.foot - WHEEL.y; d += 0.5) {
+    const k = d / (MAST.foot - WHEEL.y);
+    R(c, WHEEL.x + 2 + k * 14, WHEEL.y + d, 1.5, 0.5, RED_DD);
+    R(c, WHEEL.x - 2 - k * 9, WHEEL.y + d, 1.5, 0.5, RED_DD);
   }
-  R(c, 0, WHEEL.y + 62, 18, 1.5, RED_DD);
+};
+const roofGlow = (c: Ctx) => {
+  // the wheel's light on the pavilion's ridge and its owl-tail (left of the courier)
+  pool(c, 18, 420, 20, 0.09);
+  R(c, 0, 432, 36, 2, 'rgba(255,200,120,0.35)');
 };
 
 /* ---------- the wake ---------- */
@@ -330,8 +456,14 @@ const wheelStand = (c: Ctx) => {
 const UNDER = [[108, 497], [121, 494.5], [137, 498], [150, 495.5], [96, 499]]; // lamps under the trees of the near ward
 const UNDER_2 = [[102, 503], [114, 506], [129, 504.5], [143, 507], [158, 503.5], [166, 506], [94, 508], [122, 509.5], [152, 510]];
 const paint = (c: Ctx, level: number, layer: Layer) => {
+  if (layer === 'sky') {
+    skyNight(c, level);
+    return;
+  }
   if (layer === 'far') {
-    // behind the tree lines: the far hall, the ward wall and its gate
+    // the hills go dusk, then the wards light up, climbing them; behind the tree lines: the far hall, the ward wall and its gate
+    hillsNight(c, level);
+    for (const w of WARDS) if (w.from <= level) ward(c, w);
     litHall(c, HALL, false);
     silk(c, HALL.cx - HALL.w * 0.5 - 1, HALL.y + 12);
     silk(c, HALL.cx + HALL.w * 0.5 + 1, HALL.y + 12);
@@ -341,11 +473,11 @@ const paint = (c: Ctx, level: number, layer: Layer) => {
       litHall(c, HALL_2, true);
     }
     if (level >= 3) for (let x = 185; x < 290; x += 10) farLamp(c, x, 483.5);
-    if (level >= 4) pagodaLamps(c);
+    if (level >= 3) pagodaLamps(c, level >= 4 ? 7 : 3);
     return;
   }
   if (layer === 'mid') {
-    // behind the pavilion: the mast of the player's own lanterns, and the stand of the wheel
+    // behind the pavilion: the mast of the player's own lanterns, the strings climbing it, the wheel's struts
     if (level >= 5) wheelStand(c);
     mast(c);
     return;
@@ -353,6 +485,11 @@ const paint = (c: Ctx, level: number, layer: Layer) => {
   // on the terrace and in front of the trees; two small lanterns hung under the pavilion's eave
   silk(c, 17, 488);
   silk(c, 47, 488);
+  if (level >= 2) eaveString(c);
+  // the strings of lanterns climb the mast: half way at the stomping song, to its head with the lamp trees
+  if (level >= 3) mastString(c, 330, 34, 448);
+  if (level >= 4) mastString(c, 180, 26, 440);
+  if (level >= 5) roofGlow(c);
   for (const [x = 0, y = 0] of UNDER) lamp(c, x, y);
   if (level >= 3) for (const [x = 0, y = 0] of UNDER_2) lamp(c, x, y);
   if (level >= 3) for (let i = 0; i < 10; i++) farLamp(c, 186 + i * 11 + (i % 3), 496 + ((i * 5) % 14));
@@ -372,7 +509,7 @@ const paint = (c: Ctx, level: number, layer: Layer) => {
   }
 };
 
-type Sprites = { line: HTMLCanvasElement[]; line2: HTMLCanvasElement[]; whirl: HTMLCanvasElement[]; wheel: HTMLCanvasElement[] };
+type Sprites = { line: HTMLCanvasElement[]; line2: HTMLCanvasElement[]; whirl: HTMLCanvasElement[]; wheel: HTMLCanvasElement[][] };
 let sprites: Sprites | null = null;
 const LINE_BOX = { x: 102, y: 501, w: 54, h: 19 };
 const WHIRL_BOX = { x: 71, y: 503, w: 20, h: 17 };
@@ -391,7 +528,7 @@ const spritesOf = (): Sprites => {
   sprites = { line: [lineOf(0, false), lineOf(1, false)], line2: [lineOf(0, true), lineOf(1, true)], whirl: [whirlOf(0), whirlOf(1), whirlOf(2)], wheel: [] };
   return sprites;
 };
-const wheelOf = (s: Sprites, k: number): HTMLCanvasElement => {
+const wheelOf = (s: Sprites, k: number): HTMLCanvasElement[] => {
   const had = s.wheel[k];
   if (had) return had;
   const cv = wheelFrame(k / WHEEL.frames);
@@ -399,6 +536,14 @@ const wheelOf = (s: Sprites, k: number): HTMLCanvasElement => {
   return cv;
 };
 const live = (c: Ctx, t: number, level: number, lights: number, moving: boolean) => {
+  if (level >= 5) {
+    // the wheel turns one spoke's angle in three seconds, and stands still while a round is in play; the player's own lanterns hang in front of it
+    const k = moving ? Math.floor(((t / 3) % 1) * WHEEL.frames) : 0;
+    wheelOf(spritesOf(), k).forEach((cv, i) => {
+      const s = STRIPS[i];
+      if (s) c.drawImage(cv, s.x, s.y, s.w, STRIP);
+    });
+  }
   // the player's own lanterns on the mast, lit from the lowest up
   for (let k = 0; k < lights; k++) {
     const p = ownAt(k);
@@ -413,17 +558,20 @@ const live = (c: Ctx, t: number, level: number, lights: number, moving: boolean)
   if (level < 3) return;
   const s = spritesOf();
   const beat = moving ? Math.floor(t * 2.4) % 2 : 0;
-  const row = (level >= 5 ? s.line2 : s.line)[beat];
-  if (row) c.drawImage(row, LINE_BOX.x, LINE_BOX.y);
+  const row = s.line2[beat]; // (the song in two rows from the start: it must be seen as a crowd)
+  if (row) c.drawImage(row, LINE_BOX.x, LINE_BOX.y, LINE_BOX.w, LINE_BOX.h);
   const dancer = s.whirl[moving ? Math.floor(t * 5) % 3 : 0];
-  if (dancer) c.drawImage(dancer, WHIRL_BOX.x, WHIRL_BOX.y);
-  if (level < 5) return;
-  // the wheel turns one spoke's angle in four seconds, and stands still while a round is in play
-  const k = moving ? Math.floor(((t / 4) % 1) * WHEEL.frames) : 0;
-  c.drawImage(wheelOf(s, k), 0, WHEEL.y - FRAME_H / 2);
+  if (dancer) c.drawImage(dancer, WHIRL_BOX.x, WHIRL_BOX.y, WHIRL_BOX.w, WHIRL_BOX.h);
 };
 
 const ZONES: Zone[] = [
+  { from: 1, what: 'the night falling from the top of the sky (a tint behind everything: the letter stays as readable, see the test)', x: 0, y: 0, w: VW, h: HORIZON, far: true, behind: true },
+  { from: 4, what: "the city's light warming the low sky (a faint band)", x: 0, y: CITY_GLOW.top, w: CITY_GLOW.w, h: 40, far: true, behind: true },
+  { from: 1, what: 'the hills going dusk (a tint behind the tower)', x: 0, y: HILLS.top, w: VW, h: HILLS.foot - HILLS.top, far: true, behind: true },
+  { from: 2, what: 'the wards lit along the wall (dim)', x: 0, y: 470, w: VW, h: 14, far: true },
+  { from: 3, what: 'the wards lit on the first slope (dim)', x: 0, y: 454, w: VW, h: 18, far: true },
+  { from: 4, what: 'the wards lit on the hills (dim)', x: 0, y: 432, w: VW, h: 22, far: true },
+  { from: 5, what: 'the wards lit on the hilltops (dim)', x: 0, y: 410, w: VW, h: 22, far: true },
   { from: 1, what: "the mast of the player's own lanterns", x: 2, y: 132, w: 12, h: 316, moves: true },
   { from: 1, what: 'the far hall lit, its eave lanterns', x: 96, y: 468, w: 64, h: 18 },
   { from: 1, what: 'lamps under the trees of the near ward', x: 92, y: 492, w: 78, h: 20 },
@@ -432,17 +580,23 @@ const ZONES: Zone[] = [
   { from: 2, what: 'the ward gate, open and lit', x: 156, y: 463, w: 20, h: 30 },
   { from: 2, what: 'lamps along the ward wall', x: 92, y: 482, w: 68, h: 4 },
   { from: 2, what: 'the string of lanterns and its pole', x: 87, y: 453, w: 89, h: 67 },
+  { from: 2, what: "the string of lanterns along the pavilion's eave", x: 0, y: 480, w: 38, h: 9 },
   { from: 2, what: 'people out in the street', x: 152, y: 505, w: 20, h: 15 },
   { from: 2, what: 'the second far hall lit (dim)', x: 246, y: 481, w: 32, h: 6, far: true },
+  { from: 3, what: 'a string of lanterns climbing the mast, half way', x: 4, y: 328, w: 34, h: 128 },
   { from: 3, what: 'the stomping song', x: LINE_BOX.x, y: LINE_BOX.y, w: LINE_BOX.w, h: LINE_BOX.h, moves: true },
   { from: 3, what: 'the whirl dancer on her rug', x: 71, y: 503, w: 20, h: 17.5, moves: true },
   { from: 3, what: 'lamps along the far ward wall (dim)', x: 184, y: 482, w: 102, h: 3, far: true },
-  { from: 4, what: 'two lamp trees', x: 83, y: 468, w: 80, h: 52 },
-  { from: 4, what: "lamps on the pagoda's eaves (dim)", x: 188, y: 404, w: 62, h: 90, far: true },
+  { from: 3, what: "lamps on the pagoda's eaves, storey by storey (dim)", x: 188, y: 400, w: 62, h: 94, far: true },
   { from: 3, what: 'lamps of the far wards (dim)', x: 181, y: 493, w: 122, h: 19, far: true },
-  { from: 5, what: 'the lamp wheel', x: 0, y: 302, w: 52, h: 100, moves: true },
-  { from: 5, what: "the wheel's light on the sky", x: 0, y: 300, w: 54, h: 104 },
-  { from: 5, what: "the wheel's stand", x: 0, y: 352, w: 28, h: 101 },
+  { from: 4, what: 'a string of lanterns climbing the mast to its head', x: 4, y: 178, w: 30, h: 270 },
+  { from: 4, what: 'the first lamp tree, tall', x: 86, y: TREE_TOP - 1, w: 28, h: GROUND - TREE_TOP + 1 },
+  { from: 4, what: 'the second lamp tree, tall', x: 132, y: TREE_TOP - 1, w: 28, h: GROUND - TREE_TOP + 1 },
+  { from: 4, what: 'the lamp trees\' light on the street', x: 78, y: 454, w: 44, h: 66 },
+  { from: 4, what: 'the lamp trees\' light on the street', x: 124, y: 454, w: 44, h: 66 },
+  ...STRIPS.map((s) => ({ from: 5, what: 'the lamp wheel at the head of the mast (a strip of it)', x: s.x, y: s.y, w: s.w, h: STRIP, moves: true })),
+  { from: 5, what: "the wheel's struts", x: 0, y: WHEEL.y, w: 30, h: MAST.foot - WHEEL.y + 1 },
+  { from: 5, what: "the wheel's light on the pavilion's ridge", x: 0, y: 400, w: 38, h: 40 },
 ];
 
 export const wake: Wake = { world: 'earth', zones: ZONES, paint, live };

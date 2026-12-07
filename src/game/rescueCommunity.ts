@@ -166,8 +166,9 @@ export const officeOf = (letters: number, couriers: number, yours: number, yeste
  * The shared goal of a map. `title` is what everyone is doing together; `levels` are the names of its five
  * community levels, in order. Scenery and celebration only: nothing here changes a throw.
  */
-export type Goal = { title: string; levels: [string, string, string, string, string] };
-const GENERIC_GOAL: Goal = { title: 'FILL THE POST OFFICE', levels: ['FIRST LIGHT', 'SECOND LIGHT', 'THIRD LIGHT', 'FOURTH LIGHT', 'EVERY LIGHT'] };
+/** `together`: the goal said as one plain sentence of everyone's (the plate); `wakes`: the banner when a level is reached */
+export type Goal = { title: string; together: string; wakes: string; levels: [string, string, string, string, string] };
+const GENERIC_GOAL: Goal = { title: 'FILL THE POST OFFICE', together: 'LIGHT IT UP TOGETHER', wakes: 'THE PLACE WAKES', levels: ['FIRST LIGHT', 'SECOND LIGHT', 'THIRD LIGHT', 'FOURTH LIGHT', 'EVERY LIGHT'] };
 /**
  * By world id: ONE TABLE of what each place wakes to. Chang'an is the night of the Shangyuan lantern festival, in
  * Tang terms only (the curfew lifted and the ward gates open, the stomping song, lamp trees, the lamp wheel: no
@@ -176,14 +177,14 @@ const GENERIC_GOAL: Goal = { title: 'FILL THE POST OFFICE', levels: ['FIRST LIGH
  * (src/proto/scenes/*Wake.ts), what that painting shows at each one (Atlantis and Beat City: 2026-12-06).
  */
 export const GOALS: Partial<Record<string, Goal>> = {
-  earth: { title: "LIGHT UP CHANG'AN", levels: ['FIRST LIGHT', 'THE GATES OPEN', 'THE STOMPING SONG', 'THE LAMP TREES', 'THE LAMP WHEEL'] },
-  sea: { title: 'LIGHT THE LAGOON', levels: ['A LAMP ON THE COLUMN', 'THE WINDOWS LIGHT', 'THE LAMPS HANG', 'THE SHELL BUNTING', 'THE FESTIVAL BARGE'] },
-  moon: { title: 'OPEN THE EARTH-MOON LINK', levels: ['EARTH ANSWERS', 'THE ARRAY UNFOLDS', 'THE BEACONS WAKE', 'THE DISH TURNS', 'FULL CONTACT'] },
-  orbit: { title: 'OPEN THE STAR FESTIVAL', levels: ['A BEACON LIGHTS', 'THE CITY LIGHTS', 'THE FAR STATION', 'THE LANTERN SHIPS', 'THE AURORA'] },
-  atlantis: { title: 'WAKE THE SLEEPING CITY', levels: ['THE GLOW-WORMS WAKE', 'THE WINDOWS GLOW', 'THE LANTERN FISH', 'THE ALTAR FIRES', 'THE GREAT BELL'] },
-  steam: { title: 'START THE GREAT CLOCK', levels: ['THE BOILER LIGHTS', 'THE GEARS TURN', 'THE PIPES RUN', 'THE WORKS ASSEMBLE', 'THE GREAT CLOCK STRIKES'] },
-  beat: { title: 'FINISH THE SONG TOGETHER', levels: ['THE WINDOWS WAKE', 'THE SIGNS LIGHT UP', 'THE BULBS GO UP', 'THE SPEAKERS GLOW', 'THE FINAL CHORUS'] },
-  wormhole: { title: "OPEN THE GATE TO NEXT WEEK", levels: ['THE FIRST ARC', 'THE SECOND ARC', 'THE THIRD ARC', 'THE FOURTH ARC', 'THE GATE OPENS'] },
+  earth: { title: "LIGHT UP CHANG'AN", together: "LIGHT UP CHANG'AN TOGETHER", wakes: 'THE CITY WAKES', levels: ['FIRST LIGHT', 'THE GATES OPEN', 'THE STOMPING SONG', 'THE LAMP TREES', 'THE LAMP WHEEL'] },
+  sea: { title: 'LIGHT THE LAGOON', together: 'LIGHT THE LAGOON TOGETHER', wakes: 'THE LAGOON WAKES', levels: ['A LAMP ON THE COLUMN', 'THE WINDOWS LIGHT', 'THE LAMPS HANG', 'THE SHELL BUNTING', 'THE FESTIVAL BARGE'] },
+  moon: { title: 'OPEN THE EARTH-MOON LINK', together: 'OPEN THE MOON LINK TOGETHER', wakes: 'THE LINK WAKES', levels: ['EARTH ANSWERS', 'THE ARRAY UNFOLDS', 'THE BEACONS WAKE', 'THE DISH TURNS', 'FULL CONTACT'] },
+  orbit: { title: 'OPEN THE STAR FESTIVAL', together: 'OPEN THE FESTIVAL TOGETHER', wakes: 'THE RING WAKES', levels: ['A BEACON LIGHTS', 'THE CITY LIGHTS', 'THE FAR STATION', 'THE LANTERN SHIPS', 'THE AURORA'] },
+  atlantis: { title: 'WAKE THE SLEEPING CITY', together: 'WAKE ATLANTIS TOGETHER', wakes: 'ATLANTIS WAKES', levels: ['THE GLOW-WORMS WAKE', 'THE WINDOWS GLOW', 'THE LANTERN FISH', 'THE ALTAR FIRES', 'THE GREAT BELL'] },
+  steam: { title: 'START THE GREAT CLOCK', together: 'START THE CLOCK TOGETHER', wakes: 'THE WORKS WAKE', levels: ['THE BOILER LIGHTS', 'THE GEARS TURN', 'THE PIPES RUN', 'THE WORKS ASSEMBLE', 'THE GREAT CLOCK STRIKES'] },
+  beat: { title: 'FINISH THE SONG TOGETHER', together: 'FINISH THE SONG TOGETHER', wakes: 'THE STREET WAKES', levels: ['THE WINDOWS WAKE', 'THE SIGNS LIGHT UP', 'THE BULBS GO UP', 'THE SPEAKERS GLOW', 'THE FINAL CHORUS'] },
+  wormhole: { title: "OPEN THE GATE TO NEXT WEEK", together: 'OPEN THE GATE TOGETHER', wakes: 'THE GATE WAKES', levels: ['THE FIRST ARC', 'THE SECOND ARC', 'THE THIRD ARC', 'THE FOURTH ARC', 'THE GATE OPENS'] },
 };
 export const goalOf = (world: string): Goal => GOALS[world] ?? GENERIC_GOAL;
 /** the name of level k (1 to 5) of a map; '' for level 0, which is the place as it is painted */
@@ -222,6 +223,23 @@ export const officeLines = (world: string, o: Office, gained = 0, crossed: numbe
     crossed: top > 0 ? levelName(world, top) : '',
     yesterday,
   };
+};
+/**
+ * THE PLATE'S WORDS (the cover, the feed card, the card's block): the shared goal in one plain sentence, the count
+ * against the next level as numbers, and what comes next. `bar` is written ON the bar; `next` under it.
+ *   nobody yet     BE TODAY'S FIRST COURIER            NEXT: FIRST LIGHT
+ *   on the way     13 / 20 LETTERS                     NEXT: THE LAMP TREES (the top level: NEXT: ? ? ?)
+ *   at the top     41 LETTERS · LEVEL 5                CHANG'AN IS AWAKE
+ * `place` is the place's short name.
+ */
+export type PlateWords = { sentence: string; bar: string; next: string; top: boolean };
+export const plateWords = (world: string, place: string, o: Office): PlateWords => {
+  const g = goalOf(world);
+  const top = o.stage >= LEVEL_MOST;
+  const nextName = o.stage + 1 >= LEVEL_MOST ? HIDDEN : levelName(world, o.stage + 1);
+  if (o.couriers <= 0) return { sentence: g.together, bar: "BE TODAY'S FIRST COURIER", next: `NEXT: ${levelName(world, 1)}`, top: false };
+  if (top) return { sentence: g.together, bar: `${count(o.letters, 'LETTER')} · LEVEL ${LEVEL_MOST}`, next: `${place} IS AWAKE`, top };
+  return { sentence: g.together, bar: `${o.letters} / ${o.stageTo} LETTERS`, next: `NEXT: ${nextName}`, top };
 };
 /** how far the bar inside the current level is filled, 0 to 1 (the bar never shows a share of some far total); full at the top level */
 export const officeFill = (o: Office): number => (o.stageTo > o.stageFrom ? Math.min(1, Math.max(0, (o.letters - o.stageFrom) / (o.stageTo - o.stageFrom))) : o.stage >= LEVEL_MOST ? 1 : 0);
@@ -420,7 +438,7 @@ export const LOST_OFFICE = true;
  * the maps whose lost letters go to the office: the four the Lost Letter Office was built on (the old calendar).
  * Not yet the other maps of the six-map rotation, nor the bonus map: their lost letters are not filed.
  */
-export const LOST_MAPS: WorldId[] = ['earth', 'sea', 'moon', 'orbit'];
+export const LOST_MAPS: WorldId[] = ['earth', 'atlantis', 'steam', 'beat', 'moon', 'orbit', 'sea'];
 /** a player's first round of a day files at most this many of its lost letters (the latest ones) */
 export const LOST_MOST = 3;
 /** a rescuer may tap at one lost letter this many times */

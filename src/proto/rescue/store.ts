@@ -655,3 +655,30 @@ export const noteVisit = (world: WorldId, v: Visit): void => {
     // see visits
   }
 };
+
+/* ---------- THE LIVING POSTCARD's level as the player last saw it, per day: a small memory of this browser ---------- */
+
+// (so a level that rose while the player was away is announced once when they come back: WHILE YOU WERE AWAY)
+const SEEN = 'pigeon-post.rescue.seen-level.v1';
+/** the highest community level of `day` this browser has shown its player, or -1 (never, or a browser that keeps nothing) */
+export const seenLevel = (day: number): number => {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(SEEN) ?? '{}');
+    if (!isRecord(raw)) return -1;
+    return num(raw[String(day)]) ?? -1;
+  } catch {
+    return -1;
+  }
+};
+/** remembers that the player has seen `day` at `level` (only the latest few days are kept) */
+export const noteSeenLevel = (day: number, level: number): void => {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(SEEN) ?? '{}');
+    const kept: Record<string, number> = {};
+    if (isRecord(raw)) for (const [k, v] of Object.entries(raw)) if (Number(k) > day - 7 && typeof v === 'number') kept[k] = v;
+    kept[String(day)] = Math.max(level, kept[String(day)] ?? -1);
+    localStorage.setItem(SEEN, JSON.stringify(kept));
+  } catch {
+    // see visits
+  }
+};

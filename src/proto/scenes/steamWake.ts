@@ -87,8 +87,52 @@ const clock = (c: Ctx) => {
   dot(c, x, y, 1.5, IRON);
   R(c, x - 0.5, y - 0.5, 1, 1, BRASS);
 };
+/**
+ * THE PIPES RUN (3): a great steam main down the open band between the letter's lanes (x 100 to 144), its joints
+ * glowing, steam light in its gauges: the works come alive from the gantry to the floor.
+ */
+const MAIN = { x: 112, top: 228, foot: 466, w: 16 }; // (it stops short of the pit's sliding grate, y 487)
+const steamMain = (c: Ctx) => {
+  for (let y = MAIN.top + 20; y < MAIN.foot; y += 40) glowOf(c, MAIN.x + MAIN.w / 2, y, 20, GLOW, 0.04);
+  R(c, MAIN.x - 1, MAIN.top, MAIN.w + 2, MAIN.foot - MAIN.top, IRON);
+  R(c, MAIN.x, MAIN.top, MAIN.w, MAIN.foot - MAIN.top, BRASS_D);
+  R(c, MAIN.x + 3, MAIN.top, 4, MAIN.foot - MAIN.top, BRASS);
+  R(c, MAIN.x + 4, MAIN.top, 1.5, MAIN.foot - MAIN.top, '#f4d07a');
+  for (let y = MAIN.top + 14; y < MAIN.foot - 8; y += 34) {
+    // a flanged joint, its bolts, and a round gauge glowing with the heat inside
+    R(c, MAIN.x - 3, y, MAIN.w + 6, 5, IRON);
+    R(c, MAIN.x - 2, y + 1, MAIN.w + 4, 3, BRASS_D);
+    for (let b = 0; b < 4; b++) R(c, MAIN.x - 1 + b * 5.5, y + 1.5, 1.5, 1.5, BRASS);
+    dot(c, MAIN.x + MAIN.w / 2, y + 17, 5, IRON);
+    dot(c, MAIN.x + MAIN.w / 2, y + 17, 4, WARM);
+    dot(c, MAIN.x + MAIN.w / 2, y + 17, 2, CORE);
+    glowOf(c, MAIN.x + MAIN.w / 2, y + 17, 11, GLOW, 0.08);
+  }
+};
+/** THE GREAT CLOCK STRIKES (5): a great lit clock face hung in the open band right of the middle lane, at twelve */
+const FACE = { x: 232, y: 384, r: 24 };
+const greatClock = (c: Ctx) => {
+  glowOf(c, FACE.x, FACE.y, FACE.r + 6, GLOW, 0.12);
+  dot(c, FACE.x, FACE.y, FACE.r + 3, IRON);
+  dot(c, FACE.x, FACE.y, FACE.r + 1.5, BRASS);
+  dot(c, FACE.x, FACE.y, FACE.r - 1, '#fff1c8');
+  dot(c, FACE.x, FACE.y, FACE.r - 4, '#ffe6a0');
+  for (let h = 0; h < 12; h++) {
+    const a = (h / 12) * Math.PI * 2;
+    const r0 = FACE.r - 5;
+    R(c, FACE.x + Math.sin(a) * r0 - 1, FACE.y - Math.cos(a) * r0 - 1, 2, 2, h % 3 === 0 ? IRON : BRASS_D);
+  }
+  // both hands at twelve
+  R(c, FACE.x - 1, FACE.y - FACE.r + 6, 2, FACE.r - 6, IRON);
+  R(c, FACE.x - 1.5, FACE.y - FACE.r + 9, 3, FACE.r - 9, IRON);
+  dot(c, FACE.x, FACE.y, 2.5, BRASS_D);
+  // its hanger from the gantry above
+  R(c, FACE.x - 0.5, FACE.y - FACE.r - 26, 1, 23, IRON);
+};
 const paint = (c: Ctx, level: number) => {
   hung(c, 121, 186, 203);
+  if (level >= 3) steamMain(c);
+  if (level >= 5) greatClock(c);
   bracket(c, 345, 292, 1);
   if (level >= 2) {
     bracket(c, 27, 292, 1);
@@ -143,6 +187,8 @@ const ZONES: Zone[] = [
   { from: 4, what: 'bulbs on the right-hand column, lower', x: 326, y: 359, w: 32, h: 7 },
   { from: 4, what: 'a second lamp on the left-hand column', x: 11, y: 389, w: 32, h: 32 },
   { from: 5, what: 'the great clock, lit, at twelve', x: 6, y: 188, w: 38, h: 40 },
+  { from: 3, what: 'the great steam main down the open band, its gauges glowing', x: 98, y: MAIN.top - 2, w: 46, h: MAIN.foot - MAIN.top + 16 },
+  { from: 5, what: 'the great clock face, lit, at twelve, and its hanger', x: FACE.x - FACE.r - 7, y: FACE.y - FACE.r - 28, w: (FACE.r + 7) * 2, h: FACE.r * 2 + 36 },
   { from: 5, what: 'bunting under the gantry', x: 99, y: 193, w: 42, h: 10 },
   { from: 5, what: 'bunting on the right-hand column', x: 326, y: 227, w: 32, h: 9 },
 ];

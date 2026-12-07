@@ -25,13 +25,15 @@ import type { Community, Pose, Scene } from './scenes/types';
 import { ROTATION } from '../game/rescue';
 import { RULES, STAMPS, dateOf, daysUntil, lastDayOf, rankName, replay, seedOf, stampEarned, worldOfDay } from '../game/rescueRecord';
 import type { DayRound, Mark, Replayed } from '../game/rescueRecord';
-import { CHRONICLE, GUARDIAN_AT, LEVEL_MOST, LOST_OFFICE, OFFICE_MOST, POSTCARD, STRANGER_MARK, cardOf, chronicleRows, flockLines, flyAs, goalOf, guardianLine, levelGoal, lostThrow, offerLines, officeLines, questionOf, shareCard, strangerLines } from '../game/rescueCommunity';
+import { CHRONICLE, GUARDIAN_AT, LEVEL_MOST, LOST_OFFICE, OFFICE_MOST, POSTCARD, STRANGER_MARK, cardOf, plateWords, chronicleRows, flockLines, flyAs, goalOf, guardianLine, levelGoal, lostThrow, offerLines, officeLines, questionOf, shareCard, strangerLines, levelName } from '../game/rescueCommunity';
 import type { ChronicleRow } from '../game/rescueCommunity';
-import { paintFlock, paintMeter, paintPlaceholder } from './rescue/postcard';
+import { BIRD_W, PLATE_COMPACT, PLATE_FULL, WAKE_ALL, paintBigBar, paintFlock, paintMeter, paintPlaceholder, paintPlate, paintWakeBanner, paintWakeSparkles } from './rescue/postcard';
+import { WAKES } from './scenes/wakes';
+import type { PlateWordsShown } from './rescue/postcard';
 import { boardSheet, shareSheet } from './rescue/sheets';
 import { STAMP, paintStamp, wrap7 } from './rescue/stamps';
 import type { Painter } from './rescue/stamps';
-import { lastVisit, localStore, noteVisit } from './rescue/store';
+import { lastVisit, localStore, noteSeenLevel, noteVisit, seenLevel } from './rescue/store';
 import type { LostOffer, LostWire, Office, OfficeAfter, Profile, RescueWire, Store, Stranger, Today, Visit } from './rescue/store';
 
 // the painted place behind the play: a post tower of the place, its ground, its far layers, and the courier in its dress
@@ -366,8 +368,22 @@ let openFlash = -9; // when the open pigeonholes were last pointed out (after a 
 let mouthShown: [number, number][] = []; // each mouth as drawn: it narrows and widens where the player can watch
 let sealRung = false;
 let stampDue = false; // the stamp's cancellation is still to be struck, as the card settles (the card can come later than first planned)
-/** A LEVEL WOKEN BY THIS ROUND, said in the scene before the card comes: the level's name, and that it was this player's letters */
-let woke = { text: '', sub: '', t0: -9 };
+/**
+ * THE WAKING, ANNOUNCED (./rescue/postcard.ts, paintWakeBanner): a banner across the middle of the picture when the
+ * day reaches a level, while the new things of that level come alight with a sparkle. `from`: the level the scene
+ * holds until the banner begins (-1: none), so the place changes AT the banner. `overCard`: the store answered after
+ * the card was up, so the banner plays over the card's picture.
+ */
+type Woke = { level: number; from: number; head: string; name: string; who: string; t0: number; overCard: boolean };
+const NO_WOKE: Woke = { level: 0, from: -1, head: '', name: '', who: '', t0: -9, overCard: false };
+let woke: Woke = NO_WOKE;
+/** the middle of the picture, where the banner stands */
+const WAKE_Y = 292;
+const wokeOf = (id: WorldId, level: number, from: number, who: string, t0: number, head = goalOf(id).wakes): Woke => ({ level, from, head, name: fitRow([`LEVEL ${level} · ${levelName(id, level)}`, levelName(id, level)], VW - 16), who, t0, overCard: false });
+/** "while you were away" is asked once a visit, when the cover of today's own map first shows today's level */
+let awayAsked = false;
+/** the level last written down as seen (so the store is not written every frame) */
+let seenWritten = -1;
 let bestRung = false;
 let why = { text: '', sub: '' }; // the last loss, as it was told (for the test hook)
 let beatLost: string[] = []; // Beat City: every loss of this round, as it was told (the card sums up these, and nothing else)
@@ -500,7 +516,8 @@ const tickerRows = (off: OfficeNow, w = VW - 16, card = false): string[] => {
   // A WARM-UP: this round is not counted, and where a round is. Nothing of today's levels is said over another place's painting.
   if (!off.own) return [fitRow(['WARM-UP ROUND: NOT COUNTED', 'WARM-UP: NOT COUNTED'], w), fitRow([`YOUR LETTERS COUNT ON ${placeToday(off)}`, `PLAY ${placeToday(off)} TO ADD YOURS`, `THEN PLAY ${placeToday(off)}`], w), peopled && F.today ? fitRow([`${placeToday(off)}: ${F.today}`], w) : ''].filter((row) => row);
   const rows: string[] = [];
-  if (peopled && o.couriers > 0) rows.push(L.title, L.next, card ? '' : L.yours);
+  // (the goal and what comes next are on the plate itself: the ticker says who is here and what they did)
+  if (peopled && o.couriers > 0) rows.push(card ? '' : L.yours);
   if (sampleDay() && o.couriers > (o.flock.mine ? 1 : 0)) rows.push('SAMPLE DAY · SCRIPTED COURIERS');
   if (peopled) rows.push(sampleDay() ? F.today.replace('COURIER', 'SAMPLE COURIER') : F.today);
   for (const r of chronicleRows(off.world, o).filter((x) => x.state === 'done').reverse()) rows.push(chronicleRow(r, w));
@@ -574,7 +591,7 @@ const begin = (day: number, menu: boolean, map: WorldId | null = null) => {
   mouthShown = open.map((_, i) => mouthOf(world.id, i, 0));
   sealRung = bestRung = false;
   stampDue = false;
-  woke = { text: '', sub: '', t0: -9 };
+  woke = NO_WOKE;
   why = { text: '', sub: '' };
   beatLost = [];
   officeAfter = null;
@@ -963,13 +980,16 @@ const resolve = (e: End) => {
         // this round's own letters carried the day over a level (the store's counter says so).
         // THE WAKING IS STAGED: if the card has not come yet it is held back about a second, the scene changes in the
         // clear, and the level's name stands under the slip with whose letters woke it. (A touch still brings the card at once.)
+        // THE BANNER: in the clear between the last letter and the card (the card is held back for it); or, when the
+        // store answers after the card is up, over the card's picture: never skipped
+        const top = Math.max(...sv.office.crossed);
+        const from = Math.max(0, Math.min(...sv.office.crossed) - 1);
         if (time < cardAt) {
-          const top = Math.max(...sv.office.crossed);
-          woke = { text: officeLines(round.world, sv.office, sv.office.gained, sv.office.crossed).crossed, sub: `LEVEL ${top} · WOKEN BY YOU`, t0: Math.max(time, doneAt + 0.45) };
-          cardAt = Math.max(cardAt + 1, woke.t0 + 1.7);
-        }
+          woke = wokeOf(round.world, top, from, 'WOKEN BY YOU', Math.max(time, doneAt + 0.45));
+          cardAt = Math.max(cardAt, woke.t0 + WAKE_ALL - 0.1);
+        } else woke = { ...wokeOf(round.world, top, -1, 'WOKEN BY YOU', time), overCard: true };
         // and it is said once more on the card, as the card shows it
-        crossedAt = Math.max(time, cardAt + 0.9);
+        crossedAt = Math.max(time, cardAt + 0.9, woke.overCard ? woke.t0 + WAKE_ALL : 0);
         SFX.fanfare();
       }
     });
@@ -1005,7 +1025,8 @@ const ghostOf = (o: LostOffer): Pick<Rescue, 'ghost' | 'ghostTap' | 'ghostEnd'> 
       ghost.push(g.x, g.y);
     }
     const e = step(w, th.k, g, th.open);
-    if (g.tapped && (g.s % 4 === 0 || e)) ghost.push(g.x, g.y);
+    // (Beat City's sleeve flies fast after the flip: a dot every step there, or the path is a row of far stars)
+    if (g.tapped && (g.s % (o.world === 'beat' ? 1 : 4) === 0 || e)) ghost.push(g.x, g.y);
     if (e) return { ghost, ghostTap, ghostEnd: { x: g.x, y: g.y } };
   }
 };
@@ -1217,6 +1238,9 @@ type CardPlan = {
   offer: { y: number; rows: string[]; h: number } | null;
 };
 const CARD_TOP = 56;
+/** THE LIVING POSTCARD's block on the card without its turning row: the sentence, the big bar, what comes next with the flock, the player's own part */
+const CARD_BLOCK = 17 + 34 + 21 + 17;
+const CARD_BAR = 30;
 /** Beat City's ways of losing a sleeve, as beatLoss tells them: the card's title when it is the commonest, and how the card counts it */
 const BEAT_LOSSES: { said: string[]; title: string; long: string; short: string }[] = [
   { said: ['THE MIX CUT IT'], title: 'Cut from the Mix', long: 'CUT BY THE MIX', short: 'MIX CUT' },
@@ -1273,7 +1297,7 @@ const cardPlan = (): CardPlan => {
     let office: CardPlan['office'] = null;
     if (L) {
       office = { y: y + 6, yours: L.yours || L.count || L.title, line };
-      y += 6 + 17 + 22 + 17 + (line ? 16 : 0) + 2;
+      y += 6 + CARD_BLOCK + (line ? 16 : 0) + 2;
     }
     let warm: CardPlan['warm'] = null;
     if (warmRows.length) {
@@ -1631,16 +1655,23 @@ const press = (clientX: number, clientY: number) => {
     return;
   }
   if (phase === 'attract' && !mail?.tapped && officeNow()) {
-    if (sampleDay() && store.sampleLevel && inside(COVER_SAMPLE, x, y)) {
+    if (sampleDay() && store.sampleLevel && inside(coverSample(), x, y)) {
       // the scripted sample day: the next level, and the office as the store now tells it
       store.sampleLevel((store.sampleLevel() + 1) % (LEVEL_MOST + 1));
       SFX.pick();
+      const before = officeToday?.stage ?? 0;
       void store.today().then((td) => {
         officeToday = td.office ?? officeToday;
+        // a level gained is announced as on a real day (marked as the sample it is)
+        const after = officeToday?.stage ?? 0;
+        if (after > before) {
+          woke = wokeOf(world.id, after, before, 'SAMPLE DAY', time);
+          SFX.fanfare();
+        }
       });
       return;
     }
-    if (inside(COVER_PLATE, x, y)) {
+    if (inside(coverPlate(), x, y)) {
       // the Living Postcard's plate: the day's chronicle and board
       SFX.pick();
       openBoard();
@@ -3422,19 +3453,43 @@ const meterLabel = (rows: string[]): string => {
   if (rows[0]?.startsWith('THAT DAY')) return fits[0] ?? '';
   return fits[Math.floor(time / 2.6) % Math.max(1, fits.length)] ?? '';
 };
-/** THE LIVING POSTCARD on the cover: a plate under the slip with its name, the day's flock standing on the meter, and the meter itself */
-const COVER_PLATE: Box = { x: 0, y: 51, w: VW, h: 41 };
-/** the standalone build's scripted sample day only: the key that steps the day's level, 0 to 5 and round again */
-const COVER_SAMPLE: Box = { x: 254, y: 95, w: 100, h: 19 };
+/**
+ * THE LIVING POSTCARD on the cover: a postcard of its own (./rescue/postcard.ts, paintPlate) under the slip, saying in
+ * plain words what everyone does here today, the big bar with the count against the next level, what comes next, and
+ * the day's flock. WHERE it stands is the map's: it never covers a target, the courier or the first of a flight.
+ *   Steam City  at the FOOT (compact), over the cobbles: the upper belt's box rides right under the slip
+ *   Star Ring, the Lagoon  at the FOOT (compact): the letter's way is nearly the whole sky, and the only free room the levels
+ *               have to show themselves in is the top of the sky under the slip
+ *   Beat City   under the slip, compact: the skater swings up close under it
+ *   the others  under the slip, full (80 units: the tower's first opening is at y 168, the Ring's wheel at 234)
+ */
+const PLATE_FOOT: WorldId[] = ['steam', 'orbit', 'sea'];
+const plateLook = (id: WorldId): { box: Box; compact: boolean } =>
+  PLATE_FOOT.includes(id) ? { box: { x: 6, y: 540, w: VW - 12, h: PLATE_COMPACT }, compact: true } : id === 'beat' ? { box: { x: 6, y: 55, w: VW - 12, h: PLATE_COMPACT }, compact: true } : { box: { x: 6, y: 55, w: VW - 12, h: PLATE_FULL }, compact: false };
+const coverPlate = (): Box => plateLook(world.id).box;
+/** the standalone build's scripted sample day only: the key that steps the day's level, 0 to 5 and round again (on the slip, beside the sound key) */
+const COVER_SAMPLE: Box = { x: 302, y: 29, w: 46, h: 19 };
+const coverSample = (): Box => COVER_SAMPLE;
+/** what the plate says: the sentence, the count on the bar, what comes next; a warm-up says only that it is one */
+const plateNow = (off: OfficeNow, compact: boolean): { words: PlateWordsShown; bare?: string[] } => {
+  if (!off.own) {
+    const rows = tickerRows(off, VW - 24);
+    return { words: { sentence: fitRow(['WARM-UP ROUND: NOT COUNTED', 'WARM-UP: NOT COUNTED'], VW - 24), bar: '', next: '', top: false }, bare: [meterRows(off)[0] ?? '', rows[1] ?? ''] };
+  }
+  const w = plateWords(off.world, WORLDS[off.world].name, off.o);
+  const room = compact ? VW - 12 - 12 - BIRD_W * 3 - 8 - 8 : VW - 24;
+  const sentence = fitRow([w.sentence, goalOf(off.world).title], VW - 24);
+  if (off.past) {
+    const L = officeRows(off.world, off.o);
+    return { words: { sentence, bar: `THAT DAY: ${some(off.o.letters, 'LETTER')}`, next: fitRow([L.level, L.level.replace(/^LEVEL \d · /, '')], room), top: off.o.stage >= LEVEL_MOST } };
+  }
+  return { words: { sentence, bar: fitRow([w.bar, w.bar.replace(' LETTERS', '')], room), next: fitRow([w.next, w.next.replace(/^NEXT: /, '')], room), top: w.top } };
+};
 const drawPlate = (off: OfficeNow) => {
-  const b = COVER_PLATE;
-  R(c, b.x, b.y, b.w, b.h, 'rgba(20,16,28,0.9)');
-  R(c, b.x, b.y + b.h - 1.5, b.w, 1.5, PAL.goldDark);
-  text7(c, POSTCARD, 8, b.y + 4, GOLD, 2);
-  // the flock stands on the meter's top edge, at the right: one bird for each courier of the day
-  paintFlock(c, VW - 8, b.y + 20, VW - 24 - width7(POSTCARD, 2), off.o, time);
-  drawMeter(b.y + 21, meterLabel(meterRows(off)), off.o, !off.own);
-  if (sampleDay() && store.sampleLevel) button(COVER_SAMPLE, `SAMPLE ${store.sampleLevel()}`, false);
+  const look = plateLook(world.id);
+  const p = plateNow(off, look.compact);
+  paintPlate(c, look.box, p.words, off.o, time, { compact: look.compact, bare: p.bare });
+  if (sampleDay() && store.sampleLevel) button(coverSample(), `L${store.sampleLevel()}`, false, 2);
 };
 /** the row of the ticker that is up now */
 const tickerNow = (off: OfficeNow, w = VW - 16): string => {
@@ -3584,12 +3639,19 @@ const drawCard = () => {
     const EACH = 1.2; // seconds each crossed level is said for
     const telling = lit && since < crossed.length * EACH + 0.8;
     R(c, left, oy - 5, right - left, 1.5, RULE);
-    text7(c, POSTCARD, left, oy, PAL.blue, 2);
-    paintFlock(c, right, oy + 16, right - left - width7(POSTCARD, 2) - 8, o, time, true);
-    // THE LEVEL THE DAY STANDS AT IS WRITTEN ON THE BAR, and stays there: its number and its name (the top one too)
+    // the same words as the cover's plate: what everyone does here, the big bar with the count, what comes next, the flock
+    const pw = plateWords(officeAfter.world, WORLDS[officeAfter.world].name, o);
+    const wide0 = right - left;
+    text7(c, fitRow([pw.sentence, goalOf(officeAfter.world).title, POSTCARD], wide0), mid, oy, PAL.blue, 2, 'center');
+    paintBigBar(c, left, oy + 17, wide0, CARD_BAR, o, time, telling && Math.floor(since * 10) % 2 ? 1 : 0);
+    const barText = fitRow([pw.bar, pw.bar.replace(' LETTERS', '')], wide0 - 12);
+    const big = width7(barText, 3) <= wide0 - 16 ? 3 : 2;
+    text7Edged(c, barText, mid, oy + 17 + (CARD_BAR - 7 * big) / 2, '#ffffff', 'rgba(20,16,28,0.92)', big, 'center');
+    const nextRow = fitRow([pw.next, pw.next.replace(/^NEXT: /, '')], wide0 - BIRD_W * 2 - 8);
+    text7(c, nextRow, left, oy + 54, pw.top ? PAL.goldDark : PAL.red, 2);
+    paintFlock(c, right, oy + 70, wide0 - width7(nextRow, 2) - 8, o, time, true);
     const LL = officeRows(officeAfter.world, o);
-    paintMeter(c, left, oy + 17, right - left, o, fitRow([LL.level, LL.level.replace(/^LEVEL \d · /, '')], right - left - 8), telling && Math.floor(since * 10) % 2 ? 1 : 0);
-    text7(c, p.office.yours, mid, oy + 39, PAL.line, 2, 'center');
+    text7(c, p.office.yours, mid, oy + 73, PAL.line, 2, 'center');
     if (p.office.line) {
       const off: OfficeNow = { o, world: officeAfter.world, own: true, past: false };
       const wide = right - left;
@@ -3598,17 +3660,17 @@ const drawCard = () => {
         const k = crossed[Math.min(crossed.length - 1, Math.floor(since / EACH))] ?? 0;
         const row = chronicleRows(officeAfter.world, o).find((r) => r.level === k);
         const said = row ? fitRow([`${row.name} · WOKEN BY ${whoRow(row)}`, chronicleRow(row, wide), row.name], wide) : '';
-        text7(c, said, mid, oy + 56, Math.floor(since * 8) % 2 ? PAL.red : PAL.goldDark, 2, 'center');
+        text7(c, said, mid, oy + 90, Math.floor(since * 8) % 2 ? PAL.red : PAL.goldDark, 2, 'center');
         const u = (since % EACH) / EACH;
         if (u < 0.7) {
           c.globalAlpha = 1 - u / 0.7;
-          for (let q = 0; q < 12; q++) R(c, left + ((q + 0.5) * wide) / 12 - 2, oy + 20 - u * (24 + (q % 3) * 16), 4, 4, q % 2 ? GOLD : '#fff3c4');
+          for (let q = 0; q < 12; q++) R(c, left + ((q + 0.5) * wide) / 12 - 2, oy + 24 - u * (24 + (q % 3) * 16), 4, 4, q % 2 ? GOLD : '#fff3c4');
           c.globalAlpha = 1;
         }
       } else {
         // (only this row turns: what comes next, who is here, who crossed what)
-        const rows = [LL.next, ...tickerRows(off, wide, true)].filter((row, i, all) => row && width7(row, 2) <= wide && all.indexOf(row) === i);
-        text7(c, rows[Math.floor(time / 2.6) % Math.max(1, rows.length)] ?? '', mid, oy + 56, '#7d6e58', 2, 'center');
+        const rows = [LL.level, ...tickerRows(off, wide, true)].filter((row, i, all) => row && width7(row, 2) <= wide && all.indexOf(row) === i);
+        text7(c, rows[Math.floor(time / 2.6) % Math.max(1, rows.length)] ?? '', mid, oy + 90, '#7d6e58', 2, 'center');
       }
     }
   }
@@ -3861,7 +3923,24 @@ const stepTown = () => {
   // in play what the levels added stands still (a wheel, dancers): it moves on the cover and on the card only
   if ((town.still === true) !== (phase === 'play')) town = { level: town.level, lights: town.lights, still: phase === 'play' };
   if (phase === 'play') return;
-  const w = townWanted();
+  const wanted = townWanted();
+  const off = officeNow();
+  const ownToday = !!off && off.own && !off.past && off.world === world.id && playDay === today.day && !trial;
+  // WHILE YOU WERE AWAY: the cover of today's map shows a level higher than this player last saw of today: said once
+  if (phase === 'attract' && ownToday && !awayAsked && !inFeed()) {
+    awayAsked = true;
+    const seen = seenLevel(today.day);
+    if (seen >= 0 && wanted.level > seen && officeNow()) {
+      const row = off ? chronicleRows(off.world, off.o).find((r) => r.level === wanted.level && r.state === 'done') : undefined;
+      woke = wokeOf(world.id, wanted.level, seen, row ? fitRow([`WOKEN BY ${whoRow(row)}`, 'WOKEN BY ANOTHER COURIER'], VW - 16) : '', time + 0.7, 'WHILE YOU WERE AWAY');
+    }
+  }
+  // the place holds the level it had until the banner begins: what the level adds comes alight WITH the banner
+  const w = woke.from >= 0 && time < woke.t0 ? { level: Math.min(wanted.level, woke.from), lights: wanted.lights } : wanted;
+  if (ownToday && w.level !== seenWritten && phase !== 'done') {
+    seenWritten = w.level;
+    noteSeenLevel(today.day, w.level);
+  }
   const rising = phase === 'done' && w.lights > town.lights;
   const lights = rising ? (time - lightAt >= 0.16 ? town.lights + 1 : town.lights) : w.lights;
   if (lights !== town.lights) lightAt = time;
@@ -3949,10 +4028,10 @@ const draw = () => {
     if (sv.ghostTap) {
       ring(sv.ghostTap.x, sv.ghostTap.y, 8, '#14101c', 4);
       ring(sv.ghostTap.x, sv.ghostTap.y, 8, '#c3c7d0', 2);
-      text7Edged(c, 'THEIR TAP', Math.max(44, Math.min(VW - 44, sv.ghostTap.x)), Math.min(GROUND - 18, sv.ghostTap.y + 14), '#c3c7d0', DARK, 2, 'center');
+      text7Edged(c, 'THEIR TAP', Math.max(44, Math.min(VW - 44, sv.ghostTap.x)), Math.min(floorY() - 18, sv.ghostTap.y + 14), '#c3c7d0', DARK, 2, 'center');
     }
     const ex = Math.max(8, Math.min(VW - 8, sv.ghostEnd.x));
-    const ey = Math.max(62, Math.min(GROUND - 4, sv.ghostEnd.y));
+    const ey = Math.max(62, Math.min(floorY() - 4, sv.ghostEnd.y));
     disc(Math.round(ex), Math.round(ey), 6, '#14101c');
     disc(Math.round(ex), Math.round(ey), 4, '#c3c7d0');
   }
@@ -4073,15 +4152,11 @@ const draw = () => {
     c.globalAlpha = 1;
   }
 
-  // A LEVEL WOKEN BY THIS ROUND: its name under the slip, while the scene shows what it added and before the card covers it
-  const wt = time - woke.t0;
-  if (phase === 'done' && !save && woke.text && wt >= 0 && time < cardAt) {
-    c.globalAlpha = Math.min(1, wt / 0.15);
-    R(c, 0, 54, VW, 46, 'rgba(20,16,28,0.84)');
-    R(c, 0, 97, VW, 3, GOLD);
-    text7Edged(c, woke.text, VW / 2, 59, Math.floor(wt * 8) % 2 ? '#ffffff' : GOLD, DARK, width7(woke.text, 3) <= VW - 16 ? 3 : 2, 'center');
-    text7(c, woke.sub, VW / 2, 82, '#ffe9a8', 2, 'center');
-    c.globalAlpha = 1;
+  // THE WAKING, ANNOUNCED: the banner across the middle, and a sparkle on each new thing of the level (in the clear: on the cover, or between the last letter and the card)
+  const wu = time - woke.t0;
+  if (woke.head && !save && !woke.overCard && wu >= 0 && (phase === 'attract' || (phase === 'done' && time < cardAt))) {
+    paintWakeSparkles(c, (WAKES[world.id]?.zones ?? []).filter((z) => z.from > Math.max(0, woke.from) && z.from <= woke.level), wu);
+    paintWakeBanner(c, WAKE_Y, wu, woke.head, woke.name, woke.who);
   }
 
   // the slip: the place, ONE score, ten letters as ten pips, and the run going
@@ -4134,22 +4209,18 @@ const draw = () => {
     // THE FEED CARD: today's place is already moving above; here its day and name, the post office as it stands, and the one thing to do
     R(c, 0, GROUND + 2, VW, VH - GROUND - 2, 'rgba(20,16,28,0.9)');
     // (THE EVERGREEN POST says what it is: whatever day it is opened on, it plays that day's letter)
-    text7(c, today.evergreen && Math.floor(time / 2.6) % 2 === 0 ? "ALWAYS TODAY'S LETTER" : `DAY ${playDay + 1} · ${world.name}`, VW / 2, GROUND + 7, GOLD, 2, 'center');
+    if (!off) text7(c, today.evergreen && Math.floor(time / 2.6) % 2 === 0 ? "ALWAYS TODAY'S LETTER" : `DAY ${playDay + 1} · ${world.name}`, VW / 2, GROUND + 7, GOLD, 2, 'center');
     const beat = Math.floor(time * 3) % 2;
     if (off) {
-      const L = officeRows(off.world, off.o);
-      drawMeter(GROUND + 25, meterLabel(meterRows(off, true)), off.o, !off.own);
-      const week = off.o.real && today.week && today.week.letters > off.o.letters ? `THIS WEEK: ${some(today.week.letters, 'LETTER')}` : '';
-      // under the meter: its name, turning with the day before (no user name is ever printed on a feed card)
-      const unders = [POSTCARD, off.past ? '' : L.brief || week].filter((row) => row && width7(row, 2) <= VW - 16);
-      const under = unders[Math.floor(time / 2.6) % Math.max(1, unders.length)] ?? '';
-      if (under) text7(c, under, VW / 2, GROUND + 48, under === POSTCARD ? GOLD : '#e6dcc2', 2, 'center');
-      const b = { x: 20 - beat * 2, y: GROUND + 68 - beat, w: 320 + beat * 4, h: 46 + beat * 2 };
+      // THE LIVING POSTCARD on the feed card: the same plate as on the cover, full, and the one thing to do under it
+      const p = plateNow(off, false);
+      const words = today.evergreen && Math.floor(time / 2.6) % 2 === 0 ? { ...p.words, sentence: "ALWAYS TODAY'S LETTER" } : p.words;
+      paintPlate(c, { x: 6, y: GROUND + 4, w: VW - 12 }, words, off.o, time, { compact: false, bare: p.bare });
+      const b = { x: 20 - beat * 2, y: GROUND + 88 - beat, w: 320 + beat * 4, h: 30 + beat * 2 };
       R(c, b.x, b.y, b.w, b.h, PAL.red);
       R(c, b.x, b.y, b.w, 3, PAL.redLight);
       R(c, b.x, b.y + b.h - 3, b.w, 3, PAL.redDark);
-      text7(c, 'TAP TO PLAY', VW / 2, GROUND + 72, '#fff3c4', 3, 'center');
-      text7(c, 'TEN LETTERS · ONE TAP EACH', VW / 2, GROUND + 96, '#ffd9c8', 2, 'center');
+      text7(c, 'TAP TO PLAY', VW / 2, GROUND + 93, '#fff3c4', 3, 'center');
     } else {
       text7(c, 'TEN LETTERS · ONE TAP EACH', VW / 2, GROUND + 31, '#ffffff', 2, 'center');
       const b = { x: 50 - beat * 2, y: GROUND + 56 - beat, w: 260 + beat * 4, h: 46 + beat * 2 };
@@ -4162,9 +4233,14 @@ const draw = () => {
     // (Beat City: the two boards at the foot ARE the game, so the band covers only the drain under them, and the words stand at the head of the table)
     // (Steam City: the pit's box and the two lamps stand below the ground line, so the band covers only the keys (and
     // the post office's bar, when there is one), and each row of words has a plate of its own, no wider than the row)
-    const plated = world.id === 'steam' || world.id === 'beat';
-    const bandTop = world.id === 'beat' ? 600 : plated ? (off ? GROUND + 56 : 598) : GROUND + 2;
-    const wordsTop = world.id === 'beat' ? TABLE.y0 + 6 : plated ? GROUND + 1 : GROUND + 7;
+    // (with the Living Postcard's plate: on Beat City the words stand under it, on Steam City over it, above the
+    // cobbles and under the pit's grate; on both the third row, the lead, gives way: the letter's ring says it)
+    // (the Star Ring with the plate at its foot: the words stand over the plate as on Steam City)
+    const foot = !!off && PLATE_FOOT.includes(world.id);
+    const plated = world.id === 'steam' || world.id === 'beat' || foot;
+    const bandTop = world.id === 'beat' ? 600 : plated ? 598 : GROUND + 2;
+    const wordsTop = world.id === 'beat' ? (off ? plateLook('beat').box.y + PLATE_COMPACT + 3 : TABLE.y0 + 6) : foot ? 506 : plated ? GROUND + 1 : GROUND + 7;
+    const leadShown = !(plated && off);
     R(c, 0, bandTop, VW, VH - bandTop, 'rgba(20,16,28,0.86)');
     const slipNow = coverSlip();
     const stripNow = coverStrip();
@@ -4194,22 +4270,29 @@ const draw = () => {
       button(stripNow.no, 'NOT NOW', false);
     } else {
       const lead = canHelp ? (showLit >= 0 ? 'TAP NOW!' : 'WAIT FOR GOLD') : 'TOO LATE';
+      // (Beat City with the plate: the skater swings up close under the first row, so the second stands at the foot, where the ticker was)
+      const beatFoot = world.id === 'beat' && !!off;
+      const rows: { text: string; y: number; col: string }[] = [
+        { text: world.how, y: wordsTop, col: GOLD },
+        { text: world.force, y: beatFoot ? GROUND + 62 : wordsTop + 17, col: '#ffffff' },
+        ...(leadShown ? [{ text: lead, y: wordsTop + 34, col: showLit >= 0 && canHelp ? (Math.floor(time * 8) % 2 ? '#ffffff' : GOLD) : '#b8b0c0' }] : []),
+      ];
       if (plated) {
-        [world.how, world.force, lead].forEach((row, i) => {
-          const w = Math.min(VW - 44, width7(row, 2) + 14);
-          R(c, (VW - w) / 2, wordsTop - 3 + i * 17, w, 17, 'rgba(20,16,28,0.86)');
-        });
+        for (const row of rows) {
+          const w = Math.min(VW - 44, width7(row.text, 2) + 14);
+          R(c, (VW - w) / 2, row.y - 3, w, 17, 'rgba(20,16,28,0.86)');
+        }
       }
-      text7(c, world.how, VW / 2, wordsTop, GOLD, 2, 'center');
-      text7(c, world.force, VW / 2, wordsTop + 17, '#ffffff', 2, 'center');
-      text7(c, lead, VW / 2, wordsTop + 34, showLit >= 0 && canHelp ? (Math.floor(time * 8) % 2 ? '#ffffff' : GOLD) : '#b8b0c0', 2, 'center');
+      for (const row of rows) text7(c, row.text, VW / 2, row.y, row.col, 2, 'center');
       // (Beat City: the words stand on the wall at the head of the table; a sleeve flipped that high is painted over them, never under)
       if (m && world.id === 'beat' && m.y < wordsTop + 58) letterNow();
       // THE TICKER: who is here and what they did, one row at a time (the flock in words, the chronicle, yesterday)
-      if (off) text7(c, tickerNow(off), VW / 2, GROUND + 62, '#ffe9a8', 2, 'center');
+      if (off && !foot && !beatFoot) text7(c, tickerNow(off), VW / 2, GROUND + 62, '#ffe9a8', 2, 'center');
     }
     // THE LIVING POSTCARD, named, under the slip: the day's flock and the meter in five cells
-    if (off) drawPlate(off);
+    // where the plate stands at the foot (Steam City, the Star Ring, the Lagoon) it shares its place with the stranger's slip and the
+    // lost letter's offer: those have keys to press, so the plate waits until they are gone
+    if (off && !(PLATE_FOOT.includes(world.id) && (coverSlip() || coverStrip()))) drawPlate(off);
     // MAPS, large, one tap away; beside it the streak and what comes next, or (on an earlier day) the way to today's map
     button(COVER_MAPS, 'MAPS', false, 3);
     if (archived()) button(COVER_TODAY, `TODAY: ${short(WORLDS[today.world].name)}`, true);
@@ -4234,6 +4317,11 @@ const draw = () => {
   if (phase === 'done') {
     if (save) drawSaveCard(save);
     else drawCard();
+    // the store answered after the card was up: the banner plays over the card's picture
+    if (!save && woke.head && woke.overCard && time >= cardAt) {
+      const p = cardPlan();
+      paintWakeBanner(c, p.y + p.address + 52, time - woke.t0, woke.head, woke.name, woke.who);
+    }
   }
   drawAlbum();
 };
@@ -4293,10 +4381,15 @@ let frames = 0;
 const muteKey = document.getElementById('r-mute');
 let keyDim = false;
 let last = performance.now();
+/** how long the last frames took to draw, in ms (for the test hook: the levels must not slow a frame) */
+const drawMs: number[] = Array.from({ length: 120 }, () => 0);
+let drawn = 0;
 const frame = (now: number) => {
   advance(Math.max(0, Math.min(0.05, (now - last) / 1000)));
   last = now;
+  const t0 = performance.now();
   draw();
+  drawMs[drawn++ % drawMs.length] = performance.now() - t0;
   if (back && sides && frames++ % 6 === 0) back.drawImage(canvas, 0, 0, back.canvas.width, back.canvas.height);
   const dim = album.open || (phase === 'done' && time >= cardAt);
   if (dim !== keyDim) {
@@ -4340,6 +4433,7 @@ window.addEventListener('pigeon:play-here', () => openVisit(false));
 Object.assign(window, {
   __rescue: {
     state: () => ({
+      wake: woke.head ? { head: woke.head, name: woke.name, who: woke.who, u: +(time - woke.t0).toFixed(2), overCard: woke.overCard, level: woke.level } : null, town: town.level,
       world: world.id, phase, n: ix, slot: n, combo, points: score.points, flying: !!mail, tapped: !!mail?.tapped, s: mail ? mail.s : -1, t: mail ? +(mail.s * STEP).toFixed(3) : -1,
       open: open.map((o) => (o ? 1 : 0)).join(''), doors: doorShut.map((o) => (o ? 0 : 1)).join(''), marks: marks.join(','), score, judged, agree,
       lit: litNow, gold: goldNow, canHelp: !!mail && !mail.tapped && mail.s <= lastSave, lastSave, rate, card: phase === 'done' && time >= cardAt + 0.45, newBest, word: time - word.t0 < word.life ? word.text : '', banner: time - banner.t0 < 1.5 && time >= banner.t0 ? banner.text : '',
@@ -4372,7 +4466,12 @@ Object.assign(window, {
     album: () => openAlbum(world.id),
     comment: commentNow,
     boardRows: async () => (await store.board(playDay)).map((e) => ({ who: e.who, sample: e.sample, mine: e.mine, points: e.t.score.points, perfect: e.t.score.perfect, tapSum: e.t.tapSum, marks: e.t.marks.join(','), says: e.round.says, legal: e.t.legal })),
-    boxes: () => ({ acts: cardActs().map((_, i) => actBox(i)), coverAlbum: COVER_MAPS, coverMaps: COVER_MAPS, coverToday: COVER_TODAY, coverPlate: COVER_PLATE, coverSample: COVER_SAMPLE, mute: MUTE, albumClose: ALBUM_CLOSE, albumWear: ALBUM_WEAR, mounts: ROTATION.map((_, i) => mountBox(i)), plays: ROTATION.map((_, i) => mountPlay(i)), bonus: BONUS.map((_, i) => bonusBox(i)), bonusPlays: BONUS.map((id, i) => bonusPlay(i, lastDayOf(id, today.day) === today.day)), card: cardBox() }),
+    // (for the screenshots: plays the waking's banner now, over the card as when the server answers late)
+    drawMs: () => drawMs.slice(),
+    wakeNow: (level: number, overCard: boolean) => {
+      woke = { ...wokeOf(world.id, level, -1, 'WOKEN BY YOU', time), overCard };
+    },
+    boxes: () => ({ acts: cardActs().map((_, i) => actBox(i)), coverAlbum: COVER_MAPS, coverMaps: COVER_MAPS, coverToday: COVER_TODAY, coverPlate: coverPlate(), coverSample: coverSample(), mute: MUTE, albumClose: ALBUM_CLOSE, albumWear: ALBUM_WEAR, mounts: ROTATION.map((_, i) => mountBox(i)), plays: ROTATION.map((_, i) => mountPlay(i)), bonus: BONUS.map((_, i) => bonusBox(i)), bonusPlays: BONUS.map((id, i) => bonusPlay(i, lastDayOf(id, today.day) === today.day)), card: cardBox() }),
     /** for the checks: what the page is saying right now (the canvas cannot be read as text) */
     says: () => {
       const off = officeNow();
