@@ -1,6 +1,6 @@
 # Devvit developer feedback (draft for the hackathon's feedback form)
 
-Draft for the owner to check and paste. Everything below was met while building Pigeon Post on Devvit Web 0.15.4 (`@devvit/web`, `@devvit/cli` 0.15.4) between 3 and 4 December 2026. Where something was not confirmed on Reddit itself, it says so.
+Draft for the owner to check and paste. Everything below was met while building Pigeon Post on Devvit Web 0.15.4 (`@devvit/web`, `@devvit/cli` 0.15.4) between 3 and 6 December 2026. Where something was not confirmed on Reddit itself, it says so.
 
 ## 1. `requestExpandedMode` did nothing on desktop web, with no error (bug report)
 
@@ -38,6 +38,13 @@ Draft for the owner to check and paste. Everything below was met while building 
 - `devvit logs <subreddit> --since 2h` printed only the header for an app whose routes make no `console.log` call. A line saying "no log lines in this period" would save a doubt about whether streaming works.
 - The CLI printed "update available from 0.15.4 to 0.15.6" on each command; a pointer to the changelog in that line would help decide whether to update mid-contest.
 - Local preview: outside Reddit `getWebViewMode()` throws or reports inline depending on how the page is opened. A documented `?devvit-mock=inline|expanded` switch for local testing would have saved us a hand-made `?feed=1` flag.
+
+## 7. `devvit publish` crashes when its prompt has no terminal (bug report)
+
+- **What we did:** ran `devvit publish` (CLI 0.15.4, Node 24) from a script, with standard input not attached to a terminal.
+- **What happened:** the source-upload question ("Stop for now / Continue ... ask me every time / Continue ... don't ask me again") was printed, and the CLI then crashed with `Error [ERR_USE_AFTER_CLOSE]: readline was closed` from inquirer. The version number had already been bumped.
+- **What we expected:** a clear message that the question needs a terminal, and a flag to answer it (for example `--source-upload=yes`), so publishing can run in CI.
+- **Why it matters:** the step that submits an app for review is the one most worth automating, and it is the one that cannot be.
 
 ## What worked well
 
