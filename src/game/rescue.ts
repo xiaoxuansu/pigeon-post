@@ -120,8 +120,8 @@ export const WORLDS: Record<WorldId, World> = {
 };
 /** the ladder of places, easiest first. Until day TURN the calendar went round these four (see worldOfDay in ./rescueRecord); the check still holds them to a ladder. */
 export const ORDER: WorldId[] = ['earth', 'sea', 'moon', 'orbit'];
-/** THE ROTATION from day TURN on: six places in the order of their ages, one a day and round again. The Lagoon has left it and is a bonus map. */
-export const ROTATION: WorldId[] = ['atlantis', 'earth', 'steam', 'beat', 'moon', 'orbit'];
+/** THE ROTATION from day TURN on: six places, the gentlest first and the Star Ring last (the owner's order), one a day and round again. The Lagoon has left it and is a bonus map. */
+export const ROTATION: WorldId[] = ['earth', 'atlantis', 'steam', 'beat', 'moon', 'orbit'];
 /** the first day (from 0) of the six-map rotation: 8 Dec 2026 UTC, which is Chang'an. Days before it keep the map they had. */
 export const TURN = 7;
 /** every map that can be played, easiest first. One that is here and not in ROTATION has no day of its own: it is practice only. */

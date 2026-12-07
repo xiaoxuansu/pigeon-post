@@ -505,7 +505,7 @@ console.log("5. TODAY: the day's ten letters from the seed; the record; the boar
   if (dayOf(START) !== 0 || dayOf(START + DAY_MS - 1) !== 0 || dayOf(START + DAY_MS) !== 1 || dayOf(START - 5) !== 0) fail('calendar: dayOf is off');
   for (let d = 0; d < TURN; d++) if (worldOfDay(d) !== ORDER[d % ORDER.length]) fail(`calendar: day ${d} is not on the old ladder`);
   if (worldOfDay(TURN) !== 'earth') fail('calendar: the six-map rotation does not start on Chang\'an');
-  for (let d = TURN; d < TURN + 3 * ROTATION.length; d++) if (worldOfDay(d) !== ROTATION[(d - TURN + 1) % ROTATION.length]) fail(`calendar: day ${d} is not on the rotation`);
+  for (let d = TURN; d < TURN + 3 * ROTATION.length; d++) if (worldOfDay(d) !== ROTATION[(d - TURN) % ROTATION.length]) fail(`calendar: day ${d} is not on the rotation`);
   for (const id of ROTATION) { const d = lastDayOf(id, TURN + ROTATION.length); if (d < TURN || worldOfDay(d) !== id) fail(`calendar: latest day of ${id} in the rotation`); }
   if (ROTATION.includes('sea')) fail('calendar: the Lagoon is a bonus map, not a day');
   for (const id of ORDER) { const d = lastDayOf(id, 9); if (d < 0 || d > 9 || worldOfDay(d) !== id) fail(`calendar: latest day of ${id}`); }

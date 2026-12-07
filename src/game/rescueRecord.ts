@@ -17,7 +17,7 @@ export const START = Date.UTC(2026, 11, 1);
 export const DAY_MS = 86400000;
 export const dayOf = (now: number): number => Math.max(0, Math.floor((now - START) / DAY_MS));
 export const worldOfDay = (day: number): WorldId =>
-  (day < TURN ? ORDER[((day % ORDER.length) + ORDER.length) % ORDER.length] : ROTATION[(day - TURN + 1) % ROTATION.length]) ?? 'earth';
+  (day < TURN ? ORDER[((day % ORDER.length) + ORDER.length) % ORDER.length] : ROTATION[(day - TURN) % ROTATION.length]) ?? 'earth';
 /** how far back or ahead a map's day is looked for: two rounds of the rotation */
 const REACH = ROTATION.length * 2;
 /** the seed of a day's ten letters: the day itself, kept above zero (zero is the level as written) */
