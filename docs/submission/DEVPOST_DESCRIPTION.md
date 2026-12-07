@@ -24,7 +24,7 @@ The post office travels: through ages, across the world and off it. Every place 
 - **Atlantis. Physics: water.** Everything sinks slowly, the targets swim, and a rip current carries anything that falls through it. The pigeon rides a diving bell and a jellyfish holds the bottle; the tap lets go, so you drop ahead of a scallop and allow for the rip.
 - **Steam City, 1850. Physics: a machine that never stops.** Plain gravity, but every mailbox rides a belt, a gear arm or a piston, with its lid shut. The tap snaps all the lids open for a blink; the letter is caught only if it meets a mouth in that blink.
 - **Beat City, 1989. Physics: the beat.** A street built as a pinball table. The record sleeve bounces off the speakers on every half beat and rolls down a skateboard flipper. The tap flips the boards, and the pad the sleeve is on chooses the instrument.
-- **The Moon, 2069. Physics: one sixth of the gravity and no air.** Nothing slows a letter down and nothing blows it back. The tap fires one jet.
+- **The Moon, 2069. Physics: low gravity and no air.** A letter falls at a quarter of the speed it does in Chang'an; nothing slows it down and nothing blows it back. The tap fires one jet.
 - **The Star Ring, 2150. Physics: no gravity at all.** A letter keeps the speed and direction it was thrown with. The tap switches on a magnet, and a turning wheel swings the letter in.
 
 The limits always come from the place itself: what the air, the water, the machine or the lack of gravity allows there. You cannot do on the Moon what you did in Chang'an, and that is the point.
