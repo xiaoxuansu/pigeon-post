@@ -13,6 +13,8 @@ import { B, arch, coral, disc, outlined, poly, ring, stroke } from './atlantisKi
 import { BELL, FOOT, OPEN, paintBellAt, paintTower, paintTowerBase, paintTowerGrowth } from './atlantisTower';
 import { VH, VW, holeTop } from './types';
 import type { Scene } from './types';
+import { wakerOf } from './wake';
+import { wake } from './atlantisWake';
 
 const half = (v: number) => Math.round(v * 2) / 2;
 const INK = '#16303e';
@@ -492,14 +494,17 @@ const postmark = (c: Ctx, cx: number, cy: number, s: number) => {
   }
 };
 
+/** THE LIVING POSTCARD: what the day's shared letters add (./atlantisWake.ts); at level 0 the sea as it is */
+const waker = wakerOf(wake);
 export const scene: Scene = {
   id: 'atlantis',
-  back: (c, t) => {
-    c.drawImage(backLayer(), 0, 0);
+  back: (c, t, community) => {
+    waker.back(c, backLayer(), community, t);
     paintShafts(c, t);
     paintBell(c, t);
     paintKelp(c, KELP, t, true);
     paintDrift(c, t);
+    waker.live(c, community, t);
     paintLanternLight(c, t);
     // (the lantern jellyfish that kept the courier company is the carrier now: the page paints it with the bottle, see atlantisSea.ts)
   },

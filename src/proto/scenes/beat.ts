@@ -9,6 +9,8 @@ import type { Ctx } from '../art/base';
 import { BOARDS, BUMPERS, INSTRUMENTS, PADS } from '../../game/rescue';
 import type { Scene } from './types';
 import { VH, VW } from './types';
+import { wakerOf } from './wake';
+import { wake } from './beatWake';
 import { H, bake, blob, disc, poly, put, seg } from './moonKit';
 import type { Sprite } from './moonKit';
 import { BEAT_BAR, LAMPS, RIDE, SIGN, paintYard, rideAt } from './beatBack';
@@ -687,9 +689,15 @@ export const paintStill = (c: Ctx, t: number) => {
   const f = rideAt(1);
   paintRider(c, f.x, f.y, 'idle', { tilt: f.tilt, beat: 0.3, big: 1.5, t });
 };
+const waker = wakerOf(wake);
 export const scene: Scene = {
   id: 'beat',
-  back: (c) => put(c, (yard ??= bake(VW, VH, paintYard)), 0, 0),
+  // THE LIVING POSTCARD: what the day's shared letters add (./beatWake.ts); at level 0 the yard as it is
+  back: (c, t, community) => {
+    yard ??= bake(VW, VH, paintYard);
+    waker.back(c, yard.cv, community, t);
+    waker.live(c, community, t);
+  },
   // (the five instruments answer to the mixer: the page hands them to paintTable with the rules' own numbers)
   hole: () => undefined,
   // (nothing stands in front of the flight here: the sleeve is over everything on the table)

@@ -172,17 +172,17 @@ const GENERIC_GOAL: Goal = { title: 'FILL THE POST OFFICE', levels: ['FIRST LIGH
  * By world id: ONE TABLE of what each place wakes to. Chang'an is the night of the Shangyuan lantern festival, in
  * Tang terms only (the curfew lifted and the ward gates open, the stomping song, lamp trees, the lamp wheel: no
  * dragon dance, no sky lanterns, no fireworks). The titles are the owner's (docs/design/PIGEON_POST_COMMUNITY.md),
- * the level names the judges' (docs/reviews/play/living-postcard-panel.json) and, for maps that are not painted for
- * it yet, the owner's own list of what wakes there.
+ * the level names the judges' (docs/reviews/play/living-postcard-panel.json) and, where a map's scene paints its levels
+ * (src/proto/scenes/*Wake.ts), what that painting shows at each one (Atlantis and Beat City: 2026-12-06).
  */
 export const GOALS: Partial<Record<string, Goal>> = {
   earth: { title: "LIGHT UP CHANG'AN", levels: ['FIRST LIGHT', 'THE GATES OPEN', 'THE STOMPING SONG', 'THE LAMP TREES', 'THE LAMP WHEEL'] },
   sea: { title: 'LIGHT THE LAGOON', levels: ['A LAMP ON THE COLUMN', 'THE WINDOWS LIGHT', 'THE LAMPS HANG', 'THE SHELL BUNTING', 'THE FESTIVAL BARGE'] },
   moon: { title: 'OPEN THE EARTH-MOON LINK', levels: ['EARTH ANSWERS', 'THE ARRAY UNFOLDS', 'THE BEACONS WAKE', 'THE DISH TURNS', 'FULL CONTACT'] },
   orbit: { title: 'OPEN THE STAR FESTIVAL', levels: ['A BEACON LIGHTS', 'THE CITY LIGHTS', 'THE FAR STATION', 'THE LANTERN SHIPS', 'THE AURORA'] },
-  atlantis: { title: 'WAKE THE SLEEPING CITY', levels: ['THE CORAL GROWS', 'THE SHOALS GATHER', 'THE STATUES WAKE', 'THE STREETS GLOW', 'THE TEMPLE RETURNS'] },
+  atlantis: { title: 'WAKE THE SLEEPING CITY', levels: ['THE GLOW-WORMS WAKE', 'THE WINDOWS GLOW', 'THE LANTERN FISH', 'THE ALTAR FIRES', 'THE GREAT BELL'] },
   steam: { title: 'START THE GREAT CLOCK', levels: ['THE BOILER LIGHTS', 'THE GEARS TURN', 'THE PIPES RUN', 'THE WORKS ASSEMBLE', 'THE GREAT CLOCK STRIKES'] },
-  beat: { title: 'FINISH THE SONG TOGETHER', levels: ['THE DRUMS', 'THE BASS', 'THE KEYS', 'THE MELODY', 'THE FINAL CHORUS'] },
+  beat: { title: 'FINISH THE SONG TOGETHER', levels: ['THE WINDOWS WAKE', 'THE SIGNS LIGHT UP', 'THE BULBS GO UP', 'THE SPEAKERS GLOW', 'THE FINAL CHORUS'] },
   wormhole: { title: "OPEN THE GATE TO NEXT WEEK", levels: ['THE FIRST ARC', 'THE SECOND ARC', 'THE THIRD ARC', 'THE FOURTH ARC', 'THE GATE OPENS'] },
 };
 export const goalOf = (world: string): Goal => GOALS[world] ?? GENERIC_GOAL;
@@ -416,7 +416,10 @@ export const weekOf = (day: number): number => Math.floor((Math.floor(START / DA
  * of it (no strip, no slip, no postmark, no title). The code stays where it is.
  */
 export const LOST_OFFICE = true;
-/** the maps whose lost letters go to the office: the four of the calendar. A trial map never does. */
+/**
+ * the maps whose lost letters go to the office: the four the Lost Letter Office was built on (the old calendar).
+ * Not yet the other maps of the six-map rotation, nor the bonus map: their lost letters are not filed.
+ */
 export const LOST_MAPS: WorldId[] = ['earth', 'sea', 'moon', 'orbit'];
 /** a player's first round of a day files at most this many of its lost letters (the latest ones) */
 export const LOST_MOST = 3;

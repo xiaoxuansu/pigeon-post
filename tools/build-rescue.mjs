@@ -2,8 +2,9 @@
 // Bundles the rescue game (the pigeon throws, one tap rescues) (src/proto/rescue.ts) into one HTML page.
 // The picture fits the window (no scroll) and a touch anywhere on the page counts.
 //   node tools/build-rescue.mjs <out.html> [--maps]
-// --maps adds a row of map buttons above the game, for testing: the four maps of the calendar in their order (0 to 3), then the
-// trial maps that have no day of their own yet (4: Atlantis, 5: Steam City, 6: Beat City). The page reads the number (ALL_MAPS in src/proto/rescue.ts). Without it the page is the one a
+// --maps adds a row of map buttons above the game, for testing: the six maps of the calendar in their order (ROTATION: 0 Atlantis,
+// 1 Chang'an, 2 Steam City, 3 Beat City, 4 the Moon, 5 the Star Ring), then the bonus map (6: the Lagoon, practice only). The page
+// reads the number (ALL_MAPS in src/proto/rescue.ts). Without it the page is the one a
 // player gets: nothing but the game. The Reddit post's page is made from this same template, never with
 // --maps, by tools/sync-devvit-client.mjs.
 import { execFileSync } from 'node:child_process';
@@ -22,7 +23,7 @@ if (!out) {
 const js = execFileSync(join(ROOT, 'node_modules/.bin/esbuild'), ['src/proto/rescue.ts', '--bundle', '--format=iife', '--minify', '--target=es2020'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
 // the row of map buttons is a testing aid: only with --maps, and never in the Reddit post
 const mapRow = maps ? `
-  <div class="maps" id="r-maps" aria-label="Maps (for testing)"><button type="button" data-map="0">1 Chang'an</button><button type="button" data-map="1">2 Lagoon</button><button type="button" data-map="2">3 Moon</button><button type="button" data-map="3">4 Ring</button><button type="button" data-map="4">Atlantis</button><button type="button" data-map="5">Steam</button><button type="button" data-map="6">Beat</button></div>` : '';
+  <div class="maps" id="r-maps" aria-label="Maps (for testing)"><button type="button" data-map="0">Atlantis</button><button type="button" data-map="1">Chang'an</button><button type="button" data-map="2">Steam</button><button type="button" data-map="3">Beat</button><button type="button" data-map="4">Moon</button><button type="button" data-map="5">Ring</button><button type="button" data-map="6">Lagoon</button></div>` : '';
 // this page stands by itself (a test build); the Reddit post's page has this mark taken off
 const standalone = ' data-standalone';
 const html = `<title>Pigeon Post Rescue</title>

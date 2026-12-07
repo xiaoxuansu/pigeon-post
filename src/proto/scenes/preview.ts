@@ -1,5 +1,5 @@
 // Specimen page for the scenes: one place, frozen at a chosen moment, for screenshots against the locked references.
-//   ?place=changan|lagoon|moon|atlantis|starring|steam (starring also takes &angle=radians)  &doors=11010 (1 = open)  &pose=idle|windup|release|cheer|dismay  &t=seconds  &live=1
+//   ?place=changan|lagoon|moon|atlantis|starring|steam|beat (starring also takes &angle=radians)  &doors=11010 (1 = open)  &pose=idle|windup|release|cheer|dismay  &t=seconds  &live=1
 //   THE LIVING POSTCARD: &level=0..5  &lights=0..10  &still=1 (as in play)  &corridor=1 (the letter's corridor in red)  &zones=1 (what the levels add, outlined)
 //   &bare=1 paints the back alone (no courier, no letter, no doors): what the levels are compared on.
 // window.__scene.paint(level, lights, still, t) repaints it; window.__scene.zones / .corridor are that place's lists.
@@ -11,14 +11,15 @@ import { scene as moon } from './moon';
 import { scene as atlantis } from './atlantis';
 import { scene as starring } from './starring';
 import { scene as steam } from './steam';
+import { scene as beat } from './beat';
 import { CORRIDOR, CORRIDOR_CELL } from './corridor';
 import { WAKES } from './wakes';
 import { RACK, RING, START, VH, VW } from './types';
 import type { Community, Pose, Scene } from './types';
 
 const q = new URLSearchParams(location.search);
-const scenes: Record<string, Scene> = { changan, lagoon, moon, atlantis, steam };
-const WORLD: Record<string, string> = { changan: 'earth', lagoon: 'sea', moon: 'moon', starring: 'orbit', steam: 'steam', atlantis: 'atlantis' };
+const scenes: Record<string, Scene> = { changan, lagoon, moon, atlantis, steam, beat };
+const WORLD: Record<string, string> = { changan: 'earth', lagoon: 'sea', moon: 'moon', starring: 'orbit', steam: 'steam', atlantis: 'atlantis', beat: 'beat' };
 const place = q.get('place') ?? 'changan';
 const world = WORLD[place] ?? 'earth';
 const s = scenes[place] ?? changan;

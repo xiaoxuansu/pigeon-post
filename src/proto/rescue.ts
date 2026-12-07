@@ -39,9 +39,9 @@ const SCENES: Partial<Record<WorldId, Scene>> = { earth: changanScene, sea: lago
 const art = (): Scene | undefined => SCENES[world.id];
 /** the map in play has FREE TARGETS (five mouths anywhere on the stage, each a function of the letter and its step), or undefined */
 const field = (): Field | undefined => FIELDS[world.id];
-/** every map that can be played: the ones of the calendar first, then the ones that have no day of their own yet (trial maps) */
-const TRIALS: WorldId[] = BUILT.filter((id) => !ROTATION.includes(id));
-const ALL_MAPS: WorldId[] = [...ROTATION, ...TRIALS];
+/** every map that can be played: the six of the calendar first, then the BONUS maps (no day of their own: practice only; the Lagoon) */
+const BONUS: WorldId[] = BUILT.filter((id) => !ROTATION.includes(id));
+const ALL_MAPS: WorldId[] = [...ROTATION, ...BONUS];
 /** how much larger than painted the courier is shown */
 const BIG = 1.5;
 
@@ -210,8 +210,15 @@ let profile: Profile = { streak: 0, longest: 0, days: {}, maps: {} };
 /** the day whose ten letters are in play: today's, or an earlier day's from the album */
 let playDay = 0;
 let seed = 0;
-/** A TRIAL MAP in play: one that has no day of its own yet. It is flown with the letters of today's seed, and nothing of it is kept (no board, no album, no post office). */
+/**
+ * PRACTICE ON ANOTHER MAP: a map played on today's letters in place of today's own. It is the bonus map (the Lagoon,
+ * which has no day of its own), or a map of the calendar whose day has not come yet. It is flown with the letters of
+ * today's seed, and nothing of it is kept (no board, no album, no post office).
+ */
 let trial: WorldId | null = null;
+/** the words for practice on another map: on the cover's corner, on the card, at the card's foot */
+const practiceWords = (id: WorldId): { cover: string; card: string; foot: string } =>
+  BONUS.includes(id) ? { cover: 'BONUS MAP', card: 'BONUS MAP: NOT KEPT.', foot: 'BONUS MAP · PRACTICE' } : { cover: 'PRACTICE', card: 'PRACTICE: NOT KEPT.', foot: 'PRACTICE BEFORE ITS DAY' };
 /** THE GLOBAL POST OFFICE of today (and, in an older post, of that post's own day), as the store last told it */
 let officeToday: Office | null = null;
 let officePost: Office | null = null;
@@ -433,7 +440,7 @@ const officeRows = (id: WorldId, o: Office, gained = 0, crossed: number[] = []):
  * (`past`: only its count is said, and nothing at all if nobody delivered that day). None for other archive days.
  */
 const officeNow = (): OfficeNow | null => {
-  if (trial) return null; // a trial map belongs to no day's post office
+  if (trial) return null; // practice on another map belongs to no day's post office
   if (playDay === today.day || warming()) return officeToday ? { o: officeToday, world: today.world, own: playDay === today.day, past: false } : null;
   if (today.postDay !== undefined && playDay === today.postDay && officePost && officePost.couriers > 0) return { o: officePost, world: world.id, own: true, past: true };
   return null;
@@ -504,7 +511,7 @@ const tickerRows = (off: OfficeNow, w = VW - 16, card = false): string[] => {
 };
 /**
  * What the scene is handed for the map in play: the community level of the day being played and the player's own
- * letters in it. Nothing (today's painting as it is) on a trial map, a warm-up, or an archive day with no office.
+ * letters in it. Nothing (today's painting as it is) in practice on another map, a warm-up, or an archive day with no office.
  * Once the last letter of a round of today has landed, the player's own lights are at least what that round delivered
  * (the store's answer follows a moment later and can only agree or add).
  */
@@ -515,12 +522,12 @@ const townWanted = (): Community => {
   return { level: Math.max(0, Math.min(LEVEL_MOST, off.o.stage)), lights: Math.max(0, Math.min(OFFICE_MOST, mine)) };
 };
 
-/** `map`: a trial map to play in place of the day's own (one with no day of its own yet); a map of the calendar is reached by its day */
+/** `map`: a map to practise on today's letters in place of the day's own (the bonus map, or a map whose day has not come); a map is otherwise reached by its day */
 const begin = (day: number, menu: boolean, map: WorldId | null = null) => {
   if (day !== firstDay) firstDay = -1;
   playDay = day;
   seed = seedOf(day);
-  trial = map && !ROTATION.includes(map) ? map : null;
+  trial = map && map !== worldOfDay(day) ? map : null;
   world = WORLDS[trial ?? worldOfDay(day)];
   phase = menu ? 'attract' : 'play';
   open = Array.from({ length: HOLES }, () => true);
@@ -941,7 +948,7 @@ const resolve = (e: End) => {
     stampDue = !trial && stampEarned(score); // the cancellation is struck as the card settles (see step: the card may be held back a moment)
     savedWhy = '';
     officeAfter = null;
-    // a trial map: the round is refereed and shown, and nothing of it is kept anywhere
+    // practice on another map: the round is refereed and shown, and nothing of it is kept anywhere
     if (!trial) void store.saveRound(round).then((sv) => {
       profile = sv.profile;
       savedWhy = sv.ok ? '' : sv.why;
@@ -1254,7 +1261,7 @@ const cardPlan = (): CardPlan => {
   const warmRows = !L && warming() && officeToday ? wrap7(`WARM-UP: NOT COUNTED · PLAY TODAY: ${short(WORLDS[today.world].name)} TO ADD YOUR LETTERS`, wide).slice(0, 3) : [];
   const earned = !trial && stampEarned(s);
   // the stamp's story is told once, when the stamp is new; after that one line says it is in the album
-  const told = trial ? ['TRIAL MAP: NOT KEPT YET'] : earned && !hadStamp ? wrap7(STAMPS[world.id].story, wide).slice(0, 3) : [earned || hadStamp ? 'IN YOUR ALBUM' : '4 LETTERS IN EARNS IT'];
+  const told = trial ? [practiceWords(trial).card] : earned && !hadStamp ? wrap7(STAMPS[world.id].story, wide).slice(0, 3) : [earned || hadStamp ? 'IN YOUR ALBUM' : '4 LETTERS IN EARNS IT'];
   /** the rows in order, each standing under the one before; `full` keeps the whole story, else it is one line pointing to MAPS (a sentence is never cut) */
   const lay = (full: boolean, joked = true, goaled = true, line = true): CardPlan => {
     const story = full ? told : ['ITS STORY IS IN MAPS'];
@@ -1326,25 +1333,35 @@ const offerKeys = (y0?: number): { yes: Box; no: Box } | null => {
 /** on the cover: MAPS, one tap away, large in the corner; and in an earlier day, the way to today's map beside it (the rest of the cover is for the rescue) */
 const COVER_MAPS: Box = { x: 8, y: 604, w: 112, h: 32 };
 const COVER_TODAY: Box = { x: 128, y: 604, w: 224, h: 32 };
-/** the maps and their stamps: an aged sheet over the picture, four mounts each with its own PLAY, and the story of the one that is picked */
+/**
+ * THE MAPS ALBUM: an aged sheet over the picture. The six maps of the calendar stand in a 3 x 2 grid of mounts in the
+ * order of their days (ROTATION), each with its name, its stamp (or the empty mount), its postmarks down the side, when
+ * its day is, and its own PLAY. Under them the bonus map (the Lagoon) is one strip with its PLAY; under that, the story
+ * of the map that is picked.
+ */
 const SHEET = { x: 10, y: 58, w: VW - 20, h: 574 };
 const ALBUM_CLOSE: Box = { x: SHEET.x + SHEET.w - 82, y: SHEET.y + 8, w: 72, h: 30 };
-/** a trial map (one with no day of its own yet) has a strip of its own above the four mounts, with its PLAY; the mounts then stand lower */
-/** (two or more trial maps stand side by side as small mounts: the place, then TRIAL and its PLAY) */
-/** (three stand three abreast in the same row, narrower, so the four mounts and the story under them keep their place) */
-const TRIAL_COLS = TRIALS.length > 2 ? 3 : 2;
-const TRIAL_W = TRIAL_COLS === 3 ? 104 : 158;
-const TRIAL_ROWS = Math.ceil(TRIALS.length / TRIAL_COLS);
-const TRIAL_H = TRIALS.length > 1 ? 46 : 32;
-const trialBox = (i: number): Box => (TRIALS.length > 1 ? { x: SHEET.x + 8 + (i % TRIAL_COLS) * (TRIAL_W + 4), y: SHEET.y + 78 + Math.floor(i / TRIAL_COLS) * (TRIAL_H + 4), w: TRIAL_W, h: TRIAL_H } : { x: SHEET.x + 8, y: SHEET.y + 78, w: SHEET.w - 16, h: TRIAL_H });
-const trialPlay = (i: number): Box => {
-  const b = trialBox(i);
-  const w = TRIAL_COLS === 3 ? 62 : 80;
-  return TRIALS.length > 1 ? { x: b.x + b.w - 5 - w, y: b.y + 20, w, h: 23 } : { x: b.x + b.w - 86, y: b.y + 2, w: 84, h: 28 };
+const MOUNT_COLS = 3;
+const MOUNT_W = 106;
+const MOUNT_H = 164;
+const MOUNT_GAP = 3;
+const GRID_TOP = SHEET.y + 78;
+const mountBox = (i: number): Box => ({ x: SHEET.x + 8 + (i % MOUNT_COLS) * (MOUNT_W + MOUNT_GAP), y: GRID_TOP + Math.floor(i / MOUNT_COLS) * (MOUNT_H + 4), w: MOUNT_W, h: MOUNT_H });
+/** the mount's PLAY: its whole width at the foot, 30 units high */
+const mountPlay = (i: number): Box => ({ x: mountBox(i).x + 5, y: mountBox(i).y + MOUNT_H - 35, w: MOUNT_W - 10, h: 30 });
+/** how small the stamp stands in a mount, and where (the postmarks stand in a column to its right) */
+const MOUNT_STAMP = 0.72;
+const GRID_BOTTOM = GRID_TOP + Math.ceil(ROTATION.length / MOUNT_COLS) * (MOUNT_H + 4);
+/** the bonus map (no day of its own: practice only) has a strip under the grid: its small stamp, its name, BONUS MAP and its PLAY */
+const BONUS_H = 40;
+const bonusBox = (i: number): Box => ({ x: SHEET.x + 8, y: GRID_BOTTOM + 2 + i * (BONUS_H + 4), w: SHEET.w - 16, h: BONUS_H });
+const bonusPlay = (i: number, now: boolean): Box => {
+  const b = bonusBox(i);
+  const w = now ? 124 : 90;
+  return { x: b.x + b.w - 6 - w, y: b.y + 5, w, h: 30 };
 };
-const GRID_TOP = SHEET.y + 80 + TRIAL_ROWS * (TRIAL_H + 4);
-const mountBox = (i: number): Box => ({ x: SHEET.x + 8 + (i % 2) * 162, y: GRID_TOP + Math.floor(i / 2) * 192, w: 158, h: 188 });
-const mountPlay = (i: number): Box => ({ x: mountBox(i).x + 8, y: mountBox(i).y + 154, w: 142, h: 28 });
+/** where the story of the picked map begins: under the bonus strips */
+const STORY_TOP = GRID_BOTTOM + 2 + BONUS.length * (BONUS_H + 4) + 4;
 /** in the album, on Reddit: the one opt-in key that asks for a user flair from the best stamp */
 const ALBUM_WEAR: Box = { x: SHEET.x + 12, y: SHEET.y + SHEET.h - 36, w: SHEET.w - 24, h: 28 };
 
@@ -1487,7 +1504,7 @@ const pressWear = () => {
     wear = text ? { state: 'worn', text: text.toUpperCase() } : { state: 'off', text: '' };
   });
 };
-/** a touch on the album: close it, PLAY a map that has come (one touch), wear the flair, or pick a mount to read its story */
+/** a touch on the album: close it, PLAY any map (one touch), wear the flair, or pick a mount or the bonus strip to read its story */
 const pressAlbum = (x: number, y: number) => {
   if (time < album.at + 0.2) return;
   if (inside(ALBUM_CLOSE, x, y) || !inside(SHEET, x, y)) {
@@ -1498,31 +1515,33 @@ const pressAlbum = (x: number, y: number) => {
     pressWear();
     return;
   }
-  for (let i = 0; i < TRIALS.length; i++) {
-    const tr = TRIALS[i];
-    if (!tr || !inside(trialBox(i), x, y)) continue;
-    if (inside(trialPlay(i), x, y)) {
-      // a trial map: today's letters, for practice only
+  for (let i = 0; i < BONUS.length; i++) {
+    const id = BONUS[i];
+    if (!id || !inside(bonusBox(i), x, y)) continue;
+    if (inside(bonusPlay(i, lastDayOf(id, today.day) === today.day), x, y)) {
+      // the bonus map: today's letters, for practice only (or, on a day that was its own, that day's round)
       SFX.pick();
       album.open = false;
       firstDay = -1;
-      begin(today.day, true, tr);
+      begin(today.day, true, id);
       return;
     }
-    if (album.pick !== tr) SFX.pick();
-    album.pick = tr;
+    if (album.pick !== id) SFX.pick();
+    album.pick = id;
     return;
   }
   for (let i = 0; i < ROTATION.length; i++) {
     const id = ROTATION[i];
     if (!id || !inside(mountBox(i), x, y)) continue;
-    const day = lastDayOf(id, today.day);
-    if (day >= 0 && inside(mountPlay(i), x, y)) {
-      // today's map counts for the board; an earlier day's is practice
+    if (inside(mountPlay(i), x, y)) {
+      // one touch plays it: today's map counts for the board; an earlier day's is practice; a map whose day has not
+      // come yet is practice on today's letters
+      const day = lastDayOf(id, today.day);
       SFX.pick();
       album.open = false;
       firstDay = -1;
-      begin(day, true);
+      if (day >= 0) begin(day, true);
+      else begin(today.day, true, id);
       return;
     }
     if (album.pick !== id) SFX.pick();
@@ -1656,14 +1675,14 @@ window.addEventListener('keydown', (e) => {
     if (!e.repeat) press(-1, -1);
   }
 });
-/** opens a map from outside a round: a map of the calendar on its latest day (or its next one, if its turn has not come); a trial map on today's letters */
+/** opens a map from outside a round: a map of the calendar on its latest day; the bonus map, or a map whose day has not come, on today's letters for practice */
 const openMap = (id: WorldId) => {
   save = null; // (a rescue in play is put down)
-  const d = lastDayOf(id, today.day);
-  if (!ROTATION.includes(id)) begin(today.day, true, id);
-  else begin(d >= 0 ? d : today.day + daysUntil(id, today.day), true);
+  const d = ROTATION.includes(id) ? lastDayOf(id, today.day) : -1;
+  if (d >= 0) begin(d, true);
+  else begin(today.day, true, id);
 };
-// a row of map buttons for testing: the maps of the calendar in their order, then the trial maps
+// a row of map buttons for testing: the maps of the calendar in their order, then the bonus map
 document.querySelectorAll('[data-map]').forEach((el) => el.addEventListener('click', () => {
   wake();
   openMap(ALL_MAPS[Number(el.getAttribute('data-map') ?? '0')] ?? 'earth');
@@ -3624,7 +3643,7 @@ const drawCard = () => {
       text7(c, warmedUp() ? 'READY FOR TODAY' : 'GOAL: 7 LETTERS IN', mid, fy, PAL.red, 2, 'center');
       text7(c, `TODAY: ${WORLDS[today.world].name}`, mid, fy + 17, PAL.line, 2, 'center');
     } else if (archived()) {
-      text7(c, trial ? 'TRIAL MAP · PRACTICE' : 'ARCHIVE DAY · PRACTICE', mid, fy, '#7d6e58', 2, 'center');
+      text7(c, trial ? practiceWords(trial).foot : 'ARCHIVE DAY · PRACTICE', mid, fy, '#7d6e58', 2, 'center');
       text7(c, `TODAY: ${WORLDS[today.world].name}`, mid, fy + 17, PAL.line, 2, 'center');
     } else {
       text7(c, streakLine(), mid, fy, profile.streak > 0 ? PAL.red : '#7d6e58', 2, 'center');
@@ -3687,71 +3706,74 @@ const drawAlbum = () => {
   const guard = LOST_ON ? guardianLine(lostSaved) : '';
   if (guard && Math.floor(time / 2.8) % 2 === 0) text7(c, guard, SHEET.x + 12, SHEET.y + 59, lostSaved >= GUARDIAN_AT ? PAL.goldDark : PAL.blue, 2);
   else text7(c, 'THE OTHERS: FOR PRACTICE', SHEET.x + 12, SHEET.y + 59, '#7d6e58', 2);
-  TRIALS.forEach((tr, i) => {
-    // a map that has no day of its own yet: one strip (or, with two of them, a small mount each), with its own PLAY
-    const on = album.pick === tr;
-    const b = trialBox(i);
-    const play = trialPlay(i);
-    R(c, b.x, b.y, b.w, b.h, on ? '#f6ecd4' : '#dfcda4');
-    if (on) {
-      R(c, b.x, b.y, b.w, 2.5, PAL.red);
-      R(c, b.x, b.y + b.h - 2.5, b.w, 2.5, PAL.red);
-      R(c, b.x, b.y, 2.5, b.h, PAL.red);
-      R(c, b.x + b.w - 2.5, b.y, 2.5, b.h, PAL.red);
-    }
-    if (TRIAL_COLS === 3) {
-      // three abreast: the place by its first word, and TRIAL small beside its PLAY
-      text7(c, STAMPS[tr].place.replace(' CITY', ''), b.x + 6, b.y + 5, PAL.red, 2);
-      text7(c, 'TRIAL', b.x + 6, b.y + 29, '#7d6e58', 1);
-    } else if (TRIALS.length > 1) {
-      text7(c, STAMPS[tr].place, b.x + 8, b.y + 5, PAL.red, 2);
-      text7(c, 'TRIAL', b.x + 8, b.y + 26, '#7d6e58', 2);
-    } else {
-      text7(c, `NEW: ${STAMPS[tr].place}`, b.x + 8, b.y + 9, PAL.red, 2);
-      text7(c, 'TRIAL', play.x - 8, b.y + 9, '#7d6e58', 2, 'right');
-    }
-    button(play, 'PLAY', true);
-  });
+  /** a mount or strip, picked or not: lighter paper and a red edge when picked */
+  const paper = (b: Box, picked: boolean) => {
+    R(c, b.x, b.y, b.w, b.h, picked ? '#f6ecd4' : '#dfcda4');
+    if (!picked) return;
+    R(c, b.x, b.y, b.w, 2.5, PAL.red);
+    R(c, b.x, b.y + b.h - 2.5, b.w, 2.5, PAL.red);
+    R(c, b.x, b.y, 2.5, b.h, PAL.red);
+    R(c, b.x + b.w - 2.5, b.y, 2.5, b.h, PAL.red);
+  };
+  /** a stamp drawn smaller than its own size, its top left at x, y */
+  const smallStamp = (id: WorldId, x: number, y: number, k: number, earned: boolean, bg: string) => {
+    c.save();
+    c.translate(x, y);
+    c.scale(k, k);
+    paintStamp(c, id, painterOf(id), 0, 0, earned, bg);
+    c.restore();
+  };
   ROTATION.forEach((id, i) => {
     const b = mountBox(i);
     const mark = profile.maps[id];
     const earned = (mark?.postmarks ?? 0) >= 1;
     const picked = album.pick === id;
+    const bg = picked ? '#f6ecd4' : '#dfcda4';
     const cx = b.x + b.w / 2;
     const day = lastDayOf(id, today.day);
     const now = day === today.day;
     const wait = daysUntil(id, today.day);
-    R(c, b.x, b.y, b.w, b.h, picked ? '#f6ecd4' : '#dfcda4');
-    if (picked) {
-      R(c, b.x, b.y, b.w, 2.5, PAL.red);
-      R(c, b.x, b.y + b.h - 2.5, b.w, 2.5, PAL.red);
-      R(c, b.x, b.y, 2.5, b.h, PAL.red);
-      R(c, b.x + b.w - 2.5, b.y, 2.5, b.h, PAL.red);
-    }
-    // the place first; its stamp under it
-    text7(c, STAMPS[id].place, cx, b.y + 6, now ? PAL.red : PAL.line, 2, 'center');
-    paintStamp(c, id, painterOf(id), cx - STAMP.w / 2, b.y + 23, earned, picked ? '#f6ecd4' : '#dfcda4');
-    // the three postmarks and the gold seal earned here, small
+    paper(b, picked);
+    // the place first, on one row or two
+    const name = wrap7(STAMPS[id].place, b.w - 8).slice(0, 2);
+    name.forEach((row, k) => text7(c, row, cx, b.y + (name.length > 1 ? 5 + k * 16 : 13), now ? PAL.red : PAL.line, 2, 'center'));
+    // its stamp (or the empty mount), and down its right side the three postmarks and the gold seal earned here
+    const sx = b.x + 6;
+    const sy = b.y + 38;
+    smallStamp(id, sx, sy, MOUNT_STAMP, earned, bg);
+    const mx = b.x + b.w - 17;
+    for (let q = 0; q < 3; q++) postmark(mx, sy + 8 + q * 17, (mark?.postmarks ?? 0) > q, 7);
+    disc(mx, sy + 59, 7, mark?.gold ? GOLD : '#d9ccae');
+    disc(mx, sy + 59, 3, mark?.gold ? '#fff3c4' : '#dfcda4');
     // DELIVERED BY A STRANGER: the co-operative postmark, on the map where a stranger delivered one of the player's letters
-    if (LOST_ON && strangers.some((x) => x.world === id)) strangerMark(b.x + 16, b.y + 36, 10);
-    for (let q = 0; q < 3; q++) postmark(cx - 36 + q * 22, b.y + 128, (mark?.postmarks ?? 0) > q, 8);
-    disc(cx + 30, b.y + 128, 8, mark?.gold ? GOLD : '#d9ccae');
-    disc(cx + 30, b.y + 128, 4, mark?.gold ? '#fff3c4' : '#dfcda4');
-    text7(c, mark ? `BEST ${mark.points}` : 'NOT PLAYED', cx, b.y + 138, '#7d6e58', 2, 'center');
-    // every map whose day has come can be played at once; one whose day has not come says when it does
-    if (day >= 0) button(mountPlay(i), now ? 'PLAY TODAY' : 'PLAY', now);
-    else text7(c, wait === 1 ? 'TOMORROW' : `IN ${wait} DAYS`, cx, b.y + 161, '#8a7a5c', 2, 'center');
+    if (LOST_ON && strangers.some((x) => x.world === id)) strangerMark(sx + 8, sy + 8, 8);
+    // when its day is: TODAY, its latest day, or how long until its first
+    const when = now ? 'TODAY' : day >= 0 ? `DAY ${day + 1}` : wait === 1 ? 'TOMORROW' : `IN ${wait} DAYS`;
+    text7(c, when, cx, b.y + MOUNT_H - 53, now ? PAL.red : '#7d6e58', 2, 'center');
+    // every map can be played at once: its day, or (before its day has come) practice on today's letters
+    button(mountPlay(i), 'PLAY', now);
+  });
+  BONUS.forEach((id, i) => {
+    // the bonus map: no day of its own (practice only), one strip with its small stamp and its PLAY
+    const b = bonusBox(i);
+    const picked = album.pick === id;
+    const now = lastDayOf(id, today.day) === today.day;
+    paper(b, picked);
+    smallStamp(id, b.x + 8, b.y + 3, 0.36, (profile.maps[id]?.postmarks ?? 0) >= 1, picked ? '#f6ecd4' : '#dfcda4');
+    text7(c, STAMPS[id].place, b.x + 44, b.y + 5, now ? PAL.red : PAL.line, 2);
+    text7(c, now ? 'TODAY' : 'BONUS MAP', b.x + 44, b.y + 22, now ? PAL.red : '#7d6e58', 2);
+    button(bonusPlay(i, now), now ? 'PLAY TODAY' : 'PLAY', now);
   });
   // the stamp of the map that is picked: its name and age, its story once earned, and one honest line about the place
   const id = album.pick;
   const st = STAMPS[id];
   const earned = (profile.maps[id]?.postmarks ?? 0) >= 1;
-  const y = GRID_TOP + 2 * 192 + 4;
-  const most = Math.floor((SHEET.y + SHEET.h - 4 - y) / 17); // the rows of type that fit under the mounts
+  const y = STORY_TOP;
+  const most = Math.floor((SHEET.y + SHEET.h - 4 - y) / 17); // the rows of type that fit under the mounts and the bonus strip
   const wearing = canWear();
   const rows: { text: string; col: string }[] = [];
   for (const row of wrap7(`${st.name} · ${WORLDS[id].age}`, SHEET.w - 24)) rows.push({ text: row, col: PAL.red });
-  for (const row of wrap7(!ROTATION.includes(id) ? 'A TRIAL MAP: PRACTICE ONLY FOR NOW.' : earned ? st.story : 'DELIVER 4 LETTERS HERE TO EARN ITS STORY.', SHEET.w - 24)) rows.push({ text: row, col: PAL.line });
+  for (const row of wrap7(BONUS.includes(id) ? 'A BONUS MAP: PRACTICE ONLY.' : earned ? st.story : 'DELIVER 4 LETTERS HERE TO EARN ITS STORY.', SHEET.w - 24)) rows.push({ text: row, col: PAL.line });
   // (the flair key takes the foot of the sheet when it is there: then the note about the place gives way, whole)
   if (!wearing) for (const row of wrap7(st.note, SHEET.w - 24)) rows.push({ text: row, col: '#7d6e58' });
   // the co-operative postmarks kept on this map, with the rescuer's name: said in turn with the map's own story
@@ -3766,6 +3788,15 @@ const drawAlbum = () => {
   // (where the flair key leaves one row, the postmark's rows are read one after the other)
   const fit = Math.max(1, wearing ? most - 2 : most);
   const from = mark && rows.length > fit ? Math.floor(time / 1.6) % (rows.length - fit + 1) : 0;
+  // (the map's own note, when it is longer than the rows left under its name and story, is read a page at a time:
+  // the name and the story stand still and the note's rows turn under them every 3.5 seconds)
+  const head = rows.findIndex((row) => row.col === '#7d6e58');
+  if (!mark && head >= 0 && rows.length > fit && fit > head) {
+    const note = rows.slice(head);
+    const room = fit - head;
+    const page = Math.floor(time / 3.5) % Math.ceil(note.length / room);
+    rows.splice(head, note.length, ...note.slice(page * room, page * room + room));
+  }
   rows.slice(from, from + fit).forEach((row, i) => text7(c, row.text, SHEET.x + 12, y + i * 17, row.col, 2));
   // on Reddit, and only when asked: the best stamp as a flair beside the player's name in the comments
   if (wearing) button(ALBUM_WEAR, wear.state === 'worn' ? `WORN: ${wear.text}` : wear.state === 'asking' ? 'ASKING...' : 'WEAR IT IN THE COMMENTS', wear.state === 'idle');
@@ -4065,7 +4096,7 @@ const draw = () => {
   // on the cover the slip says which day this is; in play it carries the one score
   const warm = firstDay >= 0 && playDay === firstDay;
   if (save) text7(c, 'RESCUE', VW - 12, 11, PAL.red, 2, 'right');
-  else if (phase === 'attract') text7(c, trial ? 'TRIAL MAP' : warm ? 'FIRST DELIVERY' : playDay === today.day ? `TODAY · DAY ${playDay + 1}` : `DAY ${playDay + 1}`, VW - 12, 11, PAL.red, 2, 'right');
+  else if (phase === 'attract') text7(c, trial ? practiceWords(trial).cover : warm ? 'FIRST DELIVERY' : playDay === today.day ? `TODAY · DAY ${playDay + 1}` : `DAY ${playDay + 1}`, VW - 12, 11, PAL.red, 2, 'right');
   else text7(c, String(score.points), VW - 12, 11, PAL.line, 2, 'right');
   // the second row of the cover's slip: an earlier day says that it is from the archive, and a return to a place
   // says how the last visit went; a first look gets the ten pips
@@ -4341,7 +4372,7 @@ Object.assign(window, {
     album: () => openAlbum(world.id),
     comment: commentNow,
     boardRows: async () => (await store.board(playDay)).map((e) => ({ who: e.who, sample: e.sample, mine: e.mine, points: e.t.score.points, perfect: e.t.score.perfect, tapSum: e.t.tapSum, marks: e.t.marks.join(','), says: e.round.says, legal: e.t.legal })),
-    boxes: () => ({ acts: cardActs().map((_, i) => actBox(i)), coverAlbum: COVER_MAPS, coverMaps: COVER_MAPS, coverToday: COVER_TODAY, coverPlate: COVER_PLATE, coverSample: COVER_SAMPLE, mute: MUTE, albumClose: ALBUM_CLOSE, albumWear: ALBUM_WEAR, mounts: ROTATION.map((_, i) => mountBox(i)), plays: ROTATION.map((_, i) => mountPlay(i)), trial: trialBox(0), trialPlay: trialPlay(0), trials: TRIALS.map((_, i) => trialBox(i)), trialPlays: TRIALS.map((_, i) => trialPlay(i)), card: cardBox() }),
+    boxes: () => ({ acts: cardActs().map((_, i) => actBox(i)), coverAlbum: COVER_MAPS, coverMaps: COVER_MAPS, coverToday: COVER_TODAY, coverPlate: COVER_PLATE, coverSample: COVER_SAMPLE, mute: MUTE, albumClose: ALBUM_CLOSE, albumWear: ALBUM_WEAR, mounts: ROTATION.map((_, i) => mountBox(i)), plays: ROTATION.map((_, i) => mountPlay(i)), bonus: BONUS.map((_, i) => bonusBox(i)), bonusPlays: BONUS.map((id, i) => bonusPlay(i, lastDayOf(id, today.day) === today.day)), card: cardBox() }),
     /** for the checks: what the page is saying right now (the canvas cannot be read as text) */
     says: () => {
       const off = officeNow();

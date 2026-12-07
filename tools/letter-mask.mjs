@@ -2,14 +2,16 @@
 // THE LETTER'S CORRIDOR: everywhere a letter can be on each map, from the rules' own flights.
 //   node tools/run-ts.mjs tools/letter-mask.mjs            writes src/proto/scenes/corridor.ts
 //   node tools/run-ts.mjs tools/letter-mask.mjs --check    recomputes and fails if that file is out of date
-// For every painted map with a Living Postcard scene: the level as written and the days of its first weeks (the
-// throw the page would make, throwFor, for each set of open pigeonholes tried), each letter flown untapped and with
+// For every painted map with a Living Postcard scene: the level as written, the days of its first weeks on the calendar
+// (both the old ladder of four, which the first days kept, and the six-map rotation), and the first twelve days' seeds
+// (what practice on a map before its day, or on the bonus map, is flown with) (the throw the page would make, throwFor,
+// for each set of open pigeonholes tried), each letter flown untapped and with
 // the tap at EVERY step, every position marked on a grid of 4 x 4 unit cells, then grown by PAD units (the letter's
 // own size and a margin). What a Living Postcard level adds to a scene must stay out of it (src/proto/scenes/wake.test.ts).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HOLES, LETTERS, VH, VW, WORLDS, mailOf, step, tap, throwFor } from '../src/game/rescue.ts';
+import { HOLES, LETTERS, ORDER, VH, VW, WORLDS, mailOf, step, tap, throwFor } from '../src/game/rescue.ts';
 import { seedOf, worldOfDay } from '../src/game/rescueRecord.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -17,8 +19,10 @@ const OUT = join(ROOT, 'src/proto/scenes/corridor.ts');
 const CELL = 4;
 const PAD = 8;
 const GW = VW / CELL, GH = VH / CELL;
-const MAPS = ['earth', 'sea', 'moon', 'orbit', 'steam'];
-const DAYS = 48; // the first twelve days of each map of the calendar
+const MAPS = ['earth', 'sea', 'atlantis', 'moon', 'orbit', 'steam', 'beat'];
+const DAYS = 72; // the first twelve days of each map of the six-map rotation
+const OLD_DAYS = 48; // the first twelve days of each map of the old ladder of four (the days before TURN kept it)
+const PRACTICE_DAYS = 12; // practice before a map's day, or on the bonus map, is flown with today's seed
 const TAP_EVERY = 1;
 
 const openSets = (seed) => {
@@ -36,9 +40,11 @@ const maskOf = (id) => {
     const gx = Math.floor(x / CELL), gy = Math.floor(y / CELL);
     if (gx >= 0 && gx < GW && gy >= 0 && gy < GH) grid[gy * GW + gx] = 1;
   };
-  const seeds = [0];
-  if (id === 'steam') for (let d = 0; d < 12; d++) seeds.push(seedOf(d));
-  else for (let d = 0; d < DAYS; d++) if (worldOfDay(d) === id) seeds.push(seedOf(d));
+  const days = new Set();
+  for (let d = 0; d < DAYS; d++) if (worldOfDay(d) === id) days.add(d);
+  for (let d = 0; d < OLD_DAYS; d++) if (ORDER[d % ORDER.length] === id) days.add(d);
+  for (let d = 0; d < PRACTICE_DAYS; d++) days.add(d);
+  const seeds = [0, ...[...days].sort((a, b) => a - b).map(seedOf)];
   const seen = new Set();
   let flights = 0;
   for (const seed of seeds) {

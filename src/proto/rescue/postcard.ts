@@ -108,12 +108,12 @@ export const paintFlock = (c: Ctx, right: number, y: number, room: number, o: Of
 // them one small dot for each letter of the player's own.
 // TO REMOVE IT FOR A MAP: add the map's id to PAINTED below when its scene paints the levels itself. When every map
 // is there, delete this section and its one call in drawBack (src/proto/rescue.ts).
-// PAINTED SO FAR (src/proto/scenes/*Wake.ts, on the helper ./../scenes/wake.ts): Chang'an in five states; the Lagoon,
-// the Moon, the Star Ring and Steam City in three steps. Atlantis and Beat City are trial maps with no day of their
-// own and are handed nothing (townWanted in src/proto/rescue.ts), so the placeholder is never seen on them either.
+// PAINTED (src/proto/scenes/*Wake.ts, on the helper ./../scenes/wake.ts): Chang'an in five states; the Lagoon, the
+// Moon, the Star Ring, Steam City, Atlantis and Beat City in three steps. Every map paints its own levels now, so the
+// placeholder is drawn on none of them; it stays only for a map added later before its scene is painted.
 
 /** the maps whose own scene paints the community levels: the placeholder is not drawn on them */
-export const PAINTED: ReadonlySet<string> = new Set<string>(['earth', 'sea', 'moon', 'orbit', 'steam']);
+export const PAINTED: ReadonlySet<string> = new Set<string>(['earth', 'sea', 'moon', 'orbit', 'steam', 'atlantis', 'beat']);
 
 export const paintPlaceholder = (c: Ctx, world: string, m: Community): void => {
   if (PAINTED.has(world) || (m.level <= 0 && m.lights <= 0)) return;

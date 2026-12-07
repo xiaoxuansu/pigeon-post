@@ -44,7 +44,7 @@ const fakeCanvas = () => {
 Object.assign(globalThis, { document: { createElement: fakeCanvas } });
 
 const { canvasOf } = await import('../proto/art/base');
-const { WORLDS, HOLES, LETTERS, VW, VH, RACK, RING, mailOf, step, tap, throwFor } = await import('../game/rescue');
+const { WORLDS, HOLES, LETTERS, VW, VH, RACK, RING, FILE, FILE_Y, BELL_PERCH, INSTRUMENTS, INSTRUMENT, mailOf, step, tap, throwFor } = await import('../game/rescue');
 const { CORRIDOR, CORRIDOR_CELL, inCorridor } = await import('../proto/scenes/corridor');
 const { LEVELS, levelOf, lightsOf, stepOf, wakerOf } = await import('../proto/scenes/wake');
 const { WAKES } = await import('../proto/scenes/wakes');
@@ -54,7 +54,7 @@ const logOf = (o: object): Fake => {
   if (!f) throw new Error('not a stand-in canvas');
   return f;
 };
-const MAPS: ('earth' | 'sea' | 'moon' | 'orbit' | 'steam')[] = ['earth', 'sea', 'moon', 'orbit', 'steam'];
+const MAPS: ('earth' | 'sea' | 'moon' | 'orbit' | 'steam' | 'atlantis' | 'beat')[] = ['earth', 'sea', 'moon', 'orbit', 'steam', 'atlantis', 'beat'];
 const LAYERS: ('far' | 'mid' | 'near')[] = ['far', 'mid', 'near'];
 
 await test('the corridor is the rules\' own flights: every place a letter of the level can be lies inside it', () => {
@@ -92,7 +92,7 @@ await test('the corridor is the rules\' own flights: every place a letter of the
   }
 });
 
-await test('every calendar map and Steam City paints the levels, and says where', () => {
+await test('every map of the calendar and the bonus map paints the levels, and says where', () => {
   for (const id of MAPS) {
     const w = WAKES[id];
     assert.ok(w, `${id} has a wake`);
@@ -120,6 +120,26 @@ await test('nothing a level adds stands in the letter\'s corridor, on a target, 
       if (id === 'earth' || id === 'sea' || id === 'moon') assert.ok(!hits(RACK.x - 16, RACK.top - 8, VW - RACK.x + 16, RACK.holes * RACK.pitch + 20), `${name} is nowhere near the tower's openings`);
       // (the wheel, its rim and its halo: 14 units beyond the circle the hatches lie on)
       if (id === 'orbit') assert.ok(!hits(RING.x - RING.r - 14, RING.y - RING.r - 14, (RING.r + 14) * 2, (RING.r + 14) * 2), `${name} does not touch the wheel`);
+      // Atlantis: the file of scallops (its whole lane, every depth, a shell's width beyond each end and 12 units round
+      // it) and the diving bell's way down the left (the courier's perch sinks a little with every letter)
+      if (id === 'atlantis') {
+        const top = Math.min(...FILE_Y) - 12 - 12;
+        const foot = Math.max(...FILE_Y) + FILE.deep + 12;
+        assert.ok(!hits(FILE.x0 - FILE.shell - 12, top, FILE.x1 - FILE.x0 + FILE.shell * 2 + 24, foot - top), `${name} is nowhere near the file of scallops`);
+        assert.ok(!hits(BELL_PERCH.x - 30, BELL_PERCH.top - 40, 60, BELL_PERCH.sink * LETTERS + 70) || z.x + z.w <= 13, `${name} is clear of the diving bell's way down`);
+      }
+      // Beat City: the five instruments, each its mouth, its rim, its body behind the lip, and 12 units round all that
+      // (the four that take mail from below stand over their lip; the kick drum takes it from the right, its body to the left)
+      if (id === 'beat') {
+        const m = 12;
+        for (const q of INSTRUMENTS) {
+          const half = q.gape / 2 + INSTRUMENT.rim + m;
+          const back = INSTRUMENT.deep + INSTRUMENT.rim + m;
+          const front = INSTRUMENT.rim + m;
+          const box = q.side === 'right' ? { x: q.x - back, y: q.y - half, w: back + front, h: half * 2 } : { x: q.x - half, y: q.y - back, w: half * 2, h: back + front };
+          assert.ok(!hits(box.x, box.y, box.w, box.h), `${name} is nowhere near the ${q.name}`);
+        }
+      }
     }
   }
 });

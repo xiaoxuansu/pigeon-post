@@ -5,5 +5,7 @@ import { wake as moon } from './moonWake';
 import { wake as sea } from './lagoonWake';
 import { wake as orbit } from './starringWake';
 import { wake as steam } from './steamWake';
+import { wake as atlantis } from './atlantisWake';
+import { wake as beat } from './beatWake';
 
-export const WAKES: Partial<Record<string, Wake>> = { earth, moon, sea, orbit, steam };
+export const WAKES: Partial<Record<string, Wake>> = { earth, moon, sea, orbit, steam, atlantis, beat };
