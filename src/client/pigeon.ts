@@ -26,6 +26,7 @@ if (inFeed()) {
     window.removeEventListener('pointerdown', hold, { capture: true });
     window.removeEventListener('click', open, { capture: true });
     document.documentElement.classList.remove('in-feed');
+    document.documentElement.classList.add('inline-play'); // still inline: the style sheet leaves swipes and wheels to Reddit's feed
     window.dispatchEvent(new Event('pigeon:play-here')); // the game starts over as an opened post (first visit: Chang'an)
   };
   const open = (e: MouseEvent): void => {

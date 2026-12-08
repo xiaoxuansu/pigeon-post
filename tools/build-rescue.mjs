@@ -53,6 +53,9 @@ button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px }
 #r-mute.dim span { opacity: 0.5 }
 .in-feed #r-mute, .in-feed #r-maps, .in-feed #r-sheet { display: none }
 .in-feed, .in-feed body { cursor: pointer }
+/* inline in the feed (the feed card, or a round played in the small window): a swipe or a wheel goes to Reddit's feed, a tap still plays (developers.reddit.com/docs/guides/best-practices/scroll-traps) */
+.in-feed, .in-feed body, .in-feed .wrap, .in-feed canvas, .inline-play, .inline-play body, .inline-play .wrap, .inline-play canvas { touch-action: pan-y; overscroll-behavior: auto }
+.inline-play #r-sheet .sh-rows, .inline-play #r-sheet .sh-pre { overflow: hidden; touch-action: pan-y; overscroll-behavior: auto }
 /* the sheets of paper over the picture: the board and the comment */
 #r-sheet { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); max-height: calc(100% - 12px); width: min(100% - 12px, 372px); background: #f6ecd4; color: #2b2030; border-radius: 8px; border-top: 5px solid #c8371b; padding: 10px 12px 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,0.55); font: 14px/1.45 var(--mono) }
 #r-sheet[hidden] { display: none }

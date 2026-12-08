@@ -1685,10 +1685,12 @@ const press = (clientX: number, clientY: number) => {
   }
   doTap();
 };
+/** a round played in the feed's small window (src/client/pigeon.ts marks it): Reddit's scrolling must pass through */
+const inlinePlay = (): boolean => document.documentElement.classList.contains('inline-play');
 window.addEventListener('pointerdown', (e) => {
   if (inFeed()) return; // the feed card is not played: a touch there opens the post (src/client/pigeon.ts)
   if (sheet !== 'none' || (e.target instanceof Element && e.target.closest('button'))) return; // a sheet of paper is open, or a key was pressed: the touch is for it
-  e.preventDefault();
+  if (!inlinePlay()) e.preventDefault(); // inline in the feed the gesture is left to Reddit (scroll traps)
   press(e.clientX, e.clientY);
 }, { passive: false });
 window.addEventListener('keydown', (e) => {
@@ -1702,7 +1704,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'Space' || e.code === 'Enter') {
-    e.preventDefault();
+    if (!inlinePlay()) e.preventDefault(); // inline, Space still scrolls the feed (scroll traps)
     if (!e.repeat) press(-1, -1);
   }
 });
