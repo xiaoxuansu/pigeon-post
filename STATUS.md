@@ -452,3 +452,10 @@ NEXT: critics' round 3; the owner's `devvit login` and a test subreddit; then `r
 - Installed on r/pigeon_post_dev: 0.0.18 (pinned comment says MAPS tries every place). In review with Reddit: 0.0.17 (same code but that line).
 - Rough field: about 115 public GitHub repos name this hackathon; estimated 300 to 700 entries. Honorable mentions: 10 x $1,000; Feedback Award: 5 x $200 (form not yet filled; text in docs/submission/DEVVIT_FEEDBACK.md).
 - From here: feature freeze; only fixes for anything that stops the game working. Owner and friends play each evening after 4 pm PT from 9 to 16 Dec.
+
+## 2026-12-08 (PT) — review: in-line scroll trap, fixed and resubmitted
+
+- 0.0.17 was rejected (Modmail from r/Devvit admin): "In-line Scroll Trap". Cause: `touch-action: none` / `overscroll-behavior: none` on html, body and canvas also applied inline in the feed (exactly the guide's "don't" example, reddit/devvit-docs guides/best-practices/scroll-traps.mdx); and the play-in-the-small-window fallback let the board sheets scroll inside the inline view.
+- Fix (f3ecfa7, before the deadline): inline (`.in-feed`, and `.inline-play` when a round is played in the small window) uses `touch-action: pan-y; overscroll-behavior: auto`; sheets don't scroll inline; no `preventDefault()` on pointer/Space while inline. Expanded mode unchanged. Type check and fairness check pass.
+- 0.0.19 installed on r/pigeon_post_dev; owner checked on iOS that the feed scrolls over the card and the game opens. 0.0.20 (same code) submitted for review.
+- Still frozen: no further versions unless something breaks the game.
