@@ -459,3 +459,7 @@ NEXT: critics' round 3; the owner's `devvit login` and a test subreddit; then `r
 - Fix (f3ecfa7, before the deadline): inline (`.in-feed`, and `.inline-play` when a round is played in the small window) uses `touch-action: pan-y; overscroll-behavior: auto`; sheets don't scroll inline; no `preventDefault()` on pointer/Space while inline. Expanded mode unchanged. Type check and fairness check pass.
 - 0.0.19 installed on r/pigeon_post_dev; owner checked on iOS that the feed scrolls over the card and the game opens. 0.0.20 (same code) submitted for review.
 - Still frozen: no further versions unless something breaks the game.
+
+## 2026-12-10 — approved
+
+- Reddit approved 0.0.20 (the scroll-trap fix, f3ecfa7). r/pigeon_post_dev now runs 0.0.20 (installed from 0.0.19, the same code). Still frozen through judging (9–16 Dec); results around 17 Dec.
